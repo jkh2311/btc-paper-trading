@@ -70,35 +70,80 @@ internal sealed class LoginWindow : Form
         registering = !account.Exists();
         Text = registering ? "한이네프로그램 · PC 계정 등록" : "한이네프로그램 · PC 로그인";
         Font = new Font("Malgun Gothic", 10);
+        AutoScaleDimensions = new SizeF(96, 96);
+        BackColor = Color.FromArgb(17, 24, 34);
+        ForeColor = Color.FromArgb(241, 244, 246);
         AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
-        ClientSize = new Size(360, registering ? 315 : 250);
+        ClientSize = new Size(420, registering ? 478 : 407);
         var icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         if (icon != null) Icon = icon;
-        AddField("아이디", user, 16, false);
-        AddField("비밀번호", password, 78, true);
-        if (registering) AddField("비밀번호 확인", confirm, 140, true);
-        int y = registering ? 207 : 145;
-        status.SetBounds(20, y, 320, 50);
-        status.Text = registering ? "이 PC에서 사용할 계정을 등록해 주세요." : "";
+
+        var heading = new Label {
+            Text = registering ? "PC 계정 등록" : "PC 로그인",
+            Font = new Font(Font.FontFamily, 21, FontStyle.Bold),
+            AutoSize = true, Location = new Point(29, 48)
+        };
+        var brand = new Label {
+            Text = "한이네프로그램", AutoSize = true, Location = new Point(33, 23),
+            ForeColor = Color.FromArgb(154, 215, 195)
+        };
+        Controls.Add(brand);
+        Controls.Add(heading);
+        var divider = new Panel { BackColor = Color.FromArgb(54, 66, 78) };
+        divider.SetBounds(32, 108, 356, 1);
+        Controls.Add(divider);
+
+        AddField("아이디", user, 128, false);
+        AddField("비밀번호", password, 199, true);
+        if (registering) AddField("비밀번호 확인", confirm, 270, true);
+        int y = registering ? 345 : 274;
+        status.SetBounds(32, y, 356, 49);
+        status.ForeColor = Color.FromArgb(249, 177, 163);
+        if (registering)
+        {
+            status.Text = "이 PC에서 사용할 계정을 등록해 주세요.";
+            status.ForeColor = Color.FromArgb(175, 188, 200);
+            status.TextChanged += delegate { status.ForeColor = Color.FromArgb(249, 177, 163); };
+        }
         Controls.Add(status);
-        submit.SetBounds(20, y + 50, 320, 38);
+        submit.SetBounds(32, y + 54, 356, 47);
         submit.Text = registering ? "등록하고 열기" : "로그인";
+        submit.Font = new Font(Font, FontStyle.Bold);
+        submit.FlatStyle = FlatStyle.Flat;
+        submit.FlatAppearance.BorderSize = 0;
+        submit.BackColor = Color.FromArgb(158, 225, 203);
+        submit.ForeColor = Color.FromArgb(13, 40, 34);
+        submit.FlatAppearance.MouseOverBackColor = Color.FromArgb(181, 237, 218);
+        submit.Cursor = Cursors.Hand;
         Controls.Add(submit);
         AcceptButton = submit;
         submit.Click += Submit;
+        ActiveControl = user;
     }
 
     private void AddField(string title, TextBox field, int y, bool secret)
     {
-        var label = new Label { Text = title };
-        label.SetBounds(20, y, 320, 22);
+        var label = new Label { Text = title, AutoSize = true, Location = new Point(32, y) };
         Controls.Add(label);
-        field.SetBounds(20, y + 23, 320, 28);
+        var edge = new Panel { BackColor = Color.FromArgb(65, 78, 91), Padding = new Padding(1) };
+        edge.SetBounds(32, y + 23, 356, 40);
+        var surface = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(29, 40, 52) };
+        field.SetBounds(12, 8, 326, 24);
+        field.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+        field.BorderStyle = BorderStyle.None;
+        field.BackColor = surface.BackColor;
+        field.ForeColor = ForeColor;
+        field.AccessibleName = title;
         field.UseSystemPasswordChar = secret;
-        Controls.Add(field);
+        field.Enter += delegate { edge.BackColor = Color.FromArgb(158, 225, 203); };
+        field.Leave += delegate { edge.BackColor = Color.FromArgb(65, 78, 91); };
+        surface.Click += delegate { field.Focus(); };
+        edge.Controls.Add(surface);
+        Controls.Add(edge);
+        surface.Controls.Add(field);
     }
 
     private async void Submit(object sender, EventArgs args)
