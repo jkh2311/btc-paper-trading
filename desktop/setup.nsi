@@ -9,7 +9,6 @@ UninstallIcon "hanine.ico"
 ShowInstDetails nevershow
 !include "LogicLib.nsh"
 !include "MUI2.nsh"
-!define APP_URL "https://jkh2311.github.io/btc-paper-trading/"
 !define APP_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\HanineDesktop"
 Var Browser
 !insertmacro MUI_PAGE_INSTFILES
@@ -50,9 +49,11 @@ Section
   SetOutPath "$INSTDIR"
   ClearErrors
   File "hanine.ico"
+  File "Hanine.exe"
+  WriteRegStr HKCU "${APP_KEY}" "BrowserPath" "$Browser"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$DESKTOP\한이네프로그램.lnk" "$Browser" "--app=${APP_URL}" "$INSTDIR\hanine.ico"
-  CreateShortcut "$SMPROGRAMS\한이네프로그램.lnk" "$Browser" "--app=${APP_URL}" "$INSTDIR\hanine.ico"
+  CreateShortcut "$DESKTOP\한이네프로그램.lnk" "$INSTDIR\Hanine.exe" "" "$INSTDIR\hanine.ico"
+  CreateShortcut "$SMPROGRAMS\한이네프로그램.lnk" "$INSTDIR\Hanine.exe" "" "$INSTDIR\hanine.ico"
   WriteRegStr HKCU "${APP_KEY}" "DisplayName" "한이네프로그램"
   WriteRegStr HKCU "${APP_KEY}" "DisplayIcon" "$INSTDIR\hanine.ico"
   WriteRegStr HKCU "${APP_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -67,6 +68,7 @@ Section "Uninstall"
   SetShellVarContext current
   Delete "$DESKTOP\한이네프로그램.lnk"
   Delete "$SMPROGRAMS\한이네프로그램.lnk"
+  Delete "$INSTDIR\Hanine.exe"
   Delete "$INSTDIR\hanine.ico"
   Delete "$INSTDIR\Uninstall.exe"
   DeleteRegKey HKCU "${APP_KEY}"
