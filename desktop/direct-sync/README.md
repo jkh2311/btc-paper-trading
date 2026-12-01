@@ -1,28 +1,25 @@
-# PC 직접통신 설정 (v393)
+# PC 직접통신 설정 (v396)
 
-ntfy.sh 대신 PC에서 실행되는 전용 서버와 Tailscale Serve를 사용합니다.
-기존 웹앱 주소와 Windows 로그인, API 키 저장소, 연결 코드, 설정 병합 및 자동매매 제어 규칙은 그대로입니다.
-이 서버는 주문을 직접 실행하지 않으며 암호화된 메시지만 메모리에서 전달합니다.
+기존 v393 Tailscale Serve와 연결 코드를 유지합니다. 통신 서버를 자동 실행하려면 아래 네 파일을 같은 폴더에 저장합니다.
+- hanine-sync.py
+- hanine-sync-supervisor.py
+- Install-Hanine-Sync.ps1
+- Hanine-Sync-Auto-Install.cmd
 
-## 처음 한 번
-1. PC와 휴대폰에 Tailscale을 설치하고 같은 계정으로 로그인합니다. https://tailscale.com/download
-2. PC에 Python 3.10 이상을 설치합니다. https://www.python.org/downloads/windows/
-3. 이 폴더의 hanine-sync.py 및 Hanine-Sync-Start.cmd를 같은 폴더에 저장하고 Hanine-Sync-Start.cmd를 실행합니다. 창을 닫으면 통신이 중단됩니다.
-4. Windows 관리자 PowerShell에서 tailscale serve status를 먼저 실행해 기존 서비스가 없는지 확인합니다. 기존 서비스가 있다면 덮어쓰지 말고 관리자에게 문의하세요.
-5. 관리자 PowerShell에서 다음 명령을 실행합니다. HTTPS 허용 안내가 나오면 Tailscale 관리 화면에서 활성화합니다.
+Windows에 Python 3.10 이상이 설치되어 있어야 합니다.
+기존 서버 창을 켜 둔 채 Hanine-Sync-Auto-Install.cmd를 실행합니다.
+SUCCESS 표시가 나오면 기존 Hanine-Sync-Start 창만 닫고 새 서버가 포트를 인계할 수 있게 합니다.
+실전 자동매매 중에는 새로고침하기 전에 직접 중지하고 주문 상태를 확인하세요.
+PC와 휴대폰에서 새로고침하면 기존 주소 및 연결 정보로 재연결합니다.
 
-    tailscale serve --bg http://127.0.0.1:18765
+Windows 사용자 로그인 시 작업 스케줄러의 HaninePrivateSync 작업이 pythonw.exe로 통신 서버를 시작합니다. 실행 시간 제한 없음, 중복 작업 방지, 오류 재시작 설정을 사용합니다.
+별도 검은 창이 필요 없으며 서버가 종료되거나 포트가 사용 중이면 재시도합니다.
+로그: %LOCALAPPDATA%\HanineDesktop\DirectSync\sync.log
+설치 실패 시 기존 통신 서버를 종료하지 마세요.
+자동 실행 해제: 작업 스케줄러에서 HaninePrivateSync 작업을 종료하고 삭제합니다.
 
-6. 출력된 https://PC이름.tailnet이름.ts.net 주소를 복사합니다. 공개 인터넷 노출용 Funnel은 사용하지 않습니다.
-7. PC 프로그램과 휴대폰의 기존 웹앱을 새로고침합니다. 설정의 기기 동기화에서 같은 HTTPS 주소를 입력하고 직접통신 주소 저장 / 재연결을 누릅니다. 브라우저에서 로컬 네트워크 접속 허용을 요청하면 승인합니다.
-8. 이전 연결 정보가 양쪽에 남아 있다면 그대로 재연결합니다. 새 연결이면 기존 방식대로 휴대폰 연결 코드를 PC에 입력합니다.
-
-## 사용 중
-- PC가 켜져 있고 통신 서버 창이 열려 있으며 양쪽 Tailscale 연결이 살아 있어야 합니다.
-- PC 재부팅 후에는 Hanine-Sync-Start.cmd를 다시 실행합니다. tailscale serve --bg 설정은 유지됩니다.
-- 전화기 원격 제어 전에는 PC 확인 시각과 ON/OFF 상태를 직접 확인하세요. 연결이 끊기면 원격 제어 버튼은 비활성화됩니다.
-- 자동매매 시작 전에 실계좌 주문 없이 설정 변경과 상태 확인을 양쪽에서 검증하세요.
-- GitHub Pages 주소의 저장소를 그대로 사용하므로 다른 사이트 주소로 앱을 옮길 필요는 없습니다.
-- 일일 메시지 한도는 없지만 PC 메모리, 네트워크, 동시 연결 수 보호 제한은 있습니다.
-- Tailscale이 직접 경로를 만들지 못하면 자체 암호화 중계망을 사용할 수 있습니다.
-- 서버는 127.0.0.1에만 바인딩하며 HTTPS는 Tailscale Serve가 처리합니다. 다른 웹 출처의 요청은 거부합니다. 연결 코드는 비밀번호처럼 보호하세요.
+처음 연결하는 기기에는 Tailscale 설치, 같은 계정 로그인, Tailscale Serve 설정이 필요합니다.
+관리자 PowerShell에서 기존 Serve 구성이 없는지 tailscale serve status로 확인한 다음 tailscale serve --bg http://127.0.0.1:18765 를 실행합니다.
+Funnel은 사용하지 않습니다. 출력된 HTTPS 주소를 앱 양쪽에 저장하고 휴대폰 연결 코드를 PC에 입력합니다.
+기기 연결 해제를 직접 누르지 않는 한 기존 연결 정보를 유지하며 일시적인 접속 장애에는 자동 재연결합니다.
+PC 절전, 인터넷 장애, 휴대폰 백그라운드 중단은 막을 수 없습니다. 연결이 확인되지 않으면 원격 자동매매 제어를 비활성화합니다.

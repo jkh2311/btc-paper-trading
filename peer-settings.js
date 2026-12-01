@@ -67,7 +67,8 @@
   }
   let relayOrigin=validOrigin(localStorage.getItem(relayKey)||'');
   const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
-  let pair=null,session=null,scanTimer,waitingForCode=false;
+  let pair=null,session=null,scanTimer,waitingForCode=false,hiddenAt=0;
+  const HEARTBEAT_MS=20000,PEER_TIMEOUT_MS=65000,POLL_TIMEOUT_MS=40000;
   const saved=()=>localStorage.setItem(storageKey,JSON.stringify(pair));
   const exchange=byId('peerExchange'),input=byId('peerIn'),output=byId('peerOut');
   const relayRow=document.createElement('div');
@@ -154,7 +155,7 @@
     }
   }
   async function sendControl(s,data){
-    if(!s?.open||!pair?.paired||session!==s)throw Error();
+    if(!s?.open||!s.confirmed||!pair?.paired||session!==s)throw Error();
     const message=await packet(s,{role:pair.role,control:data});
     if(session!==s)throw Error();
     const {response}=await requestRelay(s,'POST','',message);
@@ -276,6 +277,7 @@
     }catch{
       if(session!==s)return;
       s.confirmed=false;s.dirty=true;s.hello=true;
+      grant=null;remoteIdle('PC 연결 상태 미확인 · 자동 재연결 중');
       delay=Math.max(s.backoff,retryAfter);s.backoff=Math.min(120000,delay*2);
       status('연결 정보 유지 중 · '+reason+' · '+Math.ceil(delay/1000)+'초 후 재시도');
     }finally{
@@ -303,6 +305,7 @@
         queueSend(s);return;
       }
       clearTimeout(s.handshakeTimer);s.handshakeTimer=null;
+      s.lastSeen=Date.now();
       pair.paired=true;saved();controls();status('동기화 연결됨 · 설정 변경을 양쪽에 반영합니다.');
       if(msg.hello||changed||!s.confirmed){
         const reconnect=msg.hello||!s.confirmed;
@@ -318,12 +321,15 @@
   }
   async function listen(s){
     if(session!==s)return;
+    s.retry=null;
     try{
       let {response,data}=await requestRelay(s,'GET');
       if(session!==s)return;
       if(!response.ok||!validPoll(data)||data.messages.length)throw Error('initial poll');
       let {epoch,cursor}=data;
-      s.open=true;s.reconnect=1000;
+      s.open=true;s.reconnect=1000;s.lastPoll=Date.now();s.lastSeen=0;
+      s.nextHeartbeat=s.lastPoll+HEARTBEAT_MS;s.backoff=1000;
+      if(!s.sending){clearTimeout(s.sendTimer);s.sendTimer=null;}
       status('PC 직접통신 연결됨 · 상대 기기 응답 대기');
       queueSend(s,true);
       while(session===s){
@@ -331,7 +337,7 @@
         if(session!==s)return;
         if(!response.ok||!validPoll(data)||data.epoch!==epoch||
            data.cursor!==cursor+data.messages.length)throw Error('poll reset');
-        cursor=data.cursor;
+        s.lastPoll=Date.now();cursor=data.cursor;
         for(const message of data.messages){
           if(session!==s)return;
           await receive(s,message);
@@ -341,8 +347,23 @@
       if(session!==s)return;
       clearTimeout(s.handshakeTimer);s.handshakeTimer=null;
       grant=null;remoteIdle('PC 연결 상태 미확인');s.open=false;s.confirmed=false;
-      status('PC 직접통신 연결 대기 · Tailscale, PC 통신 서버, 브라우저 로컬 네트워크 권한 확인');
-      s.retry=setTimeout(()=>listen(s),s.reconnect);s.reconnect=Math.min(30000,s.reconnect*2);
+      status('연결 정보 유지 · PC 직접통신 자동 재연결 중');
+      s.retry=setTimeout(()=>listen(s),s.reconnect);s.reconnect=Math.min(10000,s.reconnect*2);
+    }
+  }
+  // Keep the pairing independent of transport availability. State heartbeats
+  // are never queued remote ON/OFF commands, and loss of liveness revokes grants.
+  function maintain(s,now=Date.now()){
+    if(session!==s||!s.open)return;
+    if(now-s.lastPoll>POLL_TIMEOUT_MS){void connect();return;}
+    if(s.confirmed&&now-s.lastSeen>PEER_TIMEOUT_MS){
+      s.confirmed=false;grant=null;remoteIdle('상대 기기 응답 대기 · 자동 복구 중');
+      status('연결 정보 유지 · 상대 기기 응답 대기 · 자동 재연결 중');
+      s.nextHeartbeat=now;
+    }
+    if(now>=s.nextHeartbeat){
+      s.nextHeartbeat=now+HEARTBEAT_MS;
+      queueSend(s,!s.confirmed);
     }
   }
   async function connect(){
@@ -357,9 +378,9 @@
       const digest=await crypto.subtle.digest('SHA-256',seed);
       if(session!==s)return;
       s.url=relayOrigin+'/hanine-sync/v1/'+hex(new Uint8Array(digest));
-      scan();listen(s);
-      scanTimer=setInterval(()=>{if(scan())queueSend(s);},700);
-    }catch{if(session===s)status('연결 준비 실패 · 새로고침하여 다시 시도하세요.');}
+      try{scan();}catch{}listen(s);
+      scanTimer=setInterval(()=>{try{if(scan())queueSend(s);}catch{}maintain(s);},700);
+    }catch{if(session===s){status('연결 정보 유지 · 연결 준비 재시도 중');s.retry=setTimeout(()=>{if(session===s)void connect();},10000);}}
   }
   function start(role,secret){
     pair={role,secret,paired:false,state:{}};waitingForCode=false;saved();controls();void connect();
@@ -384,8 +405,11 @@
   window.addEventListener('pageshow',()=>{if(pair&&!session)void connect();});
   window.addEventListener('online',()=>{if(pair&&!session?.open)void connect();});
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden||!pair)return;
-    if(!session?.open){void connect();return;}
+    if(document.hidden){hiddenAt=Date.now();return;}
+    const slept=hiddenAt&&Date.now()-hiddenAt>HEARTBEAT_MS;hiddenAt=0;
+    if(!pair)return;
+    if(!session?.open||Date.now()-session.lastPoll>POLL_TIMEOUT_MS||(!desktop()&&slept)){void connect();return;}
+    maintain(session);
     if(!session.confirmed)queueSend(session,true);
   });
   try{pair=JSON.parse(localStorage.getItem(storageKey));}catch{}
