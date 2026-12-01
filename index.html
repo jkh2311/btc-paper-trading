@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-pattern-window-v401"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-pattern-hover-v402"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -3803,7 +3803,7 @@ function paintLivePrice(){
 }
 let patternComparePaintQueued=false,lastPatternComparePaintAt=0;
 function scheduleLivePaint(){
-  if(document.visibilityState==='hidden')return;
+  if(document.visibilityState==='hidden'&&!(patternPopup&&!patternPopup.closed&&patternWindowVisible()))return;
   if(!pricePaintQueued){
     pricePaintQueued=true;
     pricePaintTimer=setTimeout(paintLivePrice,Math.max(0,80-(Date.now()-lastPricePaintAt)));
@@ -3816,7 +3816,7 @@ function scheduleLivePaint(){
     setTimeout(()=>{
       patternComparePaintQueued=false;
       if(patternComparison&&!$('patternCompare')?.hidden&&
-         document.visibilityState==='visible'){
+         patternWindowVisible()){
        refreshPatternComparisonCandles();
        renderPatternComparison();
       }
@@ -7088,6 +7088,11 @@ function openDesktopPatternWindow(){
   for(const root of patternPopupRoots)doc.body.appendChild(root);
   win.addEventListener('resize',()=>{if(patternPopup===win)win.requestAnimationFrame(renderPatternComparison);});
   win.addEventListener('focus',()=>{if(patternPopup===win&&patternComparison)renderPatternComparison();});
+  win.addEventListener('blur',()=>{
+   if(patternPopup!==win)return;
+   for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])
+    $(id)?.dispatchEvent(new Event('pattern-window-blur'));
+  });
   doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&patternPopup===win){
    if(!$('patternCompareEntryModal').hidden)closePatternEntry();else closePatternComparison();
   }});
@@ -9516,33 +9521,47 @@ function initPatternComparison(){
   return Math.max(.5,(canvas.clientWidth-76)/
    Math.max(10,view?.manualViewport?.slots??((view?.count||60)+extra)));
  };
-  const pcMouse=e=>document.documentElement.id==='hanine-windows'&&e.pointerType==='mouse';
-  let hoverFrame=0,hovering=false;
+  const pcMouse=e=>canvas.ownerDocument.documentElement.id==='hanine-windows'&&e.pointerType==='mouse';
+  let hoverFrame=0,hoverOwner=null,hovering=false;
+  function cancelHoverFrame(){
+   if(hoverFrame&&hoverOwner)hoverOwner.cancelAnimationFrame(hoverFrame);
+   hoverFrame=0;hoverOwner=null;
+  }
   function clearHover(){
-   cancelAnimationFrame(hoverFrame);
+   cancelHoverFrame();
    if(hovering){hovering=false;clearComparisonGuides();}
   }
   function hover(e){
    if(!patternComparison||$('patternCompare').hidden||!$('patternCompareEntryModal')?.hidden)return;
-   const r=canvas.getBoundingClientRect();
-   if(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom){clearHover();return;}
-   if(e.clientX>=r.right-71){
-    if(pinnedPriceLabelAt(e.clientX,e.clientY)===null)clearHover();
+   const r=canvas.getBoundingClientRect(),x=e.clientX,y=e.clientY;
+   if(x<r.left||x>=r.right||y<r.top||y>=r.bottom){clearHover();return;}
+   if(x>=r.right-71){
+    if(pinnedPriceLabelAt(x,y)===null)clearHover();
     return;
    }
-   cancelAnimationFrame(hoverFrame);hovering=true;
-   hoverFrame=requestAnimationFrame(()=>{
-    inspectAtX(e.clientX,false);
+   cancelHoverFrame();hovering=true;
+   // A detached canvas must paint using its own visible window, not the
+   // opener's frame clock (which can be suspended when covered/minimized).
+   const owner=canvas.ownerDocument.defaultView||window;
+   hoverOwner=owner;
+   hoverFrame=owner.requestAnimationFrame(()=>{
+    hoverFrame=0;hoverOwner=null;
+    if(!hovering||!patternComparison||$('patternCompare').hidden||
+       !$('patternCompareEntryModal')?.hidden||canvas.ownerDocument.defaultView!==owner)return;
+    const rect=canvas.getBoundingClientRect();
+    if(x<rect.left||x>=rect.right-71||y<rect.top||y>=rect.bottom){clearHover();return;}
+    inspectAtX(x,false);
     const view=patternCompareView(which),axis=view?.priceAxisRange;
-    if(axis&&e.clientY-r.top>=axis.top&&e.clientY-r.top<=axis.bottom)inspectAtPriceY(e.clientY);
+    if(axis&&y-rect.top>=axis.top&&y-rect.top<=axis.bottom)inspectAtPriceY(y);
     else if(view){view.inspectPrice=null;renderPatternComparison();}
    });
   }
   canvas.addEventListener('pointerleave',e=>{if(pcMouse(e))clearHover();});
-  window.addEventListener('blur',clearHover);
+  canvas.addEventListener('pattern-window-blur',clearHover);
+  window.addEventListener('blur',()=>{if(canvas.ownerDocument===document)clearHover();});
   canvas.addEventListener('pointerdown',e=>{
    if(!patternComparison||(pcMouse(e)&&e.button!==0))return;
-   cancelAnimationFrame(hoverFrame);
+   cancelHoverFrame();
    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
    if(pointers.size===1){
     clearHold();holdingCrosshair=false;
