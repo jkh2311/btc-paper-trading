@@ -105,11 +105,12 @@
   // Never restore an ON command from the persistent settings snapshot.
   let grant=null,remote=null,requestId=null,remoteTimer;
   const desktop=()=>document.documentElement.id==='hanine-windows';
+  const viewingControl=()=>!desktop()&&!document.hidden&&byId('signalPrefsCard')?.open&&byId('pcSignalArm')?.getClientRects().length>0;
   function remoteIdle(text){
     clearTimeout(remoteTimer);remote=null;requestId=null;
     const toggle=byId('pcSignalArm');
     if(desktop()||!toggle)return;
-    toggle.disabled=true;toggle.textContent='PC 자동매매 시작';
+    toggle.disabled=true;toggle.textContent='PC 상태 확인 필요';
     byId('pcSignalExecutionStatus').textContent=text;
   }
   async function sendControl(s,data){
@@ -142,14 +143,17 @@
            (!m.on||(m.direction===byId('pcSignalDirection').value&&m.opposite===byId('pcSignalOpposite').value&&m.timeframe===byId('pcSignalTimeframe').value)))button.click();
       }else if(m.kind!=='query')return;
       grant={token:crypto.randomUUID(),until:Date.now()+30000,armed:armed()};
-      await sendControl(s,{kind:'state',id:m.id,token:grant.token,on:armed(),enabled:!button.disabled,text:info.textContent.slice(0,140)});
+      await sendControl(s,{kind:'state',id:m.id,token:grant.token,on:armed(),enabled:!button.disabled,text:(m.kind==='set'&&m.on&&!armed()?'시작되지 않음 · PC의 API 잠금 해제와 진입 설정을 확인하세요.':info.textContent.slice(0,140))});
     }else if(!desktop()&&pair.role==='phone'){
       if(m.kind==='changed'){if(byId('signalPrefsCard')?.open)askPc();return;}
       if(m.kind!=='state'||m.id!==requestId||typeof m.on!=='boolean'||typeof m.token!=='string')return;
       clearTimeout(remoteTimer);requestId=null;remote=m;
-      button.disabled=m.enabled!==true;button.textContent=m.on?'PC 자동매매 중지':'PC 자동매매 시작';
+      button.disabled=m.enabled!==true;button.textContent=m.on?'실전자동매매 끄기':'실전자동매매 시작';
       info.textContent='PC 확인 '+new Date().toLocaleTimeString('ko-KR')+' · '+(m.on?'ON':'OFF')+' · '+m.text;
-      remoteTimer=setTimeout(()=>{remote=null;button.disabled=true;info.textContent+=' · 최신 상태는 다시 확인하세요.';},28000);
+      remoteTimer=setTimeout(()=>{
+        if(viewingControl()&&session?.open){askPc();return;}
+        remoteIdle('PC 상태 확인을 눌러 현재 상태를 확인하세요.');
+      },25000);
     }
   }
   window.addEventListener('load',()=>{
@@ -164,10 +168,16 @@
       new MutationObserver(changed).observe(button,{attributes:true,attributeFilter:['data-armed']});
       return;
     }
+    card.querySelector('summary').textContent='실전자동매매 · PC 원격 제어';
     remoteIdle('PC 상태 미확인');
     const refresh=document.createElement('button');refresh.type='button';refresh.textContent='PC 상태 확인';
     button.after(refresh);refresh.onclick=askPc;
     card.addEventListener('toggle',()=>{if(card.open)askPc();});
+    document.addEventListener('visibilitychange',()=>{if(viewingControl())askPc();});
+    const visibility=new IntersectionObserver(entries=>{
+      if(entries.some(e=>e.isIntersecting)&&viewingControl()&&!remote&&!requestId)askPc();
+    });
+    visibility.observe(button);
     button.onclick=()=>{
       if(!remote||button.disabled)return;
       const command={kind:'set',token:remote.token,on:!remote.on,id:crypto.randomUUID(),
@@ -241,7 +251,11 @@
         queueSend(s);return;
       }
       pair.paired=true;saved();controls();status('동기화 연결됨 · 설정 변경을 양쪽에 반영합니다.');
-      if(msg.hello||changed||!s.confirmed){s.confirmed=true;queueSend(s);}
+      if(msg.hello||changed||!s.confirmed){
+        const reconnect=msg.hello||!s.confirmed;
+        s.confirmed=true;queueSend(s);
+        if(reconnect&&viewingControl())askPc();
+      }
     }catch{status('기기 연결 유지 중 · 적용하지 못한 설정이 있습니다.');}
   }
   function listen(s){
