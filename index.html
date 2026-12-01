@@ -4361,7 +4361,8 @@ function drawRmi(){
  // Match the primary candle plot exactly: draw() uses w - 72 - 8.
  const showRmi=chartIndicators.rmi!==false,showDisparity=chartIndicators.disparity!==false;
  const split=showRmi&&showDisparity?Math.max(31,Math.min(h-23,Math.round(h*rmiDisparityRatio))):showRmi?h:0;
- const pw=w-80,rmiTop=14,rmiBottom=showRmi&&showDisparity?split-3:h-5;
+ const pcReadout=document.documentElement.id==='hanine-windows';
+ const pw=w-80,rmiTop=pcReadout?22:14,rmiBottom=showRmi&&showDisparity?split-3:h-5;
  const rmiCenter=(rmiTop+rmiBottom)/2;
  const rmiHalfSpan=Math.max(6,(rmiBottom-rmiTop)/2);
  const yRmi=v=>rmiCenter+(50-v)/50*rmiHalfSpan*rmiValueZoom;
@@ -4501,8 +4502,8 @@ function drawRmi(){
  }
 
  if(showRmi){
-  ctx.fillStyle='#f04445';ctx.font='bold 10px sans-serif';
-  ctx.fillText('RMI '+(Number.isFinite(v)?v.toFixed(1):'--'),8,11);
+  ctx.fillStyle=pcReadout?'#ff7074':'#f04445';ctx.font=pcReadout?'bold 17px sans-serif':'bold 10px sans-serif';
+  ctx.fillText('RMI '+(Number.isFinite(v)?v.toFixed(1):'--'),8,pcReadout?18:11);
  }
  if(showDisparity){
   ctx.font='9px sans-serif';ctx.fillStyle='#ed303c';ctx.fillText('200',Math.max(70,pw-104),h-5);
@@ -4754,9 +4755,14 @@ function stableChartVolumeMax(a,tf){
   chartVolumeAnchor.max=Math.max(chartVolumeAnchor.max,Number(a.at(-1)?.v)||0);
   return chartVolumeAnchor.max;
 }
+function pcChartZoomLimit(bars, fallback){
+  return document.documentElement.id==='hanine-windows'
+    ? Math.max(fallback,Math.min(2400,bars.length+futureSlots))
+    : fallback;
+}
 function zoomChartKeepingAnchor(nextCount){
   const a=chartViewBars()||[],previous=visibleWindow(a);
-  const next=Math.max(20,Math.min(400,Math.round(nextCount)));
+  const next=Math.max(20,Math.min(pcChartZoomLimit(a,400),Math.round(nextCount)));
   if(a.length){
     const ratio=previous.end===a.length
       ?Math.max(.1,Math.min(.9,(a.length-.5-previous.left)/previous.count))
@@ -10106,7 +10112,7 @@ function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEd
  if(chartIndicators.bb)for(const key of ['upper','mid','lower'])line((z.bb||[]).map(v=>v?.[key]),'#63b6a8',1.2);
  line(z.prices,'#ffd780',2.1);ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle='#ffe0a0';ctx.fillText((lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12);ctx.restore();
 }
-function draw(){updateDailyHistoryJump();updateIntradayHistoryJump();if($('tf').value==='10m')syncTenMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a||a.length<($('tf').value==='30s'?1:22)){ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=Math.max(20,Math.min((chartIndicators.maForecast||chartIndicators.bbForecast)?600:400,viewCount));let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
+function draw(){updateDailyHistoryJump();updateIntradayHistoryJump();if($('tf').value==='10m')syncTenMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a||a.length<($('tf').value==='30s'?1:22)){ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=Math.max(20,Math.min(pcChartZoomLimit(a,(chartIndicators.maForecast||chartIndicators.bbForecast)?600:400),viewCount));let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
 const selectedForecast=!chartJumpSegment&&readSharedPatternSelection();
 if(!data.length&&!selectedForecast)return;
 if(chartJumpSegment?.bars===a)scheduleJumpExtension(a,left,count);let right=72,plotW=w-right-8,top=18,priceBottom=Math.max(42,h-Math.max(31,h*(document.body.classList.contains('chart-focus-mode')?focusVolumeFraction:normalVolumeFraction))),volTop=priceBottom+18,volBottom=h-8;let bb=data.map((v,i)=>{let k=start+i;if(k<19)return null;let v20=a.slice(k-19,k+1).map(x=>x.c),m=v20.reduce((x,y)=>x+y,0)/20,sd=Math.sqrt(v20.reduce((x,y)=>x+(y-m)**2,0)/20);return {mid:m,upper:m+2*sd,lower:m-2*sd}});const anchor=stableChartPriceRange(a,$('tf').value),base={lo:anchor.lo,hi:anchor.hi};
@@ -14152,6 +14158,8 @@ resumeState();renderState();
 })();
 </script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=1"></script><style>
 /* The Windows launcher opens this page using Edge or Chrome. */
+#hanine-windows #disparityStageInspectorText {font-size:16px;font-weight:700;line-height:1.25}
+
 #hanine-windows .pc-strategy-tools {display:flex;align-items:center;gap:6px;max-width:100%}
 #hanine-windows .pc-strategy-tools {flex-wrap:wrap}
 #hanine-windows .pc-strategy-tools :is(#latest,#expandChartBtn) {width:auto;white-space:nowrap;padding:0 10px;font-size:12px}
