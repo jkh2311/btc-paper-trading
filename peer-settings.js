@@ -191,7 +191,7 @@
     grant=null;remoteIdle('PC 연결 상태 미확인');
     const old=session;session=null;
     clearInterval(scanTimer);
-    if(old){clearTimeout(old.retry);clearTimeout(old.sendTimer);old.stream?.close();old.abort.abort();}
+    if(old){clearTimeout(old.retry);clearTimeout(old.handshakeTimer);clearTimeout(old.sendTimer);old.stream?.close();old.abort.abort();}
   }
   function forget(){
     halt();pair=null;waitingForCode=false;localStorage.removeItem(storageKey);
@@ -210,7 +210,7 @@
   async function pump(s){
     s.sending=true;s.dirty=false;
     const hello=s.hello;s.hello=false;
-    let delay=250;
+    let delay=250,retryAfter=0,reason='네트워크 전송 실패';
     try{
       const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes))));
       const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true});
@@ -218,12 +218,29 @@
       const response=await fetch(s.url+'?cache=no&firebase=no',{
         method:'POST',body:message,credentials:'omit',referrerPolicy:'no-referrer',signal:s.abort.signal
       });
-      if(!response.ok){if(response.status===429)s.backoff=Math.max(30000,s.backoff);throw Error();}
+      if(!response.ok){
+        reason='전송 오류 HTTP '+response.status;
+        if(response.status===429){
+          reason='중계 서비스 요청 한도 (HTTP 429)';
+          const header=response.headers.get('Retry-After');
+          const seconds=Number(header);
+          retryAfter=Math.max(60000,Number.isFinite(seconds)?seconds*1000:(Date.parse(header)-Date.now()||0));
+        }
+        throw Error(reason);
+      }
       s.backoff=1000;
+      if(!s.confirmed){
+        status('연결 정보 유지 중 · 상대 기기 응답 대기');
+        if(!s.handshakeTimer)s.handshakeTimer=setTimeout(()=>{
+          s.handshakeTimer=null;
+          if(session===s&&s.open&&!s.confirmed)queueSend(s,true);
+        },60000);
+      }
     }catch{
       if(session!==s)return;
-      s.dirty=true;s.hello ||= hello;delay=s.backoff;s.backoff=Math.min(120000,delay*2);
-      status('연결 정보 유지 중 · 전송을 다시 시도합니다.');
+      s.confirmed=false;s.dirty=true;s.hello=true;
+      delay=Math.max(s.backoff,retryAfter);s.backoff=Math.min(120000,delay*2);
+      status('연결 정보 유지 중 · '+reason+' · '+Math.ceil(delay/1000)+'초 후 재시도');
     }finally{
       s.sending=false;
       if(session===s){
@@ -250,6 +267,7 @@
       if(pair.role==='phone'&&!pair.paired&&!Object.keys(msg.state).length){
         queueSend(s);return;
       }
+      clearTimeout(s.handshakeTimer);s.handshakeTimer=null;
       pair.paired=true;saved();controls();status('동기화 연결됨 · 설정 변경을 양쪽에 반영합니다.');
       if(msg.hello||changed||!s.confirmed){
         const reconnect=msg.hello||!s.confirmed;
@@ -266,6 +284,7 @@
     ws.onerror=()=>ws.close();
     ws.onclose=()=>{
       if(session!==s||s.stream!==ws)return;
+      clearTimeout(s.handshakeTimer);s.handshakeTimer=null;
       grant=null;remoteIdle('PC 연결 상태 미확인');s.open=false;s.confirmed=false;status('기기 연결 유지 중 · 인터넷 재연결 대기');
       s.retry=setTimeout(()=>listen(s),s.reconnect);s.reconnect=Math.min(30000,s.reconnect*2);
     };
@@ -307,8 +326,12 @@
   };
   window.addEventListener('pagehide',()=>{try{scan();}finally{halt();}});
   window.addEventListener('pageshow',()=>{if(pair&&!session)void connect();});
-  window.addEventListener('online',()=>{if(pair)void connect();});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pair)void connect();});
+  window.addEventListener('online',()=>{if(pair&&!session?.open)void connect();});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden||!pair)return;
+    if(!session?.open){void connect();return;}
+    if(!session.confirmed)queueSend(session,true);
+  });
   try{pair=JSON.parse(localStorage.getItem(storageKey));}catch{}
   controls();
   if(pair)window.addEventListener('load',()=>{
