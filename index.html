@@ -1815,7 +1815,38 @@ body.pattern-compare-real-order #entrySheet{z-index:100200!important;position:fi
  .patternCompare .patternCompareCompactToolbar #patternCompareBlendToggle{font-size:10px!important;padding:2px 4px!important}
  .patternCompare .patternCompareCompactToolbar #patternCompareClose{font-size:10px!important;padding:2px 4px!important}
 }
-</style></head><body><header class="app-header"><div class="brand"><b>₿ BTCUSDT</b><small>실시간 · 모의매매</small></div><div class="header-actions"><span class="pill" id="mode">연결 중</span><button id="autoPaperQuickToggle" type="button" aria-pressed="false" aria-label="자동 모의매매 켜기">AUTO OFF</button><button id="retry" class="icon-btn" aria-label="앱 새로고침" title="앱 전체 새로고침">↻</button><button id="settingsTop" class="icon-btn" aria-label="설정" title="설정">⚙</button></div></header>
+</style><style>
+@media (min-width:801px) {
+  #hanine-windows main:has(> #page-chart.active) {
+    max-width:none; width:100%; padding-inline:clamp(12px,1.25vw,28px);
+  }
+  #hanine-windows #page-chart.active {
+    display:flex; flex-wrap:wrap; align-items:center; align-content:start;
+    gap:8px 14px;
+  }
+  #hanine-windows #page-chart > .price-panel {
+    display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px;
+    padding:4px 0; margin:0; max-width:100%;
+  }
+  #hanine-windows #page-chart .tf-tabs {margin:0}
+  #hanine-windows #page-chart #tf {width:104px;margin:0}
+  #hanine-windows #page-chart .daily-volume,
+  #hanine-windows #page-chart .auto-panel {
+    flex:0 1 350px; max-width:100%; min-width:0; margin:0;
+  }
+  #hanine-windows #page-chart .oi-toolbar {flex:0 1 auto;margin:0}
+  #hanine-windows #page-chart > :is(.chart-panel,#oiPanel,.candle-info) {
+    flex:0 0 100%; width:100%; min-width:0; margin:0;
+  }
+  #hanine-windows #page-chart .chart-panel {border-radius:12px}
+  #hanine-windows #page-chart #chart {height:clamp(390px,46vh,620px)}
+  #hanine-windows #page-chart .chart-tools {display:flex;flex:0 0 auto;gap:6px;margin:0}
+  #hanine-windows #page-chart .chart-tools button {flex:none;min-width:36px;padding:6px 12px}
+  #hanine-windows #page-chart .account-strip {flex:0 0 auto;gap:12px;margin:0;padding:5px 12px}
+  #hanine-windows #page-chart #entrySheet {width:min(100%,520px)}
+}
+</style>
+</head><body><header class="app-header"><div class="brand"><b>₿ BTCUSDT</b><small>실시간 · 모의매매</small></div><div class="header-actions"><span class="pill" id="mode">연결 중</span><button id="autoPaperQuickToggle" type="button" aria-pressed="false" aria-label="자동 모의매매 켜기">AUTO OFF</button><button id="retry" class="icon-btn" aria-label="앱 새로고침" title="앱 전체 새로고침">↻</button><button id="settingsTop" class="icon-btn" aria-label="설정" title="설정">⚙</button></div></header>
 <main>
 <section class="tab-page active" id="page-chart">
  <div class="price-panel"><div class="quote-wrap"><div class="price" id="price">-- USDT</div><div id="funding" class="funding" aria-live="polite">펀딩 조회 중</div></div><div class="tf-tabs"><select id="tf" aria-label="차트 시간봉"><option value="1m">1분</option><option value="1s">1초 · 현물</option><option value="30s">30초 · 선물</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="1h">1시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select></div><div id="convergenceBanner" class="convergence-banner" hidden role="status"></div><div id="status" style="display:none" aria-live="polite"></div><button id="demo" style="display:none" tabindex="-1" aria-hidden="true">데모 가격 사용</button></div>
