@@ -60,17 +60,43 @@
 
   const storageKey='hanine.settings-pair.v2';
   const enc=new TextEncoder(),dec=new TextDecoder();
+  const relayKey='hanine.direct-sync.origin.v1';
+  function validOrigin(value){
+    const origin=value.trim().toLowerCase().replace(/\/$/,'');
+    return /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+\.ts\.net$/.test(origin)?origin:'';
+  }
+  let relayOrigin=validOrigin(localStorage.getItem(relayKey)||'');
   const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   let pair=null,session=null,scanTimer,waitingForCode=false;
   const saved=()=>localStorage.setItem(storageKey,JSON.stringify(pair));
   const exchange=byId('peerExchange'),input=byId('peerIn'),output=byId('peerOut');
+  const relayRow=document.createElement('div');
+  const relayLabel=document.createElement('label');
+  const relayInput=document.createElement('input');
+  relayInput.id='peerDirectOrigin';relayInput.type='url';relayInput.autocomplete='off';
+  relayInput.placeholder='https://PC이름.tailnet이름.ts.net';
+  relayInput.value=relayOrigin;relayInput.style.width='100%';
+  relayLabel.htmlFor=relayInput.id;relayLabel.textContent='PC 직접통신 주소 (Tailscale HTTPS)';
+  const relaySave=document.createElement('button');
+  relaySave.type='button';relaySave.textContent='직접통신 주소 저장 / 재연결';
+  const relayHelp=document.createElement('p');
+  relayHelp.textContent='PC와 휴대폰에 같은 Tailscale 계정으로 연결하고, PC 통신 서버의 HTTPS 주소를 양쪽에 저장하세요. 기존 연결 코드는 그대로 사용합니다.';
+  relayRow.append(relayLabel,relayInput,relaySave,relayHelp);
+  exchange.before(relayRow);
+  relaySave.onclick=()=>{
+    const origin=validOrigin(relayInput.value);
+    if(!origin){status('Tailscale의 전체 HTTPS 주소(.ts.net)를 입력하세요.');return;}
+    relayOrigin=origin;relayInput.value=origin;localStorage.setItem(relayKey,origin);
+    controls();
+    if(pair)void connect();else status('직접통신 주소 저장됨 · 휴대폰 연결 코드를 사용하세요.');
+  };
   function controls(){
     const inviting=pair?.role==='phone'&&!pair.paired;
     exchange.hidden=!inviting&&!waitingForCode;
     output.hidden=byId('peerCopy').hidden=output.labels[0].hidden=!inviting;
     input.hidden=byId('peerAccept').hidden=input.labels[0].hidden=!waitingForCode;
     output.value=inviting?pair.secret:'';
-    byId('peerPhone').disabled=byId('peerPc').disabled=!!pair||waitingForCode;
+    byId('peerPhone').disabled=byId('peerPc').disabled=!relayOrigin||!!pair||waitingForCode;
     byId('peerStop').hidden=!pair&&!waitingForCode;
     byId('peerStop').textContent=pair?'기기 연결 해제':'취소';
   }
@@ -113,12 +139,25 @@
     toggle.disabled=true;toggle.textContent='PC 상태 확인 필요';
     byId('pcSignalExecutionStatus').textContent=text;
   }
+  async function requestRelay(s,method,query='',body){
+    const controller=new AbortController();
+    const abort=()=>controller.abort();
+    if(s.abort.signal.aborted)abort();
+    else s.abort.signal.addEventListener('abort',abort,{once:true});
+    const timer=setTimeout(abort,method==='GET'?25000:10000);
+    try{
+      const response=await fetch(s.url+query,{method,body,signal:controller.signal,
+        credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error'});
+      return {response,data:method==='GET'&&response.ok?await response.json():null};
+    }finally{
+      clearTimeout(timer);s.abort.signal.removeEventListener('abort',abort);
+    }
+  }
   async function sendControl(s,data){
     if(!s?.open||!pair?.paired||session!==s)throw Error();
     const message=await packet(s,{role:pair.role,control:data});
     if(session!==s)throw Error();
-    const response=await fetch(s.url+'?cache=no&firebase=no',{method:'POST',body:message,
-      signal:s.abort.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+    const {response}=await requestRelay(s,'POST','',message);
     if(!response.ok)throw Error();
   }
   function askPc(){
@@ -191,7 +230,7 @@
     grant=null;remoteIdle('PC 연결 상태 미확인');
     const old=session;session=null;
     clearInterval(scanTimer);
-    if(old){clearTimeout(old.retry);clearTimeout(old.handshakeTimer);clearTimeout(old.sendTimer);old.stream?.close();old.abort.abort();}
+    if(old){clearTimeout(old.retry);clearTimeout(old.handshakeTimer);clearTimeout(old.sendTimer);old.abort.abort();}
   }
   function forget(){
     halt();pair=null;waitingForCode=false;localStorage.removeItem(storageKey);
@@ -215,13 +254,11 @@
       const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes))));
       const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true});
       if(session!==s)return;
-      const response=await fetch(s.url+'?cache=no&firebase=no',{
-        method:'POST',body:message,credentials:'omit',referrerPolicy:'no-referrer',signal:s.abort.signal
-      });
+      const {response}=await requestRelay(s,'POST','',message);
       if(!response.ok){
         reason='전송 오류 HTTP '+response.status;
         if(response.status===429){
-          reason='중계 서비스 요청 한도 (HTTP 429)';
+          reason='PC 통신 서버 요청 오류 (HTTP 429)';
           const header=response.headers.get('Retry-After');
           const seconds=Number(header);
           retryAfter=Math.max(60000,Number.isFinite(seconds)?seconds*1000:(Date.parse(header)-Date.now()||0));
@@ -248,16 +285,14 @@
       }
     }
   }
-  async function receive(s,event){
+  async function receive(s,message){
     let msg;
     try{
-      const envelope=JSON.parse(event.data);
-      if(envelope.event==='open'){s.open=true;queueSend(s,true);return;}
-      if(envelope.event!=='message'||typeof envelope.message!=='string'||envelope.message.length>4080)return;
-      const bytes=Uint8Array.from(atob(envelope.message),c=>c.charCodeAt(0));
+      if(typeof message!=='string'||message.length>16384)return;
+      const bytes=Uint8Array.from(atob(message),c=>c.charCodeAt(0));
       msg=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},s.key,bytes.slice(12))));
     }catch{return;}
-    if(session!==s||msg.role!==(pair.role==='phone'?'pc':'phone'))return;
+    if(session!==s||!msg||msg.role!==(pair.role==='phone'?'pc':'phone'))return;
     if(msg.control){try{await control(s,msg.control);}catch{}return;}
     s.controlVersion=msg.controlVersion===1;s.timeframes=msg.timeframes===true;
     if(msg.unlink){forget();return;}
@@ -276,23 +311,44 @@
       }
     }catch{status('기기 연결 유지 중 · 적용하지 못한 설정이 있습니다.');}
   }
-  function listen(s){
+  function validPoll(data){
+    return data&&typeof data.epoch==='string'&&/^[0-9a-f]{32}$/.test(data.epoch)&&
+      Number.isSafeInteger(data.cursor)&&data.cursor>=0&&Array.isArray(data.messages)&&
+      data.messages.length<=128&&data.messages.every(m=>typeof m==='string'&&m.length<=16384);
+  }
+  async function listen(s){
     if(session!==s)return;
-    const ws=new WebSocket(s.url.replace('https:','wss:')+'/ws');s.stream=ws;
-    let chain=Promise.resolve();
-    ws.onmessage=e=>{if(session===s&&s.stream===ws)chain=chain.then(()=>session===s&&receive(s,e)).catch(()=>{});};
-    ws.onerror=()=>ws.close();
-    ws.onclose=()=>{
-      if(session!==s||s.stream!==ws)return;
+    try{
+      let {response,data}=await requestRelay(s,'GET');
+      if(session!==s)return;
+      if(!response.ok||!validPoll(data)||data.messages.length)throw Error('initial poll');
+      let {epoch,cursor}=data;
+      s.open=true;s.reconnect=1000;
+      status('PC 직접통신 연결됨 · 상대 기기 응답 대기');
+      queueSend(s,true);
+      while(session===s){
+        ({response,data}=await requestRelay(s,'GET','?epoch='+epoch+'&after='+cursor));
+        if(session!==s)return;
+        if(!response.ok||!validPoll(data)||data.epoch!==epoch||
+           data.cursor!==cursor+data.messages.length)throw Error('poll reset');
+        cursor=data.cursor;
+        for(const message of data.messages){
+          if(session!==s)return;
+          await receive(s,message);
+        }
+      }
+    }catch{
+      if(session!==s)return;
       clearTimeout(s.handshakeTimer);s.handshakeTimer=null;
-      grant=null;remoteIdle('PC 연결 상태 미확인');s.open=false;s.confirmed=false;status('기기 연결 유지 중 · 인터넷 재연결 대기');
+      grant=null;remoteIdle('PC 연결 상태 미확인');s.open=false;s.confirmed=false;
+      status('PC 직접통신 연결 대기 · Tailscale, PC 통신 서버, 브라우저 로컬 네트워크 권한 확인');
       s.retry=setTimeout(()=>listen(s),s.reconnect);s.reconnect=Math.min(30000,s.reconnect*2);
-    };
-    ws.onopen=()=>{s.reconnect=1000;status('연결 정보 저장됨 · 상대 기기를 기다립니다.');};
+    }
   }
   async function connect(){
     halt();if(!pair)return;
     controls();
+    if(!relayOrigin){status('PC 직접통신 주소를 먼저 저장하세요 · 기존 연결 정보 유지 중');return;}
     const s={open:false,confirmed:false,backoff:1000,reconnect:1000,abort:new AbortController()};
     session=s;
     try{
@@ -300,7 +356,7 @@
       s.key=await crypto.subtle.importKey('raw',seed,'AES-GCM',false,['encrypt','decrypt']);
       const digest=await crypto.subtle.digest('SHA-256',seed);
       if(session!==s)return;
-      s.url='https://ntfy.sh/hanine-'+hex(new Uint8Array(digest)).slice(0,40);
+      s.url=relayOrigin+'/hanine-sync/v1/'+hex(new Uint8Array(digest));
       scan();listen(s);
       scanTimer=setInterval(()=>{if(scan())queueSend(s);},700);
     }catch{if(session===s)status('연결 준비 실패 · 새로고침하여 다시 시도하세요.');}
@@ -322,7 +378,7 @@
   byId('peerStop').onclick=async()=>{
     const s=session,role=pair?.role;const goodbye=s?.key&&s.url?packet(s,{role,unlink:true}):null;
     forget();
-    if(goodbye)try{await fetch(s.url+'?cache=no&firebase=no',{method:'POST',body:await goodbye,credentials:'omit',referrerPolicy:'no-referrer'});}catch{}
+    if(goodbye)try{await fetch(s.url,{method:'POST',body:await goodbye,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});}catch{}
   };
   window.addEventListener('pagehide',()=>{try{scan();}finally{halt();}});
   window.addEventListener('pageshow',()=>{if(pair&&!session)void connect();});
@@ -334,6 +390,7 @@
   });
   try{pair=JSON.parse(localStorage.getItem(storageKey));}catch{}
   controls();
+  if(!relayOrigin)status('PC 직접통신 주소를 먼저 저장하세요 · 기존 연결 정보 유지 중');
   if(pair)window.addEventListener('load',()=>{
     try{
       for(const key of keys)if(pair.state[key])write(key,pair.state[key][2]);
