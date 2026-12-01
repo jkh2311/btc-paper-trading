@@ -1842,17 +1842,17 @@ body.pattern-compare-real-order #entrySheet{z-index:100200!important;position:fi
   #hanine-windows #page-chart .pc-strategy-tools {flex-wrap:nowrap}
   #hanine-windows #page-chart .quote-wrap {width:270px;flex:0 0 270px;font-variant-numeric:tabular-nums}
   #hanine-windows #page-chart .quote-wrap .price {white-space:nowrap}
-  #hanine-windows #page-chart #combinedChart:not(.rmi-indicator-hidden) {
-    display:flex;flex-direction:column;height:calc(clamp(390px,46vh,620px) + 175px);
+  #hanine-windows #page-chart #combinedChart {
+    display:flex;flex-direction:column;height:var(--pc-plot-height,calc(46vh + 175px));
   }
   #hanine-windows #page-chart #chart {height:clamp(390px,46vh,620px)}
-  #hanine-windows #page-chart #combinedChart:not(.rmi-indicator-hidden) > #chart {
+  #hanine-windows #page-chart #combinedChart > #chart {
     height:0!important;min-height:80px;flex:1 1 0!important;
   }
   #hanine-windows #page-chart #combinedChart > #chartTimeAxisRow {flex-shrink:0}
   #hanine-windows #page-chart #rmiChart {
-    height:var(--rmi-height,130px)!important;min-height:var(--rmi-height,130px)!important;
-    max-height:var(--rmi-height,130px)!important;flex:0 0 var(--rmi-height,130px)!important;
+    height:var(--rmi-height,clamp(96px,18vh,220px))!important;min-height:var(--rmi-height,clamp(96px,18vh,220px))!important;
+    max-height:var(--rmi-height,clamp(96px,18vh,220px))!important;flex:0 0 var(--rmi-height,clamp(96px,18vh,220px))!important;
   }
   #hanine-windows #tradeBar #short {justify-self:start}
   #hanine-windows :is(body,#expandedChartOverlay) #tradeBar button#short {
@@ -14220,7 +14220,7 @@ resumeState();renderState();
 #hanine-windows #tradeBar .pc-available small {color:#aec6d5}
 #hanine-windows #tradeBar #focusPnlStrip {grid-area:3/5}
 @media(min-width:801px){
-  #hanine-windows body:not(.chart-focus-mode):not(.non-chart-tab) main {padding-bottom:220px}
+  #hanine-windows body:not(.chart-focus-mode):not(.non-chart-tab) main {padding-bottom:var(--pc-order-reserve,180px)}
 }
 @media (min-width:801px){
   #hanine-windows body:not(.non-chart-tab) #tradeBar {
@@ -14278,6 +14278,25 @@ resumeState();renderState();
   actions.className = 'pc-chart-actions';
   actions.append($('zoomIn'), $('zoomOut'), $('latest'), $('expandChartBtn'));
   toolbar.append(strategy, actions);
+
+  const plot = $('combinedChart');
+  const page = $('page-chart');
+  function fitDesktopPlot() {
+    if (innerWidth <= 800 || !page.classList.contains('active') || !page.contains(plot)) return;
+    const barTop = bar.getBoundingClientRect().top;
+    const plotTop = plot.getBoundingClientRect().top + window.scrollY;
+    const height = Math.max(150,Math.floor(barTop - plotTop - 1));
+    const value = height+'px';
+    page.parentElement.style.setProperty('--pc-order-reserve',Math.ceil(innerHeight-barTop)+'px');
+    if (plot.style.getPropertyValue('--pc-plot-height') === value) return;
+    plot.style.setProperty('--pc-plot-height',value);
+    requestAnimationFrame(()=>{draw();drawRmi()});
+  }
+  const plotLayout = new ResizeObserver(fitDesktopPlot);
+  for (const element of [bar, page, document.querySelector('.app-header'), ...page.children])
+    plotLayout.observe(element);
+  window.addEventListener('resize',fitDesktopPlot);
+  fitDesktopPlot();
 
   let hoverFrame = 0;
   function clearHover() {
