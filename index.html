@@ -11791,7 +11791,12 @@ function switchTab(name){
  if(chartVisible)requestAnimationFrame(()=>{draw();drawRmi();drawOi();paintLivePrice()});
  saveLastVisibleScreen(true);
 }
-for(const el of document.querySelectorAll('.nav-btn'))el.addEventListener('click',()=>switchTab(el.dataset.tab));$('settingsTop').onclick=()=>switchTab('settings');
+function selectMenuTab(name){
+ const openPanel=document.documentElement.id==='hanine-windows'&&name!=='chart'&&$('page-'+name).classList.contains('active');
+ switchTab(openPanel?'chart':name);
+}
+for(const el of document.querySelectorAll('.nav-btn'))el.addEventListener('click',()=>selectMenuTab(el.dataset.tab));
+$('settingsTop').onclick=()=>selectMenuTab('settings');
 
 
 
