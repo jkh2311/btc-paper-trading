@@ -1839,7 +1839,28 @@ body.pattern-compare-real-order #entrySheet{z-index:100200!important;position:fi
     flex:0 0 100%; width:100%; min-width:0; margin:0;
   }
   #hanine-windows #page-chart .chart-panel {border-radius:12px}
+  #hanine-windows #page-chart .pc-strategy-tools {flex-wrap:nowrap}
+  #hanine-windows #page-chart .quote-wrap {width:270px;flex:0 0 270px;font-variant-numeric:tabular-nums}
+  #hanine-windows #page-chart .quote-wrap .price {white-space:nowrap}
+  #hanine-windows #page-chart #combinedChart:not(.rmi-indicator-hidden) {
+    display:flex;flex-direction:column;height:calc(clamp(390px,46vh,620px) + 175px);
+  }
   #hanine-windows #page-chart #chart {height:clamp(390px,46vh,620px)}
+  #hanine-windows #page-chart #combinedChart:not(.rmi-indicator-hidden) > #chart {
+    height:0!important;min-height:80px;flex:1 1 0!important;
+  }
+  #hanine-windows #page-chart #combinedChart > #chartTimeAxisRow {flex-shrink:0}
+  #hanine-windows #page-chart #rmiChart {
+    height:var(--rmi-height,130px)!important;min-height:var(--rmi-height,130px)!important;
+    max-height:var(--rmi-height,130px)!important;flex:0 0 var(--rmi-height,130px)!important;
+  }
+  #hanine-windows #tradeBar #short {justify-self:start}
+  #hanine-windows :is(body,#expandedChartOverlay) #tradeBar button#short {
+    width:calc(100% - 12px)!important;position:relative;overflow:visible;
+  }
+  #hanine-windows #tradeBar #short::after {
+    content:"";position:absolute;right:-12px;top:4px;bottom:4px;width:1px;background:#536b81;pointer-events:none;
+  }
   #hanine-windows #page-chart .chart-tools {display:flex;flex:0 0 auto;gap:6px;margin:0}
   #hanine-windows #page-chart .chart-tools button {flex:none;min-width:36px;padding:6px 12px}
   #hanine-windows #page-chart .account-strip {flex:0 0 auto;gap:12px;margin:0;padding:5px 12px}
@@ -14165,7 +14186,8 @@ resumeState();renderState();
 #hanine-windows .pc-strategy-tools :is(#latest,#expandChartBtn) {width:auto;white-space:nowrap;padding:0 10px;font-size:12px}
 #hanine-windows #page-chart .chart-tools:not(:has(button)) {display:none}
 #hanine-windows .pc-strategy-tools .auto-panel {min-width:0;flex:1 1 auto;margin:0}
-#hanine-windows .pc-strategy-tools > button {flex:none;width:32px;height:32px;padding:0;font-size:16px}
+#hanine-windows .pc-chart-actions {display:flex;align-items:center;gap:6px;flex:none;white-space:nowrap}
+#hanine-windows .pc-chart-actions > button {flex:none;width:32px;height:32px;padding:0;font-size:16px}
 #hanine-windows #tradeBar .pc-available {flex-wrap:wrap;row-gap:2px}
 #hanine-windows .pc-available > div {display:inline-flex;align-items:baseline;gap:6px}
 #hanine-windows #page-chart .account-strip[hidden] {display:none!important}
@@ -14252,7 +14274,10 @@ resumeState();renderState();
   const toolbar = document.createElement('div');
   toolbar.className = 'pc-strategy-tools';
   strategy.before(toolbar);
-  toolbar.append(strategy, $('zoomIn'), $('zoomOut'), $('latest'), $('expandChartBtn'));
+  const actions = document.createElement('div');
+  actions.className = 'pc-chart-actions';
+  actions.append($('zoomIn'), $('zoomOut'), $('latest'), $('expandChartBtn'));
+  toolbar.append(strategy, actions);
 
   let hoverFrame = 0;
   function clearHover() {
