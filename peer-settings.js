@@ -80,9 +80,7 @@
   relayLabel.htmlFor=relayInput.id;relayLabel.textContent='PC 직접통신 주소 (Tailscale HTTPS)';
   const relaySave=document.createElement('button');
   relaySave.type='button';relaySave.textContent='직접통신 주소 저장 / 재연결';
-  const relayHelp=document.createElement('p');
-  relayHelp.textContent='PC와 휴대폰에 같은 Tailscale 계정으로 연결하고, PC 통신 서버의 HTTPS 주소를 양쪽에 저장하세요. 기존 연결 코드는 그대로 사용합니다.';
-  relayRow.append(relayLabel,relayInput,relaySave,relayHelp);
+  relayRow.append(relayLabel,relayInput,relaySave);
   exchange.before(relayRow);
   relaySave.onclick=()=>{
     const origin=validOrigin(relayInput.value);
