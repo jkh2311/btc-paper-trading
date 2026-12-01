@@ -1636,12 +1636,12 @@ function initPcSignalExecution(){
  if(!toggle||!info)return;
  const qualify=null;
  let armed=false,epoch=0,active=false;
- const stop=()=>{armed=false;epoch++;toggle.textContent='실전 자동매매 시작';};
+ const stop=()=>{armed=false;epoch++;toggle.dataset.armed='false';info.textContent='실전 자동매매 꺼짐';toggle.textContent='실전 자동매매 시작';};
  toggle.disabled=!qualify;
  toggle.onclick=()=>{
   if(armed){stop();info.textContent='자동 주문 중지';return;}
   if(!qualify||!credentialsSafe()||!$('pcSignalDirection').value||!$('pcSignalOpposite').value)return;
-  armed=true;epoch++;toggle.textContent='실전 자동매매 중지';info.textContent='새 신호 대기';
+  armed=true;epoch++;toggle.dataset.armed='true';toggle.textContent='실전 자동매매 중지';info.textContent='새 신호 대기';
  };
  document.addEventListener('btc:real-account-cleared',stop);
  window.addEventListener('pagehide',stop);
