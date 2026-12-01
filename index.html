@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261201-aligned-entry-v387"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261201-disparity-entry-v388"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -5160,6 +5160,16 @@ function rmiSelectedStrategyEvents(scores,times,strategy=rmiSignalStrategy,bars=
   events.readyActive=ready;events.readyAt=readyAt;
   return events;
 }
+function isStrongRmiSignal(side,short,medium,long){
+  if(![short,medium,long].every(Number.isFinite))return false;
+  const gap=1e-8;
+  if(side==='SHORT')return medium-short>gap&&long-medium>gap;
+  return side==='LONG'&&short-medium>gap&&medium-long>gap;
+}
+function rmiMarkerLabel(mark){
+  if(mark.strong)return mark.side==='LONG'?'강력 롱':'강력 숏';
+  return mark.aggressive?'적극롱신호':mark.side;
+}
 function chartRmiZoneMarkers(bars,start,end,asOf=Date.now()-1800,tf='1m'){
   if(!Array.isArray(bars)||bars.length<23)return [];
   const duration=candleDuration[tf]||60000;
@@ -5171,6 +5181,7 @@ function chartRmiZoneMarkers(bars,start,end,asOf=Date.now()-1800,tf='1m'){
   if(closed.length<23)return [];
   const scores=rmiSeries(closed),events=rmiSelectedStrategyEvents(
     scores,closed.map(b=>b.t),rmiSignalStrategy,closed,duration),markers=[];
+  const disparity=[20,50,200].map(period=>disparitySeries(closed,period));
   markers.readyActive=events.readyActive;markers.readyAt=events.readyAt;
   for(let i=1;i<closed.length;i++){
     if(closed[i].t<bars[start]?.t||closed[i].t>bars[end-1]?.t)continue;
@@ -5179,9 +5190,10 @@ function chartRmiZoneMarkers(bars,start,end,asOf=Date.now()-1800,tf='1m'){
     // other-timeframe changes. Replace any same-bar normal LONG.
     const aggressive=tf==='1h'&&Number.isFinite(scores[i-1])&&
       Number.isFinite(scores[i])&&scores[i-1]>2.6&&scores[i]<=2.6;
-    if(aggressive)markers.push({barTime:closed[i].t,side:'LONG',
-      aggressive:true,rmi:scores[i],chartOnly:true});
-    else if(events[i])markers.push({barTime:closed[i].t,side:events[i],chartOnly:true});
+    const side=aggressive?'LONG':events[i];
+    if(side)markers.push({barTime:closed[i].t,side,chartOnly:true,
+      strong:isStrongRmiSignal(side,...disparity.map(values=>values[i])),
+      ...(aggressive?{aggressive:true,rmi:scores[i]}:{})});
   }
   return markers;
 }
@@ -5669,7 +5681,7 @@ function drawAutoPaperSignals(ctx,a,start,end,left,bw,y,top,bottom,plotW){
     ctx.lineWidth=3;ctx.strokeStyle='#0b1728';ctx.strokeText(isLong?'▲':'▼',x,arrowY);
     ctx.fillStyle=color;ctx.fillText(isLong?'▲':'▼',x,arrowY);
     ctx.font=sign.aggressive?'bold 10px -apple-system,sans-serif':'bold 9px -apple-system,sans-serif';
-    const label=sign.aggressive?'적극롱신호':isLong?'LONG':'SHORT';
+    const label=rmiMarkerLabel(sign);
     ctx.strokeText(label,x,arrowY+(isLong?12:-11));
     ctx.fillText(label,x,arrowY+(isLong?12:-11));
   }
@@ -7459,7 +7471,7 @@ function drawPatternCompareSignals(ctx,bars,tf,start,end,X,Y,left,right,top,bott
   if(mark.side!=='LONG'&&mark.side!=='SHORT')continue;
   const i=patternCompareNearestIndex(bars,mark.barTime);
   if(bars[i]?.t!==mark.barTime||i<start||i>=end)continue;
-  events.push({i,side:mark.side,aggressive:!!mark.aggressive,type:'rmi'});
+  events.push({i,side:mark.side,aggressive:!!mark.aggressive,strong:mark.strong,type:'rmi'});
  }
  if(chartIndicators.disparity&&end>201){
   const offset=Math.max(0,start-500),source=bars.slice(offset,end);
@@ -7493,7 +7505,7 @@ function drawPatternCompareSignals(ctx,bars,tf,start,end,X,Y,left,right,top,bott
   const anchor=up?Y(bar.l)+(stage?28:14):Y(bar.h)-(stage?28:14);
   const y=Math.max(top+22,Math.min(bottom-19,anchor));
   const label=stage?(up?'모의 롱 · 2단계':'모의 숏 · 2단계'):
-   mark.aggressive?'적극롱신호':mark.side;
+   rmiMarkerLabel(mark);
   ctx.fillStyle=color;ctx.strokeStyle='#091521';ctx.lineWidth=2.7;
   ctx.font='bold 13px -apple-system,sans-serif';
   ctx.strokeText(up?'▲':'▼',x,y);ctx.fillText(up?'▲':'▼',x,y);
@@ -12493,10 +12505,10 @@ function signalAccountPnlText(){
   ' · '+(profit>=0?'+':'')+Math.round(profit*fx).toLocaleString('ko-KR')+'원':'';
  return '보유 '+side+' · 수익률 '+formatted+'\n미실현 손익 '+dollar+krw;
 }
-async function showSignalSystemNotification(side,price,tag='btc-signal',timeframe='1분봉'){
+async function showSignalSystemNotification(side,price,tag='btc-signal',timeframe='1분봉',strong=false){
  if(signalNotificationPermission()!=='granted')return false;
  const title=(timeframe==='10분봉'?'🔟 10분봉 ':'1분봉 ')+
-  (side==='SHORT'?'🔴 BTCUSDT SHORT 신호':'🟢 BTCUSDT LONG 신호');
+  (side==='SHORT'?'🔴 BTCUSDT ':'🟢 BTCUSDT ')+rmiMarkerLabel({side,strong})+' 신호';
  const body=timeframe+' RMI 확정봉'+(Number.isFinite(price)&&price>0?' · '+fmt(price)+' USDT':'')+
   '\n'+signalAccountPnlText();
  try{
@@ -12543,9 +12555,9 @@ function playSignalAlertSound(side){
     });
   }catch(e){console.warn('신호 알림 소리 재생 실패',e)}
 }
-function showSignalAlert(side,price,test=false){
+function showSignalAlert(side,price,test=false,strong=false){
   const el=$('signalAlertToast');if(!el)return;
-  const label=side==='SHORT'?'🔴 SHORT':'🟢 LONG';
+  const label=(side==='SHORT'?'🔴 ':'🟢 ')+rmiMarkerLabel({side,strong});
   el.textContent=(test?'소리 테스트 · ':'BTCUSDT · ')+label+' 신호'+(Number.isFinite(price)&&price>0?' · '+fmt(price)+' USDT':'');
   el.style.background=side==='SHORT'?'#60293d':'#125b4e';
   el.hidden=false;
@@ -12557,8 +12569,9 @@ function maybeAlertChartSignal(bar,bars){
   if(!signalAlertEnabled||demo)return;
   const now=Date.now(),closedAt=bar.t+60000;
   if(now-closedAt>45000||now<closedAt||closedAt<=rmiStrategyChangedAt)return;
-  const selected=chartRmiZoneMarkers(bars,Math.max(0,bars.length-1),bars.length,now-1800)
-    .find(x=>x.barTime===bar.t)?.side;
+  const mark=chartRmiZoneMarkers(bars,Math.max(0,bars.length-1),bars.length,now-1800)
+    .find(x=>x.barTime===bar.t);
+  const selected=mark?.side;
   if(!selected)return;
   const key=rmiSignalStrategy+':'+bar.t+':'+selected;
   if(signalAlertLastKey===key)return;
@@ -12573,8 +12586,8 @@ function maybeAlertChartSignal(bar,bars){
     // The bear strategy's READY (17 -> 25) is an audible alert too.
     playSignalAlertSound('READY');
   }else{
-   showSignalAlert(selected,bar.c);
-   void showSignalSystemNotification(selected,bar.c,'btc-rmi-'+key);
+   showSignalAlert(selected,bar.c,false,mark.strong);
+   void showSignalSystemNotification(selected,bar.c,'btc-rmi-'+key,'1분봉',mark.strong);
   }
 }
 // Ten-minute notifications only; no order or chart modification.
@@ -12600,7 +12613,11 @@ function maybeAlertTenMinuteSignal(minuteBars){
  const key='10m:'+rmiSignalStrategy+':'+bar.t+':'+side;
  if(key===lastTenMinuteSignalKey)return;
  lastTenMinuteSignalKey=key;
- void showSignalSystemNotification(side,bar.c,'btc-rmi-'+key,'10분봉');
+ const history=new Map((candles['10m']||[]).filter(x=>x.t<=bar.t).map(x=>[x.t,x]));
+ for(const x of ten)history.set(x.t,x);
+ const window=Array.from({length:200},(_,i)=>history.get(bar.t-(199-i)*600000));
+ const strong=window.every(Boolean)&&isStrongRmiSignal(side,...[20,50,200].map(n=>disparitySeries(window,n).at(-1)));
+ void showSignalSystemNotification(side,bar.c,'btc-rmi-'+key,'10분봉',strong);
 }
 // Independent READ-ONLY fetch of completed Binance 1m bars for notification
 // detection. Unlike AUTO, this never places orders or changes market arrays.
@@ -13110,7 +13127,7 @@ setInterval(()=>{
 },5000);
 timer=setInterval(()=>{if(demo){for(let tf of tfs){let a=candles[tf],v=a.at(-1),p=Math.max(1000,v.c*(1+(Math.random()-.5)*.001));a.push({t:Date.now(),o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:Math.round(30+Math.random()*200)});a.shift()}last=candles['1m'].at(-1).c;process();render()}else refresh()},45000);
 
-</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=mobile-period-385"></script><script src="./live-trading-controls.js?v=controls-221"></script><script src="./live-manual-orders.js?v=aligned-entry-387"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=switch-tp-replacement"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
+</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=mobile-period-385"></script><script src="./live-trading-controls.js?v=controls-221"></script><script src="./live-manual-orders.js?v=disparity-entry-388"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=switch-tp-replacement"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
 <script>
 /* v200: Opt-in foreground-only live switch. Standalone single TP trigger or
  * manual price. No 3-part TP integration. Never auto-arm after reload.
@@ -14554,7 +14571,7 @@ resumeState();renderState();
     const stages=$('pyramidEntryCount').value;
     const plan=opposite.value==='switch'?'청산 체결 확인 후 허용 방향으로만 재진입':opposite.value==='close'?'반대 신호 시 청산만':'반대 신호 처리 미선택';
     $('pcSignalPolicy').textContent='일반 지정가 · Post Only 해제 · '+stages+'단계'+
-     (Number(stages)===1?' (추가 진입 없음)':' (기준봉의 새 신호당 1단계)')+' · '+plan;
+     (Number(stages)===1?' (추가 진입 없음)':' (기준봉의 새 강력 신호당 1단계)')+' · '+plan;
   }
   for(const input of [direction,opposite,timeframe])input.addEventListener('change',()=>{
     localStorage.setItem(signalPrefsKey,JSON.stringify({direction:direction.value,opposite:opposite.value,timeframe:timeframe.value}));

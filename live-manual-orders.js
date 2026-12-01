@@ -1610,6 +1610,7 @@ function createPcSignalExecutor(io){
    // A fresh position read determines the residual even if cancellation
    // raced the final fill. Never size a replacement from the original order.
   }
+  if(options.strong!==true)return;
   if(((closed||pending.length)&&options.opposite!=='switch')||
      (options.direction!=='BOTH'&&options.direction!==side))return;
   const stages=await io.stages(side,dual);
@@ -1645,7 +1646,7 @@ async function readPcEntrySignal(base,closeTime,readBars){
  const trigger=latest.at(-1);
  if(!trigger||trigger.barTime+candleDuration[base]!==closeTime||
    !latest.every(a=>a?.side===trigger.side))return null;
- return {symbol:'BTCUSDT',side:trigger.side,barTime:trigger.barTime,closeTime};
+ return {symbol:'BTCUSDT',side:trigger.side,strong:trigger.strong===true,barTime:trigger.barTime,closeTime};
 }
 async function pcConfirmedKlines(tf,end){
  const native=tf==='10m'?'5m':tf,limit=tf==='10m'?1000:500;
@@ -1734,7 +1735,7 @@ function initPcSignalExecution(){
   const stamp=epoch,api=cred()?.apiKey;
   const check=()=>{if(!armed||epoch!==stamp||!api||cred()?.apiKey!==api)throw Error('자동 주문 중지 또는 계좌 변경');};
   const key='hanine.pc.auto.signal.'+stageAccountId(),id=d.closeTime.toString(36)+(d.side==='LONG'?'L':'S');
-  const options={direction:$('pcSignalDirection').value,opposite:$('pcSignalOpposite').value};
+  const options={strong:d.strong,direction:$('pcSignalDirection').value,opposite:$('pcSignalOpposite').value};
   active=true;
   try{
    await navigator.locks.request(key,{ifAvailable:true},async lock=>{
@@ -1743,7 +1744,7 @@ function initPcSignalExecution(){
     if(![val('stop'),val('rr')].every(x=>x>=.1&&x<=100))throw Error('익절·손절 설정 확인 필요');
     check();localStorage.setItem(key,String(d.closeTime));
     await execute(d.side,id,options,check);
-    info.textContent='신호 처리 완료 · '+d.side;
+    info.textContent=d.strong?'신호 처리 완료 · '+rmiMarkerLabel(d):'일반 신호 처리 · '+d.side+' · 신규 진입 제외';
    });
   }catch(err){stop();info.textContent='자동매매 중지 · '+err.message;}
   finally{active=false;}
