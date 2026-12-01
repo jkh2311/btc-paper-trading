@@ -212,10 +212,14 @@ async function usedManualStages(side,dual){
  }
  return {used:Math.max(position?1:0,retained.length)+external,live,open};
 }
-async function currentManualPositions(){
+async function currentManualPositions(strict=false){
  const data=await signed('GET','/fapi/v3/positionRisk',{symbol});
  const rows=Array.isArray(data)?data:[data];
  if(rows.some(p=>p?.symbol!==symbol))throw Error('포지션 응답 오류');
+ if(strict&&(!Array.isArray(data)||rows.some(p=>!['LONG','SHORT','BOTH'].includes(p.positionSide)||
+  typeof p.positionAmt!=='string'||!p.positionAmt.trim()||!Number.isFinite(Number(p.positionAmt))||
+  (p.positionSide==='LONG'&&Number(p.positionAmt)<0)||(p.positionSide==='SHORT'&&Number(p.positionAmt)>0))))
+  throw Error('실보유 포지션 수량 확인 실패');
  return rows.filter(p=>Math.abs(Number(p.positionAmt))>0);
 }
 
@@ -1702,6 +1706,15 @@ async function pcConfirmedKlines(tf,end){
  return tf==='10m'?buildTenMinuteCandles(bars,true):bars;
 }
 
+// Select once at arming; never unlock entries just because a held position
+// was closed or disappeared. A fresh explicit start is required.
+function pcHeldStartMode(rows,direction,opposite){
+ if(opposite!=='close'||!['LONG','SHORT'].includes(direction)||!rows.length)return false;
+ if(!rows.some(p=>p.positionSide===direction&&Math.abs(Number(p.positionAmt))>0||
+  p.positionSide==='BOTH'&&(direction==='LONG'?Number(p.positionAmt)>0:Number(p.positionAmt)<0)))
+  throw Error('보유 포지션과 진입 허용 방향이 다릅니다. 방향 설정을 확인하세요.');
+ return true;
+}
 function initPcSignalExecution(){
  if(document.documentElement.id!=='hanine-windows')return;
  const toggle=$('pcSignalArm'),info=$('pcSignalExecutionStatus');
@@ -1709,12 +1722,14 @@ function initPcSignalExecution(){
  let armedAt=0,lastEvaluated=0,scanning=false,clock=null;
  const configured=()=>pcEntryFrames.includes($('pcSignalTimeframe').value)&&
   ['LONG','SHORT','BOTH'].includes($('pcSignalDirection').value)&&['close','switch'].includes($('pcSignalOpposite').value);
- let armed=false,epoch=0,active=false;
- const stop=()=>{clearInterval(clock);clock=null;armed=false;epoch++;toggle.dataset.armed='false';info.textContent='실전 자동매매 꺼짐';toggle.textContent='실전 자동매매 시작';};
- const updateButton=()=>{toggle.disabled=!armed&&!configured();};
+ let armed=false,starting=false,heldOnly=false,armedApi=null,epoch=0,active=false;
+ const stop=()=>{clearInterval(clock);clock=null;armed=false;starting=false;heldOnly=false;armedApi=null;epoch++;toggle.dataset.armed='false';info.textContent='실전 자동매매 꺼짐';toggle.textContent='실전 자동매매 시작';};
+ const updateButton=()=>{toggle.disabled=!armed&&!starting&&!configured();};
  const strategy=$('rmiSignalStrategy');
  let strategyRevision=0,selectedStrategy=strategy.value;
- const waiting=()=>strategy.selectedOptions[0].textContent+' · 새 확정 신호 대기';
+ const waiting=()=>strategy.selectedOptions[0].textContent+(heldOnly?
+  ' · 기존 보유 '+($('pcSignalDirection').value==='SHORT'?'숏':'롱')+' 청산 전용 · 신규/추가 진입 금지 · 새 반대 확정 신호 대기':
+  ' · 새 확정 신호 대기');
  strategy.addEventListener('change',()=>{
   if(strategy.value===selectedStrategy)return;
   selectedStrategy=strategy.value;
@@ -1722,14 +1737,28 @@ function initPcSignalExecution(){
   if(armed){armedAt=Date.now();info.textContent=waiting();}
  });
  for(const id of ['pcSignalTimeframe','pcSignalDirection','pcSignalOpposite']){
-  $(id).addEventListener('change',()=>{if(armed){stop();info.textContent='설정 변경 · 실전 자동매매 꺼짐';}updateButton();});
+  $(id).addEventListener('change',()=>{if(armed||starting){stop();info.textContent='설정 변경 · 실전 자동매매 꺼짐';}updateButton();});
  }
  updateButton();
- toggle.onclick=()=>{
-  if(armed){stop();info.textContent='자동 주문 중지';return;}
+ toggle.onclick=async()=>{
+  if(armed||starting){stop();updateButton();info.textContent='자동 주문 중지';return;}
   if(!configured()||!credentialsSafe())return;
-  armedAt=Date.now();lastEvaluated=0;clock=setInterval(evaluateClose,500);
-  armed=true;epoch++;toggle.dataset.armed='true';toggle.textContent='실전 자동매매 중지';info.textContent=waiting();
+  const api=cred()?.apiKey,direction=$('pcSignalDirection').value,opposite=$('pcSignalOpposite').value;
+  if(!api)return;
+  const stamp=++epoch;
+  starting=true;toggle.textContent='시작 확인 취소';info.textContent='실보유 포지션 확인 중 · 아직 주문 감시 시작 전';
+  try{
+   const closeOnlyMode=opposite==='close'&&['LONG','SHORT'].includes(direction);
+   const rows=closeOnlyMode?await currentManualPositions(true):[];
+   if(epoch!==stamp||!starting)return;
+   if(cred()?.apiKey!==api||!configured())throw Error('계좌 또는 설정 변경');
+   heldOnly=pcHeldStartMode(rows,direction,opposite);
+   armedApi=api;starting=false;
+   armedAt=Date.now();lastEvaluated=0;clock=setInterval(evaluateClose,500);
+   armed=true;toggle.dataset.armed='true';toggle.textContent='실전 자동매매 중지';info.textContent=waiting();
+  }catch(e){
+   if(epoch===stamp){stop();updateButton();info.textContent='자동매매 시작 실패 · '+e.message;}
+  }
  };
  document.addEventListener('btc:real-account-cleared',stop);
  window.addEventListener('pagehide',stop);
@@ -1764,8 +1793,9 @@ function initPcSignalExecution(){
  });
  async function evaluateClose(){
   if(!armed||scanning||active||demo)return;
+  if(!armedApi||cred()?.apiKey!==armedApi){stop();updateButton();info.textContent='계좌 변경 · 자동매매 중지';return;}
   const tf=$('pcSignalTimeframe').value,step=candleDuration[tf],now=Date.now();
-  const minuteRule=selectedStrategy==='bull'&&$('pcSignalDirection').value!=='SHORT';
+  const minuteRule=!heldOnly&&selectedStrategy==='bull'&&$('pcSignalDirection').value!=='SHORT';
   const interval=minuteRule?60000:step;
   const end=Math.floor((now-1800)/interval)*interval;
   if(end<=armedAt||end<=lastEvaluated||now-end>15000)return;
@@ -1780,7 +1810,7 @@ function initPcSignalExecution(){
    };
    const heldClose=end%step===0?await readPcExistingCloseSignal(tf,end,readBars,
     $('pcSignalDirection').value,$('pcSignalOpposite').value,currentManualPositions):null;
-   const regular=heldClose||(end%step===0?await readPcEntrySignal(tf,end,readBars):null);
+   const regular=heldClose||(!heldOnly&&end%step===0?await readPcEntrySignal(tf,end,readBars):null);
    let signal=regular;
    if(!heldClose&&minuteRule&&(!regular||(regular.side==='LONG'&&!regular.strong))){
     const stage=readPcBullMinuteSignal(await readBars('1m',end),end);
@@ -1794,20 +1824,21 @@ function initPcSignalExecution(){
  }
  async function executeSignal(d,revision){
   const isCurrentStrategy=()=>strategyRevision===revision;
-  const stamp=epoch,api=cred()?.apiKey;
+  const stamp=epoch,api=armedApi;
   const check=()=>{if(!armed||epoch!==stamp||!api||cred()?.apiKey!==api)throw Error('자동 주문 중지 또는 계좌 변경');};
   const key='hanine.pc.auto.signal.'+stageAccountId(),id=d.closeTime.toString(36)+(d.side==='LONG'?'L':'S');
-  const options={strong:d.strong||d.minuteStage,entryOnly:d.entryOnly===true,closeOnly:d.closeOnly===true,direction:$('pcSignalDirection').value,opposite:$('pcSignalOpposite').value};
+  const options={strong:d.strong||d.minuteStage,entryOnly:d.entryOnly===true,closeOnly:heldOnly||d.closeOnly===true,direction:$('pcSignalDirection').value,opposite:$('pcSignalOpposite').value};
   active=true;
   try{
    await navigator.locks.request(key,{ifAvailable:true},async lock=>{
     if(!lock||!isCurrentStrategy()||Number(localStorage.getItem(key))>=d.closeTime)return;
+    if(heldOnly&&!d.closeOnly)return;
     if(!['SHORT','LONG','BOTH'].includes(options.direction)||!['close','switch'].includes(options.opposite))throw Error('자동 주문 방향 설정 확인 필요');
     if(!options.closeOnly&&![val('stop'),val('rr')].every(x=>x>=.1&&x<=100))throw Error('익절·손절 설정 확인 필요');
     check();localStorage.setItem(key,String(d.closeTime));
     await execute(d.side,id,options,check,isCurrentStrategy);
-    if(!isCurrentStrategy())return;
-    info.textContent=d.closeOnly?'기준봉 반대 신호 청산 처리 · '+(d.side==='LONG'?'숏':'롱')+' · 반대 신규 진입 없음':d.minuteStage?'1분봉 모의 롱 2단계 처리 완료':d.strong?'신호 처리 완료 · '+rmiMarkerLabel(d):'일반 신호 처리 · '+d.side+' · 신규 진입 제외';
+    if(!isCurrentStrategy()||!armed||epoch!==stamp)return;
+    info.textContent=heldOnly?'기준봉 반대 신호 청산 처리 · 청산 전용 유지 · 신규/추가 진입 금지 (일반 자동매매는 중지 후 재시작)':d.closeOnly?'기준봉 반대 신호 청산 처리 · '+(d.side==='LONG'?'숏':'롱')+' · 반대 신규 진입 없음':d.minuteStage?'1분봉 모의 롱 2단계 처리 완료':d.strong?'신호 처리 완료 · '+rmiMarkerLabel(d):'일반 신호 처리 · '+d.side+' · 신규 진입 제외';
    });
   }catch(err){stop();info.textContent='자동매매 중지 · '+err.message;}
   finally{active=false;}
