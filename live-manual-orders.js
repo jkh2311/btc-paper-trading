@@ -1559,6 +1559,144 @@ if(note)note.textContent='앱 활성 중 5초 갱신';
 const auto=setInterval(refreshLoop,5000);
 document.addEventListener('btc:credentials-unlocked',()=>void refreshLoop());
 document.addEventListener('visibilitychange',()=>{if(visible())void refreshLoop();});
+// Receives a qualified BTCUSDT signal from the PC strategy. All exchange I/O
+// is supplied by the existing signed-order client.
+function createPcSignalExecutor(io){
+ const terminal=new Set(['FILLED','CANCELED','EXPIRED','EXPIRED_IN_MATCH','REJECTED']);
+ async function cancelConfirmed(order){
+  let result;
+  try{result=await io.cancel(order.orderId);}catch{result=await io.lookup(order.orderId);}
+  if(String(result?.orderId)!==String(order.orderId)||!terminal.has(result.status))
+   throw Error('취소 또는 체결 확인 필요 · 후속 주문 중단');
+  return result;
+ }
+ async function execute(side,signalId,options,check){
+  const dual=await io.mode(),opposite=side==='LONG'?'SHORT':'LONG';
+  const direction=side==='LONG'?'BUY':'SELL';
+  const orders=await io.open();
+  for(const o of orders){
+   if(o.clientOrderId?.startsWith('hnAutoC'))throw Error('이전 자동 청산 주문 확인 필요');
+  }
+  const pending=orders.filter(o=>o.clientOrderId?.startsWith('hnAutoE')&&
+   o.side!==direction&&o.positionSide===(dual?opposite:'BOTH'));
+  for(const o of pending){check();await cancelConfirmed(o);}
+  const rules=await io.filters();
+  let closed=false,attempt=0,remaining=Infinity;
+  while(true){
+   check();
+   const rows=await io.positions();
+   const pos=rows.find(p=>dual?p.positionSide===opposite:
+    p.positionSide==='BOTH'&&(side==='LONG'?Number(p.positionAmt)<0:Number(p.positionAmt)>0));
+   if(!pos)break;
+   const quantity=Math.abs(Number(pos.positionAmt));
+   if(!(quantity>0)||quantity>remaining+1e-10)throw Error('청산 후 실보유 수량 재확인 필요');
+   closed=true;
+   const price=await io.price(rules.price.tickSize);
+   check();
+   const order=await io.place({symbol:'BTCUSDT',type:'LIMIT',timeInForce:'GTC',price,
+    side:direction,positionSide:dual?opposite:'BOTH',...(!dual?{reduceOnly:'true'}:{}),
+    quantity:String(pos.positionAmt).replace(/^-/,''),
+    newClientOrderId:'hnAutoC'+signalId+'-'+(++attempt),newOrderRespType:'RESULT'});
+   let final=order;
+   if(order.status!=='FILLED'){
+    await io.wait(5000);
+    check();
+    const latest=await io.lookup(order.orderId);
+    final=terminal.has(latest.status)?latest:await cancelConfirmed(order);
+   }
+   const filled=Number(final.executedQty);
+   if(final.executedQty==null||!(filled>=0&&filled<=quantity+1e-10))throw Error('청산 체결 수량 확인 필요');
+   remaining=Math.max(0,quantity-filled);
+   // A fresh position read determines the residual even if cancellation
+   // raced the final fill. Never size a replacement from the original order.
+  }
+  if(((closed||pending.length)&&options.opposite!=='switch')||
+     (options.direction!=='BOTH'&&options.direction!==side))return;
+  const stages=await io.stages(side,dual);
+  const count=io.value('pyramidEntryCount'),lev=io.value('lev');
+  if(!Number.isInteger(count)||count<1||count>7)throw Error('진입 단계 설정 확인 필요');
+  if(stages.used>=count)return;
+  if(!io.marginMode())throw Error('기존 주문의 증거금 비율 설정 확인 필요');
+  await io.verifyLeverage(lev);
+  const available=await io.available();
+  const price=await io.price(rules.price.tickSize);
+  const allocation=io.allocate({available,pct:io.value('marginPct'),side,dual,
+   live:stages.live,open:stages.open,lev,price:Number(price),lot:rules.lot,minNotional:rules.minNotional,count,used:stages.used});
+  check();
+  const order=await io.place({symbol:'BTCUSDT',side:direction,positionSide:dual?side:'BOTH',type:'LIMIT',
+   timeInForce:'GTC',price,quantity:String(allocation.quantity),newClientOrderId:'hnAutoE'+signalId,newOrderRespType:'RESULT'});
+  io.record(side,order);
+ }
+ return execute;
+}
+// The entry rule is supplied only after the user's LONG/SHORT criteria are defined.
+function initPcSignalExecution(){
+ if(document.documentElement.id!=='hanine-windows')return;
+ const toggle=$('pcSignalArm'),info=$('pcSignalExecutionStatus');
+ if(!toggle||!info)return;
+ const qualify=null;
+ let armed=false,epoch=0,active=false;
+ const stop=()=>{armed=false;epoch++;toggle.textContent='실전 자동매매 시작';};
+ toggle.disabled=!qualify;
+ toggle.onclick=()=>{
+  if(armed){stop();info.textContent='자동 주문 중지';return;}
+  if(!qualify||!credentialsSafe()||!$('pcSignalDirection').value||!$('pcSignalOpposite').value)return;
+  armed=true;epoch++;toggle.textContent='실전 자동매매 중지';info.textContent='새 신호 대기';
+ };
+ document.addEventListener('btc:real-account-cleared',stop);
+ window.addEventListener('pagehide',stop);
+ const execute=createPcSignalExecutor({
+  mode,open:fetchOpenOrders,positions:currentManualPositions,filters,
+  lookup:orderId=>signed('GET','/fapi/v1/order',{symbol,orderId}),
+  cancel:orderId=>signed('DELETE','/fapi/v1/order',{symbol,orderId}),
+  async place(params){
+   let result;
+   try{result=await signed('POST','/fapi/v1/order',params);}
+   catch{result=await signed('GET','/fapi/v1/order',{symbol,origClientOrderId:params.newClientOrderId});}
+   if(!result?.orderId||result.clientOrderId!==params.newClientOrderId||!['NEW','PARTIALLY_FILLED','FILLED'].includes(result.status))
+    throw Error('실제 주문 접수 확인 필요');
+   return result;
+  },
+  async price(step){
+   const quote=await publicJson('/fapi/v2/ticker/price?symbol='+symbol);
+   if(quote?.symbol!==symbol||!(Number(quote.price)>0))throw Error('현재가 조회 실패');
+   return roundDown(Number(quote.price),step);
+  },
+  async available(){
+   const rows=await signed('GET','/fapi/v3/balance');
+   return Number(rows.find(x=>x.asset==='USDT')?.availableBalance);
+  },
+  wait:ms=>new Promise(r=>setTimeout(r,ms)),stages:usedManualStages,value:val,
+  marginMode:()=>$('sizeMode').value==='margin',verifyLeverage,allocate:marginPyramidAllocation,
+  record(side,order){
+   saveStageRecord(side,order);
+   document.dispatchEvent(new CustomEvent('btc:manual-entry-placed',{detail:{side,orderId:String(order.orderId),
+    status:order.status,filled:Number(order.executedQty||0),limitPrice:order.price}}));
+  }
+ });
+ document.addEventListener('btc:live-rmi-observed',async e=>{
+  const d=e.detail;
+  if(!armed||!qualify||active||d?.symbol!==symbol||!['LONG','SHORT'].includes(d.side)||!Number.isSafeInteger(d.barTime)||!qualify(d))return;
+  const stamp=epoch,api=cred()?.apiKey;
+  const check=()=>{if(!armed||epoch!==stamp||!api||cred()?.apiKey!==api)throw Error('자동 주문 중지 또는 계좌 변경');};
+  const key='hanine.pc.auto.signal.'+stageAccountId(),id=d.barTime.toString(36)+(d.side==='LONG'?'L':'S');
+  const options={direction:$('pcSignalDirection').value,opposite:$('pcSignalOpposite').value};
+  active=true;
+  try{
+   await navigator.locks.request(key,{ifAvailable:true},async lock=>{
+    if(!lock||Number(localStorage.getItem(key))>=d.barTime)return;
+    if(!['SHORT','LONG','BOTH'].includes(options.direction)||!['close','switch'].includes(options.opposite))throw Error('자동 주문 방향 설정 확인 필요');
+    if(![val('stop'),val('rr')].every(x=>x>=.1&&x<=100))throw Error('익절·손절 설정 확인 필요');
+    check();localStorage.setItem(key,String(d.barTime));
+    await execute(d.side,id,options,check);
+    info.textContent='신호 처리 완료 · '+d.side;
+   });
+  }catch(err){stop();info.textContent='자동매매 중지 · '+err.message;}
+  finally{active=false;}
+ });
+}
+window.addEventListener('load',initPcSignalExecution,{once:true});
+
 window.addEventListener('focus',()=>{void refreshLoop();});
 setTimeout(()=>{if(credentialsSafeSilent())void refreshLoop();},500);
 })();
