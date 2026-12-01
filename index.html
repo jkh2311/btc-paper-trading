@@ -14195,7 +14195,7 @@ resumeState();renderState();
 @media (min-width:801px){
   #hanine-windows body:not(.non-chart-tab) #tradeBar {
     --trade-edge:clamp(12px,1.25vw,28px);
-    grid-template-columns:46px 46px minmax(0,1fr) 46px 46px minmax(0,1.4fr) minmax(128px,.8fr);
+    grid-template-columns:repeat(4,minmax(138px,1fr)) minmax(320px,1.6fr);
     grid-template-rows:auto auto;
     justify-content:stretch!important;
     padding:8px var(--trade-edge)!important;
@@ -14204,16 +14204,22 @@ resumeState();renderState();
     background:linear-gradient(110deg,#101f31,#0d192b 65%);
   }
   #hanine-windows :is(body,#expandedChartOverlay) #tradeBar :is(#long,#short,#quickCloseLong,#quickCloseShort){
-    width:46px!important;min-width:46px!important;max-width:46px!important;
+    width:100%!important;min-width:0!important;max-width:none!important;
     height:46px!important;min-height:46px!important;max-height:46px!important;
   }
-  #hanine-windows #tradeBar #quickCloseLong {grid-column:4}
-  #hanine-windows #tradeBar #quickCloseShort {grid-column:5}
-  #hanine-windows #tradeBar .quick-close-options {grid-area:2/4/3/7}
-  #hanine-windows #tradeBar .pc-available {grid-area:2/1/3/4}
-  #hanine-windows #tradeBar #quickSwitchOpen {grid-area:1/7;justify-self:end;height:40px!important;padding:0 14px!important}
-  #hanine-windows #tradeBar #quickCloseStatus {grid-area:1/6;white-space:normal}
-  #hanine-windows #tradeBar #focusPnlStrip {grid-area:2/7;justify-self:end}
+  #hanine-windows #tradeBar #quickCloseLong {grid-column:3}
+  #hanine-windows #tradeBar #quickCloseShort {grid-column:4}
+  #hanine-windows #tradeBar .quick-close-options {grid-area:2/3/3/5}
+  #hanine-windows #tradeBar .pc-available {grid-area:2/1/3/3}
+  #hanine-windows #tradeBar #quickSwitchOpen {grid-area:1/5;justify-self:stretch;width:100%!important;height:40px!important;padding:0 14px!important}
+  #hanine-windows #tradeBar #quickCloseStatus {grid-area:2/5;white-space:normal}
+  #hanine-windows #tradeBar #focusPnlStrip {grid-area:3/5;justify-self:end}
+}
+@media (min-width:801px) and (max-width:940px){
+  #hanine-windows body:not(.non-chart-tab) #tradeBar {grid-template-columns:repeat(4,minmax(138px,1fr))}
+  #hanine-windows #tradeBar #quickSwitchOpen {grid-area:3/3/4/5}
+  #hanine-windows #tradeBar #quickCloseStatus {grid-area:3/1/4/3}
+  #hanine-windows #tradeBar #focusPnlStrip {grid-area:4/3/5/5}
 }
 @media(max-width:520px){
   #hanine-windows body:not(.non-chart-tab) #tradeBar {grid-template-columns:repeat(4,52px) minmax(0,1fr);column-gap:4px!important}
