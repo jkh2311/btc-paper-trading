@@ -1706,13 +1706,20 @@ async function pcConfirmedKlines(tf,end){
  return tf==='10m'?buildTenMinuteCandles(bars,true):bars;
 }
 
-// Select once at arming; never unlock entries just because a held position
-// was closed or disappeared. A fresh explicit start is required.
-function pcHeldStartMode(rows,direction,opposite){
- if(opposite!=='close'||!['LONG','SHORT'].includes(direction)||!rows.length)return false;
- if(!rows.some(p=>p.positionSide===direction&&Math.abs(Number(p.positionAmt))>0||
-  p.positionSide==='BOTH'&&(direction==='LONG'?Number(p.positionAmt)>0:Number(p.positionAmt)<0)))
-  throw Error('보유 포지션과 진입 허용 방향이 다릅니다. 방향 설정을 확인하세요.');
+// Latch at arming for an existing position OR an opening LIMIT reservation.
+// Never unlock entries just because a reservation disappears or a position closes.
+function pcHeldStartMode(rows,orders,direction,opposite){
+ if(opposite!=='close'||!['LONG','SHORT'].includes(direction))return false;
+ if(rows.length){
+  if(!rows.some(p=>p.positionSide===direction&&Math.abs(Number(p.positionAmt))>0||
+   p.positionSide==='BOTH'&&(direction==='LONG'?Number(p.positionAmt)>0:Number(p.positionAmt)<0)))
+   throw Error('보유 포지션과 진입 허용 방향이 다릅니다. 방향 설정을 확인하세요.');
+  return true;
+ }
+ const reservations=orders.filter(reservationEditEligible);
+ if(!reservations.length)return false;
+ if(!reservations.some(o=>o.side===(direction==='LONG'?'BUY':'SELL')))
+  throw Error('예약진입 주문과 진입 허용 방향이 다릅니다. 방향 설정을 확인하세요.');
  return true;
 }
 function initPcSignalExecution(){
@@ -1728,7 +1735,7 @@ function initPcSignalExecution(){
  const strategy=$('rmiSignalStrategy');
  let strategyRevision=0,selectedStrategy=strategy.value;
  const waiting=()=>strategy.selectedOptions[0].textContent+(heldOnly?
-  ' · 기존 보유 '+($('pcSignalDirection').value==='SHORT'?'숏':'롱')+' 청산 전용 · 신규/추가 진입 금지 · 새 반대 확정 신호 대기':
+  ' · 기존 보유/예약 '+($('pcSignalDirection').value==='SHORT'?'숏':'롱')+' 청산 전용 · 신규/추가 진입 금지 · 체결 후 새 반대 확정 신호 대기':
   ' · 새 확정 신호 대기');
  strategy.addEventListener('change',()=>{
   if(strategy.value===selectedStrategy)return;
@@ -1746,13 +1753,18 @@ function initPcSignalExecution(){
   const api=cred()?.apiKey,direction=$('pcSignalDirection').value,opposite=$('pcSignalOpposite').value;
   if(!api)return;
   const stamp=++epoch;
-  starting=true;toggle.textContent='시작 확인 취소';info.textContent='실보유 포지션 확인 중 · 아직 주문 감시 시작 전';
+  starting=true;toggle.textContent='시작 확인 취소';info.textContent='실보유 포지션 및 예약진입 주문 확인 중 · 아직 주문 감시 시작 전';
   try{
    const closeOnlyMode=opposite==='close'&&['LONG','SHORT'].includes(direction);
+   // Read the open order book before positions: a reservation that fills
+   // between these reads still locks the session through one of the snapshots.
+   const orders=closeOnlyMode?await fetchOpenOrders():[];
+   if(epoch!==stamp||!starting)return;
+   if(cred()?.apiKey!==api||!configured())throw Error('계좌 또는 설정 변경');
    const rows=closeOnlyMode?await currentManualPositions(true):[];
    if(epoch!==stamp||!starting)return;
    if(cred()?.apiKey!==api||!configured())throw Error('계좌 또는 설정 변경');
-   heldOnly=pcHeldStartMode(rows,direction,opposite);
+   heldOnly=pcHeldStartMode(rows,orders,direction,opposite);
    armedApi=api;starting=false;
    armedAt=Date.now();lastEvaluated=0;clock=setInterval(evaluateClose,500);
    armed=true;toggle.dataset.armed='true';toggle.textContent='실전 자동매매 중지';info.textContent=waiting();
