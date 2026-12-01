@@ -98,7 +98,7 @@ function renderCumulative(){
  if(good&&cumulative.fills){
   lhs.querySelector('small').textContent='USDT 기준 수익률';
   rhs.querySelector('small').textContent='누적 순실현손익 (자산별)';
-  rightValue.textContent=[signed(net)+' USDT',...cumulative.other].join(' / ');
+  rightValue.textContent=[won(net).replace(/^\+/,''),...cumulative.other].join(' / ');
   rightValue.className=cumulative.other.length?'':rightValue.className;
   rhs.title='기간 내 실현손익·수수료·펀딩비를 지급 자산별로 합산';
   cumulativeInfo.textContent=period+' (한국시간) · 손익 기록 '+cumulative.count+'건 · BTCUSDT 체결 '+cumulative.fills.length+'건'+
