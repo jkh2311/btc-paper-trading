@@ -54,7 +54,8 @@ let lastTrades=null,realWallet=NaN;
 // Preserve expanded real fill details across the app's 5-second account refresh.
 // Each item closes only when its own summary is tapped again.
 const openRealCloseDetails=new Set();
-let cumulative=null,cumulativeBusy=false;
+let cumulative=null,cumulativeBusy=false,cumulativeController=null;
+const pcHistory=()=>document.documentElement.id==='hanine-windows';
 const historyStart=document.createElement('input');
 historyStart.type='date';historyStart.value='2026-11-05';
 historyStart.setAttribute('aria-label','누적 손익 조회 시작일');
@@ -67,7 +68,15 @@ cumulativeControls.append(create('small','집계 시작일'),historyStart,cumula
 summary.insertAdjacentElement('beforebegin',cumulativeControls);
 const cumulativeInfo=create('div','누적 조회를 눌러 기간 전체의 실현손익·수수료·펀딩비를 집계하세요.','live-real-history-note');
 cumulativeControls.insertAdjacentElement('afterend',cumulativeInfo);
-historyStart.onchange=()=>{cumulative=null;renderCumulative();};
+historyStart.onchange=()=>{
+ cumulative=null;
+ if(pcHistory()){
+  cumulativeController?.abort();
+  if(lastTrades)showRows(lastTrades);
+  cumulativeInfo.textContent='선택한 날짜의 누적 내역을 조회해 주세요.';
+ }
+ renderCumulative();
+};
 function renderCumulative(){
  const grid=summary.querySelector('.paper-performance-grid');
  if(!grid)return;
@@ -81,11 +90,21 @@ function renderCumulative(){
  rightValue.textContent=Number.isFinite(net)?won(net):'—';
  leftValue.className=Number.isFinite(roi)?(roi>=0?'paper-stat-profit':'paper-stat-loss'):'';
  rightValue.className=Number.isFinite(net)?(net>=0?'paper-stat-profit':'paper-stat-loss'):'';
- const period=good?historyStart.value+'~'+new Date(cumulative.checkedAt).toLocaleDateString('ko-KR'):'';
+ const period=good?historyStart.value+'~'+new Date(cumulative.checkedAt).toLocaleDateString('ko-KR',pcHistory()?{timeZone:'Asia/Seoul'}:undefined):'';
  lhs.querySelector('small').textContent='총 수익률';
  rhs.querySelector('small').textContent='누적 순실현손익';
  lhs.title=good?'기간 '+period+' · 기간 내 자금 이동을 시간가중 반영한 수정 Dietz 방식의 실현손익률 · 미실현손익 제외':'전체 누적 내역 조회가 필요합니다';
  rhs.title=good?'기간 '+period+' · 선물 USDT 실현손익·수수료·펀딩비 등 합계 (미실현손익 제외)':'전체 누적 내역 조회가 필요합니다';
+ if(good&&cumulative.fills){
+  lhs.querySelector('small').textContent='USDT 기준 수익률';
+  rhs.querySelector('small').textContent='누적 순실현손익 (자산별)';
+  rightValue.textContent=[signed(net)+' USDT',...cumulative.other].join(' / ');
+  rightValue.className=cumulative.other.length?'':rightValue.className;
+  rhs.title='기간 내 실현손익·수수료·펀딩비를 지급 자산별로 합산';
+  cumulativeInfo.textContent=period+' (한국시간) · 손익 기록 '+cumulative.count+'건 · BTCUSDT 체결 '+cumulative.fills.length+'건'+
+   (Number.isFinite(roi)?'':' · USDT 투자원금 확인 불가');
+  return;
+ }
  if(good)cumulativeInfo.textContent=period+' · USDⓈ-M 선물 계좌 USDT 손익 '+cumulative.count+'건 집계'+
   ' · 미실현손익 제외 · 과거 API 제공 범위 밖 기록은 미포함';
 }
@@ -122,6 +141,8 @@ async function syncCumulative(){
  cumulativeBusy=true;cumulativeBtn.disabled=true;cumulativeBtn.textContent='조회 중…';
  cumulative=null;renderCumulative();
  const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),100000);
+ const pc=pcHistory();
+ if(pc)cumulativeController=abort;
  const duration=end-start;
  try{
   const seen=new Set(),entries=[],week=7*86400000;
@@ -136,18 +157,19 @@ async function syncCumulative(){
      if(!Number.isFinite(amount)||!Number.isFinite(t)||!x.incomeType||!x.asset)
       throw Error('거래소 손익 기록의 필수 항목 누락');
      const k=String(x.tranId)+'/'+String(x.incomeType)+'/'+String(x.asset)+'/'+t+'/'+String(x.symbol||'');
+     if(pc&&(t<start||t>end))continue;
      if(seen.has(k))continue;seen.add(k);entries.push({asset:String(x.asset),kind:String(x.incomeType),value:amount,time:t,symbol:String(x.symbol||'')});
     }
     if(rows.length<1000)break;
     if(page===80)throw Error('손익 거래내역이 많아 일부 기록이 누락될 수 있어 집계를 중단했습니다');
    }
   }
-  if(!Number.isFinite(realWallet)||realWallet<=0)throw Error('실제 선물 지갑 잔고 재조회가 필요합니다');
+  if(!pc&&(!Number.isFinite(realWallet)||realWallet<=0))throw Error('실제 선물 지갑 잔고 재조회가 필요합니다');
   // Realized exchange income already includes actual commissions. Do not
   // multiply PnL/fees by leverage, and do not count cash transfers as trading returns.
   const realizedTypes=new Set(['REALIZED_PNL','COMMISSION','FUNDING_FEE','INSURANCE_CLEAR',
    'COMMISSION_REBATE','API_REBATE','FEE_RETURN']);
-  if(entries.some(x=>x.asset!=='USDT'&&Math.abs(x.value)>1e-10))
+  if(!pc&&entries.some(x=>x.asset!=='USDT'&&Math.abs(x.value)>1e-10))
    throw Error('USDT 외 자산 거래/수수료가 있어 계좌 전체 손익을 정확히 USDT로 환산할 수 없습니다');
   const usdtEntries=entries.filter(x=>x.asset==='USDT');
   const totalWalletChange=usdtEntries.reduce((a,x)=>a+x.value,0);
@@ -158,16 +180,31 @@ async function syncCumulative(){
   // Modified Dietz: realized trading return divided by starting capital plus
   // time-weighted contributions. PnL here excludes open-position unrealized PnL.
   const capital=beginning+flows.reduce((a,x)=>a+x.value*Math.max(0,Math.min(1,(end-x.time)/duration)),0);
-  if(!(capital>0)&&Math.abs(net)>1e-10)
+  if(!pc&&!(capital>0)&&Math.abs(net)>1e-10)
    throw Error('시작자산과 입출금 내역만으로 양의 투자원금을 확인할 수 없습니다');
-  const roi=capital>0?net/capital*100:0;
+  const roi=capital>0?net/capital*100:pc?NaN:0;
+  if(pc){
+   const fills=await trades(account,abort.signal,{start,end});
+   if(abort.signal.aborted||historyStart.value!==selected)return;
+   const totals=new Map();
+   for(const row of entries){
+    if(row.asset!=='USDT'&&realizedTypes.has(row.kind))
+     totals.set(row.asset,(totals.get(row.asset)||0)+row.value);
+   }
+   const other=Array.from(totals,([asset,value])=>value.toLocaleString('ko-KR',{maximumFractionDigits:12,signDisplay:'exceptZero'})+' '+asset);
+   cumulative={startDay:selected,checkedAt:end,net,roi,count:entries.length,other,fills};
+   showRows(lastTrades||[]);
+   return;
+  }
   if(!Number.isFinite(roi))throw Error('총 수익률 계산 실패');
   cumulative={startDay:selected,checkedAt:end,net,roi,count:entries.length};
   renderCumulative();
  }catch(e){
+  if(pc&&cumulativeController!==abort)return;
+  if(pc&&historyStart.value!==selected)return;
   cumulative=null;renderCumulative();
   cumulativeInfo.textContent='누적 내역 계산 미완료: '+String(e?.message||e)+' · 일부 기록만 합산해 표시하지 않습니다';
- }finally{clearTimeout(timeout);cumulativeBusy=false;cumulativeBtn.disabled=false;cumulativeBtn.textContent='누적 내역 조회';}
+ }finally{cumulativeController=null;clearTimeout(timeout);cumulativeBusy=false;cumulativeBtn.disabled=false;cumulativeBtn.textContent='누적 내역 조회';}
 }
 cumulativeBtn.onclick=syncCumulative;
 
@@ -217,32 +254,32 @@ async function signedTradesWindow(account,startTime,endTime,signal){
   throw Error('체결 데이터가 불완전해 조회를 중단했습니다.');
  return json.map(validateTrade);
 }
-async function trades(account,signal){
- const end=Date.now(),day=86400000,oldest=end-7*day;
+async function trades(account,signal,period){
+ const end=period?.end??Date.now(),day=86400000,oldest=period?.start??(end-7*day);
  const seen=new Map();
  let requests=0;
  async function range(from,until){
   if(signal.aborted)throw Error('조회가 취소되었습니다');
-  if(++requests>48)throw Error('체결이 많아 조회 상한에 도달했습니다. 전체 기록을 확인해 주세요.');
+  if(!period&&++requests>48)throw Error('체결이 많아 조회 상한에 도달했습니다. 전체 기록을 확인해 주세요.');
   const rows=await signedTradesWindow(account,from,until,signal);
   if(rows.length>=1000){
    const half=Math.floor((from+until)/2);
-   if(half<=from||half>=until||until-from<60000)
+   if(half<=from||half>=until||(!period&&until-from<60000))
     throw Error('1분 안에 체결 1000건 이상으로 일부 기록을 확인할 수 없습니다.');
    // Recent half first so the newest records are considered before old ones.
    await range(half+1,until);await range(from,half);
    return;
   }
-  for(const row of rows)seen.set(row.id,row);
+  for(const row of rows)if(!period||(row.time>=from&&row.time<=until))seen.set(row.id,row);
  }
- for(let to=end;to>oldest;){
-  const from=Math.max(oldest,to-day+1);
+ for(let to=end;to>=oldest;){
+  const from=Math.max(oldest,to-(period?7:1)*day+1);
   await range(from,to);
-  const recent=[...seen.values()].sort((a,b)=>b.time-a.time||Number(b.id)-Number(a.id));
-  if(recent.length>=100)break;
+  if(!period&&seen.size>=100)break;
   to=from-1;
  }
- return [...seen.values()].sort((a,b)=>a.time-b.time||Number(a.id)-Number(b.id)).slice(-100);
+ const sorted=[...seen.values()].sort((a,b)=>a.time-b.time||Number(a.id)-Number(b.id));
+ return period?sorted:sorted.slice(-100);
 }
 
 function showRows(rows){
@@ -253,9 +290,12 @@ function showRows(rows){
   else openRealCloseDetails.delete(node.dataset.realCloseKey);
  }
  lastTrades=rows;
+ const period=pcHistory()&&cumulative?.startDay===historyStart.value?cumulative:null;
+ if(period)rows=period.fills;
  empty();
  const latest=rows.at(-1)?.time;
  const tradesDesc=create('div','조회 '+new Date().toLocaleTimeString('ko-KR')+(latest?' · 최근 체결 '+new Date(latest).toLocaleString('ko-KR'):' · 최근 7일 체결 없음')+' · 최대 100건','live-real-history-note');
+ if(period)tradesDesc.textContent=period.startDay+'부터 조회 시점까지 · BTCUSDT 체결 '+rows.length+'건';
  pending.replaceChildren(tradesDesc);
  log.replaceChildren();
  if(!rows.length){
@@ -325,6 +365,7 @@ function showRows(rows){
  summary.append(count);
  const notice=create('p','완료 거래 목록은 최근 100체결 기준 · 누적 수익률은 별도 기간 전체 조회','live-real-history-note');
  notice.title='위 누적 손익은 거래소 소득내역을 기간별 조회하고 펀딩비와 USDT 수수료를 포함합니다. 최근 거래 목록은 최대 100체결만 보여줍니다.';
+ if(period){notice.textContent='선택 기간의 BTCUSDT 청산 체결을 주문별로 집계했습니다.';notice.title='';}
  summary.append(notice);
  closed.replaceChildren();
  if(!groups.length)closed.textContent='조회 범위 내 실현손익이 확인된 청산 체결이 없어요.';
@@ -384,7 +425,7 @@ async function run(){
   showRows(list);status.textContent='조회 완료 '+new Date().toLocaleTimeString('ko-KR')+' · 최신 체결 '+(list.length?new Date(list.at(-1).time).toLocaleString('ko-KR'):'없음')+' · '+list.length+'건';
  }catch(e){
   if(token!==sequence||document.hidden)return;
-  empty('조회 실패 · 가상 기록으로 대체하지 않습니다.');
+  if(pcHistory()&&cumulative?.fills)showRows(lastTrades||[]);else empty('조회 실패 · 가상 기록으로 대체하지 않습니다.');
   showError('실제 내역 조회 실패: '+String(e?.message||'브라우저 네트워크/CORS 제한')+
    ' · 연결·권한을 확인해 주세요.');
  }finally{
@@ -401,7 +442,7 @@ async function runThrottled(){
 get.onclick=()=>run();
 if(refresh)refresh.onclick=()=>run();
 if(clear)clear.onclick=()=>{sequence++;controller?.abort();empty('화면에서만 비웠습니다. 실제 거래소 기록은 삭제되지 않습니다.');status.textContent='화면 기록 초기화 · 실제 거래소 데이터는 그대로예요.'};
-const reset=()=>{sequence++;controller?.abort();empty('API 잠금 또는 화면 비활성화 · 다시 조회해 주세요.');status.textContent='실제 거래내역 재조회 필요'};
+const reset=()=>{if(pcHistory()){cumulativeController?.abort();cumulativeController=null;cumulative=null;lastTrades=null;realWallet=NaN;cumulativeInfo.textContent='누적 내역 재조회 필요';}sequence++;controller?.abort();empty('API 잠금 또는 화면 비활성화 · 다시 조회해 주세요.');status.textContent='실제 거래내역 재조회 필요'};
 document.addEventListener('btc:real-account-cleared',reset);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void runThrottled()});
 document.addEventListener('btc:credentials-unlocked',()=>void runThrottled());
