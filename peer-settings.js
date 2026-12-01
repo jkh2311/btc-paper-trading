@@ -1,4 +1,4 @@
-// Direct, session-only synchronization. The phone serializes edits from both peers.
+// Phone-first settings synchronization between two paired devices.
 (() => {
   'use strict';
   const byId = id => document.getElementById(id);
@@ -8,7 +8,6 @@
   const calculated = new Set(['lev','stop','rr','fx','sizeMode','marginPct','pyramidEntryCount']);
   const keys = [...fields,'quickSwitch','signalAlerts','priceAlerts'];
   const quickKey = 'hanine.quick-switch.preferences.v265';
-  let timer, peer, channel, phone, ready = false, baseline = {}, applying = false;
   const status = message => { byId('peerStatus').textContent = message; };
   const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -58,135 +57,168 @@
     if (!equal(read(key),value)) throw Error();
   }
 
-  function stop(message='연결 종료됨') {
-    clearInterval(timer);
-    ready = false;
-    const old = peer;
-    peer = channel = null;
-    old?.close();
-    byId('peerStop').hidden = byId('peerExchange').hidden = true;
-    byId('peerIn').value = byId('peerOut').value = '';
-    byId('peerPhone').disabled = byId('peerPc').disabled = false;
-    status(message);
+  const storageKey='hanine.settings-pair.v2';
+  const enc=new TextEncoder(),dec=new TextDecoder();
+  const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  let pair=null,session=null,scanTimer,waitingForCode=false;
+  const saved=()=>localStorage.setItem(storageKey,JSON.stringify(pair));
+  const exchange=byId('peerExchange'),input=byId('peerIn'),output=byId('peerOut');
+  function controls(){
+    const inviting=pair?.role==='phone'&&!pair.paired;
+    exchange.hidden=!inviting&&!waitingForCode;
+    output.hidden=byId('peerCopy').hidden=output.labels[0].hidden=!inviting;
+    input.hidden=byId('peerAccept').hidden=input.labels[0].hidden=!waitingForCode;
+    output.value=inviting?pair.secret:'';
+    byId('peerPhone').disabled=byId('peerPc').disabled=!!pair||waitingForCode;
+    byId('peerStop').hidden=!pair&&!waitingForCode;
+    byId('peerStop').textContent=pair?'기기 연결 해제':'취소';
   }
-  function send(type,values) { channel.send(JSON.stringify({v:1,type,values})); }
-  function apply(values) {
-    if (!values || typeof values !== 'object' || Array.isArray(values)) throw Error();
-    applying = true;
-    try {
-      for (const [key,value] of Object.entries(values)) {
-        if (!keys.includes(key)) throw Error();
-        write(key,value);
-        baseline[key] = read(key);
+  function scan(){
+    if(!pair||(pair.role==='pc'&&!pair.paired))return false;
+    let changed=false;
+    for(const key of keys){
+      const field=fields.includes(key)&&byId(key);
+      if(field?.type==='number'&&(!field.value||field.validity.rangeOverflow||field.validity.rangeUnderflow||document.activeElement===field))continue;
+      const v=read(key),old=pair.state[key];
+      if(!old||!equal(v,old[2])){
+        pair.state[key]=[(old?.[0]||0)+1,pair.role==='phone'?1:0,v];changed=true;
       }
-    } finally { applying = false; }
-  }
-  function connected() {
-    ready = true;
-    timer = setInterval(flush,450);
-    byId('peerExchange').hidden = true;
-    byId('peerIn').value = byId('peerOut').value = '';
-    status('연결됨 · 설정 변경을 양쪽에 반영합니다.');
-  }
-  function attach(dc,owner) {
-    if (dc.label !== 'hanine-settings-v1' || channel) { dc.close(); return; }
-    channel = dc;
-    dc.onopen = () => {
-      if (owner !== peer) return;
-      baseline = Object.fromEntries(keys.map(k=>[k,read(k)]));
-      if (phone) send('initial',baseline);
-    };
-    dc.onmessage = e => {
-      if (owner !== peer) return;
-      try {
-        if (typeof e.data !== 'string' || e.data.length>16384) throw Error();
-        const {v,type,values} = JSON.parse(e.data);
-        if (v!==1) throw Error();
-        if (!ready && !phone && type==='initial' && Object.keys(values).length===keys.length) {
-          apply(values); send('ack',{}); connected(); return;
-        }
-        if (!ready && phone && type==='ack') { connected(); flush(); return; }
-        if (!ready || type!==(phone?'edit':'commit')) throw Error();
-        apply(values);
-        if (phone) send('commit',values);
-      } catch { stop('일부 설정을 적용할 수 없어 연결을 종료했습니다. 양쪽 설정을 확인해 주세요.'); }
-    };
-    dc.onerror = () => { if (owner===peer) stop('설정 전송 연결에 문제가 발생했습니다. 다시 연결하세요.'); };
-    dc.onclose = () => { if (owner===peer) stop('상대 기기와 연결이 끊겼습니다.'); };
-  }
-  function flush() {
-    if (!ready || applying || channel?.readyState!=='open') return;
-    const diff = {};
-    for (const key of keys) {
-      const value = read(key);
-      if (fields.includes(key) && document.activeElement===byId(key) && byId(key).type==='number') continue;
-      if (fields.includes(key) && byId(key).type==='number' && (!value || byId(key).validity.rangeOverflow || byId(key).validity.rangeUnderflow)) continue;
-      if (!equal(value,baseline[key])) { diff[key] = value; baseline[key] = value; }
     }
-    if (Object.keys(diff).length) send(phone?'commit':'edit',diff);
+    if(changed)saved();
+    return changed;
   }
-
-  async function publish(owner,description) {
-    await owner.setLocalDescription(description);
-    if (owner.iceGatheringState!=='complete') await new Promise((resolve,reject) => {
-      const timeout = setTimeout(() => { clean(); reject(Error('로컬 주소를 찾지 못했습니다. 같은 Wi-Fi인지 확인하고 다시 연결하세요.')); },15000);
-      const clean = () => {
-        clearTimeout(timeout);
-        owner.removeEventListener('icegatheringstatechange',done);
-        owner.removeEventListener('signalingstatechange',done);
-      };
-      const done = () => {
-        if (owner.iceGatheringState==='complete' || owner.signalingState==='closed') {
-          clean(); resolve();
-        }
-      };
-      owner.addEventListener('icegatheringstatechange',done);
-      owner.addEventListener('signalingstatechange',done); done();
-    });
-    if (peer!==owner) return;
-    if (!/^a=candidate:.* typ host/m.test(owner.localDescription.sdp)) throw Error('로컬 연결 주소가 없습니다. 브라우저의 로컬 네트워크 접근 설정을 확인하세요.');
-    byId('peerOut').value = JSON.stringify(owner.localDescription.toJSON());
-    status(phone?'이 정보를 PC에 전달한 뒤 PC의 응답을 아래에 붙여넣으세요.':'이 응답을 휴대폰으로 전달해 주세요.');
-  }
-  async function start(asPhone) {
-    stop(); phone = asPhone;
-    try {
-      const owner = new RTCPeerConnection({iceServers:[]});
-      peer = owner;
-      byId('peerPhone').disabled = byId('peerPc').disabled = true;
-      byId('peerStop').hidden = byId('peerExchange').hidden = false;
-      owner.onconnectionstatechange = () => {
-        if (peer===owner && owner.connectionState==='failed') stop('직접 연결 실패 · 같은 네트워크 및 기기 간 통신 허용 여부를 확인하세요.');
-      };
-      if (phone) {
-        status('휴대폰 연결 정보 준비 중…');
-        attach(owner.createDataChannel('hanine-settings-v1'),owner);
-        await publish(owner,await owner.createOffer());
-      } else {
-        owner.ondatachannel = e => { if (peer===owner) attach(e.channel,owner); };
-        status('휴대폰에서 복사한 연결 정보를 붙여넣으세요.');
+  function merge(state){
+    if(!state||typeof state!=='object'||Array.isArray(state))throw Error();
+    if(!pair.paired&&pair.role==='pc'&&!keys.every(k=>Object.hasOwn(state,k)))return false;
+    for(const [k,row] of Object.entries(state)){
+      if(!keys.includes(k)||!Array.isArray(row)||row.length!==3||!Number.isSafeInteger(row[0])||row[0]<1||![0,1].includes(row[1]))throw Error();
+      const old=pair.state[k];
+      if(!old||row[0]>old[0]||(row[0]===old[0]&&row[1]>old[1])){
+        write(k,row[2]);pair.state[k]=row;
       }
-    } catch(e) { stop('연결 준비 실패 · '+e.message); }
+    }
+    return true;
   }
-  byId('peerPhone').onclick = () => start(true);
-  byId('peerPc').onclick = () => start(false);
-  byId('peerStop').onclick = () => stop();
-  byId('peerCopy').onclick = async () => {
-    const output = byId('peerOut');
-    if (!output.value) return;
-    try { await navigator.clipboard.writeText(output.value); status('복사됨 · 상대 기기에 전달하세요.'); }
-    catch { output.focus(); output.select(); status('선택된 연결 정보를 복사하세요.'); }
+  function halt(){
+    const old=session;session=null;
+    clearInterval(scanTimer);
+    if(old){clearTimeout(old.retry);clearTimeout(old.sendTimer);old.stream?.close();old.abort.abort();}
+  }
+  function forget(){
+    halt();pair=null;waitingForCode=false;localStorage.removeItem(storageKey);
+    input.value='';controls();status('연결 해제됨');
+  }
+  async function packet(s,data){
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const body=await crypto.subtle.encrypt({name:'AES-GCM',iv},s.key,enc.encode(JSON.stringify(data)));
+    return btoa(String.fromCharCode(...iv,...new Uint8Array(body)));
+  }
+  function queueSend(s,hello=false){
+    if(session!==s)return;
+    s.hello ||= hello;s.dirty=true;
+    if(!s.sending&&!s.sendTimer&&s.open)pump(s);
+  }
+  async function pump(s){
+    s.sending=true;s.dirty=false;
+    const hello=s.hello;s.hello=false;
+    let delay=250;
+    try{
+      const message=await packet(s,{role:pair.role,hello,state:pair.state});
+      if(session!==s)return;
+      const response=await fetch(s.url+'?cache=no&firebase=no',{
+        method:'POST',body:message,credentials:'omit',referrerPolicy:'no-referrer',signal:s.abort.signal
+      });
+      if(!response.ok){if(response.status===429)s.backoff=Math.max(30000,s.backoff);throw Error();}
+      s.backoff=1000;
+    }catch{
+      if(session!==s)return;
+      s.dirty=true;s.hello ||= hello;delay=s.backoff;s.backoff=Math.min(120000,delay*2);
+      status('연결 정보 유지 중 · 전송을 다시 시도합니다.');
+    }finally{
+      s.sending=false;
+      if(session===s){
+        s.sendTimer=setTimeout(()=>{s.sendTimer=null;if(s.open&&s.dirty)pump(s);},delay);
+      }
+    }
+  }
+  async function receive(s,event){
+    let msg;
+    try{
+      const envelope=JSON.parse(event.data);
+      if(envelope.event==='open'){s.open=true;queueSend(s,true);return;}
+      if(envelope.event!=='message'||typeof envelope.message!=='string'||envelope.message.length>4080)return;
+      const bytes=Uint8Array.from(atob(envelope.message),c=>c.charCodeAt(0));
+      msg=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},s.key,bytes.slice(12))));
+    }catch{return;}
+    if(session!==s||msg.role!==(pair.role==='phone'?'pc':'phone'))return;
+    if(msg.unlink){forget();return;}
+    try{
+      const changed=scan();
+      if(!merge(msg.state))return;
+      if(pair.role==='phone'&&!pair.paired&&!Object.keys(msg.state).length){
+        queueSend(s);return;
+      }
+      pair.paired=true;saved();controls();status('동기화 연결됨 · 설정 변경을 양쪽에 반영합니다.');
+      if(msg.hello||changed||!s.confirmed){s.confirmed=true;queueSend(s);}
+    }catch{status('기기 연결 유지 중 · 적용하지 못한 설정이 있습니다.');}
+  }
+  function listen(s){
+    if(session!==s)return;
+    const ws=new WebSocket(s.url.replace('https:','wss:')+'/ws');s.stream=ws;
+    let chain=Promise.resolve();
+    ws.onmessage=e=>{if(session===s&&s.stream===ws)chain=chain.then(()=>session===s&&receive(s,e)).catch(()=>{});};
+    ws.onerror=()=>ws.close();
+    ws.onclose=()=>{
+      if(session!==s||s.stream!==ws)return;
+      s.open=false;s.confirmed=false;status('기기 연결 유지 중 · 인터넷 재연결 대기');
+      s.retry=setTimeout(()=>listen(s),s.reconnect);s.reconnect=Math.min(30000,s.reconnect*2);
+    };
+    ws.onopen=()=>{s.reconnect=1000;status('연결 정보 저장됨 · 상대 기기를 기다립니다.');};
+  }
+  async function connect(){
+    halt();if(!pair)return;
+    controls();
+    const s={open:false,confirmed:false,backoff:1000,reconnect:1000,abort:new AbortController()};
+    session=s;
+    try{
+      const seed=Uint8Array.from(pair.secret.match(/../g),x=>parseInt(x,16));
+      s.key=await crypto.subtle.importKey('raw',seed,'AES-GCM',false,['encrypt','decrypt']);
+      const digest=await crypto.subtle.digest('SHA-256',seed);
+      if(session!==s)return;
+      s.url='https://ntfy.sh/hanine-'+hex(new Uint8Array(digest)).slice(0,40);
+      scan();listen(s);
+      scanTimer=setInterval(()=>{if(scan())queueSend(s);},700);
+    }catch{if(session===s)status('연결 준비 실패 · 새로고침하여 다시 시도하세요.');}
+  }
+  function start(role,secret){
+    pair={role,secret,paired:false,state:{}};waitingForCode=false;saved();controls();void connect();
+  }
+  byId('peerPhone').onclick=()=>start('phone',hex(crypto.getRandomValues(new Uint8Array(32))));
+  byId('peerPc').onclick=()=>{waitingForCode=true;controls();input.focus();status('휴대폰의 연결 코드를 입력하세요.');};
+  byId('peerAccept').onclick=()=>{
+    const secret=input.value.trim().toLowerCase();
+    if(!/^[a-f0-9]{64}$/.test(secret)){status('휴대폰의 연결 코드 전체를 붙여넣으세요.');return;}
+    input.value='';start('pc',secret);
   };
-  byId('peerAccept').onclick = async () => {
-    const owner = peer;
-    try {
-      const d = JSON.parse(byId('peerIn').value);
-      if (d.type!==(phone?'answer':'offer') || typeof d.sdp!=='string' || d.sdp.length>32768 ||
-        !/^m=application /m.test(d.sdp) || /^m=(audio|video) /m.test(d.sdp)) throw Error();
-      await owner.setRemoteDescription({type:d.type,sdp:d.sdp});
-      if (!phone) await publish(owner,await owner.createAnswer());
-      else if (!ready) status('PC에 직접 연결 중…');
-    } catch { if (owner===peer) status('연결 정보를 확인하세요. 필요하면 양쪽에서 연결을 종료하고 다시 시작하세요.'); }
+  byId('peerCopy').onclick=async()=>{
+    try{await navigator.clipboard.writeText(output.value);status('복사됨 · 본인의 PC에 한 번 입력하세요.');}
+    catch{output.focus();output.select();status('선택한 코드를 복사하세요.');}
   };
-  window.addEventListener('pagehide',()=>{ if (peer) stop(); });
+  byId('peerStop').onclick=async()=>{
+    const s=session,role=pair?.role;const goodbye=s?.key&&s.url?packet(s,{role,unlink:true}):null;
+    forget();
+    if(goodbye)try{await fetch(s.url+'?cache=no&firebase=no',{method:'POST',body:await goodbye,credentials:'omit',referrerPolicy:'no-referrer'});}catch{}
+  };
+  window.addEventListener('pagehide',()=>{try{scan();}finally{halt();}});
+  window.addEventListener('pageshow',()=>{if(pair&&!session)void connect();});
+  window.addEventListener('online',()=>{if(pair)void connect();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pair)void connect();});
+  try{pair=JSON.parse(localStorage.getItem(storageKey));}catch{}
+  controls();
+  if(pair)window.addEventListener('load',()=>{
+    try{
+      for(const key of keys)if(pair.state[key])write(key,pair.state[key][2]);
+      void connect();
+    }catch{status('기기 연결 유지 중 · 저장된 설정을 복구하지 못했습니다.');}
+  },{once:true});
 })();

@@ -2097,12 +2097,12 @@ body.pattern-compare-real-order #entrySheet{z-index:100200!important;position:fi
 <section class="tab-page" id="page-settings">
 <details class="card" id="peerSettings">
  <summary>휴대폰 · PC 설정 동기화</summary>
- <p>두 기기를 같은 Wi-Fi 또는 공유기에 연결하세요. 앱을 연 동안 설정을 직접 주고받습니다. 연결을 시작할 때 휴대폰 값을 PC에 적용합니다. 연결 정보는 본인의 두 기기 사이에서만 교환하세요.</p>
+ <p>휴대폰에서 코드를 만들고 본인의 PC에 한 번 입력하세요. 처음에는 휴대폰 설정을 적용합니다. 이후 두 앱을 열면 서로 다른 인터넷에서도 암호화된 설정을 자동으로 동기화합니다. 연결 코드는 본인만 보관하세요.</p>
  <div class="row"><button type="button" id="peerPhone">휴대폰에서 시작</button><button type="button" id="peerPc">PC에서 연결</button></div>
  <div id="peerExchange" hidden>
-  <label for="peerOut">상대 기기로 보낼 연결 정보</label><textarea id="peerOut" readonly rows="2" style="width:100%"></textarea>
+  <label for="peerOut">PC에 입력할 연결 코드</label><textarea id="peerOut" readonly rows="2" style="width:100%"></textarea>
   <button type="button" id="peerCopy">복사</button>
-  <label for="peerIn">상대 기기에서 받은 연결 정보</label><textarea id="peerIn" rows="2" maxlength="32768" style="width:100%"></textarea>
+  <label for="peerIn">휴대폰에서 복사한 연결 코드</label><textarea id="peerIn" rows="2" maxlength="32768" style="width:100%"></textarea>
   <button type="button" id="peerAccept">받은 정보 적용</button>
  </div>
  <p id="peerStatus" role="status" aria-live="polite">연결 안 됨</p>
@@ -14294,7 +14294,7 @@ resumeState();renderState();
  if(enabled)void acquire();
  else report('화면 유지 OFF · 아이폰 자동 잠금 설정 적용');
 })();
-</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=1"></script><style>
+</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=2"></script><style>
 /* The Windows launcher opens this page using Edge or Chrome. */
 #hanine-windows #disparityStageInspectorText {font-size:16px;font-weight:700;line-height:1.25}
 
