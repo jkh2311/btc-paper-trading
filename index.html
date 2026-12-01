@@ -1860,6 +1860,35 @@ body.pattern-compare-real-order #entrySheet{z-index:100200!important;position:fi
   #hanine-windows #page-chart #entrySheet {width:min(100%,520px)}
 }
 </style>
+<style>
+#hanine-windows .pc-menu-open {
+ --pc-menu-width:min(420px,38vw);
+}
+@media(min-width:801px){
+ #hanine-windows main.pc-menu-open:has(> #page-chart.active){
+  display:grid;grid-template-columns:minmax(0,1fr) var(--pc-menu-width);
+  gap:12px;align-items:start;
+ }
+ #hanine-windows main.pc-menu-open > #page-chart {min-width:0}
+}
+#hanine-windows main.pc-menu-open > .tab-page.active:not(#page-chart){
+ display:block;position:sticky;top:6px;min-width:0;box-sizing:border-box;
+ height:calc(100dvh - var(--pc-menu-top,58px) - var(--pc-order-reserve,180px) - 6px);
+ overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 10px 12px;
+ border:1px solid #30445c;border-radius:12px;background:#101c2c;
+}
+#hanine-windows .pc-menu-heading{
+ position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;
+ padding:10px 2px;background:#101c2c;color:#e6eef8;font-size:16px;
+}
+#hanine-windows .pc-menu-heading button{width:auto;padding:6px 12px;font-size:13px}
+@media(max-width:800px){
+ #hanine-windows main.pc-menu-open > .tab-page.active:not(#page-chart){
+  position:fixed;inset:52px 6px auto auto;z-index:7;width:min(390px,82vw);
+  max-height:calc(100dvh - 200px);
+ }
+}
+</style>
 </head><body><header class="app-header"><div class="brand"><b>₿ BTCUSDT</b><small>실시간 · 모의매매</small></div><div class="header-actions"><span class="pill" id="mode">연결 중</span><button id="autoPaperQuickToggle" type="button" aria-pressed="false" aria-label="자동 모의매매 켜기">AUTO OFF</button><button id="retry" class="icon-btn" aria-label="앱 새로고침" title="앱 전체 새로고침">↻</button><button id="settingsTop" class="icon-btn" aria-label="설정" title="설정">⚙</button></div></header>
 <main>
 <section class="tab-page active" id="page-chart">
@@ -3095,6 +3124,61 @@ function historyCutoff(tf,now=Date.now()){
 }
 function historySourceTf(tf){return HISTORY_SOURCE_TF[tf]||tf}
 function historyPeriodLabel(tf){const m=HISTORY_LOOKBACK_MONTHS[tf];return m===72?'6년':m===60?'5년':m===36?'3년':m===12?'1년':m+'개월'}
+const pcMinuteQueries=new Map();
+function isPcMinuteHistory(tf){
+ return document.documentElement.id==='hanine-windows'&&Object.hasOwn(HISTORY_LOOKBACK_MONTHS,tf)&&tf.endsWith('m');
+}
+async function openPcMinuteHistory(tf){
+ if(demo||historyLoading[tf])return;
+ if(viewOffset>0&&!pcMinuteQueries.get(tf)?.error){resetChartTimeJump();return;}
+ const duration=candleDuration[tf],source=historySourceTf(tf),step=candleDuration[source];
+ const start=historyCutoff(tf),end=candleOpenTime(tf,Date.now())-duration;
+ const current=()=>tf==='1m'?mergeDailyCandles(minuteChartArchive,candles[tf]):candles[tf]||[];
+ const known=new Set(current().map(b=>b.t)),pages=[];
+ // Request only missing closed candles, including holes inside older device caches.
+ for(let t=start;t<=end;){
+  if(known.has(t)){t+=duration;continue;}
+  const first=t;
+  while(t<=end&&!known.has(t)&&t-first<1000*step)t+=duration;
+  pages.push([first,t]);
+ }
+ const query={text:'과거 조회 중…'};
+ pcMinuteQueries.set(tf,query);historyLoading[tf]=true;updateIntradayHistoryJump();
+ try{
+  const fetched=[];
+  for(let i=0;i<pages.length;i++){
+   if(demo)throw Error('모드 변경으로 조회 중단');
+   const [first,after]=pages[i];
+   query.text=historyPeriodLabel(tf)+' 조회 '+(i+1)+'/'+pages.length;
+   if($('tf').value===tf)updateIntradayHistoryJump();
+   const url='https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval='+source+
+    '&limit=1000&startTime='+first+'&endTime='+(after-1);
+   const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(20000)});
+   if(!response.ok)throw Error('바이낸스 HTTP '+response.status);
+   const raw=await response.json();
+   if(!Array.isArray(raw)||raw.length!==(after-first)/step)throw Error('캔들 일부 누락');
+   const bars=raw.map((v,j)=>{
+    const bar={t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5]};
+    if(bar.t!==first+j*step||!Object.values(bar).every(Number.isFinite)||bar.l<=0||
+       bar.h<Math.max(bar.o,bar.c)||bar.l>Math.min(bar.o,bar.c)||bar.v<0)throw Error('캔들 데이터 오류');
+    return bar;
+   });
+   fetched.push(...(tf==='10m'?buildTenMinuteCandles(bars,true):bars));
+  }
+  if(demo)throw Error('모드 변경으로 조회 중단');
+  const bars=mergeDailyCandles(fetched,current());
+  if(tf==='1m')minuteChartArchive=bars;
+  else candles[tf]=bars;
+  historyReadyUntil[tf]=start;
+  if(pages.length)void saveChartHistorySnapshot(tf,start);
+  if($('tf').value===tf){chartJumpSegment=null;centerChartOnTimestamp(bars,start);}
+  pcMinuteQueries.delete(tf);
+ }catch(e){
+  query.error=String(e.message||e);
+ }finally{
+  historyLoading[tf]=false;updateIntradayHistoryJump();
+ }
+}
 function updateIntradayHistoryJump(){
   const button=$('intradayHistoryJump');if(!button)return;
   const tf=$('tf').value,full=['1w','1M'].includes(tf),
@@ -3117,6 +3201,14 @@ function updateIntradayHistoryJump(){
     ready?'전체 과거 조회 ✓':'⟵ 전체 과거 조회';
    button.title=ready?'2017년 이후 현물·선물 기록부터 최신까지 이동':
     '2017년부터 바이낸스 현물+선물 '+(tf==='1w'?'주봉':'월봉')+' 전체 조회';
+   return;
+  }
+  if(isPcMinuteHistory(tf)){
+   const query=pcMinuteQueries.get(tf);
+   button.disabled=demo||!!historyLoading[tf];
+   button.textContent=query?.error?'조회 실패 · 다시 시도':query?.text||
+    (viewOffset>0?'최신 ⟶':'⟵ '+historyPeriodLabel(tf)+' 조회');
+   button.title=query?.error||button.textContent;
    return;
   }
   const cutoff=historyCutoff(tf),ready=historyReadyUntil[tf]!==undefined&&historyReadyUntil[tf]<=cutoff;
@@ -3407,6 +3499,7 @@ function initIntradayHistoryJump(){
    }
    if(!['1w','1M'].includes(tf)&&!Object.hasOwn(HISTORY_LOOKBACK_MONTHS,tf))return;
    if(chartJumpSegment?.tf===tf){resetChartTimeJump();return;}
+   if(isPcMinuteHistory(tf)){await openPcMinuteHistory(tf);return;}
    if(tf==='1w'||tf==='1M'){
     if(viewOffset>0&&fullWeekMonthLoaded[tf]){resetChartTimeJump();return}
     const ok=await loadFullWeekMonthHistory(tf);
@@ -11671,7 +11764,33 @@ function saveLastVisibleScreen(force=false){
  try{const locked=readPersistentComparison();if(locked&&!compare){localStorage.setItem(HANINE_LOCK_KEY,JSON.stringify({...locked,mode:value.mode,tab:value.tab}));}localStorage.setItem(HANINE_LAST_VIEW_KEY,JSON.stringify(value));
   lastViewSavedAt=now;}catch(_){}
 }
-function switchTab(name){if(!HANINE_TABS.has(name))return;for(const el of document.querySelectorAll('.tab-page'))el.classList.toggle('active',el.id==='page-'+name);for(const el of document.querySelectorAll('.nav-btn'))el.classList.toggle('active',el.dataset.tab===name);document.body.classList.toggle('non-chart-tab',name!=='chart');$('tradeBar').classList.toggle('hidden',name!=='chart');if(name==='position')updatePosition();if(name==='chart')requestAnimationFrame(()=>{draw();drawRmi();drawOi();paintLivePrice()});saveLastVisibleScreen(true);}
+function switchTab(name){
+ if(!HANINE_TABS.has(name))return;
+ const desktop=document.documentElement.id==='hanine-windows';
+ const side=desktop&&name!=='chart',chartVisible=desktop||name==='chart';
+ const main=$('page-chart').parentElement;
+ main.classList.toggle('pc-menu-open',side);
+ for(const el of document.querySelectorAll('.tab-page'))
+  el.classList.toggle('active',el.id==='page-'+name||(side&&el.id==='page-chart'));
+ for(const el of document.querySelectorAll('.nav-btn'))el.classList.toggle('active',el.dataset.tab===name);
+ document.body.classList.toggle('non-chart-tab',!chartVisible);
+ $('tradeBar').classList.toggle('hidden',!chartVisible);
+ if(side){
+  const page=$('page-'+name);
+  if(!page.querySelector('.pc-menu-heading')){
+   const heading=document.createElement('div'),title=document.createElement('strong'),close=document.createElement('button');
+   heading.className='pc-menu-heading';
+   title.textContent={position:'포지션',history:'거래내역',liquidation:'청산맵',settings:'설정'}[name];
+   close.type='button';close.textContent='닫기';close.setAttribute('aria-label',title.textContent+' 닫기');
+   close.onclick=()=>{switchTab('chart');document.querySelector('.nav-btn[data-tab="'+name+'"]').focus({preventScroll:true});};
+   heading.append(title,close);page.prepend(heading);
+  }
+  main.style.setProperty('--pc-menu-top',Math.max(6,page.getBoundingClientRect().top)+'px');
+ }
+ if(name==='position')updatePosition();
+ if(chartVisible)requestAnimationFrame(()=>{draw();drawRmi();drawOi();paintLivePrice()});
+ saveLastVisibleScreen(true);
+}
 for(const el of document.querySelectorAll('.nav-btn'))el.addEventListener('click',()=>switchTab(el.dataset.tab));$('settingsTop').onclick=()=>switchTab('settings');
 
 
