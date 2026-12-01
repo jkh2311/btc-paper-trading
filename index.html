@@ -10838,7 +10838,7 @@ chart.addEventListener('touchend',function(e){e.preventDefault();clearHold();if(
   return
 }if(wasPinch||!wasTouch||wasTouch.moved||wasTouch.inspecting)return;if(crosshairIndex!==null||futureCrosshairSlot!==null)hideCrosshair()},{passive:false});
 chart.addEventListener('touchcancel',()=>{clearHold();levelDragPreview=null;gesture=null;touchStart=null;suppressTapUntil=Date.now()+1200;draw()});
-chart.addEventListener('click',e=>{if(Date.now()<suppressTapUntil)return;if(crosshairIndex!==null||futureCrosshairSlot!==null)hideCrosshair()});
+chart.addEventListener('click',e=>{if(document.documentElement.id==='hanine-windows' && !e.sourceCapabilities?.firesTouchEvents)return;if(Date.now()<suppressTapUntil)return;if(crosshairIndex!==null||futureCrosshairSlot!==null)hideCrosshair()});
 $('zoomIn').onclick=()=>zoomChartKeepingAnchor(viewCount*.75);$('zoomOut').onclick=()=>zoomChartKeepingAnchor(viewCount*1.35);$('latest').onclick=()=>{resetChartTimeJump()};
 const PAPER_SAVE_KEY='btc-paper-trading-state-v1';
 let closedPaperTrades=[],paperStatsBaseBalance=null;
@@ -14153,6 +14153,9 @@ resumeState();renderState();
 </script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=1"></script><style>
 /* The Windows launcher opens this page using Edge or Chrome. */
 #hanine-windows .pc-strategy-tools {display:flex;align-items:center;gap:6px;max-width:100%}
+#hanine-windows .pc-strategy-tools {flex-wrap:wrap}
+#hanine-windows .pc-strategy-tools :is(#latest,#expandChartBtn) {width:auto;white-space:nowrap;padding:0 10px;font-size:12px}
+#hanine-windows #page-chart .chart-tools:not(:has(button)) {display:none}
 #hanine-windows .pc-strategy-tools .auto-panel {min-width:0;flex:1 1 auto;margin:0}
 #hanine-windows .pc-strategy-tools > button {flex:none;width:32px;height:32px;padding:0;font-size:16px}
 #hanine-windows #tradeBar .pc-available {flex-wrap:wrap;row-gap:2px}
@@ -14235,7 +14238,35 @@ resumeState();renderState();
   const toolbar = document.createElement('div');
   toolbar.className = 'pc-strategy-tools';
   strategy.before(toolbar);
-  toolbar.append(strategy, $('zoomIn'), $('zoomOut'));
+  toolbar.append(strategy, $('zoomIn'), $('zoomOut'), $('latest'), $('expandChartBtn'));
+
+  let hoverFrame = 0;
+  function clearHover() {
+    cancelAnimationFrame(hoverFrame);
+    hoverFrame = 0;
+    if (crosshairIndex !== null || futureCrosshairSlot !== null || crosshairPrice !== null) hideCrosshair();
+  }
+  function hoverAt(event) {
+    if (event.pointerType !== 'mouse' || event.buttons || dateRangeMode || drawingTool || drawingEditing) return;
+    const {clientX,clientY} = event;
+    if (chartPriceScale && clientX >= chart.getBoundingClientRect().left + chartPriceScale.plotW) {
+      clearHover();
+      return;
+    }
+    cancelAnimationFrame(hoverFrame);
+    hoverFrame = requestAnimationFrame(() => {
+      hoverFrame = 0;
+      inspectAt(clientX,clientY);
+    });
+  }
+  chart.addEventListener('pointermove',hoverAt);
+  chart.addEventListener('pointerleave',event => {
+    if (event.pointerType === 'mouse' && event.relatedTarget !== $('chartCrosshairPriceTap')) clearHover();
+  });
+  $('chartCrosshairPriceTap').addEventListener('pointerleave',event => {
+    if (event.pointerType === 'mouse' && event.relatedTarget !== chart) clearHover();
+  });
+  window.addEventListener('blur',clearHover);
 
   chart.addEventListener('wheel',event => {
     if (!event.deltaY || event.ctrlKey) return;
@@ -14243,7 +14274,14 @@ resumeState();renderState();
     zoomChartKeepingAnchor(viewCount * (event.deltaY < 0 ? .85 : 1.18));
   },{passive:false});
 
-  chart.addEventListener('mousedown',event => {
+  let draggedLabel = false;
+  const priceLabel = $('chartCrosshairPriceTap');
+  priceLabel.addEventListener('click',event => {
+    if (draggedLabel) { event.preventDefault(); event.stopImmediatePropagation(); draggedLabel = false; }
+  },true);
+  function startMouseDrag(event) {
+    draggedLabel = false;
+    const startedOnLabel = event.currentTarget === priceLabel;
     if (event.button !== 0 || event.defaultPrevented || event.sourceCapabilities?.firesTouchEvents ||
         dateRangeMode || drawingTool || drawingEditing || window.btcRealProtectionHit?.(event.clientX,event.clientY)) return;
     const scale = chartPriceScale;
@@ -14273,17 +14311,16 @@ resumeState();renderState();
     function finish(e) {
       if (e.button !== 0) return;
       cleanup();
-      if (dragged || axis || e.target !== chart) return;
-      if (crosshairIndex !== null || futureCrosshairSlot !== null) hideCrosshair();
-      else inspectAt(x,y);
-      // The existing touch compatibility click must not clear this selection.
-      suppressTapUntil = Date.now()+100;
+      if (dragged && startedOnLabel) draggedLabel = true;
+      if (!axis && e.target === chart) inspectAt(e.clientX,e.clientY);
     }
     event.preventDefault();
     window.addEventListener('mousemove',move);
     window.addEventListener('mouseup',finish);
     window.addEventListener('blur',cleanup);
-  });
+  }
+  chart.addEventListener('mousedown',startMouseDrag);
+  priceLabel.addEventListener('mousedown',startMouseDrag);
 
 })();
 </script>
