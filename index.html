@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-settings-notes-v399"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-oi-analysis-v400"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -33,7 +33,7 @@ body{background:#09111f;font-size:14px}header.app-header{display:flex;align-item
 @media(max-width:800px){.quote-wrap{flex-wrap:wrap;row-gap:1px}.quote-wrap .price{white-space:nowrap}.funding{white-space:normal;font-variant-numeric:tabular-nums;font-size:10px;line-height:1.2}.price-panel .tf-tabs{align-self:center}}
 .liquidation-card{margin-top:12px}.liq-link{display:block;text-align:center;text-decoration:none;color:#071726;background:#79b9ff;border-radius:10px;font-weight:700;padding:14px 10px;margin-top:15px}.liq-link:active{opacity:.8}
 
-.oi-toolbar{display:flex;align-items:center;gap:8px;min-width:0;padding:2px 0 5px}.oi-toolbar button{font-size:11px;padding:5px 8px;white-space:nowrap}.oi-toolbar span{font-size:11px;color:#8fb5db;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}#oiPanel{flex:0 0 auto;min-height:0;padding:3px 0 6px}#oiPanel[hidden]{display:none!important}#oiChart{display:block;width:100%;height:105px;touch-action:pan-y}#oiStatus{font-size:10px;padding:2px 6px;line-height:1.3}@media(max-width:800px){#oiChart{height:clamp(68px,12dvh,105px)}.oi-toolbar{flex-shrink:0}.oi-toolbar button{font-size:10px;padding:4px 7px}}
+.oi-analysis{display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px;padding:5px 7px;font-size:11px;line-height:1.4;color:#a9bfd8;border-top:1px solid #273b55;overflow-wrap:anywhere}.oi-analysis strong{color:#e1edf8}.oi-analysis[data-bias="long"] strong{color:#63dfad}.oi-analysis[data-bias="short"] strong{color:#ff889c}.oi-analysis[data-bias="neutral"] strong{color:#f2c371}#oiExplanation{flex-basis:100%}@media(orientation:landscape) and (max-height:520px) and (max-width:1100px){#page-chart #oiPanel{max-height:110px!important;overflow:auto!important}#oiAnalysis{font-size:10px;padding:3px 5px}}.oi-toolbar{display:flex;align-items:center;gap:8px;min-width:0;padding:2px 0 5px}.oi-toolbar button{font-size:11px;padding:5px 8px;white-space:nowrap}.oi-toolbar span{font-size:11px;color:#8fb5db;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}#oiPanel{flex:0 0 auto;min-height:0;padding:3px 0 6px}#oiPanel[hidden]{display:none!important}#oiChart{display:block;width:100%;height:105px;touch-action:pan-y}#oiStatus{font-size:10px;padding:2px 6px;line-height:1.3}@media(max-width:800px){#oiChart{height:clamp(68px,12dvh,105px)}.oi-toolbar{flex-shrink:0}.oi-toolbar button{font-size:10px;padding:4px 7px}}
 .daily-volume{padding:6px 9px;margin:0 0 5px;border:1px solid #293d56;border-radius:9px;background:#111f32;flex-shrink:0}.daily-volume-top{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:11px;color:#b7c9e0}.daily-volume-top strong{overflow-wrap:anywhere;text-align:right;font-size:13px;color:#f1f5fb;font-variant-numeric:tabular-nums}.daily-volume-top small{font-size:10px;color:#829bb9}.daily-volume-badges{display:flex;gap:5px;margin-top:5px}.daily-volume-badges span{flex:1;min-width:0;text-align:center;padding:4px 2px;border-radius:5px;background:#1a2b40;color:#aabbd0;font-size:10px;font-weight:600}.daily-volume-badges .v-high{color:#ffb17b;background:#35283a}.daily-volume-badges .v-low{color:#79bbff;background:#1b304a}.daily-volume-badges .v-mid{color:#c5d5e7}.daily-volume-note{font-size:9px;color:#859ab4;margin-top:5px;line-height:1.3}
 .order-types{display:flex;gap:16px;margin:10px 0}.order-types label{display:flex;align-items:center;gap:5px;font-size:13px}.order-types input{width:auto;accent-color:#79b9ff}#limitPrice{width:100%;box-sizing:border-box;margin:5px 0 0}#entrySheet{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:20;max-width:500px;margin:0 auto;background:#172840;border:1px solid #4a6485;box-shadow:0 0 0 100vmax #0008;border-radius:13px}#entrySheet .row{display:flex;gap:6px}#entrySheet .row button{flex:1;font-size:12px;padding:10px 2px}
 
@@ -1956,7 +1956,7 @@ body.pattern-compare-real-order #entrySheet{z-index:100200!important;position:fi
  </section>
 </div>
 
- <div class="oi-toolbar"><button id="oiToggle" type="button" aria-expanded="false">OI 미결제약정 보기 ▾</button><span id="oiValue">BTCUSDT · 조회 대기</span></div><div id="oiPanel" hidden><canvas id="oiChart"></canvas><div id="oiStatus" class="muted">바이낸스 OI 데이터 조회 대기</div></div>
+ <div class="oi-toolbar"><button id="oiToggle" type="button" aria-expanded="false">OI 미결제약정 보기 ▾</button><span id="oiValue">BTCUSDT · 조회 대기</span></div><div id="oiPanel" hidden><canvas id="oiChart"></canvas><div id="oiStatus" class="muted">바이낸스 OI 데이터 조회 대기</div><div id="oiAnalysis" class="oi-analysis" role="status" aria-live="polite"><strong id="oiBias">방향 분석 대기</strong><span id="oiMetrics"></span><span id="oiExplanation">가격과 미결제약정 변화 확인 중</span></div></div>
  <section class="auto-panel" aria-label="RMI 자동매매 신호 관찰 · 실제 주문 미전송">
   <div class="auto-panel-header"><strong>1분봉 RMI <span id="marketRegimeBadge" class="market-regime-badge" data-kind="unknown" aria-live="polite">시장: 판별 대기</span> <span id="sixFrameTrendBadge" class="market-regime-badge" data-kind="unknown" aria-live="polite">6개봉: 대기</span></strong><button type="button" id="autoPaperToggle" aria-pressed="false">RMI AUTO OFF</button></div>
   <details id="autoPaperSettings"><summary>RMI 상·하단 설정 ▾</summary>
@@ -2320,6 +2320,10 @@ body.pattern-compare-real-order #entrySheet{z-index:100200!important;position:fi
 <script>
 "use strict";
 window.addEventListener('error',event=>{
+  // Browser layout-delivery warnings are not fatal application errors.
+  if(['ResizeObserver loop completed with undelivered notifications.','ResizeObserver loop limit exceeded'].includes(event.message)){
+    console.warn('화면 크기 조정 경고:',event.message);return;
+  }
   const status=document.getElementById('status'),mode=document.getElementById('mode');
   if(!status)return;
   status.textContent='앱 실행 오류: '+String(event.message||'알 수 없음').slice(0,150)+' · 상단 ↻ 버튼으로 다시 시도해 주세요.';
@@ -11771,12 +11775,57 @@ window.btcUpdateDailyVolumeFromStream=(quoteVolume,dayStart)=>{
  if(demo||dayStart!==today||!Number.isFinite(quoteVolume)||quoteVolume<0)return;
  volumeUsdt=quoteVolume;volumeLastAt=Date.now();renderDailyVolume();
 };
-let oiHistory=[],oiCurrent=null,oiUpdated=0,oiPeriod='5m',oiLoading=false,oiError='';
+let oiHistory=[],oiCurrent=null,oiUpdated=0,oiPeriod='5m',oiLoading=false,oiError='',oiPriceBars=[],oiPriceError='';
+function oiContext(history,priceBars,now){
+ const last=history.at(-1),step=300000;
+ if(!last||!Number.isFinite(last.timestamp)||now-last.timestamp>2*step+60000||last.timestamp>now||last.value<=0)return null;
+ const end=last.timestamp,start=end-6*step;
+ const first=history.find(x=>x.timestamp===start);
+ if(!first||!(first.value>0))return null;
+ const priceAt=t=>priceBars.find(x=>x.closeTime===t-1)?.close;
+ const p0=priceAt(start),p1=priceAt(end);
+ if(!(p0>0&&p1>0))return null;
+ const oi=(last.value/first.value-1)*100,price=(p1/p0-1)*100;
+ if(!Number.isFinite(oi)||!Number.isFinite(price))return null;
+ // Heuristic thresholds only, not statistically calibrated entry signals.
+ const o=Math.abs(oi)<0.3?0:Math.sign(oi),p=Math.abs(price)<0.1?0:Math.sign(price);
+ let bias='neutral',title='방향 불명확 · 관망 구간',detail='가격 또는 OI 변화가 작아 방향을 판단하기 어렵습니다.';
+ if(o>0&&p>0){bias='long';title='롱 우세 가능성 · 상승 압력';detail='가격과 OI가 함께 상승: 신규 참여가 상승을 뒷받침할 가능성.';}
+ else if(o>0&&p<0){bias='short';title='숏 우세 가능성 · 하락 압력';detail='가격 하락과 OI 증가: 신규 참여가 하락 압력을 뒷받침할 가능성.';}
+ else if(o<0&&p>0){title='숏 정리 가능성 · 반등 주의';detail='가격 상승과 OI 감소: 숏 청산성 반등 가능성, 상승 추세 지속 여부는 불확실.';}
+ else if(o<0&&p<0){title='롱 정리 가능성 · 하락 주의';detail='가격과 OI 동반 하락: 롱 청산성 하락 가능성, 추가 하락 여부는 불확실.';}
+ else if(o>0&&p===0){title='포지션 축적 · 변동성 주의';detail='OI 증가에 비해 가격 변화가 작아 방향은 아직 불명확.';}
+ else if(o<0&&p===0){title='포지션 감소 · 방향 불명확';detail='가격은 횡보하고 OI가 감소해 참여가 줄어드는 구간.';}
+ return {bias,title,detail,oi,price,end};
+}
+function renderOiContext(){
+ const panel=$('oiAnalysis'),bias=$('oiBias'),metrics=$('oiMetrics'),detail=$('oiExplanation');
+ const data=!demo&&!oiError&&!oiPriceError&&Date.now()-oiUpdated<=180000?oiContext(oiHistory,oiPriceBars,Date.now()):null;
+ panel.dataset.bias=data?.bias||'neutral';
+ bias.textContent=data?.title||'방향 판단 보류';
+ metrics.textContent=data?'30분 OI '+(data.oi>=0?'+':'')+data.oi.toFixed(2)+'% · 가격 '+(data.price>=0?'+':'')+data.price.toFixed(2)+'% · '+new Date(data.end).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'}):'';
+ detail.textContent=data?data.detail+' OI만으로 롱·숏 비중이나 다음 가격은 확정할 수 없음.':(oiLoading?'가격·OI 조회 중…':'최신 시각이 일치하는 가격·OI 데이터 부족 또는 조회 실패.');
+}
 function formatOi(v){if(!Number.isFinite(v))return '--';return v>=1000000?(v/1000000).toFixed(2)+'M':v>=1000?(v/1000).toFixed(2)+'K':v.toLocaleString('en-US',{maximumFractionDigits:1})}
 function drawOi(){const cv=$('oiChart');if($('oiPanel').hidden)return;const rect=cv.getBoundingClientRect(),w=Math.max(200,rect.width),h=Math.max(60,rect.height),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const data=oiHistory;if(!data.length){c.fillStyle='#94a9c5';c.font='12px sans-serif';c.fillText(oiLoading?'OI 데이터 조회 중…':'OI 데이터 없음',12,26);return}const padL=9,padR=67,padT=12,padB=21,ww=w-padL-padR,hh=h-padT-padB,vals=data.map(d=>d.value),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(1,hi-lo),y=v=>padT+hh-(v-lo)/span*hh,x=i=>padL+i/Math.max(1,data.length-1)*ww;c.strokeStyle='#273b55';c.lineWidth=1;for(let i=0;i<3;i++){const yy=padT+i*hh/2;c.beginPath();c.moveTo(padL,yy);c.lineTo(w-padR,yy);c.stroke();c.fillStyle='#93a9c4';c.font='10px sans-serif';c.fillText(formatOi(hi-span*i/2),w-padR+5,yy+3)}c.beginPath();c.strokeStyle='#f2b84c';c.lineWidth=1.6;data.forEach((d,i)=>{if(i)c.lineTo(x(i),y(d.value));else c.moveTo(x(i),y(d.value))});c.stroke();const end=data[data.length-1];c.fillStyle='#f2b84c';c.beginPath();c.arc(x(data.length-1),y(end.value),2.7,0,Math.PI*2);c.fill();c.font='10px sans-serif';c.fillStyle='#9aacc4';const time=d=>new Date(d.timestamp).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'});c.fillText(time(data[0]),padL,h-4);c.fillText(time(end),Math.max(padL,ww-25),h-4)}
-function renderOi(){const status=$('oiStatus'),value=$('oiValue');value.textContent=oiCurrent!==null?'현재 '+formatOi(oiCurrent)+' BTC':'BTCUSDT · OI --';status.textContent=oiError?'OI 조회 실패 · '+oiError:oiHistory.length?'바이낸스 BTCUSDT 선물 · '+oiPeriod+' 간격 · 최근 '+oiHistory.length+'개 · 과거 최대 약 30일':oiLoading?'OI 조회 중…':'OI 데이터 대기';drawOi()}
-async function updateOi(){if(oiLoading)return;oiLoading=true;oiError='';renderOi();try{const [now,hist]=await Promise.all([fetch('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT',{cache:'no-store'}),fetch('https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period='+oiPeriod+'&limit=90',{cache:'no-store'})]);if(!now.ok||!hist.ok)throw Error('HTTP '+(!now.ok?now.status:hist.status));const current=await now.json(),rows=await hist.json(),v=Number(current.openInterest);if(!Number.isFinite(v)||!Array.isArray(rows))throw Error('응답 형식 오류');oiCurrent=v;oiHistory=rows.map(d=>({timestamp:Number(d.timestamp),value:Number(d.sumOpenInterest)})).filter(d=>Number.isFinite(d.timestamp)&&Number.isFinite(d.value)).sort((a,b)=>a.timestamp-b.timestamp);oiUpdated=Date.now()}catch(e){oiError=e.message||'네트워크 오류'}finally{oiLoading=false;renderOi()}}
-$('oiToggle').addEventListener('click',()=>{const p=$('oiPanel'),show=p.hidden;p.hidden=!show;$('oiToggle').textContent=show?'OI 미결제약정 닫기 ▴':'OI 미결제약정 보기 ▾';$('oiToggle').setAttribute('aria-expanded',String(show));if(show){if(!oiHistory.length)updateOi();else renderOi()}requestAnimationFrame(()=>{draw();drawRmi();drawOi()})});
+function renderOi(){const status=$('oiStatus'),value=$('oiValue');value.textContent=oiCurrent!==null?'현재 '+formatOi(oiCurrent)+' BTC':'BTCUSDT · OI --';status.textContent=oiError?'OI 조회 실패 · '+oiError:oiHistory.length?'바이낸스 BTCUSDT 선물 · '+oiPeriod+' 간격 · 최근 '+oiHistory.length+'개 · 과거 최대 약 30일':oiLoading?'OI 조회 중…':'OI 데이터 대기';renderOiContext();drawOi()}
+async function updateOi(){
+ if(oiLoading)return;oiLoading=true;oiError='';oiPriceError='';renderOi();
+ try{
+  const get=async url=>{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();};
+  const [current,rows,prices]=await Promise.all([
+   get('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT'),
+   get('https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period='+oiPeriod+'&limit=90'),
+   get('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&limit=100').catch(e=>{oiPriceError=e.message||'가격 조회 실패';return null;})
+  ]);
+  const v=Number(current.openInterest);
+  if(!(v>0)||!Array.isArray(rows))throw Error('응답 형식 오류');
+  oiCurrent=v;oiHistory=rows.map(d=>({timestamp:Number(d.timestamp),value:Number(d.sumOpenInterest)})).filter(d=>Number.isFinite(d.timestamp)&&Number.isFinite(d.value)&&d.value>0).sort((a,b)=>a.timestamp-b.timestamp);
+  oiPriceBars=Array.isArray(prices)?prices.map(k=>({closeTime:Number(k[6]),close:Number(k[4])})).filter(k=>Number.isFinite(k.closeTime)&&k.closeTime<Date.now()&&Number.isFinite(k.close)&&k.close>0):[];
+  oiUpdated=Date.now();
+ }catch(e){oiError=e.message||'네트워크 오류'}finally{oiLoading=false;renderOi()}
+}
+$('oiToggle').addEventListener('click',()=>{const p=$('oiPanel'),show=p.hidden;p.hidden=!show;$('oiToggle').textContent=show?'OI 미결제약정 닫기 ▴':'OI 미결제약정 보기 ▾';$('oiToggle').setAttribute('aria-expanded',String(show));if(show){if(!oiHistory.length||Date.now()-oiUpdated>60000)updateOi();else renderOi()}requestAnimationFrame(()=>{draw();drawRmi();drawOi()})});
 // v345. Remember the LAST visible screen; no API keys or private positions
 // are stored here. iOS can suspend or discard a PWA while the screen is off.
 const HANINE_LAST_VIEW_KEY='hanine-last-screen-v345';
@@ -14607,16 +14656,26 @@ resumeState();renderState();
     const plotTop = plot.getBoundingClientRect().top + window.scrollY;
     const height = Math.max(150,Math.floor(barTop - plotTop - 1));
     const value = height+'px';
-    page.parentElement.style.setProperty('--pc-order-reserve',Math.ceil(innerHeight-barTop)+'px');
+    const reserve=Math.max(0,Math.ceil(innerHeight-barTop))+'px';
+    if(page.parentElement.style.getPropertyValue('--pc-order-reserve')!==reserve)
+      page.parentElement.style.setProperty('--pc-order-reserve',reserve);
     if (plot.style.getPropertyValue('--pc-plot-height') === value) return;
     plot.style.setProperty('--pc-plot-height',value);
     requestAnimationFrame(()=>{draw();drawRmi()});
   }
-  const plotLayout = new ResizeObserver(fitDesktopPlot);
-  for (const element of [bar, page, document.querySelector('.app-header'), ...page.children])
-    plotLayout.observe(element);
-  window.addEventListener('resize',fitDesktopPlot);
-  fitDesktopPlot();
+  let plotFitFrame=0;
+  function scheduleDesktopPlot(){
+    if(plotFitFrame)return;
+    plotFitFrame=requestAnimationFrame(()=>{plotFitFrame=0;fitDesktopPlot();});
+  }
+  const plotLayout = new ResizeObserver(scheduleDesktopPlot);
+  // Observe layout inputs; the plot and page resize as a consequence of our own writes.
+  for(const element of [bar,document.querySelector('.app-header'),...page.children]){
+    if(element&&!element.contains(plot))plotLayout.observe(element);
+  }
+  window.addEventListener('resize',scheduleDesktopPlot);
+  new MutationObserver(scheduleDesktopPlot).observe(page,{attributes:true,attributeFilter:['class']});
+  scheduleDesktopPlot();
 
   let hoverFrame = 0;
   function clearHover() {
