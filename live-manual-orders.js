@@ -1580,6 +1580,7 @@ function createPcSignalExecutor(io){
   }
   const pending=orders.filter(o=>o.clientOrderId?.startsWith('hnAutoE')&&
    o.side!==direction&&o.positionSide===(dual?opposite:'BOTH'));
+  if(options.entryOnly&&pending.length)return;
   for(const o of pending){check();await cancelConfirmed(o);}
   const rules=await io.filters();
   let closed=false,attempt=0,remaining=Infinity;
@@ -1589,6 +1590,7 @@ function createPcSignalExecutor(io){
    const pos=rows.find(p=>dual?p.positionSide===opposite:
     p.positionSide==='BOTH'&&(side==='LONG'?Number(p.positionAmt)<0:Number(p.positionAmt)>0));
    if(!pos)break;
+   if(options.entryOnly)return;
    const quantity=Math.abs(Number(pos.positionAmt));
    if(!(quantity>0)||quantity>remaining+1e-10)throw Error('청산 후 실보유 수량 재확인 필요');
    closed=true;
@@ -1650,6 +1652,14 @@ async function readPcEntrySignal(base,closeTime,readBars){
  if(!trigger||trigger.barTime+candleDuration[base]!==closeTime||
    !latest.every(a=>a?.side===trigger.side))return null;
  return {symbol:'BTCUSDT',side:trigger.side,strong:trigger.strong===true,barTime:trigger.barTime,closeTime};
+}
+function readPcBullMinuteSignal(bars,end){
+ const last=bars.length-1;
+ if(last<201||bars[last].t+60000!==end)return null;
+ const series=[20,50,200].map(period=>disparitySeries(bars,period));
+ const events=disparityTransitionEvents(...series,last);
+ if(!events.some(e=>e.label==='상승 전환 2단계'&&Math.ceil(e.index)===last))return null;
+ return {symbol:'BTCUSDT',side:'LONG',entryOnly:true,minuteStage:true,barTime:bars[last].t,closeTime:end};
 }
 async function pcConfirmedKlines(tf,end){
  const native=tf==='10m'?'5m':tf,limit=tf==='10m'?1000:500;
@@ -1731,12 +1741,24 @@ function initPcSignalExecution(){
  async function evaluateClose(){
   if(!armed||scanning||active||demo)return;
   const tf=$('pcSignalTimeframe').value,step=candleDuration[tf],now=Date.now();
-  const end=Math.floor((now-1800)/step)*step;
+  const minuteRule=selectedStrategy==='bull'&&$('pcSignalDirection').value!=='SHORT';
+  const interval=minuteRule?60000:step;
+  const end=Math.floor((now-1800)/interval)*interval;
   if(end<=armedAt||end<=lastEvaluated||now-end>15000)return;
   const version=epoch,revision=strategyRevision;
   scanning=true;
   try{
-   const signal=await readPcEntrySignal(tf,end,pcConfirmedKlines);
+   let minuteBars;
+   const readBars=(frame,time)=>{
+    if(frame!=='1m'||time!==end)return pcConfirmedKlines(frame,time);
+    return minuteBars??=pcConfirmedKlines(frame,time);
+   };
+   const regular=end%step===0?await readPcEntrySignal(tf,end,readBars):null;
+   let signal=regular;
+   if(minuteRule&&(!regular||(regular.side==='LONG'&&!regular.strong))){
+    const stage=readPcBullMinuteSignal(await readBars('1m',end),end);
+    if(stage)signal=regular?{...regular,minuteStage:true}:stage;
+   }
    if(!armed||epoch!==version||strategyRevision!==revision)return;
    lastEvaluated=end;
    if(signal&&Date.now()-end<=15000)await executeSignal(signal,revision);
@@ -1748,7 +1770,7 @@ function initPcSignalExecution(){
   const stamp=epoch,api=cred()?.apiKey;
   const check=()=>{if(!armed||epoch!==stamp||!api||cred()?.apiKey!==api)throw Error('자동 주문 중지 또는 계좌 변경');};
   const key='hanine.pc.auto.signal.'+stageAccountId(),id=d.closeTime.toString(36)+(d.side==='LONG'?'L':'S');
-  const options={strong:d.strong,direction:$('pcSignalDirection').value,opposite:$('pcSignalOpposite').value};
+  const options={strong:d.strong||d.minuteStage,entryOnly:d.entryOnly===true,direction:$('pcSignalDirection').value,opposite:$('pcSignalOpposite').value};
   active=true;
   try{
    await navigator.locks.request(key,{ifAvailable:true},async lock=>{
@@ -1758,7 +1780,7 @@ function initPcSignalExecution(){
     check();localStorage.setItem(key,String(d.closeTime));
     await execute(d.side,id,options,check,isCurrentStrategy);
     if(!isCurrentStrategy())return;
-    info.textContent=d.strong?'신호 처리 완료 · '+rmiMarkerLabel(d):'일반 신호 처리 · '+d.side+' · 신규 진입 제외';
+    info.textContent=d.minuteStage?'1분봉 모의 롱 2단계 처리 완료':d.strong?'신호 처리 완료 · '+rmiMarkerLabel(d):'일반 신호 처리 · '+d.side+' · 신규 진입 제외';
    });
   }catch(err){stop();info.textContent='자동매매 중지 · '+err.message;}
   finally{active=false;}
