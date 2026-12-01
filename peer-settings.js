@@ -6,7 +6,7 @@
     'lev','stop','rr','fx','sizeMode','marginPct','pyramidEntryCount','autoMaxChasePct',
     'autoMaxPositions','autoDailyLossPct','autoCooldownMin'];
   const calculated = new Set(['lev','stop','rr','fx','sizeMode','marginPct','pyramidEntryCount']);
-  const optional=['pcSignalDirection','pcSignalOpposite'];
+  const optional=['pcSignalDirection','pcSignalOpposite','pcSignalTimeframe'];
   const keys = [...fields,...optional,'quickSwitch','signalAlerts','priceAlerts'];
   const quickKey = 'hanine.quick-switch.preferences.v265';
   const status = message => { byId('peerStatus').textContent = message; };
@@ -139,7 +139,7 @@
         if(grant?.token!==m.token||grant.until<Date.now()||typeof m.on!=='boolean')return;
         const approved=grant;grant=null;
         if(!button.disabled&&armed()===approved.armed&&m.on!==armed()&&
-           (!m.on||(m.direction===byId('pcSignalDirection').value&&m.opposite===byId('pcSignalOpposite').value)))button.click();
+           (!m.on||(m.direction===byId('pcSignalDirection').value&&m.opposite===byId('pcSignalOpposite').value&&m.timeframe===byId('pcSignalTimeframe').value)))button.click();
       }else if(m.kind!=='query')return;
       grant={token:crypto.randomUUID(),until:Date.now()+30000,armed:armed()};
       await sendControl(s,{kind:'state',id:m.id,token:grant.token,on:armed(),enabled:!button.disabled,text:info.textContent.slice(0,140)});
@@ -171,7 +171,7 @@
     button.onclick=()=>{
       if(!remote||button.disabled)return;
       const command={kind:'set',token:remote.token,on:!remote.on,id:crypto.randomUUID(),
-        direction:byId('pcSignalDirection').value,opposite:byId('pcSignalOpposite').value};
+        direction:byId('pcSignalDirection').value,opposite:byId('pcSignalOpposite').value,timeframe:byId('pcSignalTimeframe').value};
       remoteIdle('PC에 요청 중…');requestId=command.id;
       remoteTimer=setTimeout(()=>remoteIdle('실행 상태 미확인 · PC 상태를 다시 확인하세요.'),12000);
       sendControl(session,command).catch(()=>{if(requestId===command.id)remoteIdle('PC 전송 실패 · 상태 다시 확인');});
@@ -202,8 +202,8 @@
     const hello=s.hello;s.hello=false;
     let delay=250;
     try{
-      const state=s.controlVersion?pair.state:Object.fromEntries(Object.entries(pair.state).filter(([key])=>!optional.includes(key)));
-      const message=await packet(s,{role:pair.role,hello,state,controlVersion:1});
+      const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes))));
+      const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true});
       if(session!==s)return;
       const response=await fetch(s.url+'?cache=no&firebase=no',{
         method:'POST',body:message,credentials:'omit',referrerPolicy:'no-referrer',signal:s.abort.signal
@@ -232,7 +232,7 @@
     }catch{return;}
     if(session!==s||msg.role!==(pair.role==='phone'?'pc':'phone'))return;
     if(msg.control){try{await control(s,msg.control);}catch{}return;}
-    s.controlVersion=msg.controlVersion===1;
+    s.controlVersion=msg.controlVersion===1;s.timeframes=msg.timeframes===true;
     if(msg.unlink){forget();return;}
     try{
       const changed=scan();
