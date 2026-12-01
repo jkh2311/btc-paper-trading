@@ -13,7 +13,6 @@ style.textContent=[
 'body.real-position-ready #page-position #paperPositionCard>.row{display:flex!important;gap:8px}',
 'body.real-position-ready #page-position #paperPositionCard>.row button{flex:1;min-width:0}',
 '.real-trade-action-result{background:#0b1b31;border:1px solid #385271;padding:12px;border-radius:12px;line-height:1.65;font-size:12px;white-space:pre-line;margin-top:10px}',
-'.real-strategy-preview{background:#0b1b31;border:1px solid #385271;padding:12px;border-radius:12px;white-space:pre-line;font-size:12px;line-height:1.7;margin-top:10px}',
 '.real-balance-note{font-size:11px;color:#abc4df;line-height:1.5}'
 ].join('\n');
 document.head.append(style);
@@ -110,56 +109,5 @@ if(cancel)cancel.onclick=async()=>{
  }catch(err){result.textContent='실제 미체결 조회 실패 · 주문 없음으로 단정할 수 없습니다.\n'+String(err?.message||err)}
  finally{clearTimeout(timer);cancel.disabled=false}
 };
-// The preserved v61 settings remain editable, but calculate an exchange-account
-// plan separately rather than pretending editing fields changes Binance leverage.
-const settingsCard=balance?.closest('.card');
-if(settingsCard){
- const button=create('button','실제 계좌 기준 전략 수량 계산');button.type='button';
- const output=create('div','실제 잔고 조회 후 레버리지별 6·7단계·손절·손익비 설정으로 주문 계획을 계산할 수 있어요.','real-strategy-preview');
- output.setAttribute('role','status');
- settingsCard.append(button,output);
- const plan=()=>{
-  if(!fresh(account)||!(account.available>0)){output.textContent='실제 계좌가 최신 상태가 아닙니다. 먼저 바이낸스 잔고를 조회하세요.';return}
-  const lev=value($('lev')?.value),count=lev>50?7:6,
-   stop=value($('stop')?.value),rr=value($('rr')?.value),
-   price=value(String($('price')?.textContent||'').replace(/[^0-9.]/g,''));
-  if(!(lev>=1&&lev<=100&&Number.isInteger(lev)&&
-    stop>0&&stop<=10&&rr>0&&rr<=10&&price>0)){
-   output.textContent='레버리지·진입 개수·손절 거리·손익비·시세를 확인해 주세요.';return;
-  }
-  const mode=$('sizeMode')?.value,marginPct=value($('marginPct')?.value),
-   riskPct=value($('risk')?.value),hold=value($('hold')?.value);
-  if(!['risk','margin'].includes(mode)||!(hold>=1&&hold<=24)){
-   output.textContent='포지션 크기 계산 방식과 최대 보유 시간을 확인해 주세요.';return;
-  }
-  let desiredMargin;
-  if(mode==='margin'){
-   if(!(marginPct>0&&marginPct<=100)){output.textContent='증거금 사용 비율은 0~100% 범위에서 설정해 주세요.';return}
-   desiredMargin=account.available*marginPct/100;
-  }else{
-   if(!(riskPct>0&&riskPct<=5)){output.textContent='계좌 위험 비율은 0~5% 범위에서 설정해 주세요.';return}
-   desiredMargin=account.wallet*(riskPct/100)/(stop/100)/lev;
-  }
-  const usable=Math.min(desiredMargin,account.available*.95);
-  if(!(usable>0)){output.textContent='실제 사용 가능한 증거금 없음';return}
-  const weights=Array.from({length:count},(_,i)=>1+i*.2);
-  const total=weights.reduce((a,b)=>a+b,0);
-  const side=($('paperPositionMode')?.value==='oneway'?'단방향':'헤지');
-  const stages=weights.slice(0,10).map((w,i)=>{
-   const margin=usable*w/total;
-   return (i+1)+'단계 · 예상 증거금 '+fmt(margin,2)+' USDT · '+fmt(margin*lev/price,8)+' BTC';
-  });
-  output.textContent='실제 잔고 기준 주문 계획 · 실제 주문 전송 없음\n실제 사용 가능 '+fmt(account.available,2)+
-   ' USDT / 계산 증거금 '+fmt(usable,2)+' USDT (최대 가용 잔고 95%)\n'+
-   (mode==='margin'?'남은 증거금 사용 비율 '+fmt(marginPct,2)+'%':'1회 계좌 위험 '+fmt(riskPct,2)+'% (수수료·슬리피지 제외 추산)')+
-   '\n현재 입력 레버리지 '+lev+
-   '배 (바이낸스 설정 변경 아님) · '+side+'\n'+
-   stages.join('\n')+(count>10?'\n… 나머지 '+(count-10)+'단계':'' )+
-   '\n손절 '+fmt(stop,2)+'% · 목표 손익비 '+fmt(rr,2)+' · 최대 보유 '+hold+'시간'+
-   '\n실제 거래소 수량 필터·호가/레버리지 재검증 전의 계산 결과입니다.';
- };
- button.onclick=plan;
-
-}
 // Keep the last known account snapshot across brief app switches; freshness is checked before use.
 })();
