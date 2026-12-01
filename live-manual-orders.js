@@ -1575,6 +1575,14 @@ function createPcSignalExecutor(io){
   const direction=side==='LONG'?'BUY':'SELL';
   const orders=await io.open();
   if(!isCurrentStrategy())return;
+  if(options.closeOnly){
+   if(options.opposite!=='close'||options.direction!==opposite)return;
+   const rows=await io.positions();
+   if(!rows.some(p=>dual?p.positionSide===opposite&&Math.abs(Number(p.positionAmt))>0:
+    p.positionSide==='BOTH'&&(side==='LONG'?Number(p.positionAmt)<0:Number(p.positionAmt)>0)))return;
+   check();
+   if(!isCurrentStrategy())return;
+  }
   for(const o of orders){
    if(o.clientOrderId?.startsWith('hnAutoC'))throw Error('이전 자동 청산 주문 확인 필요');
   }
@@ -1614,7 +1622,7 @@ function createPcSignalExecutor(io){
    // A fresh position read determines the residual even if cancellation
    // raced the final fill. Never size a replacement from the original order.
   }
-  if(!options.strong||!isCurrentStrategy())return;
+  if(options.closeOnly||!options.strong||!isCurrentStrategy())return;
   if(((closed||pending.length)&&options.opposite!=='switch')||
      (options.direction!=='BOTH'&&options.direction!==side))return;
   const stages=await io.stages(side,dual);
@@ -1652,6 +1660,22 @@ async function readPcEntrySignal(base,closeTime,readBars){
  if(!trigger||trigger.barTime+candleDuration[base]!==closeTime||
    !latest.every(a=>a?.side===trigger.side))return null;
  return {symbol:'BTCUSDT',side:trigger.side,strong:trigger.strong===true,barTime:trigger.barTime,closeTime};
+}
+// A single permitted side in close-only mode can manage a real position
+// opened before arming (manual or automated). Only a fresh base candle
+// triggers this exit; entry alignment/strength must not block that exit.
+async function readPcExistingCloseSignal(base,closeTime,readBars,direction,opposite,readPositions){
+ if(opposite!=='close'||!['LONG','SHORT'].includes(direction)||!pcEntryFrames.includes(base))return null;
+ const duration=candleDuration[base],bars=await readBars(base,closeTime);
+ if(!bars.length||bars.at(-1).t+duration!==closeTime)return null;
+ const trigger=chartRmiZoneMarkers(bars,0,bars.length,closeTime,base)
+  .filter(a=>a.side==='LONG'||a.side==='SHORT').at(-1);
+ if(!trigger||trigger.barTime+duration!==closeTime||trigger.side===direction)return null;
+ const rows=await readPositions();
+ const held=rows.some(p=>p.positionSide===direction&&Math.abs(Number(p.positionAmt))>0||
+  p.positionSide==='BOTH'&&(direction==='LONG'?Number(p.positionAmt)>0:Number(p.positionAmt)<0));
+ if(!held)return null;
+ return {symbol:'BTCUSDT',side:trigger.side,strong:false,closeOnly:true,barTime:trigger.barTime,closeTime};
 }
 function readPcBullMinuteSignal(bars,end){
  const last=bars.length-1;
@@ -1748,14 +1772,17 @@ function initPcSignalExecution(){
   const version=epoch,revision=strategyRevision;
   scanning=true;
   try{
-   let minuteBars;
+   const cachedBars=new Map();
    const readBars=(frame,time)=>{
-    if(frame!=='1m'||time!==end)return pcConfirmedKlines(frame,time);
-    return minuteBars??=pcConfirmedKlines(frame,time);
+    const key=frame+':'+time;
+    if(!cachedBars.has(key))cachedBars.set(key,pcConfirmedKlines(frame,time));
+    return cachedBars.get(key);
    };
-   const regular=end%step===0?await readPcEntrySignal(tf,end,readBars):null;
+   const heldClose=end%step===0?await readPcExistingCloseSignal(tf,end,readBars,
+    $('pcSignalDirection').value,$('pcSignalOpposite').value,currentManualPositions):null;
+   const regular=heldClose||(end%step===0?await readPcEntrySignal(tf,end,readBars):null);
    let signal=regular;
-   if(minuteRule&&(!regular||(regular.side==='LONG'&&!regular.strong))){
+   if(!heldClose&&minuteRule&&(!regular||(regular.side==='LONG'&&!regular.strong))){
     const stage=readPcBullMinuteSignal(await readBars('1m',end),end);
     if(stage)signal=regular?{...regular,minuteStage:true}:stage;
    }
@@ -1770,17 +1797,17 @@ function initPcSignalExecution(){
   const stamp=epoch,api=cred()?.apiKey;
   const check=()=>{if(!armed||epoch!==stamp||!api||cred()?.apiKey!==api)throw Error('자동 주문 중지 또는 계좌 변경');};
   const key='hanine.pc.auto.signal.'+stageAccountId(),id=d.closeTime.toString(36)+(d.side==='LONG'?'L':'S');
-  const options={strong:d.strong||d.minuteStage,entryOnly:d.entryOnly===true,direction:$('pcSignalDirection').value,opposite:$('pcSignalOpposite').value};
+  const options={strong:d.strong||d.minuteStage,entryOnly:d.entryOnly===true,closeOnly:d.closeOnly===true,direction:$('pcSignalDirection').value,opposite:$('pcSignalOpposite').value};
   active=true;
   try{
    await navigator.locks.request(key,{ifAvailable:true},async lock=>{
     if(!lock||!isCurrentStrategy()||Number(localStorage.getItem(key))>=d.closeTime)return;
     if(!['SHORT','LONG','BOTH'].includes(options.direction)||!['close','switch'].includes(options.opposite))throw Error('자동 주문 방향 설정 확인 필요');
-    if(![val('stop'),val('rr')].every(x=>x>=.1&&x<=100))throw Error('익절·손절 설정 확인 필요');
+    if(!options.closeOnly&&![val('stop'),val('rr')].every(x=>x>=.1&&x<=100))throw Error('익절·손절 설정 확인 필요');
     check();localStorage.setItem(key,String(d.closeTime));
     await execute(d.side,id,options,check,isCurrentStrategy);
     if(!isCurrentStrategy())return;
-    info.textContent=d.minuteStage?'1분봉 모의 롱 2단계 처리 완료':d.strong?'신호 처리 완료 · '+rmiMarkerLabel(d):'일반 신호 처리 · '+d.side+' · 신규 진입 제외';
+    info.textContent=d.closeOnly?'기준봉 반대 신호 청산 처리 · '+(d.side==='LONG'?'숏':'롱')+' · 반대 신규 진입 없음':d.minuteStage?'1분봉 모의 롱 2단계 처리 완료':d.strong?'신호 처리 완료 · '+rmiMarkerLabel(d):'일반 신호 처리 · '+d.side+' · 신규 진입 제외';
    });
   }catch(err){stop();info.textContent='자동매매 중지 · '+err.message;}
   finally{active=false;}
