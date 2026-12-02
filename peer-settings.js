@@ -7,7 +7,7 @@
     'autoMaxPositions','autoDailyLossPct','autoCooldownMin'];
   const calculated = new Set(['lev','stop','rr','fx','sizeMode','marginPct','pyramidEntryCount']);
   const entryPolicyFields=['pcSignalAlignmentMode','pcSignalStrength','pcSignalMinuteException'];
-  const slotKeys=['chartSlot1','chartSlot2','chartSlot3'];
+  const slotKeys=['chartSlot1','chartSlot2','chartSlot3','chartSlot4'];
   const framedKeys=['chartForecast',...slotKeys];
   const chartKeys=['chartPrefs',...framedKeys];
   const optional=['pcSignalDirection','pcSignalOpposite','pcSignalTimeframe',...entryPolicyFields,...chartKeys];
@@ -307,7 +307,7 @@
     return dec.decode(out);
   }
   function supportsChartKey(s,key){
-    return s.chartSync&&(!slotKeys.includes(key)||s.chartSlots&&(key!=='chartSlot3'||s.chartSlotCount>=3));
+    return s.chartSync&&(!slotKeys.includes(key)||s.chartSlots&&Number(key.slice(-1))<=(s.chartSlotCount||2));
   }
   async function sendChartForecast(s,force=false,key='chartForecast'){
     const row=pair?.state[key];
@@ -376,7 +376,7 @@
       const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>!framedKeys.includes(key)&&
         (!chartKeys.includes(key)||s.chartSync)&&(!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes)&&(!entryPolicyFields.includes(key)||s.entryPolicies)))));
       const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true,entryPolicies:true,
-        chartSync:true,chartSlots:true,chartSlotCount:3,chartGzip:typeof DecompressionStream==='function'});
+        chartSync:true,chartSlots:true,chartSlotCount:4,chartGzip:typeof DecompressionStream==='function'});
       if(session!==s)return;
       const {response}=await requestRelay(s,'POST','',message);
       if(!response.ok){
@@ -429,7 +429,7 @@
     if(session!==s||!msg||msg.role!==(pair.role==='phone'?'pc':'phone'))return;
     if(msg.control){try{await control(s,msg.control);}catch{}return;}
     if(msg.chartPart){try{await receiveChartPart(s,msg.chartPart);}catch{status('설정 연결 유지 · 차트 자료 수신 실패');}return;}
-    const chartSlotCount=msg.chartSlots===true?(msg.chartSlotCount===3?3:2):0;
+    const chartSlotCount=msg.chartSlots===true?(msg.chartSlotCount===4?4:msg.chartSlotCount===3?3:2):0;
     const newChartPeer=(!s.chartSync&&msg.chartSync===true)||(!s.chartSlots&&msg.chartSlots===true)||chartSlotCount>(s.chartSlotCount||0);
     s.controlVersion=msg.controlVersion===1;s.timeframes=msg.timeframes===true;s.entryPolicies=msg.entryPolicies===true;
     s.chartSync=msg.chartSync===true;s.chartSlots=msg.chartSlots===true;s.chartSlotCount=chartSlotCount;s.chartGzip=msg.chartGzip===true;
