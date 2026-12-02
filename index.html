@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-pattern-live-price-v410"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-chart-sync-v411"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -8874,6 +8874,8 @@ function renderPatternComparison(){
    }
    replay=view.replayScenario;
    view.forecastSignalPoints=patternForecastSignalPoints(state,replay,displayTf,bar.t,view.replaySignalOrigin);
+   if(state.forecastLock&&!chartPeerRemote&&readSharedPatternSelection()?.anchor===state.projectionAnchor)
+    captureChartPeerForecast(readSharedPatternSelection(),state.forecastLock);
   }else{
    view.replayScenario=null;view.replayKey=null;view.replaySource=null;view.forecastSignalPoints=[];
   }
@@ -10123,7 +10125,7 @@ async function restoreLastVisibleScreen(reopen=false){
  if(!saved)return;
  // Desktop browsers require a user gesture for native popups. Keep the saved
  // comparison available through the existing 'previous comparison' button.
- if(!reopen&&desktopPatternWindow()&&saved.mode==='compare')return;
+ if(!reopen&&(desktopPatternWindow()||chartPeerRemote)&&saved.mode==='compare')return;
  restoringLastView=true;
  try{
   switchTab(saved.tab);
@@ -10724,7 +10726,9 @@ var sharedPatternSelection,sharedPatternRuntime,sharedSavedRaw,sharedSavedSnapsh
 function readSharedPatternSelection(){
  if(sharedPatternSelection!==undefined)return sharedPatternSelection;
  try{
-  const selected=JSON.parse(localStorage.getItem(SHARED_PATTERN_SELECTION_KEY)||'null');
+  const raw=localStorage.getItem(SHARED_PATTERN_SELECTION_KEY);
+  if(raw==='null'){sharedPatternSelection=null;return null;}
+  const selected=JSON.parse(raw||'null');
   if(selected?.version===1&&Number.isFinite(selected.time)&&selected.anchor?.price>0){
    sharedPatternSelection=selected;return selected;
   }
@@ -10743,9 +10747,9 @@ function readSharedPatternSelection(){
 }
 function storeSharedPatternSelection(selected){
  sharedPatternSelection=selected;sharedPatternRuntime=null;
+ chartPeerRemote=false;chartPeerCaptured=null;chartPeerReadCache=null;
  try{
-  if(selected)localStorage.setItem(SHARED_PATTERN_SELECTION_KEY,JSON.stringify(selected));
-  else localStorage.removeItem(SHARED_PATTERN_SELECTION_KEY);
+  localStorage.setItem(SHARED_PATTERN_SELECTION_KEY,JSON.stringify(selected));
  }catch(_){}
 }
 function clearSharedPatternSelection(){storeSharedPatternSelection(null);}
@@ -10756,8 +10760,9 @@ function publishSharedForecastSignals(state,source){
  if(selected.forecastSignals===source)return;
  // Do not reset the existing shared price forecast or move either chart.
  const same=JSON.stringify(selected.forecastSignals)===JSON.stringify(source);
+ if(same)return;
  selected.forecastSignals=source;
- if(!same)try{localStorage.setItem(SHARED_PATTERN_SELECTION_KEY,JSON.stringify(selected));}catch(_){}
+ try{localStorage.setItem(SHARED_PATTERN_SELECTION_KEY,JSON.stringify(selected));}catch(_){}
 }
 function validSharedForecastSignals(source,selected){
  return source?.version===1&&source.match===selected.time&&
@@ -10765,6 +10770,7 @@ function validSharedForecastSignals(source,selected){
   Object.hasOwn(SIMILAR_PATTERN_LABELS,source.tf)&&Array.isArray(source.marks);
 }
 function sharedForecastSignalSource(selected,lock){
+ if(chartPeerRemote)return selected.forecastSignals||null;
  // The live comparison is authoritative, even when its source timeframe
  // changes without a new similarity search.
  const open=patternComparison&&!$('patternCompare')?.hidden&&
@@ -10776,7 +10782,9 @@ function sharedForecastSignalSource(selected,lock){
   // that exact event set rather than recomputing on a different horizon.
   const cached=selected.forecastSignals;
   if(validSharedForecastSignals(cached,selected)&&cached.tf===patternHistoricalTf(patternComparison))return cached;
-  return patternForecastSignalSource(patternComparison,lock.tf,lock.time,horizon);
+  const result=patternForecastSignalSource(patternComparison,lock.tf,lock.time,horizon);
+  if(result)publishSharedForecastSignals(patternComparison,result);
+  return result;
  }
  if(validSharedForecastSignals(selected.forecastSignals,selected))return selected.forecastSignals;
  // Migrate a pre-v408 selection from the existing saved historical bars.
@@ -10795,7 +10803,11 @@ function sharedForecastSignalSource(selected,lock){
    runtime.signalBackup=state;
   }
   const result=patternForecastSignalSource(state,lock.tf,lock.time,horizon);
-  if(result)return result;
+  if(result){
+   selected.forecastSignals=result;
+   try{localStorage.setItem(SHARED_PATTERN_SELECTION_KEY,JSON.stringify(selected));}catch(_){}
+   return result;
+  }
  }
  return null;
 }
@@ -10807,11 +10819,13 @@ function sharedForecastSignalPoints(lock,a){
   .filter(mark=>mark.t>a.at(-1).t);
 }
 function publishSharedPatternSelection(state,bar){
+ // An older comparison window must not overwrite the other device's choice.
+ if(chartPeerRemote&&!state.applySharedSelection)return;
  const time=patternHistoricalMatchTime(state),ref=state.manualReference;
  if(!Number.isFinite(time)||!(bar?.c>0))return;
  const selected=readSharedPatternSelection(),rank=ref?null:state.rank;
  const manualStart=ref?.startedAt||null,market=ref?.market;
- const same=!state.applySharedSelection&&selected?.time===time&&selected.rank===rank&&selected.manualStart===manualStart&&selected.market===market;
+ const same=!chartPeerRemote&&!state.applySharedSelection&&selected?.time===time&&selected.rank===rank&&selected.manualStart===manualStart&&selected.market===market;
  const saved=state.forecastLock||ref?.forecast;
  const anchor=same?selected.anchor:{time:ref?.startedAt??Date.now(),price:saved?.scenario?.prices?.[0]??bar.c};
  if(state.applySharedSelection){
@@ -10834,8 +10848,9 @@ function sharedPatternState(selected){
 }
 function rememberSharedPatternForecast(state,tf,forecast){
  const selected=readSharedPatternSelection();
- if(selected?.anchor!==state.projectionAnchor)return;
+ if(!selected||chartPeerRemote||selected.anchor!==state.projectionAnchor)return;
  sharedPatternState(selected).byTf.set(tf,{...forecast,rank:selected.rank});
+ if(!state.forecastLock)captureChartPeerForecast(selected,forecast);
 }
 function sharedLockedComparison(){
  try{
@@ -10849,6 +10864,15 @@ function sharedLockedComparison(){
 function sharedSelectedForecast(bars,tf){
  const selected=readSharedPatternSelection();
  if(!selected||!bars.length)return null;
+ // Keep the selected comparison's exact time/price path on both devices.
+ // Changing the main chart grid changes only its rendering coordinates.
+ if(chartPeerCaptured?.selected===selected&&chartPeerCaptured.forecast)return chartPeerCaptured.forecast;
+ if(chartPeerRemote)return null;
+ const forecast=localSharedSelectedForecast(selected,bars,tf);
+ if(forecast)captureChartPeerForecast(selected,forecast);
+ return forecast;
+}
+function localSharedSelectedForecast(selected,bars,tf){
  const saved=sharedLockedComparison(),lock=saved?.forecastLock;
  if(lock?.tf===tf&&(saved.manualReference?.time??saved.matches?.[saved.rank-1]?.at)===selected.time)
   return {...lock,rank:selected.rank};
@@ -10861,6 +10885,123 @@ function sharedSelectedForecast(bars,tf){
  const labeled={...forecast,rank:selected.rank};
  state.byTf.set(tf,labeled);
  return labeled;
+}
+// Chart synchronization carries only visual settings and the fixed forecast
+// that was actually selected/rendered. It is separate from exchange orders.
+let chartPeerRemote=false,chartPeerCaptured=null,chartPeerReadCache=null;
+function captureChartPeerForecast(selected,forecast){
+ if(chartPeerRemote||!selected||!forecast?.scenario?.prices?.length)return;
+ if(chartPeerCaptured?.selected===selected&&chartPeerCaptured.original===forecast.scenario&&
+    chartPeerCaptured.fib===forecast.fib&&chartPeerCaptured.forecast.time===forecast.time&&
+    chartPeerCaptured.forecast.tf===forecast.tf)return;
+ const z=forecast.scenario;
+ chartPeerCaptured={selected,original:z,fib:forecast.fib,forecast:{tf:forecast.tf,time:forecast.time,
+  rank:selected.rank,automatic:!!forecast.automatic,
+  scenario:{prices:z.prices,ma:z.ma||[],bb:z.bb||[],available:z.prices.length-1},fib:forecast.fib||null}};
+ chartPeerReadCache=null;
+}
+function readChartPeerForecast(){
+ const selected=readSharedPatternSelection();
+ if(!selected){
+  // No initial selection is not a clear command; a deliberate clear is.
+  return localStorage.getItem(SHARED_PATTERN_SELECTION_KEY)==='null'?chartPeerCleared:null;
+ }
+ const forecast=chartPeerCaptured?.selected===selected?chartPeerCaptured.forecast:null;
+ const marks=selected.forecastSignals||null;
+ if(chartPeerReadCache?.selected===selected&&chartPeerReadCache.forecast===forecast&&chartPeerReadCache.marks===marks)
+  return chartPeerReadCache.value;
+ const value={version:1,selection:{version:1,time:selected.time,market:selected.market,rank:selected.rank??null,
+  manualStart:selected.manualStart??null,forecastBars:selected.forecastBars,blend:!!selected.blend,
+  anchor:{time:selected.anchor.time,price:selected.anchor.price},forecastSignals:marks},forecast};
+ chartPeerReadCache={selected,forecast,marks,value};return value;
+}
+const chartPeerCleared={version:1,selection:null,forecast:null};
+function validateChartPeerForecast(value){
+ const v=value?.selection,f=value?.forecast;
+ const tf=t=>Object.hasOwn(SIMILAR_PATTERN_LABELS,t)||t==='1s'||t==='30s';
+ const stamp=t=>Number.isSafeInteger(t)&&t>0&&t<=Date.now()+86400000;
+ const positive=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
+ if(value?.version!==1)return false;
+ if(v===null)return f===null;
+ if(!v||v.version!==1||!stamp(v.time)||!stamp(v.anchor?.time)||!positive(v.anchor?.price)||
+    !(v.rank===null||Number.isInteger(v.rank)&&v.rank>=1&&v.rank<=10)||
+    !(v.manualStart===null||stamp(v.manualStart))||
+    !(v.market===undefined||['spot','futures'].includes(v.market))||
+    !Number.isInteger(v.forecastBars)||v.forecastBars<5||v.forecastBars>PATTERN_COMPARE_MAX_FUTURE||typeof v.blend!=='boolean')return false;
+ const source=v.forecastSignals;
+ if(source!==null&&source!==undefined){
+  if(source.version!==1||source.match!==v.time||!tf(source.tf)||typeof source.strategy!=='string'||source.strategy.length>32||
+     typeof source.disparity!=='boolean'||!Array.isArray(source.marks)||source.marks.length>3000||
+     !source.marks.every(m=>m&&['LONG','SHORT'].includes(m.side)&&['rmi','stage'].includes(m.type)&&
+      typeof m.strong==='boolean'&&typeof m.aggressive==='boolean'&&Number.isInteger(m.step)&&m.step>0&&
+      Number.isSafeInteger(m.elapsed)&&m.elapsed>0))return false;
+ }
+ if(f===null)return true;
+ if(!f||!tf(f.tf)||!stamp(f.time)||f.rank!==v.rank||typeof f.automatic!=='boolean')return false;
+ const z=f.scenario,n=z?.prices?.length;
+ if(!Array.isArray(z?.prices)||n<2||n>PATTERN_COMPARE_MAX_FUTURE+1||z.available!==n-1||!z.prices.every(positive))return false;
+ const series=a=>Array.isArray(a)&&a.length<=n&&a.every(x=>x===null||positive(x));
+ if(!Array.isArray(z.ma)||z.ma.length>9||!z.ma.every(m=>m&&[5,10,20,40,60,90,120,160,200].includes(m.period)&&
+  typeof m.color==='string'&&/^#[0-9a-f]{3,8}$/i.test(m.color)&&series(m.values)))return false;
+ if(!Array.isArray(z.bb)||z.bb.length>n||!z.bb.every(b=>b===null||b&&['mid','upper','lower'].every(k=>b[k]===null||Number.isFinite(b[k]))))return false;
+ return f.fib===null||Array.isArray(f.fib)&&f.fib.length<=n&&f.fib.every(row=>row===null||Array.isArray(row)&&row.length===7&&row.every(positive));
+}
+function applyChartPeerForecast(value){
+ if(!validateChartPeerForecast(value))throw Error('차트 예측 동기화 데이터 오류');
+ // Preserve the local comparison backup; receiving data does not simulate
+ // user clicks or start a new comparison/search/order.
+ const old=patternComparison;
+ if(old&&!$('patternCompare')?.hidden){
+  old.applySharedSelection=false;
+  try{closePatternComparison();}catch(_){}
+ }
+ const selected=value.selection?JSON.parse(JSON.stringify(value.selection)):null;
+ storeSharedPatternSelection(selected);
+ chartPeerRemote=true;
+ if(selected){
+  chartPeerCaptured={selected,forecast:value.forecast};
+  patternCompareFutureBars=selected.forecastBars;
+  patternCompareBlendEnabled=selected.blend;
+  try{
+   localStorage.setItem(PATTERN_COMPARE_FUTURE_KEY,String(patternCompareFutureBars));
+   localStorage.setItem(PATTERN_COMPARE_BLEND_KEY,patternCompareBlendEnabled?'on':'off');
+  }catch(_){}
+  if($('patternForecastBars'))$('patternForecastBars').value=String(patternCompareFutureBars);
+  patternCompareBlendButton();
+ }
+ chartJumpSegment=null;viewOffset=0;resetStableChartScale();
+ draw();drawRmi();
+}
+function readChartPeerPrefs(){
+ return {tf:$('tf').value,indicators:Object.fromEntries(CHART_INDICATOR_KEYS.map(k=>[k,!!chartIndicators[k]])),
+  maHorizon:maForecastBars,maBasis:maPricePatternBasis,dimension:candleDimensionMode};
+}
+function validateChartPeerPrefs(v){
+ return !!v&&Array.from($('tf').options).some(o=>o.value===v.tf)&&v.indicators&&
+ CHART_INDICATOR_KEYS.every(k=>typeof v.indicators[k]==='boolean')&&
+ Number.isInteger(v.maHorizon)&&v.maHorizon>=1&&v.maHorizon<=MA_FORECAST_MAX_BARS&&
+ ['composite','ma200'].includes(v.maBasis)&&['2d','6d'].includes(v.dimension);
+}
+function applyChartPeerPrefs(v){
+ if(!validateChartPeerPrefs(v))throw Error('차트 설정 동기화 데이터 오류');
+ for(const k of CHART_INDICATOR_KEYS)chartIndicators[k]=v.indicators[k];
+ try{localStorage.setItem(chartIndicatorStorageKey,JSON.stringify(chartIndicators));}catch(_){}
+ for(const input of $('chartIndicatorMenu')?.querySelectorAll('input[data-chart-indicator]')||[])
+  input.checked=!!chartIndicators[input.dataset.chartIndicator];
+ $('combinedChart')?.classList.toggle('rmi-indicator-hidden',!chartIndicators.rmi&&!chartIndicators.disparity);
+ if(v.maHorizon!==maForecastBars){
+  setMaForecastHorizon(v.maHorizon);
+  const standard=[20,40,60,80,100].includes(v.maHorizon),preset=$('maForecastHorizonPreset'),custom=$('maForecastHorizonCustom');
+  if(preset)preset.value=standard?String(v.maHorizon):'custom';
+  if(custom){custom.hidden=standard;custom.value=String(v.maHorizon);}
+  if($('maForecastHorizonStatus'))$('maForecastHorizonStatus').textContent='현재 '+v.maHorizon+'봉 예상 · 최대 '+MA_FORECAST_MAX_BARS+'봉';
+ }
+ for(const [id,value] of [['maPricePatternBasis',v.maBasis],['candleDimensionMode',v.dimension],['tf',v.tf]]){
+  const field=$(id);
+  if(field&&field.value!==value){field.value=value;field.dispatchEvent(new Event('change',{bubbles:true}));}
+ }
+ draw();drawRmi();
+ if(patternComparison&&!$('patternCompare')?.hidden)renderPatternComparison();
 }
 function sharedForecastX(t,a,tf,left,bw){
  const tail=a.at(-1).t,duration=candleDuration[tf]||60000;
@@ -15039,7 +15180,7 @@ resumeState();renderState();
  if(enabled)void acquire();
  else report('화면 유지 OFF · 아이폰 자동 잠금 설정 적용');
 })();
-</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=entry-policy-409"></script><style>
+</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=chart-sync-411"></script><style>
 /* The Windows launcher opens this page using Edge or Chrome. */
 #hanine-windows #disparityStageInspectorText {font-size:16px;font-weight:700;line-height:1.25}
 

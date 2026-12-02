@@ -7,13 +7,23 @@
     'autoMaxPositions','autoDailyLossPct','autoCooldownMin'];
   const calculated = new Set(['lev','stop','rr','fx','sizeMode','marginPct','pyramidEntryCount']);
   const entryPolicyFields=['pcSignalAlignmentMode','pcSignalStrength','pcSignalMinuteException'];
-  const optional=['pcSignalDirection','pcSignalOpposite','pcSignalTimeframe',...entryPolicyFields];
+  const chartKeys=['chartPrefs','chartForecast'];
+  const optional=['pcSignalDirection','pcSignalOpposite','pcSignalTimeframe',...entryPolicyFields,...chartKeys];
   const keys = [...fields,...optional,'quickSwitch','signalAlerts','priceAlerts'];
   const quickKey = 'hanine.quick-switch.preferences.v265';
   const status = message => { byId('peerStatus').textContent = message; };
-  const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+  const equal = (a,b) => a===b||JSON.stringify(a) === JSON.stringify(b);
+  // On first migration, prefer the existing PC chart over a default phone
+  // chart. Later edits use the normal revision ordering.
+  function newer(key,row,old){
+    if(!old)return true;
+    if(row[0]!==old[0])return row[0]>old[0];
+    return chartKeys.includes(key)&&row[0]===1?row[1]<old[1]:row[1]>old[1];
+  }
 
   function read(key) {
+    if(key==='chartPrefs')return readChartPeerPrefs();
+    if(key==='chartForecast')return readChartPeerForecast();
     if (key === 'quickSwitch') return JSON.parse(localStorage.getItem(quickKey) || '{"marginPct":95,"tpRoi":5,"slRoi":5}');
     if (key === 'signalAlerts') return signalAlertEnabled;
     if (key === 'priceAlerts') return priceAlertRows().map(({id,price}) => ({id,price:Number(price)}));
@@ -23,6 +33,8 @@
 
   function write(key,value) {
     if (equal(read(key),value)) return;
+    if(key==='chartPrefs'){applyChartPeerPrefs(value);return;}
+    if(key==='chartForecast'){applyChartPeerForecast(value);return;}
     if (key === 'signalAlerts') {
       if (typeof value !== 'boolean') throw Error();
       signalAlertEnabled = value;
@@ -70,7 +82,15 @@
   const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   let pair=null,session=null,scanTimer,waitingForCode=false,hiddenAt=0;
   const HEARTBEAT_MS=20000,PEER_TIMEOUT_MS=65000,POLL_TIMEOUT_MS=40000;
-  const saved=()=>localStorage.setItem(storageKey,JSON.stringify(pair));
+  function saved(){
+    try{localStorage.setItem(storageKey,JSON.stringify(pair));}
+    catch(e){
+      // Storage pressure must not break pairing or normal setting recovery.
+      if(!pair?.state.chartForecast)throw e;
+      const {chartForecast,...state}=pair.state;
+      localStorage.setItem(storageKey,JSON.stringify({...pair,state}));
+    }
+  }
   const exchange=byId('peerExchange'),input=byId('peerIn'),output=byId('peerOut');
   const relayRow=document.createElement('div');
   const relayLabel=document.createElement('label');
@@ -107,7 +127,8 @@
       const field=fields.includes(key)&&byId(key);
       if(field?.type==='number'&&(!field.value||field.validity.rangeOverflow||field.validity.rangeUnderflow||document.activeElement===field))continue;
       const v=read(key),old=pair.state[key];
-      if(!old&&optional.includes(key)&&!v)continue;
+      if((!old&&optional.includes(key)&&!v)||(key==='chartForecast'&&!v))continue;
+      if(key==='chartForecast'&&old&&equal(v,old[2])){old[2]=v;continue;}
       if(!old||!equal(v,old[2])){
         pair.state[key]=[(old?.[0]||0)+1,pair.role==='phone'?1:0,v];changed=true;
       }
@@ -121,7 +142,8 @@
     for(const [k,row] of Object.entries(state)){
       if(!keys.includes(k)||!Array.isArray(row)||row.length!==3||!Number.isSafeInteger(row[0])||row[0]<1||![0,1].includes(row[1]))throw Error();
       const old=pair.state[k];
-      if(!old||row[0]>old[0]||(row[0]===old[0]&&row[1]>old[1])){
+      if(k==='chartForecast')throw Error('chart forecast must be framed');
+      if(newer(k,row,old)){
         write(k,row[2]);pair.state[k]=row;
       }
     }
@@ -250,13 +272,100 @@
     s.hello ||= hello;s.dirty=true;
     if(!s.sending&&!s.sendTimer&&s.open)pump(s);
   }
+  // Forecasts may exceed the private server's 16 KiB encrypted-message
+  // limit. Send separately in bounded, authenticated chunks; never attach
+  // them to ordinary trading-setting heartbeats.
+  const CHART_CHUNK=6000,CHART_PARTS=96,CHART_RAW_LIMIT=800000;
+  const chartRevision=row=>row[0]+':'+row[1];
+  async function chartBytes(raw,gzip){
+    const bytes=enc.encode(raw);
+    if(bytes.length>CHART_RAW_LIMIT)throw Error('차트 예측 자료 용량 초과');
+    if(gzip&&typeof CompressionStream==='function'){
+      const compressed=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+      if(compressed.length<bytes.length)return {bytes:compressed,gzip:true};
+    }
+    return {bytes,gzip:false};
+  }
+  async function decodeChartBytes(bytes,gzip){
+    if(!gzip){if(bytes.length>CHART_RAW_LIMIT)throw Error();return dec.decode(bytes);}
+    if(typeof DecompressionStream!=='function')throw Error();
+    const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+    let total=0;const parts=[];
+    try{
+      while(true){
+        const {done,value}=await reader.read();if(done)break;
+        total+=value.length;if(total>CHART_RAW_LIMIT){await reader.cancel();throw Error();}
+        parts.push(value);
+      }
+    }finally{reader.releaseLock();}
+    const out=new Uint8Array(total);let at=0;
+    for(const part of parts){out.set(part,at);at+=part.length;}
+    return dec.decode(out);
+  }
+  async function sendChartForecast(s,force=false){
+    const row=pair?.state.chartForecast;
+    if(!s.chartSync||!row)return;
+    const rev=chartRevision(row),generation=s.chartReplay||0;
+    if(!force&&s.chartSent===rev)return;
+    const raw=JSON.stringify(row[2]);
+    const packed=await chartBytes(raw,s.chartGzip);
+    const total=Math.ceil(packed.bytes.length/CHART_CHUNK);
+    if(total<1||total>CHART_PARTS)throw Error('차트 예측 자료 용량 초과');
+    const id=crypto.randomUUID();
+    for(let i=0;i<total;i++){
+      if(session!==s||!s.open||!pair?.state.chartForecast||chartRevision(pair.state.chartForecast)!==rev)return;
+      const data=btoa(String.fromCharCode(...packed.bytes.subarray(i*CHART_CHUNK,(i+1)*CHART_CHUNK)));
+      const message=await packet(s,{role:pair.role,chartPart:{id,rev:row[0],actor:row[1],i,total,gzip:packed.gzip,data}});
+      if(message.length>16384)throw Error('차트 메시지 용량 초과');
+      const {response}=await requestRelay(s,'POST','',message);
+      if(!response.ok)throw Error('차트 전송 HTTP '+response.status);
+    }
+    if(session===s&&(s.chartReplay||0)===generation)s.chartSent=rev;
+  }
+  async function receiveChartPart(s,m){
+    if(!s.chartSync||!m||typeof m.id!=='string'||m.id.length>64||!Number.isSafeInteger(m.rev)||m.rev<1||
+       ![0,1].includes(m.actor)||!Number.isInteger(m.total)||m.total<1||m.total>CHART_PARTS||
+       !Number.isInteger(m.i)||m.i<0||m.i>=m.total||typeof m.gzip!=='boolean'||
+       typeof m.data!=='string'||m.data.length>8000)return;
+    const row=[m.rev,m.actor,null];
+    // Preserve edits made locally while a large snapshot was in transit.
+    const changed=scan();
+    if(!newer('chartForecast',row,pair.state.chartForecast)){
+      if(changed)queueSend(s);return;
+    }
+    let incoming=s.chartIncoming;
+    if(!incoming||incoming.id!==m.id){
+      if(incoming&&!newer('chartForecast',row,incoming.row)&&chartRevision(row)!==chartRevision(incoming.row))return;
+      incoming=s.chartIncoming={id:m.id,row,total:m.total,gzip:m.gzip,parts:new Map()};
+    }
+    if(incoming.total!==m.total||incoming.gzip!==m.gzip||chartRevision(incoming.row)!==chartRevision(row))return;
+    const bytes=Uint8Array.from(atob(m.data),c=>c.charCodeAt(0));
+    if(bytes.length<1||bytes.length>CHART_CHUNK||m.i<m.total-1&&bytes.length!==CHART_CHUNK)return;
+    incoming.parts.set(m.i,bytes);
+    if(incoming.parts.size!==m.total){if(changed)queueSend(s);return;}
+    s.chartIncoming=null;
+    const length=[...incoming.parts.values()].reduce((n,p)=>n+p.length,0),combined=new Uint8Array(length);
+    let at=0;
+    for(let i=0;i<m.total;i++){const p=incoming.parts.get(i);combined.set(p,at);at+=p.length;}
+    row[2]=JSON.parse(await decodeChartBytes(combined,m.gzip));
+    if(session!==s||!validateChartPeerForecast(row[2]))return;
+    const localChanged=scan();
+    if(newer('chartForecast',row,pair.state.chartForecast)){
+      write('chartForecast',row[2]);pair.state.chartForecast=row;saved();
+      // The peer already owns this exact revision. No large echo packet.
+      s.chartSent=chartRevision(row);
+    }
+    if(changed||localChanged)queueSend(s);
+  }
   async function pump(s){
     s.sending=true;s.dirty=false;
     const hello=s.hello;s.hello=false;
     let delay=250,retryAfter=0,reason='네트워크 전송 실패';
     try{
-      const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes)&&(!entryPolicyFields.includes(key)||s.entryPolicies))));
-      const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true,entryPolicies:true});
+      const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>key!=='chartForecast'&&
+        (!chartKeys.includes(key)||s.chartSync)&&(!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes)&&(!entryPolicyFields.includes(key)||s.entryPolicies)))));
+      const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true,entryPolicies:true,
+        chartSync:true,chartGzip:typeof DecompressionStream==='function'});
       if(session!==s)return;
       const {response}=await requestRelay(s,'POST','',message);
       if(!response.ok){
@@ -270,6 +379,13 @@
         throw Error(reason);
       }
       s.backoff=1000;
+      // A chart transfer failure must not invalidate ordinary settings or
+      // remote-control liveness. Retry on a later heartbeat/reconnect.
+      if(s.chartSync){
+        try{await sendChartForecast(s,hello);}
+        catch(e){s.chartSent=null;if(session===s)status('설정 연결 유지 · 차트 예측 재전송 대기');}
+      }
+      if(session!==s)return;
       if(!s.confirmed){
         status('연결 정보 유지 중 · 상대 기기 응답 대기');
         if(!s.handshakeTimer)s.handshakeTimer=setTimeout(()=>{
@@ -299,7 +415,13 @@
     }catch{return;}
     if(session!==s||!msg||msg.role!==(pair.role==='phone'?'pc':'phone'))return;
     if(msg.control){try{await control(s,msg.control);}catch{}return;}
+    if(msg.chartPart){try{await receiveChartPart(s,msg.chartPart);}catch{status('설정 연결 유지 · 차트 자료 수신 실패');}return;}
+    const newChartPeer=!s.chartSync&&msg.chartSync===true;
     s.controlVersion=msg.controlVersion===1;s.timeframes=msg.timeframes===true;s.entryPolicies=msg.entryPolicies===true;
+    s.chartSync=msg.chartSync===true;s.chartGzip=msg.chartGzip===true;
+    // A newly opened peer may have missed earlier broadcasts; replay the
+    // last chart on its hello, even if our own socket never disconnected.
+    if(msg.hello||newChartPeer){s.chartSent=null;s.chartReplay=(s.chartReplay||0)+1;}
     if(msg.unlink){forget();return;}
     try{
       const changed=scan();
@@ -310,7 +432,7 @@
       clearTimeout(s.handshakeTimer);s.handshakeTimer=null;
       s.lastSeen=Date.now();
       pair.paired=true;saved();controls();status('동기화 연결됨 · 설정 변경을 양쪽에 반영합니다.');
-      if(msg.hello||changed||!s.confirmed){
+      if(msg.hello||changed||!s.confirmed||newChartPeer){
         const reconnect=msg.hello||!s.confirmed;
         s.confirmed=true;queueSend(s);
         if(reconnect&&viewingControl())askPc();
@@ -330,7 +452,7 @@
       if(session!==s)return;
       if(!response.ok||!validPoll(data)||data.messages.length)throw Error('initial poll');
       let {epoch,cursor}=data;
-      s.open=true;s.reconnect=1000;s.lastPoll=Date.now();s.lastSeen=0;
+      s.open=true;s.reconnect=1000;s.lastPoll=Date.now();s.lastSeen=0;s.chartSent=null;s.chartIncoming=null;
       s.nextHeartbeat=s.lastPoll+HEARTBEAT_MS;s.backoff=1000;
       if(!s.sending){clearTimeout(s.sendTimer);s.sendTimer=null;}
       status('PC 직접통신 연결됨 · 상대 기기 응답 대기');
