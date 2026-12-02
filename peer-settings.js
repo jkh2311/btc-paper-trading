@@ -7,7 +7,7 @@
     'autoMaxPositions','autoDailyLossPct','autoCooldownMin'];
   const calculated = new Set(['lev','stop','rr','fx','sizeMode','marginPct','pyramidEntryCount']);
   const entryPolicyFields=['pcSignalAlignmentMode','pcSignalStrength','pcSignalMinuteException'];
-  const slotKeys=['chartSlot1','chartSlot2'];
+  const slotKeys=['chartSlot1','chartSlot2','chartSlot3'];
   const framedKeys=['chartForecast',...slotKeys];
   const chartKeys=['chartPrefs',...framedKeys];
   const optional=['pcSignalDirection','pcSignalOpposite','pcSignalTimeframe',...entryPolicyFields,...chartKeys];
@@ -306,9 +306,12 @@
     for(const part of parts){out.set(part,at);at+=part.length;}
     return dec.decode(out);
   }
+  function supportsChartKey(s,key){
+    return s.chartSync&&(!slotKeys.includes(key)||s.chartSlots&&(key!=='chartSlot3'||s.chartSlotCount>=3));
+  }
   async function sendChartForecast(s,force=false,key='chartForecast'){
     const row=pair?.state[key];
-    if(!s.chartSync||!row||(slotKeys.includes(key)&&!s.chartSlots))return;
+    if(!row||!supportsChartKey(s,key))return;
     const rev=chartRevision(row),generation=s.chartReplay||0;
     const sent=s.chartSent||(s.chartSent={});
     if(!force&&sent[key]===rev)return;
@@ -333,7 +336,7 @@
        !Number.isInteger(m.i)||m.i<0||m.i>=m.total||typeof m.gzip!=='boolean'||
        typeof m.data!=='string'||m.data.length>8000)return;
     const key=m.key===undefined?'chartForecast':m.key;
-    if(!framedKeys.includes(key)||(slotKeys.includes(key)&&!s.chartSlots))return;
+    if(!framedKeys.includes(key)||!supportsChartKey(s,key))return;
     const row=[m.rev,m.actor,null];
     // Preserve edits made locally while a large snapshot was in transit.
     const changed=scan();
@@ -373,7 +376,7 @@
       const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>!framedKeys.includes(key)&&
         (!chartKeys.includes(key)||s.chartSync)&&(!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes)&&(!entryPolicyFields.includes(key)||s.entryPolicies)))));
       const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true,entryPolicies:true,
-        chartSync:true,chartSlots:true,chartGzip:typeof DecompressionStream==='function'});
+        chartSync:true,chartSlots:true,chartSlotCount:3,chartGzip:typeof DecompressionStream==='function'});
       if(session!==s)return;
       const {response}=await requestRelay(s,'POST','',message);
       if(!response.ok){
@@ -426,9 +429,10 @@
     if(session!==s||!msg||msg.role!==(pair.role==='phone'?'pc':'phone'))return;
     if(msg.control){try{await control(s,msg.control);}catch{}return;}
     if(msg.chartPart){try{await receiveChartPart(s,msg.chartPart);}catch{status('설정 연결 유지 · 차트 자료 수신 실패');}return;}
-    const newChartPeer=(!s.chartSync&&msg.chartSync===true)||(!s.chartSlots&&msg.chartSlots===true);
+    const chartSlotCount=msg.chartSlots===true?(msg.chartSlotCount===3?3:2):0;
+    const newChartPeer=(!s.chartSync&&msg.chartSync===true)||(!s.chartSlots&&msg.chartSlots===true)||chartSlotCount>(s.chartSlotCount||0);
     s.controlVersion=msg.controlVersion===1;s.timeframes=msg.timeframes===true;s.entryPolicies=msg.entryPolicies===true;
-    s.chartSync=msg.chartSync===true;s.chartSlots=msg.chartSlots===true;s.chartGzip=msg.chartGzip===true;
+    s.chartSync=msg.chartSync===true;s.chartSlots=msg.chartSlots===true;s.chartSlotCount=chartSlotCount;s.chartGzip=msg.chartGzip===true;
     // A newly opened peer may have missed earlier broadcasts; replay the
     // last chart on its hello, even if our own socket never disconnected.
     if(msg.hello||newChartPeer){s.chartSent=null;s.chartReplay=(s.chartReplay||0)+1;}
