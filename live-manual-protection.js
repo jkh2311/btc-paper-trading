@@ -19,6 +19,7 @@ function splitPlan(side,p){
 }
 
 let busy=false,deviceId='',lastRun=0;
+window.btcManualProtectionRunning=()=>busy;
 function tag(){
  const api=getApiCredentials()?.apiKey||'';let h=2166136261;
  for(let i=0;i<api.length;i++)h=Math.imul(h^api.charCodeAt(i),16777619);
@@ -86,8 +87,9 @@ async function protect(side,p,info){
  }
  const entry=Number(p.entryPrice),mark=Number(p.markPrice),stop=Number(info.stop),rr=Number(info.rr);
  const roiMode=info.roiMode===true,lev=Number(info.leverage);
+ const custom=Number(info.tpPrice)>0&&Number(info.slPrice)>0;
  if(!(entry>0&&mark>0&&
-    (roiMode?lev>=1&&lev<=100&&stop>=.1&&stop<=100&&rr>=.1&&rr<=100:
+    (custom?stop>0&&rr>0:roiMode?lev>=1&&lev<=100&&stop>=.1&&stop<=100&&rr>=.1&&rr<=100:
      stop>=.05&&stop<=10&&rr>=1)))
   throw Error('익절·손절 설정 또는 진입 레버리지 확인 필요');
  const ex=await fetch(base+'/fapi/v1/exchangeInfo?symbol='+symbol,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('거래소 필터 조회 실패');return r.json()});
@@ -96,7 +98,6 @@ async function protect(side,p,info){
  const d=(roiMode?stop/lev:stop)/100;
  // A user-chosen reservation price is an absolute exchange target after fill.
  // Ordinary entries retain the established stop-percent / risk-reward defaults.
- const custom=Number(info.tpPrice)>0&&Number(info.slPrice)>0;
  const sl=custom?Number(info.slPrice):entry*(side==='LONG'?1-d:1+d);
  const tp=custom?Number(info.tpPrice):entry*(side==='LONG'?
   1+(roiMode?rr/(100*lev):d*rr):1-(roiMode?rr/(100*lev):d*rr));

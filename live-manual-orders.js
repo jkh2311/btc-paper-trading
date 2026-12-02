@@ -996,61 +996,153 @@ function reservationEditEligible(o){
  Number.isSafeInteger(Number(o.orderId))&&Number(o.price)>0&&Number(o.origQty)>Number(o.executedQty||0);
 }
 let reservationEditorOpen=false;
-function reservationEditDialog(orders){
+window.btcReservationEditorOpen=()=>reservationEditorOpen;
+function reservationRecord(order,records=stageRecords()){
+ const side=order.side==='BUY'?'LONG':'SHORT';
+ return (records[side]||[]).find(x=>String(x.id)===String(order.orderId))||null;
+}
+function reservationProtectionTargets(order,record){
+ if(!record)return null;
+ const entry=Number(order.price),sign=order.side==='BUY'?1:-1;
+ if(Number(record.tpPrice)>0&&Number(record.slPrice)>0)return {tpPrice:Number(record.tpPrice),slPrice:Number(record.slPrice)};
+ const stop=Number(record.stop),rr=Number(record.rr),lev=Number(record.leverage);
+ const sl=record.roiMode===true?stop/lev:stop;
+ const tp=record.roiMode===true?rr/lev:stop*rr;
+ if(![entry,sl,tp].every(x=>Number.isFinite(x)&&x>0))return null;
+ const tpPrice=entry*(1+sign*tp/100),slPrice=entry*(1-sign*sl/100);
+ return tpPrice>0&&slPrice>0?{tpPrice,slPrice}:null;
+}
+function reservationProtectionEditAllowed(order,record){
+ // Only the app's own not-yet-filled entry has a local protection plan.
+ // An existing position's exchange protection must be edited separately.
+ return !!record&&order.status==='NEW'&&Number(order.executedQty||0)===0;
+}
+function reservationEditDialog(orders,records,preview,tick){
  return new Promise(resolve=>{
   const overlay=document.createElement('div');overlay.style.cssText='position:fixed;inset:0;z-index:101000;background:rgba(3,9,19,.86);display:flex;align-items:center;justify-content:center;padding:14px';
   const panel=document.createElement('div');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.style.cssText='width:min(100%,440px);max-height:90dvh;overflow:auto;background:#14263e;border:1px solid #6486aa;border-radius:14px;padding:16px;color:#e7f3ff';
-  const title=document.createElement('h3');title.textContent='예약진입 가격 수정';
+  const title=document.createElement('h3');title.textContent='예약진입 · 익절/손절 수정';
   const select=document.createElement('select');select.style.cssText='width:100%;font-size:16px;margin:8px 0;padding:8px';
   for(const o of orders){const opt=document.createElement('option');opt.value=String(o.orderId);opt.textContent=(o.side==='BUY'?'LONG':'SHORT')+' · '+fmt(o.price)+' USDT · #'+o.orderId;select.append(opt);}
-  const detail=document.createElement('p'),input=document.createElement('input');input.type='number';input.inputMode='decimal';input.step='any';input.min='0';input.style.cssText='width:100%;font-size:18px;padding:10px;box-sizing:border-box';input.setAttribute('aria-label','변경할 지정가 USDT');
-  const note=document.createElement('p');note.style.cssText='font-size:12px;color:#f5cd91';note.textContent='기존 주문 방향과 총수량 유지. 가격 변경 시 주문 우선순위가 재설정될 수 있으며 Post Only 주문은 거래소에서 취소될 수 있습니다. 기존 익절·손절 설정은 유지됩니다.';
+  const detail=document.createElement('p');
+  const field=(name)=>{
+   const label=document.createElement('label');label.style.cssText='display:block;font-size:12px;margin:8px 0;color:#c5d7e9';label.textContent=name;
+   const input=document.createElement('input');input.type='number';input.inputMode='decimal';input.step='any';input.min='0';input.style.cssText='display:block;width:100%;font-size:16px;padding:9px;box-sizing:border-box';input.setAttribute('aria-label',name);
+   label.append(input);return {label,input};
+  };
+  const entry=field('예약 진입 가격 (USDT)'),tp=field('익절 목표 가격 (USDT)'),sl=field('손절 목표 가격 (USDT)');
+  const protectionNote=document.createElement('p');protectionNote.style.cssText='font-size:12px;color:#9adac8';
+  const note=document.createElement('p');note.style.cssText='font-size:12px;color:#f5cd91';note.textContent='주문 방향과 총수량 유지. 지정가 변경 시 주문 우선순위가 바뀌거나 Post Only 주문이 취소될 수 있습니다.';
   const error=document.createElement('p');error.style.color='#ff819b';
   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px';
-  const yes=document.createElement('button'),no=document.createElement('button');yes.type=no.type='button';yes.textContent='가격 수정 확인';no.textContent='닫기';yes.style.cssText='flex:1;background:#126c58;color:white;padding:10px';
-  let finished=false;const finish=v=>{if(finished)return;finished=true;overlay.remove();document.removeEventListener('keydown',onKey,true);resolve(v);};
-  const onKey=e=>{if(e.key==='Escape')finish(null);};
-  const sync=()=>{const o=orders.find(v=>String(v.orderId)===select.value);if(!o)return;input.value=String(o.price);detail.textContent='기존 '+fmt(o.price)+' USDT · 총 '+fmt(o.origQty)+' BTC · 미체결 '+fmt(Number(o.origQty)-Number(o.executedQty||0))+' BTC';error.textContent='';};
-  select.onchange=sync;no.onclick=()=>finish(null);yes.onclick=()=>{const o=orders.find(v=>String(v.orderId)===select.value),price=Number(input.value);if(!o||!Number.isFinite(price)||price<=0||price===Number(o.price)){error.textContent='기존 가격과 다른 유효한 지정가를 입력하세요.';return;}finish({order:o,price});};
-  actions.append(yes,no);panel.append(title,select,detail,input,note,error,actions);overlay.append(panel);document.body.append(overlay);document.addEventListener('keydown',onKey,true);sync();
+  const yes=document.createElement('button'),no=document.createElement('button');yes.type=no.type='button';yes.textContent='수정 확인';no.textContent='닫기';yes.style.cssText='flex:1;background:#126c58;color:white;padding:10px';
+  let finished=false,initialTp='',initialSl='',initialRecord=null;
+  const finish=v=>{if(finished)return;finished=true;overlay.remove();document.removeEventListener('keydown',onKey,true);resolve(v);};
+  const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(null);}};
+  const snap=v=>String(Number((Math.round(v/tick)*tick).toFixed(8)));
+  const sync=()=>{
+   const o=orders.find(v=>String(v.orderId)===select.value);if(!o)return;
+   entry.input.value=preview&&orders.length===1&&Number(o.price)===preview.original?snap(preview.price):String(o.price);
+   detail.textContent='기존 '+fmt(o.price)+' USDT · 총 '+fmt(o.origQty)+' BTC · 미체결 '+fmt(Number(o.origQty)-Number(o.executedQty||0))+' BTC';
+   initialRecord=reservationRecord(o,records);
+   const targets=reservationProtectionTargets(o,initialRecord),allowed=reservationProtectionEditAllowed(o,initialRecord);
+   initialTp=tp.input.value=targets?snap(targets.tpPrice):'';
+   initialSl=sl.input.value=targets?snap(targets.slPrice):'';
+   tp.input.disabled=sl.input.disabled=!allowed;
+   protectionNote.textContent=allowed?'익절·손절을 수정하면 절대가격으로 저장합니다. 체결 전에는 거래소 보호주문이 없으며, 체결 후 앱의 기존 보호 관리가 적용됩니다.':initialRecord?'부분 체결된 예약입니다. 체결된 포지션의 익절·손절은 포지션 보호주문에서 변경하세요.':'이 앱의 예약 보호 기록이 없는 주문입니다. 지정가만 수정할 수 있습니다.';
+   error.textContent='';
+  };
+  select.onchange=sync;no.onclick=()=>finish(null);yes.onclick=()=>{
+   const o=orders.find(v=>String(v.orderId)===select.value),price=Number(entry.input.value);
+   if(!o||!Number.isFinite(price)||price<=0){error.textContent='유효한 지정가를 입력하세요.';return;}
+   const changed=!tp.input.disabled&&(tp.input.value!==initialTp||sl.input.value!==initialSl);
+   const protection=changed?{tpPrice:Number(tp.input.value),slPrice:Number(sl.input.value)}:null;
+   if(protection&&!(protection.tpPrice>0&&protection.slPrice>0)){error.textContent='익절·손절 가격을 모두 입력하세요.';return;}
+   if(price===Number(o.price)&&!changed){error.textContent='변경할 진입가 또는 익절·손절 가격을 입력하세요.';return;}
+   finish({order:o,price,protection,record:initialRecord});
+  };
+  actions.append(yes,no);panel.append(title,select,detail,entry.label,tp.label,sl.label,protectionNote,note,error,actions);overlay.append(panel);document.body.append(overlay);document.addEventListener('keydown',onKey,true);sync();
  });
 }
-async function openReservationPriceEditor(ids){
+function validatedReservationPrices(chosen,target,record,f){
+ const tick=Number(f.price.tickSize),digits=Math.min(8,(String(f.price.tickSize).split('.')[1]||'').length);
+ if(!(tick>0))throw Error('호가 단위 확인 실패 · 수정 미전송');
+ const checked=(value,label)=>{
+  const rounded=Number((Math.round(value/tick)*tick).toFixed(digits));
+  if(!(rounded>0)||Math.abs(rounded-value)>tick*1e-6||
+   (Number(f.price.minPrice)>0&&rounded<Number(f.price.minPrice))||(Number(f.price.maxPrice)>0&&rounded>Number(f.price.maxPrice)))
+   throw Error(label+' · 거래소 호가 단위 '+tick+' 및 허용 가격 확인 필요 · 수정 미전송');
+  return rounded;
+ };
+ const price=checked(chosen.price,'진입가'),side=target.side==='BUY'?'LONG':'SHORT';
+ let protection=null;
+ if(chosen.protection){
+  if(!reservationProtectionEditAllowed(target,record))throw Error('이미 체결되었거나 예약 보호 기록 없음 · 수정 미전송');
+  const tpPrice=checked(chosen.protection.tpPrice,'익절'),slPrice=checked(chosen.protection.slPrice,'손절');
+  const sign=side==='LONG'?1:-1,tpPercent=sign*(tpPrice/price-1)*100,slPercent=sign*(1-slPrice/price)*100;
+  if(!(tpPercent>0&&tpPercent<=99&&slPercent>=.05-1e-9&&slPercent<=10+1e-9))
+   throw Error('익절·손절 방향 또는 손절 변동률(0.05~10%) 확인 필요 · 수정 미전송');
+  protection={tpPrice,slPrice,tpPercent,slPercent,stop:slPercent,rr:tpPercent/slPercent,roiMode:false};
+ }else if(record&&Number(record.tpPrice)>0&&Number(record.slPrice)>0&&
+ !(side==='LONG'?Number(record.slPrice)<price&&price<Number(record.tpPrice):Number(record.tpPrice)<price&&price<Number(record.slPrice)))
+  throw Error('기존 익절·손절 가격 범위를 벗어났습니다. 보호가격도 함께 수정하세요.');
+ return {price,side,digits,protection,priceChanged:price!==Number(target.price)};
+}
+function saveReservationEdit(accountId,order,plan,expectedRecord){
+ const all=JSON.parse(localStorage.getItem(stageLedgerKey)||'{}');
+ const item=all[accountId]?.[plan.side]?.find(x=>String(x.id)===String(order.orderId));
+ if(!item||JSON.stringify(item)!==JSON.stringify(expectedRecord))throw Error('예약 보호 기록 변경 또는 저장 실패 · 바이낸스 주문 상태 확인 필요');
+ if(Number(item.reservationPrice)>0||plan.protection)item.reservationPrice=plan.price;
+ if(plan.protection)Object.assign(item,plan.protection);
+ localStorage.setItem(stageLedgerKey,JSON.stringify(all));
+}
+async function openReservationPriceEditor(ids,preview=null){
  if(reservationEditorOpen||orderCancelBusy||busy||!credentialsSafeSilent())return;
  reservationEditorOpen=true;orderCancelBusy=true;
  const accountId=stageAccountId();
- let sent=false;
+ let sent=false,ownProtectionLock=false;
  try{
   const before=await fetchOpenOrders(),orders=before.filter(o=>ids.includes(String(o.orderId))&&reservationEditEligible(o));
   if(!orders.length){showOpenOrders(before);alert('수정 가능한 미체결 진입 주문이 없습니다.');return;}
-  const chosen=await reservationEditDialog(orders);if(!chosen)return;
+  if(preview&&(orders.length!==1||Number(orders[0].price)!==preview.original))throw Error('예약 가격이 변경되었습니다. 다시 선택하세요.');
+  const f=await filters(),tick=Number(f.price.tickSize);
+  if(!(tick>0))throw Error('호가 단위 확인 실패');
+  const chosen=await reservationEditDialog(orders,stageRecords(),preview,tick);if(!chosen)return;
   if(accountId!==stageAccountId()||!credentialsSafeSilent()||busy)throw Error('계좌 또는 주문 상태 변경 · 수정 미전송');
-  const f=await filters(),latest=await fetchOpenOrders(),target=latest.find(o=>String(o.orderId)===String(chosen.order.orderId));
-  if(!reservationEditEligible(target)||['price','origQty','executedQty','side','positionSide','timeInForce'].some(k=>String(target[k])!==String(chosen.order[k])))throw Error('주문 상태가 변경되었습니다. 최신 목록에서 다시 확인하세요. 수정 미전송');
-  const tick=Number(f.price.tickSize),digits=Math.min(8,(String(f.price.tickSize).split('.')[1]||'').length);
-  if(!(tick>0))throw Error('호가 단위 확인 실패 · 수정 미전송');
-  const rounded=Number((Math.round(chosen.price/tick)*tick).toFixed(digits));
-  if(!(rounded>0)||Math.abs(rounded-chosen.price)>tick*1e-6||rounded===Number(target.price)||
-    (Number(f.price.minPrice)>0&&rounded<Number(f.price.minPrice))||(Number(f.price.maxPrice)>0&&rounded>Number(f.price.maxPrice)))throw Error('거래소 호가 단위 '+tick+'에 맞는 가격을 입력하세요. 수정 미전송');
-  const recs=stageRecords(),side=target.side==='BUY'?'LONG':'SHORT',record=(recs[side]||[]).find(x=>String(x.id)===String(target.orderId));
-  if(record&&Number(record.tpPrice)>0&&Number(record.slPrice)>0&&!(side==='LONG'?Number(record.slPrice)<rounded&&rounded<Number(record.tpPrice):Number(record.tpPrice)<rounded&&rounded<Number(record.slPrice)))throw Error('기존 익절·손절 가격 범위를 벗어났습니다. 수정 미전송');
+  const latest=await fetchOpenOrders(),target=latest.find(o=>String(o.orderId)===String(chosen.order.orderId));
+  if(!reservationEditEligible(target)||['price','origQty','executedQty','side','positionSide','timeInForce','status'].some(k=>String(target[k])!==String(chosen.order[k])))throw Error('주문 상태가 변경되었습니다. 최신 목록에서 다시 확인하세요. 수정 미전송');
+  const record=reservationRecord(target);
+  if(JSON.stringify(record)!==JSON.stringify(chosen.record))throw Error('예약 보호 설정이 변경되었습니다. 다시 확인하세요.');
+  const plan=validatedReservationPrices(chosen,target,record,f);
   if(accountId!==stageAccountId()||!credentialsSafeSilent()||busy)throw Error('계좌 상태 변경 · 수정 미전송');
-  sent=true;
-  const response=await signed('PUT','/fapi/v1/order',{symbol,orderId:String(target.orderId),side:target.side,quantity:String(target.origQty),price:rounded.toFixed(digits)});
-  if(String(response?.orderId)!==String(target.orderId)||Number(response.price)!==rounded)throw Error('거래소 수정 결과 확인 필요');
-  // Preserve all existing protection and stage metadata; only update the reservation price.
-  if(record&&Number(record.reservationPrice)>0&&accountId===stageAccountId()){
-   try{const all=JSON.parse(localStorage.getItem(stageLedgerKey)||'{}'),item=all[accountId]?.[side]?.find(x=>String(x.id)===String(target.orderId));if(item){item.reservationPrice=rounded;localStorage.setItem(stageLedgerKey,JSON.stringify(all));}}catch(_){}
+  // Never pause the existing protection manager while the user types.
+  // Lock only the short commit phase and defer if a protection read/write is already running.
+  if(plan.protection){
+   if(window.btcProtectionEditBusy===true||window.btcManualProtectionRunning?.())throw Error('보호주문 확인 중 · 잠시 후 다시 시도하세요.');
+   window.btcProtectionEditBusy=true;ownProtectionLock=true;
   }
+  if(plan.priceChanged){
+   sent=true;
+   const response=await signed('PUT','/fapi/v1/order',{symbol,orderId:String(target.orderId),side:target.side,quantity:String(target.origQty),price:plan.price.toFixed(plan.digits)});
+   if(String(response?.orderId)!==String(target.orderId)||Number(response.price)!==plan.price||!['NEW','PARTIALLY_FILLED','FILLED'].includes(response.status))throw Error('거래소 수정 결과 확인 필요');
+  }
+  if(record&&(plan.protection||plan.priceChanged&&Number(record.reservationPrice)>0)){
+   if(accountId!==stageAccountId())throw Error('계좌 변경 · 보호 기록 미수정');
+   saveReservationEdit(accountId,target,plan,record);
+  }
+  if(ownProtectionLock){window.btcProtectionEditBusy=false;ownProtectionLock=false;}
   const after=await fetchOpenOrders();showOpenOrders(after);
   const active=after.find(x=>String(x.orderId)===String(target.orderId));
-  alert(active&&Number(active.price)===rounded?'예약진입 가격 수정 확인 · '+fmt(rounded)+' USDT':'거래소 응답 확인 · 미체결 목록에서 주문 상태가 변경되었습니다. 바이낸스에서 확인하세요.');
+  if(plan.protection)document.dispatchEvent(new CustomEvent('btc:manual-entry-placed',{detail:{side:plan.side,orderId:String(target.orderId)}}));
+  alert(active&&Number(active.price)===plan.price&&Number(active.executedQty||0)===0?
+   '예약진입 수정 확인 · '+fmt(plan.price)+' USDT'+(plan.protection?' · 예약 익절 '+fmt(plan.protection.tpPrice)+' / 손절 '+fmt(plan.protection.slPrice):''):
+   '수정 처리 후 주문 체결 또는 상태 변경 · 바이낸스에서 현재 포지션과 보호주문을 확인하세요.');
  }catch(e){
   if(sent){try{showOpenOrders(await fetchOpenOrders());}catch(_){clearReservationLevels();}}
   alert((sent?'수정 요청 결과 확인 필요 · 바이낸스에서 확인 후 재시도하세요. ':'')+String(e?.message||e));
- }finally{reservationEditorOpen=false;orderCancelBusy=false;void updateOpenOrders();}
+ }finally{if(ownProtectionLock)window.btcProtectionEditBusy=false;reservationEditorOpen=false;orderCancelBusy=false;void updateOpenOrders();}
 }
-window.btcOpenReservationPriceEditor=ids=>void openReservationPriceEditor(ids);
+window.btcOpenReservationPriceEditor=(ids,preview)=>void openReservationPriceEditor(ids,preview);
 async function cancelSingleOrder(orderId){
  if(orderCancelBusy||busy||orderListError)return;
  // Recheck the order directly before asking for permission to cancel it.
