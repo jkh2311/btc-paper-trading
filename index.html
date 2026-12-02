@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-pattern-preserve-zoom-v406"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-pattern-forecast-signals-v407"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -7662,12 +7662,11 @@ function drawPatternCompareProjectedFib(ctx,levels,X,Y,first,last,left,right,top
  }
  ctx.restore();
 }
-// Read-only signal annotations for both panes of the similar-pattern
-// comparison. Uses the EXACT same closed-candle RMI and disparity event
-// functions as the main chart; never evaluates predicted future candles.
-function drawPatternCompareSignals(ctx,bars,tf,start,end,X,Y,left,right,top,bottom){
- if(!Array.isArray(bars)||end<=start||bars.length<23)return;
- const duration=candleDuration[tf]||60000,asOf=Date.now()-1800;
+// Read-only signal annotations. Always compute on genuine historical or
+// current closed candles, never on generated forecast prices.
+function patternCompareSignalEvents(bars,tf,start,end){
+ if(!Array.isArray(bars)||end<=start||bars.length<23)return [];
+ const asOf=Date.now()-1800;
  const events=[];
  const rmi=chartRmiZoneMarkers(bars,start,end,asOf,tf);
  for(const mark of rmi){
@@ -7689,17 +7688,23 @@ function drawPatternCompareSignals(ctx,bars,tf,start,end,X,Y,left,right,top,bott
    events.push({i,side:item.label==='상승 전환 2단계'?'LONG':'SHORT',type:'stage'});
   }
  }
- if(!events.length)return;
  events.sort((a,b)=>a.i-b.i);
- const markerW=Math.max(1,(right-left)/Math.max(1,end-start));
- const lastStage={LONG:-999,SHORT:-999},lastRmi={LONG:-999,SHORT:-999};
- ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
- ctx.textAlign='center';
+ const lastStage={LONG:-999,SHORT:-999},lastRmi={LONG:-999,SHORT:-999},visible=[];
  for(const mark of events){
   if(mark.type==='stage'&&mark.i-lastStage[mark.side]<3)continue;
   if(mark.type==='rmi'&&!mark.aggressive&&mark.i-lastRmi[mark.side]<3)continue;
   if(mark.type==='stage')lastStage[mark.side]=mark.i;
   else lastRmi[mark.side]=mark.i;
+  visible.push(mark);
+ }
+ return visible;
+}
+function drawPatternCompareSignals(ctx,bars,tf,start,end,X,Y,left,right,top,bottom){
+ const events=patternCompareSignalEvents(bars,tf,start,end);
+ if(!events.length)return;
+ ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
+ ctx.textAlign='center';
+ for(const mark of events){
   const x=X(mark.i-start),bar=bars[mark.i];
   if(x<left+22||x>right-22)continue;
   const up=mark.side==='LONG',stage=mark.type==='stage';
@@ -7720,6 +7725,75 @@ function drawPatternCompareSignals(ctx,bars,tf,start,end,X,Y,left,right,top,bott
    ctx.fillStyle=color;
   }
   ctx.strokeText(label,x,ty);ctx.fillText(label,x,ty);
+ }
+ ctx.restore();
+}
+// Translate actual historical signal times onto the existing forecast
+// timeline. This is display metadata only; never call any order handler.
+function patternForecastSignalPoints(state,scenario,tf,tail,origin){
+ if(!scenario?.prices||scenario.prices.length<2||!Number.isFinite(origin)||!Number.isFinite(tail))return [];
+ const bars=patternHistoricalData(state),sourceTf=patternHistoricalTf(state);
+ const match=patternHistoricalMatchTime(state);
+ if(!bars?.length||!Number.isFinite(match))return [];
+ const anchor=patternHistoricalAnchorIndex(bars,sourceTf,match);
+ if(anchor<0)return [];
+ const anchorTime=bars[anchor].t;
+ const times=scenario.prices.map((_,k)=>nextCandleTime(tf,tail,k));
+ const horizon=times.at(-1);
+ // Same-grid signals retain candle offsets (including calendar months);
+ // different grids retain elapsed time from the selected source candle.
+ const targetTime=i=>sourceTf===tf?nextCandleTime(tf,origin,i-anchor):
+  origin+bars[i].t-anchorTime;
+ const lastClosed=Date.now()-1800;
+ let end=anchor+1;
+ while(end<bars.length&&targetTime(end)<=horizon&&
+  bars[end].t===nextCandleTime(sourceTf,bars[end-1].t,1)&&
+  nextCandleTime(sourceTf,bars[end].t,1)<=lastClosed)end++;
+ if(end<=anchor+1)return [];
+ const key=[sourceTf,anchor,anchorTime,end,bars[end-1].t,rmiSignalStrategy,!!chartIndicators.disparity].join('|');
+ let cache=state.forecastSignalCache;
+ if(cache?.bars!==bars||cache.key!==key){
+  cache={bars,key,events:patternCompareSignalEvents(bars,sourceTf,anchor+1,end)};
+  state.forecastSignalCache=cache;
+ }
+ const points=[];
+ for(const mark of cache.events){
+  const t=targetTime(mark.i);
+  if(t<=tail||t>horizon)continue;
+  let lo=0,hi=times.length-1;
+  while(lo+1<hi){const m=(lo+hi)>>1;if(times[m]<=t)lo=m;else hi=m;}
+  const frac=(t-times[lo])/(times[hi]-times[lo]);
+  const a=scenario.prices[lo],b=scenario.prices[hi];
+  if(!Number.isFinite(a)||!Number.isFinite(b)||!Number.isFinite(frac))continue;
+  const offset=lo+frac,price=a+(b-a)*frac;
+  if(offset>0&&offset<=scenario.prices.length-1&&price>0)
+   points.push({...mark,offset,price,sourceTf});
+ }
+ return points;
+}
+function drawPatternForecastSignals(ctx,points,F,Y,left,right,top,bottom,boundary,futureCount){
+ if(!points?.length)return;
+ const edge=Math.max(left,boundary);
+ if(edge>=right)return;
+ ctx.save();ctx.beginPath();ctx.rect(edge,top,right-edge,bottom-top);ctx.clip();
+ ctx.textAlign='center';
+ for(const mark of points){
+  if(mark.offset>futureCount)continue;
+  const x=F(mark.offset);
+  if(x<edge+8||x>right-8)continue;
+  const up=mark.side==='LONG',stage=mark.type==='stage';
+  const y0=Y(mark.price);
+  if(!Number.isFinite(y0)||y0<top||y0>bottom)continue;
+  const y=Math.max(top+24,Math.min(bottom-20,y0+(up?1:-1)*(stage?27:13)));
+  const color=mark.aggressive?'#ffd769':up?'#78efb7':'#ff91a6';
+  const label='예측 '+(stage?(up?'모의 롱 · 2단계':'모의 숏 · 2단계'):rmiMarkerLabel(mark));
+  ctx.fillStyle=color;ctx.strokeStyle='#091521';ctx.lineWidth=2.7;
+  ctx.font='bold 13px -apple-system,sans-serif';
+  ctx.strokeText(up?'△':'▽',x,y);ctx.fillText(up?'△':'▽',x,y);
+  ctx.font='bold 9px -apple-system,sans-serif';
+  const ty=y+(up?12:-12),w=ctx.measureText(label).width+6;
+  ctx.fillStyle='rgba(5,18,34,.88)';ctx.fillRect(x-w/2,ty-10,w,13);
+  ctx.fillStyle=color;ctx.strokeText(label,x,ty);ctx.fillText(label,x,ty);
  }
  ctx.restore();
 }
@@ -7976,9 +8050,13 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  // Reuse the primary chart candle renderer, including its selected 2D
  // or dimensional style, rather than a separate palette/body algorithm.
  visible.forEach((bar,i)=>drawDimensionCandle(ctx,bar,X(i),pw/slots,Y));
- // Actual market candles only. Future analogue projections never emit signals.
+ // Actual signals keep their original filled markers. The historical
+ // analogue annotations are hollow, explicitly labelled forecast only.
  drawPatternCompareSignals(ctx,bars,tf,index-n+1,index+1,X,Y,left,left+pw,pt,pb);
-
+ if(futureEnabled&&scenario)
+  drawPatternForecastSignals(ctx,priceView?.forecastSignalPoints,
+   k=>X(n-1)+k*pw/slots,Y,left,left+pw,pt,pb,
+   left+(n-futureShift)*pw/slots,futureCount);
  ctx.restore();
  // Same up/down volume histogram convention as the main chart.
  const futureActual=priceView?.historical&&scenario?.actual?scenario.actual:[];
@@ -8730,23 +8808,27 @@ function renderPatternComparison(){
    const replayKey=[index,displayTf,reference?.key,state.rank,state.manualReference?.time,state.manualReference?.startedAt,
     state.forecastLock?.time,state.projectionAnchor?.time,state.forecastBars,patternCompareBlendEnabled,bar.t,bar.c].join('|');
    if(view.replayKey!==replayKey||view.replaySource!==source){
-    let scenario=null;
+    let scenario=null,signalOrigin=bar.t;
     if(!browsePast){
-     if(!unlocked)scenario=patternLockedReplay(state.forecastLock,bar.t,displayTf);
-     else if(reference){
+     if(!unlocked){
+      scenario=patternLockedReplay(state.forecastLock,bar.t,displayTf);
+      signalOrigin=state.forecastLock.time;
+     }else if(reference){
       const native=nativePatternForecast(state,source,index,displayTf,reference);
+      if(Number.isFinite(native?.time))signalOrigin=native.time;
       scenario=state.projectionAnchor||state.manualReference||state.forecastLock?patternLockedReplay(native,bar.t,displayTf):native;
       if(scenario)scenario={...scenario,nativeDisplay:true};
       if(native?.scenario&&state.projectionAnchor)
        rememberSharedPatternForecast(state,displayTf,native);
      }
     }
-    view.replayScenario=scenario;
+    view.replayScenario=scenario;view.replaySignalOrigin=signalOrigin;
     view.replayKey=replayKey;view.replaySource=source;
    }
    replay=view.replayScenario;
+   view.forecastSignalPoints=patternForecastSignalPoints(state,replay,displayTf,bar.t,view.replaySignalOrigin);
   }else{
-   view.replayScenario=null;view.replayKey=null;view.replaySource=null;
+   view.replayScenario=null;view.replayKey=null;view.replaySource=null;view.forecastSignalPoints=[];
   }
   view.forecastBars=which==='current'&&(state.projectionAnchor||state.manualReference||state.forecastLock||displayTf!==state.tf)?
    (replay?.available||0):state.forecastBars;
@@ -8768,7 +8850,8 @@ function renderPatternComparison(){
      state.match.similarity.toFixed(1)+'점':
     ' · '+SIMILAR_PATTERN_LABELS[displayTf]+' 실제 과거 캔들 기준 예측')+
    (replay?' · 이후 자료 '+replay.available+'봉'+
-    (replay.interpolated?' (중간값 보간)':''):'')+
+    (replay.interpolated?' (중간값 보간)':'')+
+    ' · 예측 신호: 과거 '+SIMILAR_PATTERN_LABELS[patternHistoricalTf(state)]+' 참고':'')+
    (inspected?' · 선택 종가 '+inspected.c.toLocaleString('en-US',{maximumFractionDigits:2}):'');
 
  }
