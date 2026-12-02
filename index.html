@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261203-v421-2h-chart"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261203-v421-45m-chart"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -1960,7 +1960,7 @@ body.pattern-compare-real-order #entrySheet{z-index:100200!important;position:fi
 </head><body><header class="app-header"><div class="brand"><b>₿ BTCUSDT</b><small>실시간 · 모의매매</small></div><div class="header-actions"><span class="pill" id="mode">연결 중</span><button id="autoPaperQuickToggle" type="button" aria-pressed="false" aria-label="자동 모의매매 켜기">AUTO OFF</button><button id="retry" class="icon-btn" aria-label="앱 새로고침" title="앱 전체 새로고침">↻</button><button id="settingsTop" class="icon-btn" aria-label="설정" title="설정">⚙</button></div></header>
 <main>
 <section class="tab-page active" id="page-chart">
- <div class="price-panel"><div class="quote-wrap"><div class="price" id="price">-- USDT</div><div id="funding" class="funding" aria-live="polite">펀딩 조회 중</div></div><div class="tf-tabs"><select id="tf" aria-label="차트 시간봉"><option value="1m">1분</option><option value="1s">1초 · 현물</option><option value="30s">30초 · 선물</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select></div><div id="convergenceBanner" class="convergence-banner" hidden role="status"></div><div id="status" style="display:none" aria-live="polite"></div><button id="demo" style="display:none" tabindex="-1" aria-hidden="true">데모 가격 사용</button></div>
+ <div class="price-panel"><div class="quote-wrap"><div class="price" id="price">-- USDT</div><div id="funding" class="funding" aria-live="polite">펀딩 조회 중</div></div><div class="tf-tabs"><select id="tf" aria-label="차트 시간봉"><option value="1m">1분</option><option value="1s">1초 · 현물</option><option value="30s">30초 · 선물</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select></div><div id="convergenceBanner" class="convergence-banner" hidden role="status"></div><div id="status" style="display:none" aria-live="polite"></div><button id="demo" style="display:none" tabindex="-1" aria-hidden="true">데모 가격 사용</button></div>
  <div class="daily-volume" onclick="openVolume30()" id="dailyVolumeTrigger" role="button" tabindex="0" aria-label="최근 30일 일별 BTC 거래량 보기" aria-expanded="false" aria-controls="volume30Overlay">
  <div class="daily-volume-half">
   <div class="daily-volume-top"><span>오늘 거래량</span><strong id="dayVol">조회 중…</strong></div>
@@ -2066,7 +2066,7 @@ body.pattern-compare-real-order #entrySheet{z-index:100200!important;position:fi
 <label for="indicatorPatternTf" style="display:block;color:#c8deed;font-size:11px;margin:7px 0 4px">검색할 시간봉</label>
 <select id="indicatorPatternTf" aria-label="유사 지표 패턴 검색 시간봉" style="width:100%;background:#203c57;border:1px solid #6587a8;border-radius:6px;color:#e8f5ff;padding:7px;font-size:12px">
 <option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option>
-<option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option>
+<option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="45m">45분</option>
 <option value="1h">1시간</option><option value="2h">2시간</option><option value="4h" selected>4시간</option><option value="6h">6시간</option>
 <option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option>
 </select>
@@ -2258,7 +2258,7 @@ body.pattern-compare-real-order #entrySheet{z-index:100200!important;position:fi
 <input id="autoCooldownMin" type="number" inputmode="numeric" min="1" max="240" step="1" value="15">
 </div></div></section>
 </main>
-<div id="patternCompare" class="patternCompare" role="dialog" aria-modal="true" aria-label="유사 패턴 비교 차트" hidden><div><div class="patternCompareCompactToolbar" role="group" aria-label="유사 패턴 비교 설정"><label class="patternCompareTfLabel" for="patternCompareDisplayTf">현재차트</label><div class="patternDisplayTfRow"><label class="patternCompareSrOnly" for="patternCompareDisplayTf">현재 차트 표시봉</label><select id="patternCompareDisplayTf" aria-label="현재 비교 차트 표시 시간봉"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><span id="patternCompareDisplayTfStatus" role="status" aria-live="polite"></span></div><div class="patternForecastSetting"><label for="patternForecastBars">미래비교</label><input id="patternForecastBars" type="number" min="5" max="1000" step="1" value="50" inputmode="numeric" aria-label="미래 비교 봉수 설정"><span class="patternCompareSrOnly">봉 (5~1000)</span></div><button id="patternCompareBlendToggle" type="button" aria-pressed="false" title="유사 패턴 50% + 현재 차트 보조지표 50%">5:5 OFF</button><button id="patternCompareRefresh" type="button" aria-label="현재 차트 새로고침" title="현재 차트 최신 캔들 새로고침">↻</button><button id="patternCompareClose" type="button" aria-label="비교창 닫기">✕ 닫기</button></div><section><div><strong>현재 차트</strong><span id="patternCompareLiveQuote" aria-live="off">가격 확인 중</span><span id="patternCompareCandleCountdown">--:--</span><span id="patternCompareCurrentLabel"></span></div><canvas id="patternCompareCurrentCanvas" aria-label="현재 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인"></canvas></section><nav id="patternCompareRanks" class="patternCompareRanks" aria-label="과거 유사 패턴 순위 선택"></nav><section class="historical"><div><strong id="patternCompareHistoricalTitle">과거 유사 차트</strong><label class="patternHistoricalTfControl" for="patternCompareHistoricalTf">과거봉</label><select id="patternCompareHistoricalTf" aria-label="과거 실제 차트 시간봉 선택"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><span id="patternCompareHistoricalStatus" role="status" aria-live="polite"></span><span id="patternCompareHistoricalLabel"></span></div><div class="patternManualDateRow"><input id="patternManualDate" type="date" aria-label="과거 비교 날짜 KST"><input id="patternManualTime" type="time" aria-label="과거 비교 시간 KST"><button id="patternManualLoad" type="button">불러오기</button><button id="patternForecastLock" type="button" aria-pressed="false">저장</button><button id="patternForecastSlots" type="button" title="기준 세로선 더블클릭과 동일">예측 저장·해제</button></div><div id="patternForecastRecall" role="group" aria-label="저장된 과거 예측 불러오기"><button id="patternForecastRecall1" type="button" aria-pressed="false" disabled>☐ 미래예측 1</button><button id="patternForecastRecall2" type="button" aria-pressed="false" disabled>☐ 미래예측 2</button><button id="patternForecastRecall3" type="button" aria-pressed="false" disabled>☐ 미래예측 3</button><button id="patternForecastRecall4" type="button" aria-pressed="false" disabled>☐ 순위예측</button></div><div id="patternManualStatus" role="status" aria-live="polite"></div><canvas id="patternCompareHistoricalCanvas" aria-label="과거 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인"></canvas></section><footer id="patternCompareFoot">이평선 50% · 이격도 30% · 볼린저밴드 15% · RMI 5% · 두 차트는 각각 터치하여 이동·확대</footer></div></div><div id="patternCompareEntryModal" class="patternCompareEntryModal" role="dialog" aria-modal="true" aria-label="현재 비교 차트 예약 지정가 진입" hidden>
+<div id="patternCompare" class="patternCompare" role="dialog" aria-modal="true" aria-label="유사 패턴 비교 차트" hidden><div><div class="patternCompareCompactToolbar" role="group" aria-label="유사 패턴 비교 설정"><label class="patternCompareTfLabel" for="patternCompareDisplayTf">현재차트</label><div class="patternDisplayTfRow"><label class="patternCompareSrOnly" for="patternCompareDisplayTf">현재 차트 표시봉</label><select id="patternCompareDisplayTf" aria-label="현재 비교 차트 표시 시간봉"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><span id="patternCompareDisplayTfStatus" role="status" aria-live="polite"></span></div><div class="patternForecastSetting"><label for="patternForecastBars">미래비교</label><input id="patternForecastBars" type="number" min="5" max="1000" step="1" value="50" inputmode="numeric" aria-label="미래 비교 봉수 설정"><span class="patternCompareSrOnly">봉 (5~1000)</span></div><button id="patternCompareBlendToggle" type="button" aria-pressed="false" title="유사 패턴 50% + 현재 차트 보조지표 50%">5:5 OFF</button><button id="patternCompareRefresh" type="button" aria-label="현재 차트 새로고침" title="현재 차트 최신 캔들 새로고침">↻</button><button id="patternCompareClose" type="button" aria-label="비교창 닫기">✕ 닫기</button></div><section><div><strong>현재 차트</strong><span id="patternCompareLiveQuote" aria-live="off">가격 확인 중</span><span id="patternCompareCandleCountdown">--:--</span><span id="patternCompareCurrentLabel"></span></div><canvas id="patternCompareCurrentCanvas" aria-label="현재 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인"></canvas></section><nav id="patternCompareRanks" class="patternCompareRanks" aria-label="과거 유사 패턴 순위 선택"></nav><section class="historical"><div><strong id="patternCompareHistoricalTitle">과거 유사 차트</strong><label class="patternHistoricalTfControl" for="patternCompareHistoricalTf">과거봉</label><select id="patternCompareHistoricalTf" aria-label="과거 실제 차트 시간봉 선택"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><span id="patternCompareHistoricalStatus" role="status" aria-live="polite"></span><span id="patternCompareHistoricalLabel"></span></div><div class="patternManualDateRow"><input id="patternManualDate" type="date" aria-label="과거 비교 날짜 KST"><input id="patternManualTime" type="time" aria-label="과거 비교 시간 KST"><button id="patternManualLoad" type="button">불러오기</button><button id="patternForecastLock" type="button" aria-pressed="false">저장</button><button id="patternForecastSlots" type="button" title="기준 세로선 더블클릭과 동일">예측 저장·해제</button></div><div id="patternForecastRecall" role="group" aria-label="저장된 과거 예측 불러오기"><button id="patternForecastRecall1" type="button" aria-pressed="false" disabled>☐ 미래예측 1</button><button id="patternForecastRecall2" type="button" aria-pressed="false" disabled>☐ 미래예측 2</button><button id="patternForecastRecall3" type="button" aria-pressed="false" disabled>☐ 미래예측 3</button><button id="patternForecastRecall4" type="button" aria-pressed="false" disabled>☐ 순위예측</button></div><div id="patternManualStatus" role="status" aria-live="polite"></div><canvas id="patternCompareHistoricalCanvas" aria-label="과거 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인"></canvas></section><footer id="patternCompareFoot">이평선 50% · 이격도 30% · 볼린저밴드 15% · RMI 5% · 두 차트는 각각 터치하여 이동·확대</footer></div></div><div id="patternCompareEntryModal" class="patternCompareEntryModal" role="dialog" aria-modal="true" aria-label="현재 비교 차트 예약 지정가 진입" hidden>
  <div class="patternEntryCard">
  <div class="patternEntryHeader"><strong>BTCUSDT 지정가 예약진입</strong><button id="patternEntryClose" type="button" aria-label="예약 진입 창 닫기">✕ 닫기</button></div>
  <p class="patternEntryHelp">직접 지정가 또는 현재가 지정가를 선택하세요. 현재가는 실시간으로 갱신되며 최종 진입 확인 후 주문 전 최신 시세를 지정가로 확정합니다. 최종 확인 전 주문은 전송되지 않습니다.</p>
@@ -2280,7 +2280,7 @@ body.pattern-compare-real-order #entrySheet{z-index:100200!important;position:fi
  </div>
 </div>
 <div id="expandedChartOverlay" hidden role="dialog" aria-modal="true" aria-label="BTC 차트 확대 화면">
-  <div id="expandedChartHeader"><label class="focus-strategy-control" for="expandedRmiStrategy"><select id="expandedRmiStrategy" aria-label="확대 차트 RMI 신호 전략"><option value="range">1. 모의매매</option><option value="bear">2. 하락추세</option><option value="bull">3. 상승추세</option></select></label><button type="button" id="expandedChartLatest" aria-label="최신 캔들로 이동" title="최신 차트로 이동">최신</button><select id="expandedChartTf" class="expanded-tf-select" aria-label="확대 차트 분봉 선택"><option value="1m">1분</option><option value="1s">1초 · 현물</option><option value="30s">30초 · 선물</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><button type="button" id="expandedChartClose" aria-label="확대 차트 닫기">✕ 닫기</button></div>
+  <div id="expandedChartHeader"><label class="focus-strategy-control" for="expandedRmiStrategy"><select id="expandedRmiStrategy" aria-label="확대 차트 RMI 신호 전략"><option value="range">1. 모의매매</option><option value="bear">2. 하락추세</option><option value="bull">3. 상승추세</option></select></label><button type="button" id="expandedChartLatest" aria-label="최신 캔들로 이동" title="최신 차트로 이동">최신</button><select id="expandedChartTf" class="expanded-tf-select" aria-label="확대 차트 분봉 선택"><option value="1m">1분</option><option value="1s">1초 · 현물</option><option value="30s">30초 · 선물</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><button type="button" id="expandedChartClose" aria-label="확대 차트 닫기">✕ 닫기</button></div>
 </div>
 <div id="signalAlertToast" hidden role="status" aria-live="assertive" style="position:fixed;left:12px;right:12px;top:56px;z-index:9998;padding:13px 16px;border:1px solid #8bc5b6;border-radius:12px;color:white;font-size:15px;font-weight:750;box-shadow:0 9px 30px #0009;text-align:center;pointer-events:none"></div>
 <div id="tradeBar" class="trade-bar"><button id="long" class="buy" disabled>롱 진입</button><button id="short" class="sell" disabled>숏 진입</button>
@@ -2986,9 +2986,9 @@ function initDailyHistoryJump(){
 // are fetched in 1000-bar pages for the selected interval, never all at once.
 // 10m uses two 5m Binance klines fetched for its own horizon, without changing the 5m chart history.
 // Requested historical horizons are independent: 3m/5m 3mo, synthesized 10m
-// 1yr, 15m 1yr, 30m/1h/2h 5yr, 4h/6h/12h 6yr. Never change 1m trading/signal history.
-const HISTORY_LOOKBACK_MONTHS={'1m':2,'3m':3,'5m':3,'10m':12,'15m':12,'30m':60,'1h':60,'2h':60,'4h':72,'6h':72,'12h':72};
-const HISTORY_SOURCE_TF={'10m':'5m'};
+// 1yr, 15m 1yr, 30m/45m/1h/2h 5yr, 4h/6h/12h 6yr. Never change 1m trading/signal history.
+const HISTORY_LOOKBACK_MONTHS={'1m':2,'3m':3,'5m':3,'10m':12,'15m':12,'30m':60,'45m':60,'1h':60,'2h':60,'4h':72,'6h':72,'12h':72};
+const HISTORY_SOURCE_TF={'10m':'5m','45m':'15m'};
 const historyReadyUntil={},historyLoading={},historyRetryAt={};
 const fullWeekMonthLoaded={'1w':false,'1M':false};
 const fullWeekMonthBusy={'1w':false,'1M':false};
@@ -3046,7 +3046,7 @@ async function saveChartHistorySnapshot(tf,completeFrom){
  if(demo)return false;
  const bars=tf==='1m'?(minuteChartArchive||candles['1m']):candles[tf];
  if(!Array.isArray(bars)||bars.length<22)return false;
- const clean=normalizeChartCacheBars(bars);
+ const clean=normalizeChartCacheBars(tf==='45m'?bars.filter(b=>b.t!==fortyFiveFormingTime&&b.t<candleOpenTime(tf,Date.now())):bars);
  if(clean.length<22)return false;
  try{
   // A completeFrom marker is only written after the relevant full-history
@@ -3092,7 +3092,7 @@ function scheduleChartCacheFlush(){
  chartCacheFlushAt=Date.now();chartCacheFlushBusy=true;
  setTimeout(async()=>{
   try{
-   for(const tf of ['1m','3m','5m','10m','15m','30m','1h','2h','4h','6h','12h','1d','1w','1M'])
+   for(const tf of ['1m','3m','5m','10m','15m','30m','45m','1h','2h','4h','6h','12h','1d','1w','1M'])
     await saveChartHistorySnapshot(tf,null);
   }finally{chartCacheFlushBusy=false}
  },80);
@@ -3107,7 +3107,7 @@ async function restoreChartHistoryCache(){
  try{
   // Wait for app declarations + base 1000-bar live data; merging in either
   // order preserves live values for overlapping timestamps.
-  const tfList=['1s','30s','1m','3m','5m','10m','15m','30m','1h','2h','4h','6h','12h','1d','1w','1M'];
+  const tfList=['1s','30s','1m','3m','5m','10m','15m','30m','45m','1h','2h','4h','6h','12h','1d','1w','1M'];
   for(const tf of tfList){
    const row=await chartCacheRead(CHART_HISTORY_STORE,tf).catch(()=>null);
    const saved=normalizeChartCacheBars(row?.bars);
@@ -3132,7 +3132,7 @@ async function restoreChartHistoryCache(){
  finally{
   chartHistoryCacheReady=true;
   updateDailyHistoryJump();updateIntradayHistoryJump();
-  if(!demo){tenMinuteSourceCache=null;syncMinuteChartArchive();draw();drawRmi();requestChartGapRepairs()}
+  if(!demo){tenMinuteSourceCache=null;fortyFiveSourceSignature=null;syncFortyFiveMinuteCandles(true);syncMinuteChartArchive();draw();drawRmi();requestChartGapRepairs()}
  }
 }
 // The full-history button joins Binance Futures from launch (Sep 2019)
@@ -3207,7 +3207,7 @@ async function openPcMinuteHistory(tf){
  for(let t=start;t<=end;){
   if(known.has(t)){t+=duration;continue;}
   const first=t;
-  while(t<=end&&!known.has(t)&&t-first<1000*step)t+=duration;
+  while(t<=end&&!known.has(t)&&t-first<(tf==='45m'?999:1000)*step)t+=duration;
   pages.push([first,t]);
  }
  const query={text:'과거 조회 중…'};
@@ -3231,7 +3231,7 @@ async function openPcMinuteHistory(tf){
        bar.h<Math.max(bar.o,bar.c)||bar.l>Math.min(bar.o,bar.c)||bar.v<0)throw Error('캔들 데이터 오류');
     return bar;
    });
-   fetched.push(...(tf==='10m'?buildTenMinuteCandles(bars,true):bars));
+   fetched.push(...(aggregateChartSource(tf,bars)));
   }
   if(demo)throw Error('모드 변경으로 조회 중단');
   const bars=mergeDailyCandles(fetched,current());
@@ -3523,8 +3523,9 @@ async function loadIntradayHistory(tf){
   if(earliest<=cutoff){historyReadyUntil[tf]=earliest;updateIntradayHistoryJump();return true;}
   historyLoading[tf]=true;historyRetryAt[tf]=Date.now();updateIntradayHistoryJump();
   const button=$('intradayHistoryJump'),pages=[];
-  for(let t=cutoff;t<earliest;t+=duration*1000)
-    pages.push({start:t,end:Math.min(earliest-1,t+duration*1000-1)});
+  const pageSpan=duration*(tf==='45m'?999:1000);
+  for(let t=cutoff;t<earliest;t+=pageSpan)
+    pages.push({start:t,end:Math.min(earliest-1,t+pageSpan-1)});
   let completed=0;
   try{
     for(let offset=0;offset<pages.length;offset+=3){
@@ -3537,7 +3538,7 @@ async function loadIntradayHistory(tf){
         const raw=await resp.json();if(!Array.isArray(raw))throw Error('과거 '+source+' 응답 오류');
         const bars=raw.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5]}))
           .filter(v=>Number.isFinite(v.t)&&v.c>0&&v.t>=page.start&&v.t<=page.end);
-        return tf==='10m'?buildTenMinuteCandles(bars,true):bars;
+        return aggregateChartSource(tf,bars);
       }));
       completed+=results.length;
       const older=results.flat();
@@ -3645,11 +3646,11 @@ function requestChartGapRepairs(){
  setTimeout(()=>{gapRepairPumpQueued=false;void repairChartHistoryGaps()},100);
 }
 async function repairChartGapPage(tf,gap){
- const source=tf==='10m'?'5m':tf,step=candleDuration[source]||60000;
+ const source=historySourceTf(tf),step=candleDuration[source]||60000;
  // Limit one request to the exchange's 1000 OHLCV rows. For 10m, align
  // the window to BOTH of the 5m constituents.
  const end=Math.min(nextCandleTime(tf,gap.end,-1)+
-  (tf==='10m'?step:0),gap.start+999*(candleDuration[tf]||step));
+  (tf==='45m'?2*step:tf==='10m'?step:0),gap.start+(tf==='45m'?998*step:999*(candleDuration[tf]||step)));
  if(end<gap.start)return [];
  const collected=[];
  for(let cursor=gap.start;cursor<=end;){
@@ -3672,7 +3673,7 @@ async function repairChartGapPage(tf,gap){
    .filter(v=>Number.isFinite(v.t)&&v.t>=cursor&&v.t<=segmentEnd&&v.c>0));
   cursor=nextCandleTime(source,segmentEnd,1);
  }
- return tf==='10m'?buildTenMinuteCandles(collected,true):collected;
+ return aggregateChartSource(tf,collected);
 }
 async function repairChartHistoryGaps(){
  if(gapRepairRunning||demo||!chartHistoryCacheReady)return;
@@ -3682,7 +3683,7 @@ async function repairChartHistoryGaps(){
   // Prioritize active timeframe, then alternate timeframes, without
   // starving the chart and touches with many parallel network requests.
   const selected=$('tf')?.value;
-  const order=[selected,...tfs,'10m'].filter((tf,i,a)=>tf&&a.indexOf(tf)===i);
+  const order=[selected,...tfs,'10m','45m'].filter((tf,i,a)=>tf&&a.indexOf(tf)===i);
   for(const tf of order){
    const list=chartRepairSeries(tf);
    if(!list?.length)continue;
@@ -3747,7 +3748,7 @@ async function get(tf){
 async function refresh(){if(working||demo)return;working=true;$('status').textContent='시세 갱신 중…';let out=await Promise.allSettled(tfs.map(get));let ok=0,errors=[];out.forEach((r,i)=>{if(r.status==='fulfilled'){const tf=tfs[i],incoming=r.value,old=candles[tf];if(wsConnected&&old?.length&&incoming?.length){const latest=old[old.length-1],lastIncoming=incoming[incoming.length-1];if(latest.t===lastIncoming.t){lastIncoming.c=latest.c;lastIncoming.h=Math.max(lastIncoming.h,latest.h);lastIncoming.l=Math.min(lastIncoming.l,latest.l)}else if(latest.t>lastIncoming.t&&latest.t-lastIncoming.t<=candleDuration[tf]){incoming.push({...latest});if(incoming.length>1000)incoming.shift()}}// Preserve earlier loaded/cached candles across every timeframe while
  // overlaying the latest confirmed REST/WS values.
  candles[tf]=tf==='1m'?mergeMinuteCandles(old,incoming):
-  old?.length?mergeDailyCandles(old,incoming):incoming;ok++}else errors.push(tfs[i]+': '+String(r.reason.message||r.reason))});syncTenMinuteCandles();syncMinuteChartArchive();if(candles['1m']&&(!lastTickAt||Date.now()-lastTickAt>12000)){last=candles['1m'].at(-1).c;lastTickAt=Date.now()}$('status').textContent='캔들 연결 '+ok+'/'+tfs.length+(errors.length?' · 오류: '+errors.join(' | '):' · 캔들 보정 15초');if(!ok){$('mode').textContent='연결 실패';if(!wsConnected)showMarketConnectionError('캔들 조회 실패 · 연결 상태를 확인하고 다시 시도해 주세요.')}else if(wsConnected)hideMarketConnectionError();working=false;detectDailyConvergence();renderMarketRegimeBadge();process();if(out[tfs.indexOf('1m')]?.status==='fulfilled')maybeEvaluateAutoPaperSignals();
+  old?.length?mergeDailyCandles(old,incoming):incoming;ok++}else errors.push(tfs[i]+': '+String(r.reason.message||r.reason))});syncTenMinuteCandles();syncFortyFiveMinuteCandles(true);syncMinuteChartArchive();if(candles['1m']&&(!lastTickAt||Date.now()-lastTickAt>12000)){last=candles['1m'].at(-1).c;lastTickAt=Date.now()}$('status').textContent='캔들 연결 '+ok+'/'+tfs.length+(errors.length?' · 오류: '+errors.join(' | '):' · 캔들 보정 15초');if(!ok){$('mode').textContent='연결 실패';if(!wsConnected)showMarketConnectionError('캔들 조회 실패 · 연결 상태를 확인하고 다시 시도해 주세요.')}else if(wsConnected)hideMarketConnectionError();working=false;detectDailyConvergence();renderMarketRegimeBadge();process();if(out[tfs.indexOf('1m')]?.status==='fulfilled')maybeEvaluateAutoPaperSignals();
 if(!wsConnected)render();else scheduleLivePaint();
 if(ok>0){scheduleChartCacheFlush();requestChartGapRepairs();}
 if(candles['1m']?.length)void loadFiveDayMinuteHistory();if($('tf').value==='1d'&&!dailyHistoryReady)void loadDailyHistory();}
@@ -3756,7 +3757,7 @@ async function tick(){if(demo||priceBusy||(wsConnected&&Date.now()-lastTickAt<30
 let pricePaintTimer=null,chartPaintTimer=null,pricePaintQueued=false,chartPaintQueued=false,latestTradeEventAt=0;
 let lastChartPaintAt=0,lastPricePaintAt=0,connectionWatchdog=null;
 // 10m candles from Binance 5m bars; do not change the 1m signal feed.
-const candleDuration={'1s':1000,'30s':30000,'1m':60000,'3m':180000,'5m':300000,'10m':600000,'15m':900000,'30m':1800000,'1h':3600000,'2h':7200000,'4h':14400000,'6h':21600000,'12h':43200000,'1d':86400000,'1w':604800000,'1M':2592000000};
+const candleDuration={'1s':1000,'30s':30000,'1m':60000,'3m':180000,'5m':300000,'10m':600000,'15m':900000,'30m':1800000,'45m':2700000,'1h':3600000,'2h':7200000,'4h':14400000,'6h':21600000,'12h':43200000,'1d':86400000,'1w':604800000,'1M':2592000000};
 function buildTenMinuteCandles(fiveBars,completeOnly=false){
   if(!Array.isArray(fiveBars)||!fiveBars.length)return [];
   const result=[],fiveCount=[],fiveFirst=[],fiveLast=[];
@@ -3806,6 +3807,58 @@ function syncTenMinuteCandles(){
  tenMinuteSourceCache={bars:five,signature,first:five[0].t,last:five.at(-1).t};
 }
 
+// 45m uses exactly three native 15m bars, UTC-aligned (also KST-aligned).
+// Closed groups require all three consecutive genuine constituents.
+// Only the current bucket may have a contiguous partial prefix.
+function buildFortyFiveMinuteCandles(rows,completeOnly=true,now=Date.now()){
+ const step=900000,span=2700000,current=Math.floor(now/span)*span;
+ const groups=new Map(),out=[];
+ for(const b of rows||[]){
+  if(!b||!Number.isFinite(b.t)||b.t%step!==0||b.t>now||
+     ![b.o,b.h,b.l,b.c,b.v].every(Number.isFinite)||b.o<=0||b.c<=0||
+     b.l<=0||b.h<Math.max(b.o,b.c)||b.l>Math.min(b.o,b.c)||b.v<0)continue;
+  const t=Math.floor(b.t/span)*span;
+  if(!groups.has(t))groups.set(t,new Map());
+  groups.get(t).set(b.t,b);
+ }
+ for(const [t,g] of [...groups].sort((a,b)=>a[0]-b[0])){
+  const parts=[...g.values()].sort((a,b)=>a.t-b.t);
+  if(parts.some((b,i)=>b.t!==t+i*step)||parts.some(b=>b.source!==parts[0].source))continue;
+  if(completeOnly||t<current){
+   if(parts.length!==3||t+span>now)continue;
+  }else if(t!==current)continue;
+  out.push({t,o:parts[0].o,h:Math.max(...parts.map(b=>b.h)),l:Math.min(...parts.map(b=>b.l)),
+   c:parts.at(-1).c,v:parts.reduce((sum,b)=>sum+b.v,0),...(parts[0].source==='spot'?{source:'spot'}:{})});
+ }
+ return out;
+}
+function aggregateChartSource(tf,rows){
+ return tf==='45m'?buildFortyFiveMinuteCandles(rows,true):tf==='10m'?buildTenMinuteCandles(rows,true):rows;
+}
+let fortyFiveSourceSignature=null,fortyFiveFormingTime=null;
+function syncFortyFiveMinuteCandles(force=false){
+ if(demo)return;
+ const source=candles['15m'];
+ if(!source?.length)return;
+ const tail=source.at(-1),now=Date.now(),bucket=candleOpenTime('45m',now);
+ const signature=[source.length,source[0].t,tail.t,tail.o,tail.h,tail.l,tail.c,tail.v,bucket].join('|');
+ if(!force&&fortyFiveSourceSignature===signature)return;
+ const old=candles['45m']||[];
+ // Rebuild the recent native page on REST corrections, but only the
+ // recent groups on price ticks. Preserve all previously loaded history.
+ const recent=buildFortyFiveMinuteCandles(source.slice(force||!old.length?-1000:-9),false,now);
+ // Remove the previous provisional bucket unless the new aggregate has
+ // all three constituents. Never keep an incomplete past 45m candle.
+ const first=recent[0]?.t??bucket;
+ let lo=0,hi=old.length;
+ while(lo<hi){const mid=(lo+hi)>>1;if(old[mid].t<first)lo=mid+1;else hi=mid;}
+ const prefix=old.slice(0,lo);
+ const suffix=old.slice(lo).filter(b=>b.t<bucket&&b.t!==fortyFiveFormingTime);
+ if(prefix.at(-1)?.t===fortyFiveFormingTime)prefix.pop();
+ candles['45m']=prefix.concat(mergeDailyCandles(suffix,recent));
+ fortyFiveFormingTime=recent.at(-1)?.t===bucket?bucket:null;
+ fortyFiveSourceSignature=signature;
+}
 // Weekly BTCUSDT starts Monday UTC; monthly starts the first UTC day.
 function candleOpenTime(tf,time){
  if(tf==='1w'){
@@ -4288,7 +4341,7 @@ function connectWs(){
     ws.onclose=()=>{wsConnected=false;paintLivePrice();if(!demo){showMarketConnectionError('실시간 시세 연결 끊김 · 재접속 중');wsRetry=setTimeout(connectWs,3000)}};
   }catch(_){wsConnected=false;wsRetry=setTimeout(connectWs,3000)}
 }
-function startDemo(){resetStableChartScale();if(ws){ws.onclose=null;ws.close();ws=null}clearTimeout(wsRetry);wsConnected=false;demo=true;if(isSecondsChartTf())$('tf').value='1m';syncFuturesThirtyChart();let p=last||90000;for(let tf of tfs){let arr=[];for(let i=0;i<100;i++){let o=p;p=Math.max(1000,p*(1+(Math.random()-.5)*.002));arr.push({t:Date.now()-(100-i)*60000,o,h:Math.max(o,p)*1.0003,l:Math.min(o,p)*.9997,c:p,v:Math.round(30+Math.random()*200)})}candles[tf]=arr}last=p;$('status').textContent='데모 모드: 무작위 생성 가격. 실제 BTC 시세 아님.';render()}
+function startDemo(){delete candles['45m'];fortyFiveSourceSignature=null;fortyFiveFormingTime=null;resetStableChartScale();if(ws){ws.onclose=null;ws.close();ws=null}clearTimeout(wsRetry);wsConnected=false;demo=true;if(isSecondsChartTf())$('tf').value='1m';syncFuturesThirtyChart();let p=last||90000;for(let tf of tfs){let arr=[];for(let i=0;i<100;i++){let o=p;p=Math.max(1000,p*(1+(Math.random()-.5)*.002));arr.push({t:Date.now()-(100-i)*60000,o,h:Math.max(o,p)*1.0003,l:Math.min(o,p)*.9997,c:p,v:Math.round(30+Math.random()*200)})}candles[tf]=arr}last=p;$('status').textContent='데모 모드: 무작위 생성 가격. 실제 BTC 시세 아님.';render()}
 function sma(arr,i,n){if(i<n-1)return null;let v=0;for(let j=i-n+1;j<=i;j++)v+=arr[j].c;return v/n}
 function rmiSeries(a,length=14,momentum=5){
  const out=new Array(a.length).fill(null);if(a.length<momentum+length)return out;
@@ -5942,7 +5995,7 @@ function renderChartTimeAxis(bars,left,count,plotW){
   const tickIntervals=[1000,2000,5000,10000,15000,30000,60000,120000,300000,600000,900000,1800000,
     3600000,7200000,14400000,21600000,43200000,86400000,
     172800000,604800000,1209600000];
-  const step=tickIntervals.find(ms=>ms>=duration&&ms/duration*px>=83)||
+  const step=(duration===2700000?[2700000,5400000,10800000,21600000,43200000,86400000,172800000,604800000,1209600000]:tickIntervals).find(ms=>ms>=duration&&ms/duration*px>=83)||
     tickIntervals.at(-1);
   const start=Math.max(0,Math.floor(left)),end=Math.ceil(left+count);
   const kstOffset=9*3600000,items=[];
@@ -6823,13 +6876,13 @@ async function extendJumpHistory(direction,segment){
  if(jumpExtendBusy||chartJumpSegment!==segment)return;
  jumpExtendBusy=true;jumpExtendRetryAt=Date.now();
  const tf=segment.tf,step=candleDuration[tf]||60000;
- const source=tf==='10m'?'5m':tf,sourceStep=candleDuration[source]||step;
+ const source=historySourceTf(tf),sourceStep=candleDuration[source]||step;
  const first=segment.bars[0].t,last=segment.bars.at(-1).t;
  const minTime=isSecondsChartTf(tf)?spotSecondCutoff():tf==='1d'?Date.UTC(2017,7,17):
    historyCutoff(tf);
  const nowLast=candleOpenTime(tf,Date.now());
  const start=direction==='before'?Math.max(minTime,first-450*step):last+step;
- const finish=direction==='before'?first-step:Math.min(nowLast,last+450*step);
+ const finish=(direction==='before'?first-step:Math.min(nowLast,last+450*step))+(tf==='45m'?2*sourceStep:0);
  if(finish<start){jumpExtendBusy=false;return}
  const status=$('chartTimeJumpStatus');
  try{
@@ -6849,7 +6902,8 @@ async function extendJumpHistory(direction,segment){
    const endpoint=spot?'https://data-api.binance.vision/api/v3/klines':
      'https://fapi.binance.com/fapi/v1/klines';
    const boundary=spot&&!isSpotSecondsTf(tf)?Date.UTC(2019,8,9)-sourceStep:finish;
-   const end=Math.min(finish,cursor+999*sourceStep,boundary);
+   const end=Math.min(tf==='45m'?Math.min(finish,nowLast-1):finish,cursor+999*sourceStep,boundary);
+   if(end<cursor)break;
    const url=endpoint+'?symbol=BTCUSDT&interval='+source+'&limit=1000'+
     '&startTime='+cursor+'&endTime='+end;
    const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(16000)});
@@ -6862,7 +6916,7 @@ async function extendJumpHistory(direction,segment){
    cursor=end+sourceStep;
   }
   }
-  const extra=tf==='10m'?buildTenMinuteCandles(fetched,true):fetched;
+  const extra=aggregateChartSource(tf,fetched);
   if(chartJumpSegment!==segment||$('tf').value!==tf)return;
   const original=segment.bars;
   // No fabricated candles between disconnected history windows.
@@ -6977,10 +7031,10 @@ async function jumpChartToUtc(requestedTime){
     if(status)status.textContent='바이낸스 선물 30초봉 · 날짜 이동 완료';
     return;
    }
-   const source=tf==='10m'?'5m':tf;
+   const source=historySourceTf(tf);
    const sourceDuration=candleDuration[source];
    const from=Math.max(minimum,target-duration*360);
-   const until=Math.min(Date.now(),target+duration*260);
+   const until=Math.min(tf==='45m'?candleOpenTime(tf,Date.now())-1:Date.now(),target+duration*260+(tf==='45m'?2*sourceDuration:0));
    const fetched=[];
    // Split any daily window crossing 2019-09-09. Before that day the
    // source is BTCUSDT spot; from launch onward it is USD-M futures.
@@ -7001,7 +7055,7 @@ async function jumpChartToUtc(requestedTime){
        .filter(v=>Number.isFinite(v.t)&&v.c>0));
      cursor=end+sourceDuration;
    }
-   const bars=tf==='10m'?buildTenMinuteCandles(fetched,true):fetched;
+   const bars=aggregateChartSource(tf,fetched);
    if(bars.length<22||!bars.some(v=>Math.abs(v.t-target)<duration*2))
      throw Error('해당 시간대의 거래소 캔들을 찾지 못했어');
    if($('tf').value!==tf)return;
@@ -7030,7 +7084,7 @@ function initChartTimeJump(){
 // are used in ranking. The historical future is displayed only as an outcome.
 let indicatorPatternSearchBusy=false;
 const SIMILAR_PATTERN_LABELS={'1m':'1분','3m':'3분','5m':'5분',
- '10m':'10분','15m':'15분','30m':'30분','1h':'1시간','2h':'2시간','4h':'4시간',
+ '10m':'10분','15m':'15분','30m':'30분','45m':'45분','1h':'1시간','2h':'2시간','4h':'4시간',
  '6h':'6시간','12h':'12시간','1d':'일봉','1w':'주봉','1M':'월봉'};
 function indicatorPatternConfig(tf){
  if(tf==='1M')return {window:10,lookahead:6,
@@ -8558,7 +8612,7 @@ function restorePatternCurrentWindow(view,bars){
 }
 const historicalZoomRequests=new WeakMap();
 async function loadHistoricalZoomWindow(state,view,tf,source,warm,request){
- const ref=state.manualReference,interval=tf==='10m'?'5m':tf;
+ const ref=state.manualReference,interval=historySourceTf(tf);
  const market=ref?.market||source[0].source||patternManualMarket(tf,source[0].t);
  const first=source[0].t,earliest=market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START;
  const max=2400;
@@ -8578,7 +8632,7 @@ async function loadHistoricalZoomWindow(state,view,tf,source,warm,request){
       nextCandleTime(interval,rows.at(-1).t,1)!==end)throw Error('연속 캔들 데이터 부족');
    older.push(...rows);cursor=end;
   }
-  const prefix=tf==='10m'?buildTenMinuteCandles(older,true):older;
+  const prefix=aggregateChartSource(tf,older);
   if(!prefix.length||!valid())return;
   const merged=prefix.concat(source);
   if(ref){ref.bars=merged;ref.index+=prefix.length;}
@@ -8643,6 +8697,7 @@ function patternCompareNearestIndex(bars,t){
 function refreshPatternCurrentTarget(){
  const state=patternComparison;if(!state)return;
  const view=state.views.current,tf=view.displayTf||state.tf;
+ if(tf==='45m')syncFortyFiveMinuteCandles();
  if(tf===state.tf)return;
  let updated=candles[tf]||[];
  if(tf==='1m'&&minuteChartArchive?.length){
@@ -8716,6 +8771,7 @@ async function choosePatternCurrentDisplay(tf){
 }
 function refreshPatternComparisonCandles(){
  const state=patternComparison;if(!state||demo)return;
+ if(state.tf==='45m'||patternDisplayTf(state)==='45m')syncFortyFiveMinuteCandles();
  // Prefer whichever live source has the newest complete/in-progress
  // candle; the 1m archive and normal timeframe arrays may update at
  // different rates. Keep ALL historic ranking snapshots untouched.
@@ -8798,7 +8854,7 @@ function nativePatternReference(state,tf){
  record={key,pending:true};cache.set(key,record);
  void (async()=>{
   try{
-   const native=tf==='10m'?'5m':tf;
+   const native=historySourceTf(tf);
    const end=Math.min(nextCandleTime(tf,anchor,state.forecastBars+1)-1,candleOpenTime(tf,Date.now())-1);
    // Main chart conversions also need real preceding candles for the
    // target interval's RMI/disparity annotations. Existing popup requests
@@ -8824,7 +8880,7 @@ function nativePatternReference(state,tf){
     if(next<=cursor||part.length<1000)break;
     cursor=next;
    }
-   const bars=tf==='10m'?buildTenMinuteCandles(rows,true):rows;
+   const bars=aggregateChartSource(tf,rows);
    const i=warmup?bars.findIndex(b=>b.t===anchor):0;
    if(i<0||bars[i]?.t!==anchor||bars[i+1]?.t!==nextCandleTime(tf,anchor,1))
     throw Error('기준 시각 이후 실제 캔들이 부족합니다');
@@ -9490,7 +9546,7 @@ async function refreshPatternCurrentManually(){
  patternManualRefreshBusy=true;patternManualRefreshAfter=Date.now()+10000;
  button.disabled=true;button.textContent='…';notify('현재 차트 최신 캔들 확인 중');
  const display=patternDisplayTf(state),requestId=state.displayRequestId;
- const native=tf=>tf==='10m'?'5m':tf;
+ const native=tf=>historySourceTf(tf);
  const timeframes=[...new Set([native(state.tf),native(display)])];
  const requests=timeframes.map(async tf=>{
   // A bounded tail request is sufficient for a manual current-chart refresh.
@@ -9521,6 +9577,7 @@ async function refreshPatternCurrentManually(){
    candles[tf]=mergeDailyCandles(old,bars);
   }
   if(timeframes.includes('5m'))syncTenMinuteCandles();
+  if(timeframes.includes('15m'))syncFortyFiveMinuteCandles(true);
   if(timeframes.includes('1m'))syncMinuteChartArchive();
   refreshPatternComparisonCandles();
   refreshPatternCurrentTarget();
@@ -9609,7 +9666,7 @@ async function loadPatternManualReference(tf,time,keepStart=false,viewport=null,
  const existingLock=state.forecastLock;
  if(existingLock&&(!state.manualReference||time!==state.manualReference.time)){status.textContent='저장 풀기 후 다른 날짜를 불러올 수 있습니다.';return;}
  if(!Number.isFinite(time)||time<MANUAL_SPOT_START||time>=Date.now()||demo){status.textContent='2017년 8월 17일 09:00 KST 이후의 과거 날짜와 시간을 입력하세요.';return;}
- const anchor=candleOpenTime(tf,time),native=tf==='10m'?'5m':tf;
+ const anchor=candleOpenTime(tf,time),native=historySourceTf(tf);
  if(nextCandleTime(tf,anchor,2)>Date.now()){status.textContent='이후 완료 캔들이 있는 과거 시점을 선택하세요.';return;}
  const market=patternManualMarket(tf,time),key=market+':'+tf+':'+anchor;
  const useReference=ref=>{
@@ -9663,7 +9720,7 @@ async function loadPatternManualReference(tf,time,keepStart=false,viewport=null,
    if(part.length<1000)break;
   }
   if(!stillCurrent())return;
-  const bars=tf==='10m'?buildTenMinuteCandles(rows,true):rows;
+  const bars=aggregateChartSource(tf,rows);
   const i=patternHistoricalAnchorIndex(bars,tf,anchor);
   const required=Math.max(...config.ma,config.bb,config.rmiLength+config.rmiMomentum)+2;
   if(i<0||!bars[i+1]||bars[i+1].t!==nextCandleTime(tf,bars[i].t,1))throw Error('해당 날짜의 실제 '+(market==='spot'?'현물':'선물')+' 캔들이 부족합니다.');
@@ -9690,9 +9747,9 @@ async function extendPatternManualHistory(state,direction){
  const ref=state?.manualReference;
  if(!ref||patternManualBusy||patternManualExtendBusy||demo||Date.now()<Math.max(patternManualRetry,patternManualExtendAfter))return;
  if(direction<0&&ref.startReached||direction>0&&ref.endReachedUntil>Date.now())return;
- const tf=ref.tf,native=tf==='10m'?'5m':tf,old=ref.bars;
+ const tf=ref.tf,native=historySourceTf(tf),old=ref.bars;
  const edge=direction<0?old[0].t:old.at(-1).t;
- const size=tf==='10m'?480:900;
+ const size=tf==='45m'?330:tf==='10m'?480:900;
  const market=ref.market||'futures';
  const earliest=market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START,latest=candleOpenTime(tf,Date.now())-1;
  const start=direction<0?Math.max(earliest,nextCandleTime(tf,edge,-size)):nextCandleTime(tf,edge,1);
@@ -9704,7 +9761,7 @@ async function extendPatternManualHistory(state,direction){
  status.textContent=direction<0?'이전 실제 캔들 불러오는 중…':'이후 실제 캔들 불러오는 중…';
  try{
   const rows=await fetchPatternManualCandles(market,native,start,end);
-  const added=(tf==='10m'?buildTenMinuteCandles(rows,true):rows).filter(b=>direction<0?b.t<edge:b.t>edge);
+  const added=(aggregateChartSource(tf,rows)).filter(b=>direction<0?b.t<edge:b.t>edge);
   if(patternComparison!==state||state.manualReference!==ref||$('patternCompare')?.hidden)return;
   if(!added.length){if(direction<0)ref.startReached=true;else ref.endReachedUntil=Date.now()+30000;status.textContent=normal();return;}
   // Never bridge missing exchange candles with invented bars.
@@ -10441,15 +10498,16 @@ function initIndicatorPatternSearch(){
    // The 10m chart is a synthesis of exactly two exchange 5m candles.
    // Never use a segment with a missing constituent in similarity ranking.
    if(tf==='10m')syncTenMinuteCandles();
+   if(tf==='45m')syncFortyFiveMinuteCandles();
    bars=tf==='1m'?(minuteChartArchive||[]):(candles[tf]||bars);
    if(research){
     status.textContent='최신 완료 캔들 확인 중 · 이전 후보 제외';
-    const native=tf==='10m'?'5m':tf;
+    const native=historySourceTf(tf);
     const response=await fetch('https://fapi.binance.com/fapi/v1/klines?'+new URLSearchParams({symbol:'BTCUSDT',interval:native,limit:'30'}),{cache:'no-store',signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw Error('최신 캔들 조회 실패 HTTP '+response.status+' · 잠시 후 재검색');
     const raw=await response.json();if(!Array.isArray(raw)||!raw.length)throw Error('최신 캔들 응답 없음');
     const rows=normalizeChartCacheBars(raw.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5]})));
-    const tail=tf==='10m'?buildTenMinuteCandles(rows,true):rows;
+    const tail=aggregateChartSource(tf,rows);
     const lastClosed=tail.filter(b=>nextCandleTime(tf,b.t,1)<=Date.now()).at(-1);
     if(!lastClosed||nextCandleTime(tf,lastClosed.t,1)!==candleOpenTime(tf,Date.now()))throw Error('최신 완료 캔들 확인 실패 · 재검색 중단');
     // Isolated search snapshot; never change live trading/indicator inputs.
@@ -10808,7 +10866,7 @@ window.btcRedrawChart=()=>draw();
 // position logic, or indicator computations are changed by this display.
 // Work in candle-slot coordinates (not wall-clock pixels) so pan/zoom/cache
 // and historic date jumps match the native chart's x coordinates exactly.
-const WEEKEND_MARK_TFS=new Set(['1s','30s','1m','3m','5m','10m','15m','30m','1h','2h','4h','6h','12h','1d','1w','1M']);
+const WEEKEND_MARK_TFS=new Set(['1s','30s','1m','3m','5m','10m','15m','30m','45m','1h','2h','4h','6h','12h','1d','1w','1M']);
 function chartWeekendRegions(bars,tf,start,end,left,bw,plotW){
  if(!WEEKEND_MARK_TFS.has(tf)||!Array.isArray(bars)||!bars.length||!(bw>0)||!(plotW>0))return [];
  const dayMs=86400000,kstOffset=9*3600000,result=[];
@@ -11521,7 +11579,7 @@ function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEd
  const color=forecastSlotColor(slot);
  line(z.prices,color,2.2);ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle=color;ctx.fillText((slot?forecastSlotName(slot)+(slot===RANK_FORECAST_SLOT&&lock.rank?' '+lock.rank+'위':''):lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12+(multiple?labelRow*13:0));ctx.restore();
 }
-function draw(){updateDailyHistoryJump();updateIntradayHistoryJump();if($('tf').value==='10m')syncTenMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a||a.length<($('tf').value==='30s'?1:22)){syncChartPriceOrderTap(cv,0,NaN,null);ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=Math.max(20,Math.min(pcChartZoomLimit(a,(chartIndicators.maForecast||chartIndicators.bbForecast)?600:400),viewCount));let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
+function draw(){updateDailyHistoryJump();updateIntradayHistoryJump();if($('tf').value==='10m')syncTenMinuteCandles();if($('tf').value==='45m')syncFortyFiveMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a||a.length<($('tf').value==='30s'?1:22)){syncChartPriceOrderTap(cv,0,NaN,null);ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=Math.max(20,Math.min(pcChartZoomLimit(a,(chartIndicators.maForecast||chartIndicators.bbForecast)?600:400),viewCount));let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
 // Stored snapshots are not visibility flags. All unchecked snapshots must
 // restore the original indicator-driven forecasts without deleting a slot.
 const slotMode=!chartJumpSegment&&hasForecastSlots();
@@ -12334,7 +12392,7 @@ function renderSavedPaperPatterns(){
   counter.textContent=winners.length+'건';
   list.replaceChildren();
   if(!winners.length){list.textContent='아직 저장된 수익 패턴이 없어요. 앞으로 진입해 수익으로 종료된 거래부터 쌓여요.';return}
-  const tflabel={'1m':'1분','5m':'5분','15m':'15분','30m':'30분','1h':'1시간','2h':'2시간','4h':'4시간','1d':'일봉'};
+  const tflabel={'1m':'1분','5m':'5분','15m':'15분','30m':'30분','45m':'45분','1h':'1시간','2h':'2시간','4h':'4시간','1d':'일봉'};
   for(const trade of [...winners].reverse()){
     const snap=trade.entryPattern,box=document.createElement('div');box.className='paper-pattern-item';
     const head=document.createElement('div');head.className='paper-closed-head';
