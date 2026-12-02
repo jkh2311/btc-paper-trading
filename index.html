@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-entry-policy-v409"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-pattern-live-price-v410"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -7835,6 +7835,49 @@ function patternCompareLiveCandle(bars,tf){
  }
  return source;
 }
+// Use the same raw quote as the main futures chart, not formatted DOM text
+// or the last visible (possibly historical) candle.
+function patternComparisonLiveQuote(id,now=Date.now()){
+ if(id!=='patternCompareCurrentCanvas')return null;
+ const price=Number(last);
+ if(!Number.isFinite(price)||price<=0)return null;
+ return {price,fresh:demo||now-lastTickAt<8500,label:demo?'모의':now-lastTickAt<8500?'실시간':'최근가'};
+}
+function drawPatternComparisonLivePrice(ctx,quote,Y,left,pw,pt,pb,width,right,inspectPrice){
+ if(!quote)return false;
+ const yy=Y(quote.price);
+ if(!Number.isFinite(yy)||yy<pt||yy>pb)return false;
+ const color=quote.fresh?'#33d7a5':'#a6aeb9';
+ const boxH=22;
+ let boxY=Math.max(pt,Math.min(pb-boxH,yy-boxH/2));
+ // Keep the mouse price label separate from the live price label.
+ if(Number.isFinite(inspectPrice)){
+  const iy=Y(inspectPrice);
+  if(iy>=pt&&iy<=pb){
+   const inspectTop=iy-11,inspectBottom=iy+11;
+   if(boxY<inspectBottom+2&&boxY+boxH>inspectTop-2){
+    if(inspectBottom+2+boxH<=pb)boxY=inspectBottom+2;
+    else if(inspectTop-2-boxH>=pt)boxY=inspectTop-2-boxH;
+   }
+  }
+ }
+ ctx.save();
+ ctx.beginPath();ctx.rect(left,pt,pw,pb-pt);ctx.clip();
+ ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.setLineDash([3,4]);
+ ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(left+pw,yy);ctx.stroke();
+ ctx.restore();
+ ctx.save();ctx.fillStyle=quote.fresh?'#23b98e':'#a6aeb9';
+ ctx.fillRect(width-right,boxY,right-3,boxH);
+ ctx.fillStyle='#081521';ctx.font='bold 11px -apple-system,sans-serif';ctx.textAlign='left';
+ ctx.fillText(quote.price.toLocaleString('en-US',{maximumFractionDigits:2}),width-right+4,boxY+15,right-10);
+ // A disconnected quote is explicitly a last-known price, not live.
+ if(!quote.fresh){
+  ctx.fillStyle=color;ctx.font='bold 10px sans-serif';
+  ctx.fillText('최근가 · 시세 연결 확인',left+8,Math.max(pt+11,yy-5),pw-16);
+ }
+ ctx.restore();
+ return true;
+}
 function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,visibleIndicators=null,priceView=null){
  const canvas=$(id);if(!canvas)return;
  // Record hit geometry from the actual painted historical candles.
@@ -8133,26 +8176,15 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
    }
   }
  }
- const last=visible.at(-1),lastY=Y(last.c);
- // Even while the user scrolls into future time, the current comparison
- // shows the actual latest BTC futures trade as a moving horizontal level.
- if(futureEnabled&&!demo&&Date.now()-lastTickAt<8500){
-  const livePrice=Number(String($('price')?.textContent||'').replace(/[^0-9.]/g,''));
-  const y=Y(livePrice);
-  if(livePrice>0&&y>=pt&&y<=pb&&Math.abs(y-lastY)>15){
-   ctx.save();ctx.strokeStyle='#30d6a7';ctx.lineWidth=1.15;ctx.setLineDash([3,4]);
-   ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(left+pw,y);ctx.stroke();
-   ctx.setLineDash([]);
-   ctx.font='bold 10px -apple-system,sans-serif';ctx.fillStyle='#39dbb4';
-   ctx.textAlign='left';ctx.fillText('실시간 '+livePrice.toLocaleString('en-US',{maximumFractionDigits:1}),left+8,y-5);
-   ctx.restore();
-  }
- }
- if(lastY>=pt&&lastY<=pb){
+ const visibleLast=visible.at(-1),lastY=Y(visibleLast.c);
+ const comparisonQuote=patternComparisonLiveQuote(id);
+ // Do not display the historical viewport's close as the live axis price.
+ // Historical comparison retains its existing last-candle label.
+ if(!comparisonQuote&&lastY>=pt&&lastY<=pb){
   ctx.save();ctx.fillStyle='#24b99a';ctx.fillRect(width-right,lastY-11,right-3,22);
   ctx.fillStyle='#061725';ctx.font='bold 11px -apple-system,sans-serif';
   ctx.textAlign='left';
-  ctx.fillText(last.c.toLocaleString('en-US',{maximumFractionDigits:2}),width-right+4,lastY+4,right-10);
+  ctx.fillText(visibleLast.c.toLocaleString('en-US',{maximumFractionDigits:2}),width-right+4,lastY+4,right-10);
   ctx.restore();
  }
  drawRealReservationChartLines(ctx,Y,pt,pb,left,left+pw,realReservations);
@@ -8270,6 +8302,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
    ctx.restore();
   }
  }
+ drawPatternComparisonLivePrice(ctx,comparisonQuote,Y,left,pw,pt,pb,width,right,priceView?.inspectPrice);
 
 }
 // Independent history navigation; controls never alter the primary chart.
@@ -9351,7 +9384,7 @@ function initPatternEntry(){
  setInterval(()=>{if(!patternPopup)refreshPatternEntryCurrentQuote();},150);
  setInterval(()=>{if(!patternPopup)patternDisplayLiveTick();},1000);
 }
-let lastRenderedLiveTick=0,lastRenderedLiveBar=0;
+let lastRenderedLiveTick=0,lastRenderedLiveBar=0,lastRenderedQuoteFresh=null;
 function patternDisplayLiveTick(){
   if(!patternComparison||$('patternCompare')?.hidden||!patternWindowVisible())return;
   patternEntryLiveHeader();
@@ -9360,9 +9393,10 @@ function patternDisplayLiveTick(){
   const tick=Number(lastTickAt)||0;
   const tf=patternDisplayTf(patternComparison);
   const currentBar=candles[tf]?.at(-1)?.t||0;
+  const fresh=patternComparisonLiveQuote('patternCompareCurrentCanvas')?.fresh??false;
   if((tick>lastRenderedLiveTick&&Date.now()-tick<10000)||
-     (currentBar>lastRenderedLiveBar&&lastRenderedLiveBar>0)){
-   lastRenderedLiveTick=tick;lastRenderedLiveBar=currentBar;
+     (currentBar>lastRenderedLiveBar&&lastRenderedLiveBar>0)||fresh!==lastRenderedQuoteFresh){
+   lastRenderedLiveTick=tick;lastRenderedLiveBar=currentBar;lastRenderedQuoteFresh=fresh;
    refreshPatternComparisonCandles();
    renderPatternComparison();
   }else if(lastRenderedLiveBar===0)lastRenderedLiveBar=currentBar;
