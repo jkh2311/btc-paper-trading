@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-pattern-forecast-signals-v407"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-shared-forecast-signals-v408"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -7730,18 +7730,15 @@ function drawPatternCompareSignals(ctx,bars,tf,start,end,X,Y,left,right,top,bott
 }
 // Translate actual historical signal times onto the existing forecast
 // timeline. This is display metadata only; never call any order handler.
-function patternForecastSignalPoints(state,scenario,tf,tail,origin){
- if(!scenario?.prices||scenario.prices.length<2||!Number.isFinite(origin)||!Number.isFinite(tail))return [];
+// Compact, display-only historical annotation source, shared by the two
+// charts. Retain actual candle offsets AND elapsed time for other grids.
+function patternForecastSignalSource(state,tf,origin,horizon){
  const bars=patternHistoricalData(state),sourceTf=patternHistoricalTf(state);
  const match=patternHistoricalMatchTime(state);
- if(!bars?.length||!Number.isFinite(match))return [];
+ if(!bars?.length||!Number.isFinite(match)||!Number.isFinite(origin)||!Number.isFinite(horizon))return null;
  const anchor=patternHistoricalAnchorIndex(bars,sourceTf,match);
- if(anchor<0)return [];
+ if(anchor<0)return null;
  const anchorTime=bars[anchor].t;
- const times=scenario.prices.map((_,k)=>nextCandleTime(tf,tail,k));
- const horizon=times.at(-1);
- // Same-grid signals retain candle offsets (including calendar months);
- // different grids retain elapsed time from the selected source candle.
  const targetTime=i=>sourceTf===tf?nextCandleTime(tf,origin,i-anchor):
   origin+bars[i].t-anchorTime;
  const lastClosed=Date.now()-1800;
@@ -7749,16 +7746,26 @@ function patternForecastSignalPoints(state,scenario,tf,tail,origin){
  while(end<bars.length&&targetTime(end)<=horizon&&
   bars[end].t===nextCandleTime(sourceTf,bars[end-1].t,1)&&
   nextCandleTime(sourceTf,bars[end].t,1)<=lastClosed)end++;
- if(end<=anchor+1)return [];
- const key=[sourceTf,anchor,anchorTime,end,bars[end-1].t,rmiSignalStrategy,!!chartIndicators.disparity].join('|');
+ const key=[sourceTf,match,anchor,anchorTime,end,bars[end-1].t,rmiSignalStrategy,!!chartIndicators.disparity].join('|');
  let cache=state.forecastSignalCache;
  if(cache?.bars!==bars||cache.key!==key){
-  cache={bars,key,events:patternCompareSignalEvents(bars,sourceTf,anchor+1,end)};
-  state.forecastSignalCache=cache;
+  const events=end>anchor+1?patternCompareSignalEvents(bars,sourceTf,anchor+1,end):[];
+  const data={version:1,match,tf:sourceTf,strategy:rmiSignalStrategy,disparity:!!chartIndicators.disparity,
+   marks:events.map(mark=>({side:mark.side,strong:!!mark.strong,aggressive:!!mark.aggressive,type:mark.type,
+    step:mark.i-anchor,elapsed:bars[mark.i].t-anchorTime}))};
+  cache={bars,key,data};state.forecastSignalCache=cache;
  }
+ return cache.data;
+}
+function projectPatternSignalSource(source,scenario,tf,tail,origin){
+ if(!Array.isArray(source?.marks)||!scenario?.prices||scenario.prices.length<2||
+    !Number.isFinite(origin)||!Number.isFinite(tail))return [];
+ const times=scenario.prices.map((_,k)=>nextCandleTime(tf,tail,k)),horizon=times.at(-1);
  const points=[];
- for(const mark of cache.events){
-  const t=targetTime(mark.i);
+ for(const mark of source.marks){
+  if(!['LONG','SHORT'].includes(mark.side)||!['rmi','stage'].includes(mark.type)||
+     !Number.isInteger(mark.step)||mark.step<=0||!Number.isFinite(mark.elapsed)||mark.elapsed<=0)continue;
+  const t=source.tf===tf?nextCandleTime(tf,origin,mark.step):origin+mark.elapsed;
   if(t<=tail||t>horizon)continue;
   let lo=0,hi=times.length-1;
   while(lo+1<hi){const m=(lo+hi)>>1;if(times[m]<=t)lo=m;else hi=m;}
@@ -7767,9 +7774,16 @@ function patternForecastSignalPoints(state,scenario,tf,tail,origin){
   if(!Number.isFinite(a)||!Number.isFinite(b)||!Number.isFinite(frac))continue;
   const offset=lo+frac,price=a+(b-a)*frac;
   if(offset>0&&offset<=scenario.prices.length-1&&price>0)
-   points.push({...mark,offset,price,sourceTf});
+   points.push({...mark,t,offset,price,sourceTf:source.tf});
  }
  return points;
+}
+function patternForecastSignalPoints(state,scenario,tf,tail,origin){
+ if(!scenario?.prices||scenario.prices.length<2||!Number.isFinite(origin)||!Number.isFinite(tail))return [];
+ const horizon=nextCandleTime(tf,tail,scenario.prices.length-1);
+ const source=patternForecastSignalSource(state,tf,origin,horizon);
+ if(source)publishSharedForecastSignals(state,source);
+ return projectPatternSignalSource(source,scenario,tf,tail,origin);
 }
 function drawPatternForecastSignals(ctx,points,F,Y,left,right,top,bottom,boundary,futureCount){
  if(!points?.length)return;
@@ -10701,6 +10715,63 @@ function storeSharedPatternSelection(selected){
  }catch(_){}
 }
 function clearSharedPatternSelection(){storeSharedPatternSelection(null);}
+function publishSharedForecastSignals(state,source){
+ const selected=readSharedPatternSelection();
+ if(!selected||selected.anchor!==state.projectionAnchor||selected.time!==source.match||
+    (state.manualReference?null:state.rank)!==selected.rank)return;
+ if(selected.forecastSignals===source)return;
+ // Do not reset the existing shared price forecast or move either chart.
+ const same=JSON.stringify(selected.forecastSignals)===JSON.stringify(source);
+ selected.forecastSignals=source;
+ if(!same)try{localStorage.setItem(SHARED_PATTERN_SELECTION_KEY,JSON.stringify(selected));}catch(_){}
+}
+function validSharedForecastSignals(source,selected){
+ return source?.version===1&&source.match===selected.time&&
+  source.strategy===rmiSignalStrategy&&source.disparity===!!chartIndicators.disparity&&
+  Object.hasOwn(SIMILAR_PATTERN_LABELS,source.tf)&&Array.isArray(source.marks);
+}
+function sharedForecastSignalSource(selected,lock){
+ // The live comparison is authoritative, even when its source timeframe
+ // changes without a new similarity search.
+ const open=patternComparison&&!$('patternCompare')?.hidden&&
+  patternHistoricalMatchTime(patternComparison)===selected.time&&
+  (patternComparison.manualReference?null:patternComparison.rank)===selected.rank;
+ const horizon=nextCandleTime(lock.tf,lock.time,lock.scenario.prices.length-1);
+ if(open){
+  // If the comparison has already calculated its annotations, preserve
+  // that exact event set rather than recomputing on a different horizon.
+  const cached=selected.forecastSignals;
+  if(validSharedForecastSignals(cached,selected)&&cached.tf===patternHistoricalTf(patternComparison))return cached;
+  return patternForecastSignalSource(patternComparison,lock.tf,lock.time,horizon);
+ }
+ if(validSharedForecastSignals(selected.forecastSignals,selected))return selected.forecastSignals;
+ // Migrate a pre-v408 selection from the existing saved historical bars.
+ // Never invent signals or fetch extra market data just to draw a label.
+ for(const snap of [sharedLockedComparison(),readAutomaticComparison()?.comparison]){
+  const ref=snap?.manualReference;
+  if(!snap||(ref?.time??snap.matches?.[snap.rank-1]?.at)!==selected.time||
+     (ref?null:snap.rank)!==selected.rank||(ref?.startedAt||null)!==selected.manualStart)continue;
+  const tf=ref?.tf||snap.historicalTf||snap.tf;
+  const bars=ref?.bars||snap.backupSources?.[tf];
+  if(!bars?.length||!Object.hasOwn(SIMILAR_PATTERN_LABELS,tf))continue;
+  const runtime=sharedPatternState(selected);
+  let state=runtime.signalBackup;
+  if(state?.snapshot!==snap||state?.bars!==bars){
+   state={snapshot:snap,bars,tf,manualReference:{time:selected.time,bars},views:{historical:{displayTf:tf}}};
+   runtime.signalBackup=state;
+  }
+  const result=patternForecastSignalSource(state,lock.tf,lock.time,horizon);
+  if(result)return result;
+ }
+ return null;
+}
+function sharedForecastSignalPoints(lock,a){
+ const selected=readSharedPatternSelection();
+ if(!selected||!lock?.scenario?.prices?.length||!a?.length)return [];
+ const source=sharedForecastSignalSource(selected,lock);
+ return projectPatternSignalSource(source,lock.scenario,lock.tf,lock.time,lock.time)
+  .filter(mark=>mark.t>a.at(-1).t);
+}
 function publishSharedPatternSelection(state,bar){
  const time=patternHistoricalMatchTime(state),ref=state.manualReference;
  if(!Number.isFinite(time)||!(bar?.c>0))return;
@@ -10757,18 +10828,21 @@ function sharedSelectedForecast(bars,tf){
  state.byTf.set(tf,labeled);
  return labeled;
 }
+function sharedForecastX(t,a,tf,left,bw){
+ const tail=a.at(-1).t,duration=candleDuration[tf]||60000;
+ let offset=(t-tail)/duration;
+ if(tf==='1M'){const d=new Date(t),e=new Date(tail),m=(d.getUTCFullYear()-e.getUTCFullYear())*12+d.getUTCMonth()-e.getUTCMonth();const start=nextCandleTime(tf,tail,m),end=nextCandleTime(tf,tail,m+1);offset=m+(t-start)/(end-start);}
+ return (a.length-1+offset-left+.5)*bw;
+}
 function sharedForecastPoints(lock,a,tf,left,bw,plotW){
  if(!lock?.scenario?.prices?.length||!a?.length)return [];
  const tail=a.at(-1).t,points=[];
  // Keep the original saved path intact; only show the unoccupied future.
  const cutoff=lock.automatic&&lock.time===tail?tail:nextCandleTime(tf,tail,1);
- const duration=candleDuration[tf]||60000;
  for(let k=0;k<lock.scenario.prices.length;k++){
   const t=nextCandleTime(lock.tf,lock.time,k);
   if(t<cutoff)continue;
-  let offset=(t-tail)/duration;
-  if(tf==='1M'){const d=new Date(t),e=new Date(tail),m=(d.getUTCFullYear()-e.getUTCFullYear())*12+d.getUTCMonth()-e.getUTCMonth();const start=nextCandleTime(tf,tail,m),end=nextCandleTime(tf,tail,m+1);offset=m+(t-start)/(end-start);}
-  const x=(a.length-1+offset-left+.5)*bw;
+  const x=sharedForecastX(t,a,tf,left,bw);
   if(x>=-bw&&x<=plotW+bw)points.push({x,k,t});
  }
  return points;
@@ -10901,6 +10975,18 @@ if(!selectedForecast&&chartIndicators.bbForecast)drawProjectedBollingerBands(ctx
 // visible in both normal and expanded charts (the same canvas draw path).
 if(!selectedForecast&&chartIndicators.fib)drawProjectedAutoFib(ctx,a,left,count,plotW,top,priceBottom,y,bw);
 paintSharedSavedForecast(ctx,sharedLock,sharedPoints,y,top,priceBottom,plotW,bw,(a.length-left)*bw);
+if(sharedLock&&sharedPoints.length){
+ const signals=sharedForecastSignalPoints(sharedLock,a),tf=$('tf').value;
+ // Reuse the forecast's existing absolute timeline and marker renderer.
+ // Clip at the real-candle boundary and never alter actual chart signals.
+ const F=k=>{
+  const i=Math.floor(k),t0=nextCandleTime(sharedLock.tf,sharedLock.time,i),
+   t1=nextCandleTime(sharedLock.tf,sharedLock.time,i+1);
+  return sharedForecastX(t0+(t1-t0)*(k-i),a,tf,left,bw);
+ };
+ drawPatternForecastSignals(ctx,signals,F,y,0,plotW,top,priceBottom,
+  (a.length-left)*bw,sharedLock.scenario.prices.length-1);
+}
 if(chartIndicators.bb)for(let [key,color] of [['upper','#63b6a8'],['lower','#63b6a8'],['mid','#63b6a8']]){ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=key==='mid'?1.8:2.1;let started=false;bb.forEach((v,i)=>{if(!v)return;let x=(start+i-left+.5)*bw;if(!started){ctx.moveTo(x,y(v[key]));started=true}else ctx.lineTo(x,y(v[key]))});ctx.stroke()}ctx.restore();
 // Visual-only daily contraction analogues; never used by positions, orders or signals.
 if(!chartJumpSegment)window.btcDailyConvergenceForecast?.render(ctx,{
