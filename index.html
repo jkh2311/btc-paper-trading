@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-chart-sync-v411"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-forecast-slots-v412"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -994,6 +994,18 @@ body:not(.chart-focus-mode) #page-chart #rmiChart{
 /* v155: the RMI legend text is removed, returning its height to the pane.
    A conditional LONG-ready notification may still overlay the top of RMI. */
 #combinedChart{position:relative}
+#forecastSlotChecks{position:absolute;right:76px;top:36px;z-index:46;display:flex;gap:4px;padding:2px 4px;background:rgba(9,20,34,.92);border:1px solid #3a526a;border-radius:6px;font:600 11px sans-serif;white-space:nowrap}
+#forecastSlotChecks[hidden]{display:none!important}
+#forecastSlotChecks label{display:flex;align-items:center;gap:3px;cursor:pointer;margin:0;padding:0;color:#ffd780}
+#forecastSlotChecks label[data-slot="2"]{color:#65d8ff}
+#forecastSlotChecks input{appearance:auto;width:13px;height:13px;margin:0;accent-color:#ffd780}
+#forecastSlotChecks label[data-slot="2"] input{accent-color:#65d8ff}
+#forecastSlotChecks input:disabled{opacity:.4}
+#patternForecastSlots{white-space:nowrap}
+.pattern-slot-menu{position:fixed;z-index:2147483647;display:grid;gap:6px;min-width:205px;max-width:calc(100vw - 16px);padding:9px;background:#14243a;color:#e7f1ff;border:1px solid #718baa;border-radius:9px;box-shadow:0 8px 30px #0009;font:12px sans-serif}
+.pattern-slot-menu button{color:#e7f1ff;background:#223a54;border:1px solid #526d89;border-radius:5px;padding:7px;text-align:left;cursor:pointer}
+.pattern-slot-menu button:disabled{opacity:.35;cursor:default}
+@media(max-width:500px){#forecastSlotChecks{right:74px;top:34px;font-size:10px;gap:3px}}
 #combinedChart>.indicator-label{
  height:0!important;min-height:0!important;max-height:0!important;
  padding:0!important;margin:0!important;border:0!important;
@@ -1975,7 +1987,7 @@ body.pattern-compare-real-order #entrySheet{z-index:100200!important;position:fi
    </div>
   </details>
  </section>
-<div class="chart-panel"><button id="chartCrosshairPriceTap" type="button" hidden aria-label="선택한 차트 가격으로 예약 진입 설정"></button><button id="dailyHistoryJump" type="button" title="일봉 2017년 과거 기록 / 최신으로 이동">⟵ 2017</button><button id="intradayHistoryJump" type="button" title="선택한 시간봉의 과거 기록 / 최신으로 이동">⟵ 과거</button><button id="thirtyOlderHistory" type="button" hidden title="현재 과거 기록보다 이전 7일의 실제 선물 체결 데이터 조회">이전 7일 불러오기</button><div id="combinedChart"><div id="chartDrawingMenu" class="chart-drawing-menu" hidden role="group" aria-label="차트 그리기 메뉴"></div><canvas id="chart"></canvas><div id="chartTimeAxisRow"><div id="chartTimeAxis" role="img" aria-label="차트 시간 눈금 · 한국시간"></div><div id="chartIndicatorsDock"><select id="candleDimensionMode" aria-label="캔들 입체 표시 방식">
+<div class="chart-panel"><button id="chartCrosshairPriceTap" type="button" hidden aria-label="선택한 차트 가격으로 예약 진입 설정"></button><button id="dailyHistoryJump" type="button" title="일봉 2017년 과거 기록 / 최신으로 이동">⟵ 2017</button><button id="intradayHistoryJump" type="button" title="선택한 시간봉의 과거 기록 / 최신으로 이동">⟵ 과거</button><button id="thirtyOlderHistory" type="button" hidden title="현재 과거 기록보다 이전 7일의 실제 선물 체결 데이터 조회">이전 7일 불러오기</button><div id="combinedChart"><div id="forecastSlotChecks" hidden role="group" aria-label="저장한 미래예측 표시"><label data-slot="1"><input type="checkbox" id="forecastSlotCheck1">미래예측 1</label><label data-slot="2"><input type="checkbox" id="forecastSlotCheck2">미래예측 2</label></div><div id="chartDrawingMenu" class="chart-drawing-menu" hidden role="group" aria-label="차트 그리기 메뉴"></div><canvas id="chart"></canvas><div id="chartTimeAxisRow"><div id="chartTimeAxis" role="img" aria-label="차트 시간 눈금 · 한국시간"></div><div id="chartIndicatorsDock"><select id="candleDimensionMode" aria-label="캔들 입체 표시 방식">
 <option value="2d">2D</option><option value="6d">6D 입체</option>
 </select><button id="chartIndicatorToggle" type="button" aria-expanded="false" aria-controls="chartIndicatorMenu" aria-label="차트 지표 표시 설정">⚙ 지표</button><div id="chartIndicatorMenu" hidden role="group" aria-label="차트 지표 표시 선택"><strong>차트 지표 표시</strong><label><input type="checkbox" data-chart-indicator="ma5" checked>5 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma10" checked>10 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma20" checked>20 이동평균선 · 연두색</label><label><input type="checkbox" data-chart-indicator="ma40" checked>40 이동평균선 · 흰색</label><label><input type="checkbox" data-chart-indicator="ma60" checked>60 이동평균선 · 파랑</label><label><input type="checkbox" data-chart-indicator="ma90" checked>90 이동평균선 · 하늘색</label><label><input type="checkbox" data-chart-indicator="ma120" checked>120 이동평균선 · 빨강</label><label><input type="checkbox" data-chart-indicator="ma160" checked>160 이동평균선 · 보라</label><label><input type="checkbox" data-chart-indicator="ma200" checked>200 이동평균선 · 주황</label><label><input type="checkbox" data-chart-indicator="bb" checked>볼린저밴드</label><label><input type="checkbox" data-chart-indicator="weekendBoxes" checked>주말 박스 표시 (토·일 · 한국시간)</label><label><input type="checkbox" data-chart-indicator="bbForecast">미래 볼린저밴드 예상 · 상단/중심/하단 점선</label>
 <label><input id="dailyConvergenceToggle" type="checkbox">일봉 볼밴 수렴 예측 · 3가지 경로 ON/OFF</label>
@@ -2232,7 +2244,7 @@ body.pattern-compare-real-order #entrySheet{z-index:100200!important;position:fi
 <input id="autoCooldownMin" type="number" inputmode="numeric" min="1" max="240" step="1" value="15">
 </div></div></section>
 </main>
-<div id="patternCompare" class="patternCompare" role="dialog" aria-modal="true" aria-label="유사 패턴 비교 차트" hidden><div><div class="patternCompareCompactToolbar" role="group" aria-label="유사 패턴 비교 설정"><label class="patternCompareTfLabel" for="patternCompareDisplayTf">현재차트</label><div class="patternDisplayTfRow"><label class="patternCompareSrOnly" for="patternCompareDisplayTf">현재 차트 표시봉</label><select id="patternCompareDisplayTf" aria-label="현재 비교 차트 표시 시간봉"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="1h">1시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><span id="patternCompareDisplayTfStatus" role="status" aria-live="polite"></span></div><div class="patternForecastSetting"><label for="patternForecastBars">미래비교</label><input id="patternForecastBars" type="number" min="5" max="1000" step="1" value="50" inputmode="numeric" aria-label="미래 비교 봉수 설정"><span class="patternCompareSrOnly">봉 (5~1000)</span></div><button id="patternCompareBlendToggle" type="button" aria-pressed="false" title="유사 패턴 50% + 현재 차트 보조지표 50%">5:5 OFF</button><button id="patternCompareRefresh" type="button" aria-label="현재 차트 새로고침" title="현재 차트 최신 캔들 새로고침">↻</button><button id="patternCompareClose" type="button" aria-label="비교창 닫기">✕ 닫기</button></div><section><div><strong>현재 차트</strong><span id="patternCompareLiveQuote" aria-live="off">가격 확인 중</span><span id="patternCompareCandleCountdown">--:--</span><span id="patternCompareCurrentLabel"></span></div><canvas id="patternCompareCurrentCanvas" aria-label="현재 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인"></canvas></section><nav id="patternCompareRanks" class="patternCompareRanks" aria-label="과거 유사 패턴 순위 선택"></nav><section class="historical"><div><strong id="patternCompareHistoricalTitle">과거 유사 차트</strong><label class="patternHistoricalTfControl" for="patternCompareHistoricalTf">과거봉</label><select id="patternCompareHistoricalTf" aria-label="과거 실제 차트 시간봉 선택"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="1h">1시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><span id="patternCompareHistoricalStatus" role="status" aria-live="polite"></span><span id="patternCompareHistoricalLabel"></span></div><div class="patternManualDateRow"><input id="patternManualDate" type="date" aria-label="과거 비교 날짜 KST"><input id="patternManualTime" type="time" aria-label="과거 비교 시간 KST"><button id="patternManualLoad" type="button">불러오기</button><button id="patternForecastLock" type="button" aria-pressed="false">저장</button></div><div id="patternManualStatus" role="status" aria-live="polite"></div><canvas id="patternCompareHistoricalCanvas" aria-label="과거 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인"></canvas></section><footer id="patternCompareFoot">이평선 50% · 이격도 30% · 볼린저밴드 15% · RMI 5% · 두 차트는 각각 터치하여 이동·확대</footer></div></div><div id="patternCompareEntryModal" class="patternCompareEntryModal" role="dialog" aria-modal="true" aria-label="현재 비교 차트 예약 지정가 진입" hidden>
+<div id="patternCompare" class="patternCompare" role="dialog" aria-modal="true" aria-label="유사 패턴 비교 차트" hidden><div><div class="patternCompareCompactToolbar" role="group" aria-label="유사 패턴 비교 설정"><label class="patternCompareTfLabel" for="patternCompareDisplayTf">현재차트</label><div class="patternDisplayTfRow"><label class="patternCompareSrOnly" for="patternCompareDisplayTf">현재 차트 표시봉</label><select id="patternCompareDisplayTf" aria-label="현재 비교 차트 표시 시간봉"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="1h">1시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><span id="patternCompareDisplayTfStatus" role="status" aria-live="polite"></span></div><div class="patternForecastSetting"><label for="patternForecastBars">미래비교</label><input id="patternForecastBars" type="number" min="5" max="1000" step="1" value="50" inputmode="numeric" aria-label="미래 비교 봉수 설정"><span class="patternCompareSrOnly">봉 (5~1000)</span></div><button id="patternCompareBlendToggle" type="button" aria-pressed="false" title="유사 패턴 50% + 현재 차트 보조지표 50%">5:5 OFF</button><button id="patternCompareRefresh" type="button" aria-label="현재 차트 새로고침" title="현재 차트 최신 캔들 새로고침">↻</button><button id="patternCompareClose" type="button" aria-label="비교창 닫기">✕ 닫기</button></div><section><div><strong>현재 차트</strong><span id="patternCompareLiveQuote" aria-live="off">가격 확인 중</span><span id="patternCompareCandleCountdown">--:--</span><span id="patternCompareCurrentLabel"></span></div><canvas id="patternCompareCurrentCanvas" aria-label="현재 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인"></canvas></section><nav id="patternCompareRanks" class="patternCompareRanks" aria-label="과거 유사 패턴 순위 선택"></nav><section class="historical"><div><strong id="patternCompareHistoricalTitle">과거 유사 차트</strong><label class="patternHistoricalTfControl" for="patternCompareHistoricalTf">과거봉</label><select id="patternCompareHistoricalTf" aria-label="과거 실제 차트 시간봉 선택"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="1h">1시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><span id="patternCompareHistoricalStatus" role="status" aria-live="polite"></span><span id="patternCompareHistoricalLabel"></span></div><div class="patternManualDateRow"><input id="patternManualDate" type="date" aria-label="과거 비교 날짜 KST"><input id="patternManualTime" type="time" aria-label="과거 비교 시간 KST"><button id="patternManualLoad" type="button">불러오기</button><button id="patternForecastLock" type="button" aria-pressed="false">저장</button><button id="patternForecastSlots" type="button" title="기준 세로선 더블클릭과 동일">예측 1·2 저장</button></div><div id="patternManualStatus" role="status" aria-live="polite"></div><canvas id="patternCompareHistoricalCanvas" aria-label="과거 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인"></canvas></section><footer id="patternCompareFoot">이평선 50% · 이격도 30% · 볼린저밴드 15% · RMI 5% · 두 차트는 각각 터치하여 이동·확대</footer></div></div><div id="patternCompareEntryModal" class="patternCompareEntryModal" role="dialog" aria-modal="true" aria-label="현재 비교 차트 예약 지정가 진입" hidden>
  <div class="patternEntryCard">
  <div class="patternEntryHeader"><strong>BTCUSDT 지정가 예약진입</strong><button id="patternEntryClose" type="button" aria-label="예약 진입 창 닫기">✕ 닫기</button></div>
  <p class="patternEntryHelp">직접 지정가 또는 현재가 지정가를 선택하세요. 현재가는 실시간으로 갱신되며 최종 진입 확인 후 주문 전 최신 시세를 지정가로 확정합니다. 최종 확인 전 주문은 전송되지 않습니다.</p>
@@ -4387,7 +4399,9 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])
 // The RMI/disparity separator is a full-width, fixed boundary.
 // Individual right-hand numeric axes zoom their own series independently.
 function visibleFutureSlots(count){
- if(readSharedPatternSelection())return Math.min(patternCompareFutureBars,Math.max(4,Math.floor(count*.32)));
+ const saved=activeForecastSlots();
+ if(saved.length)return Math.min(Math.max(...saved.map(v=>v.snapshot.selection.forecastBars)),Math.max(4,Math.floor(count*.32)));
+ if(!hasForecastSlots()&&readSharedPatternSelection())return Math.min(patternCompareFutureBars,Math.max(4,Math.floor(count*.32)));
  // When a forecast is enabled, leave enough future slots to SHOW the entire
  // requested projection, with at least 40 actual candles at the left.
  // No synthetic candles are added to the trading/market data arrays.
@@ -7785,7 +7799,7 @@ function patternForecastSignalPoints(state,scenario,tf,tail,origin){
  if(source)publishSharedForecastSignals(state,source);
  return projectPatternSignalSource(source,scenario,tf,tail,origin);
 }
-function drawPatternForecastSignals(ctx,points,F,Y,left,right,top,bottom,boundary,futureCount){
+function drawPatternForecastSignals(ctx,points,F,Y,left,right,top,bottom,boundary,futureCount,slot=0){
  if(!points?.length)return;
  const edge=Math.max(left,boundary);
  if(edge>=right)return;
@@ -7800,7 +7814,7 @@ function drawPatternForecastSignals(ctx,points,F,Y,left,right,top,bottom,boundar
   if(!Number.isFinite(y0)||y0<top||y0>bottom)continue;
   const y=Math.max(top+24,Math.min(bottom-20,y0+(up?1:-1)*(stage?27:13)));
   const color=mark.aggressive?'#ffd769':up?'#78efb7':'#ff91a6';
-  const label='예측 '+(stage?(up?'모의 롱 · 2단계':'모의 숏 · 2단계'):rmiMarkerLabel(mark));
+  const label=(slot?'예측 '+slot+' · ':'예측 ')+(stage?(up?'모의 롱 · 2단계':'모의 숏 · 2단계'):rmiMarkerLabel(mark));
   ctx.fillStyle=color;ctx.strokeStyle='#091521';ctx.lineWidth=2.7;
   ctx.font='bold 13px -apple-system,sans-serif';
   ctx.strokeText(up?'△':'▽',x,y);ctx.fillText(up?'△':'▽',x,y);
@@ -7881,7 +7895,7 @@ function drawPatternComparisonLivePrice(ctx,quote,Y,left,pw,pt,pb,width,right,in
 function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,visibleIndicators=null,priceView=null){
  const canvas=$(id);if(!canvas)return;
  // Record hit geometry from the actual painted historical candles.
- canvas.patternHistoricalHit=null;
+ canvas.patternHistoricalHit=null;canvas.patternReferenceHit=null;
  const rect=canvas.getBoundingClientRect(),width=Math.max(260,Math.floor(rect.width)),height=Math.max(240,Math.floor(rect.height)),dpr=Math.min(3,canvas.ownerDocument.defaultView?.devicePixelRatio||1);
  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
  const ctx=canvas.getContext('2d');if(!ctx)return;
@@ -8233,6 +8247,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   const visibleIndex=matchIndex-(index-n+1);
   if(visibleIndex>=0&&visibleIndex<n){
    const x=X(visibleIndex),matchTime=priceView.historicalMatchTime;
+   if(id==='patternCompareHistoricalCanvas')canvas.patternReferenceHit={x,top:pt,bottom:db,width,height,time:matchTime};
    const label='유사 기준 · '+formatter.format(new Date(matchTime))+' KST';
    ctx.save();
    ctx.strokeStyle='#f7d68f';ctx.lineWidth=1.5;ctx.setLineDash([4,4]);
@@ -8907,6 +8922,7 @@ function renderPatternComparison(){
  saveLastVisibleScreen();
 }
 function closePatternComparison(nativeClosing=false){
+ closeForecastSlotMenu();
  const detached=!!patternPopup;
  if($('patternCompare')?.hidden){if(detached)releasePatternWindow(!nativeClosing);return;}
  if(patternComparison?.forecastLock&&!persistLockedComparison(true)){
@@ -9747,6 +9763,10 @@ function selectPatternHistoricalReferenceAt(canvas,x,y){
 }
 function initPatternComparison(){
  initPatternEntry();
+ $('patternForecastSlots')?.addEventListener('click',()=>{
+  const button=$('patternForecastSlots'),r=button.getBoundingClientRect();
+  openForecastSlotMenu(button,r.left,r.bottom+4);
+ });
  $('patternManualLoad').addEventListener('click',()=>{
   const state=patternComparison,date=$('patternManualDate'),time=$('patternManualTime');
   const active=date.ownerDocument.activeElement;
@@ -10082,6 +10102,9 @@ function initPatternComparison(){
    if(!patternComparison||!$('patternCompareEntryModal')?.hidden)return;
    const view=patternCompareView(which);if(!view)return;
    const rect=canvas.getBoundingClientRect();
+   if(which==='historical'&&patternReferenceLineHit(canvas,e.clientX,e.clientY)){
+    e.preventDefault();e.stopPropagation();openForecastSlotMenu(canvas,e.clientX,e.clientY);return;
+   }
    if(which==='historical'&&patternComparison.manualReference){view.priceZoom=1;view.pricePan=0;renderPatternComparison();return;}
    if(which==='current')view.manualViewport=null;
    if(e.clientX-rect.left>=rect.width-71){view.priceZoom=1;view.pricePan=0;}
@@ -11003,6 +11026,126 @@ function applyChartPeerPrefs(v){
  draw();drawRmi();
  if(patternComparison&&!$('patternCompare')?.hidden)renderPatternComparison();
 }
+// Two independent immutable forecast snapshots. A slot is never a
+// trading signal, position, or a lock on the editable comparison window.
+const FORECAST_SLOT_KEY='hanine-forecast-slot-v1-';
+const forecastSlotCache=new Map();
+const forecastSlotNumbers=[1,2];
+const emptyForecastSlot={version:1,snapshot:null,enabled:false};
+function validateForecastSlot(value){
+ return value?.version===1&&typeof value.enabled==='boolean'&&
+  (value.snapshot===null?!value.enabled:!!value.snapshot?.selection&&!!value.snapshot?.forecast&&validateChartPeerForecast(value.snapshot));
+}
+function readForecastSlot(n){
+ if(!forecastSlotNumbers.includes(n))return null;
+ if(!forecastSlotCache.has(n)){
+  let value=null;
+  try{const raw=localStorage.getItem(FORECAST_SLOT_KEY+n);if(raw){const parsed=JSON.parse(raw);if(validateForecastSlot(parsed))value=parsed;}}catch(_){}
+  forecastSlotCache.set(n,value);
+ }
+ return forecastSlotCache.get(n);
+}
+function hasForecastSlots(){return forecastSlotNumbers.some(n=>!!readForecastSlot(n)?.snapshot);}
+function activeForecastSlots(){
+ return forecastSlotNumbers.map(n=>({n,...readForecastSlot(n)})).filter(v=>v.enabled&&v.snapshot);
+}
+function refreshForecastSlotChecks(){
+ const group=$('forecastSlotChecks');if(!group)return;
+ group.hidden=!hasForecastSlots();
+ for(const n of forecastSlotNumbers){
+  const input=$('forecastSlotCheck'+n),v=readForecastSlot(n);
+  if(!input)continue;
+  input.checked=!!(v?.snapshot&&v.enabled);input.disabled=!v?.snapshot;
+  input.parentElement.title=v?.snapshot?new Date(v.snapshot.selection.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST · 저장한 미래예측 '+n:'미래예측 '+n+' 미저장';
+ }
+}
+function applyForecastSlot(n,value){
+ if(!forecastSlotNumbers.includes(n)||!validateForecastSlot(value))throw Error('저장한 미래예측 형식 오류');
+ // Persist before changing visible state. Never claim a failed save succeeded.
+ const clone=JSON.parse(JSON.stringify(value));
+ localStorage.setItem(FORECAST_SLOT_KEY+n,JSON.stringify(clone));
+ forecastSlotCache.set(n,clone);
+ refreshForecastSlotChecks();draw();drawRmi();
+}
+function initForecastSlotChecks(){
+ for(const n of forecastSlotNumbers)$('forecastSlotCheck'+n)?.addEventListener('change',e=>{
+  const old=readForecastSlot(n);if(!old?.snapshot)return;
+  try{applyForecastSlot(n,{...old,enabled:e.target.checked});}
+  catch(_){refreshForecastSlotChecks();$('candleTime').textContent='미래예측 표시 설정 저장 실패';}
+ });
+ refreshForecastSlotChecks();
+}
+function snapshotForecastSlot(state){
+ if(!state||state!==patternComparison||patternManualBusy)return null;
+ const time=patternHistoricalMatchTime(state),tf=patternDisplayTf(state),source=patternDisplayBars(state);
+ if(!Number.isFinite(time)||!source?.length)return null;
+ const selected=readSharedPatternSelection(),ref=state.manualReference;
+ // Read the same native fixed forecast used by the comparison, not a
+ // re-anchored forecast at the time of saving. If still loading, decline.
+ let f=state.forecastLock?.tf===tf?state.forecastLock:null;
+ if(!f&&selected?.time===time&&selected.anchor===state.projectionAnchor&&chartPeerCaptured?.selected===selected&&chartPeerCaptured.forecast?.tf===tf)
+  f=chartPeerCaptured.forecast;
+ if(!f){
+  const reference=nativePatternReference(state,tf);
+  f=nativePatternForecast(state,source,source.length-1,tf,reference);
+ }
+ if(!f?.scenario?.prices||f.scenario.prices.length<2||!Number.isFinite(f.time))return null;
+ const anchor=state.projectionAnchor||{time:f.time,price:f.scenario.prices[0]},rank=ref?null:state.rank;
+ const z=f.scenario,horizon=nextCandleTime(f.tf,f.time,z.prices.length-1);
+ const marks=patternForecastSignalSource(state,f.tf,f.time,horizon);
+ const snapshot={version:1,selection:{version:1,time,market:ref?.market,rank,manualStart:ref?.startedAt??null,
+  forecastBars:state.forecastBars,blend:!!patternCompareBlendEnabled,anchor:{time:anchor.time,price:anchor.price},forecastSignals:marks},
+  forecast:{tf:f.tf,time:f.time,rank,automatic:!!f.automatic,scenario:{prices:z.prices,ma:z.ma||[],bb:z.bb||[],available:z.prices.length-1},fib:f.fib||null}};
+ return validateChartPeerForecast(snapshot)?JSON.parse(JSON.stringify(snapshot)):null;
+}
+function patternReferenceLineHit(canvas,x,y){
+ const hit=canvas.patternReferenceHit,r=canvas.getBoundingClientRect();
+ if(!hit||!r.width||!r.height||hit.time!==patternHistoricalMatchTime(patternComparison))return false;
+ const px=(x-r.left)*hit.width/r.width,py=(y-r.top)*hit.height/r.height;
+ return Math.abs(px-hit.x)<=Math.max(5,8*hit.width/r.width)&&py>=hit.top&&py<=hit.bottom;
+}
+let forecastSlotMenu=null;
+function closeForecastSlotMenu(){
+ const m=forecastSlotMenu;if(!m)return;forecastSlotMenu=null;
+ m.doc.removeEventListener('pointerdown',m.outside,true);m.doc.removeEventListener('keydown',m.escape,true);
+ m.node.remove();
+}
+function openForecastSlotMenu(element,x,y){
+ closeForecastSlotMenu();
+ const state=patternComparison;if(!state||$('patternCompare')?.hidden||!$('patternCompareEntryModal')?.hidden)return;
+ const doc=element.ownerDocument,win=doc.defaultView,time=patternHistoricalMatchTime(state);
+ if(!Number.isFinite(time))return;
+ const node=doc.createElement('div');node.className='pattern-slot-menu';node.setAttribute('role','group');node.setAttribute('aria-label','미래예측 저장');
+ const head=doc.createElement('strong');head.textContent=new Date(time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST';node.appendChild(head);
+ const status=$('patternManualStatus');
+ const add=(text,disabled,action)=>{
+  const b=doc.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;
+  b.addEventListener('click',()=>{try{action();}catch(e){if(status)status.textContent='미래예측 저장 실패 · '+String(e.message||e);}});node.appendChild(b);
+ };
+ for(const n of forecastSlotNumbers){
+  const old=readForecastSlot(n),occupied=!!old?.snapshot;
+  add('미래예측 '+n+'번 '+(occupied?'다시 저장하기':'저장하기'),false,()=>{
+   if(patternComparison!==state||patternHistoricalMatchTime(state)!==time){closeForecastSlotMenu();return;}
+   if(occupied&&!win.confirm('미래예측 '+n+'번을 새 기준으로 덮어쓸까요?'))return;
+   const snapshot=snapshotForecastSlot(state);
+   if(!snapshot){if(status)status.textContent='미래예측 자료 준비 중 또는 부족 · 현재 차트 확인 후 다시 저장하세요.';return;}
+   applyForecastSlot(n,{version:1,snapshot,enabled:true});
+   if(status)status.textContent='미래예측 '+n+'번 저장 완료';closeForecastSlotMenu();
+  });
+  add('미래예측 '+n+'번 저장해제',!occupied,()=>{
+   applyForecastSlot(n,emptyForecastSlot);
+   if(status)status.textContent='미래예측 '+n+'번 저장해제 완료';closeForecastSlotMenu();
+  });
+ }
+ add('닫기',false,closeForecastSlotMenu);
+ doc.body.appendChild(node);
+ node.style.left=Math.max(4,Math.min(x,win.innerWidth-node.offsetWidth-4))+'px';
+ node.style.top=Math.max(4,Math.min(y,win.innerHeight-node.offsetHeight-4))+'px';
+ const outside=e=>{if(!node.contains(e.target))closeForecastSlotMenu();};
+ const escape=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();closeForecastSlotMenu();}};
+ forecastSlotMenu={doc,node,outside,escape};
+ doc.addEventListener('pointerdown',outside,true);doc.addEventListener('keydown',escape,true);
+}
 function sharedForecastX(t,a,tf,left,bw){
  const tail=a.at(-1).t,duration=candleDuration[tf]||60000;
  let offset=(t-tail)/duration;
@@ -11022,23 +11165,26 @@ function sharedForecastPoints(lock,a,tf,left,bw,plotW){
  }
  return points;
 }
-function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEdge){
+function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEdge,slot=0,multiple=false){
  if(!lock||!points.length)return;
  const z=lock.scenario,edge=Math.max(0,Math.min(plotW,futureEdge));
  ctx.save();ctx.beginPath();ctx.rect(edge,top,plotW-edge,bottom-top);ctx.clip();
- const line=(values,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash([5,4]);ctx.beginPath();let started=false;for(const p of points){const v=values?.[p.k];if(!Number.isFinite(v)){started=false;continue;}if(started)ctx.lineTo(p.x,y(v));else{ctx.moveTo(p.x,y(v));started=true;}}ctx.stroke();};
+ const line=(values,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(slot===2?[2,4]:[5,4]);ctx.beginPath();let started=false;for(const p of points){const v=values?.[p.k];if(!Number.isFinite(v)){started=false;continue;}if(started)ctx.lineTo(p.x,y(v));else{ctx.moveTo(p.x,y(v));started=true;}}ctx.stroke();};
  if(chartIndicators.fib&&lock.fib){
+  ctx.save();if(multiple)ctx.globalAlpha=.42;
   const first=points[0],last=points.at(-1);
   const step=points.length>1?points[1].x-first.x:bw;
   const x=k=>points[k-first.k]?.x??first.x+(k-first.k)*step;
-  drawPatternCompareProjectedFib(ctx,lock.fib,x,y,first.k,last.k,0,plotW,top,bottom,step);
+  drawPatternCompareProjectedFib(ctx,lock.fib,x,y,first.k,last.k,0,plotW,top,bottom,step);ctx.restore();
  }
  for(const m of z.ma||[])if(chartIndicators['ma'+m.period])line(m.values,m.color,1.4);
  if(chartIndicators.bb)for(const key of ['upper','mid','lower'])line((z.bb||[]).map(v=>v?.[key]),'#63b6a8',1.2);
- line(z.prices,'#ffd780',2.1);ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle='#ffe0a0';ctx.fillText((lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12);ctx.restore();
+ const color=slot===2?'#65d8ff':'#ffd780';
+ line(z.prices,color,2.2);ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle=color;ctx.fillText((slot?'미래예측 '+slot:lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12+(multiple&&slot===2?13:0));ctx.restore();
 }
 function draw(){updateDailyHistoryJump();updateIntradayHistoryJump();if($('tf').value==='10m')syncTenMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a||a.length<($('tf').value==='30s'?1:22)){ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=Math.max(20,Math.min(pcChartZoomLimit(a,(chartIndicators.maForecast||chartIndicators.bbForecast)?600:400),viewCount));let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
-const selectedForecast=!chartJumpSegment&&readSharedPatternSelection();
+const slotMode=!chartJumpSegment&&hasForecastSlots();
+const selectedForecast=!chartJumpSegment&&(slotMode||readSharedPatternSelection());
 if(!data.length&&!selectedForecast)return;
 if(chartJumpSegment?.bars===a)scheduleJumpExtension(a,left,count);let right=72,plotW=w-right-8,top=18,priceBottom=Math.max(42,h-Math.max(31,h*(document.body.classList.contains('chart-focus-mode')?focusVolumeFraction:normalVolumeFraction))),volTop=priceBottom+18,volBottom=h-8;let bb=data.map((v,i)=>{let k=start+i;if(k<19)return null;let v20=a.slice(k-19,k+1).map(x=>x.c),m=v20.reduce((x,y)=>x+y,0)/20,sd=Math.sqrt(v20.reduce((x,y)=>x+(y-m)**2,0)/20);return {mid:m,upper:m+2*sd,lower:m-2*sd}});const anchor=stableChartPriceRange(a,$('tf').value),base={lo:anchor.lo,hi:anchor.hi};
 if((chartJumpSegment||isSpotSecondsTf()||$('tf').value==='1m'||$('tf').value==='1d'||Object.hasOwn(HISTORY_LOOKBACK_MONTHS,$('tf').value))&&viewOffset>0&&data.length&&
@@ -11076,12 +11222,14 @@ const levels=[...liveLevels,...paperLevels,...(chartJumpSegment?[]:realReservati
 // While viewing far-back history, an unrelated current open position can
 // be tens of thousands of dollars away. Do not compress historical candles
 // merely to keep that off-screen trading level in the fitted price range.
-const sharedLock=selectedForecast?sharedSelectedForecast(a,$('tf').value):null,sharedPoints=sharedForecastPoints(sharedLock,a,$('tf').value,left,plotW/count,plotW);
-if(!data.length&&!sharedPoints.length)return;
-if(sharedPoints.length&&verticalZoom===1&&Math.abs(verticalPan)<1e-9){
- for(const {k} of sharedPoints){
-  const row=chartIndicators.fib?sharedLock.fib?.[k]:null;
-  for(const price of [sharedLock.scenario.prices[k],row?.[0],row?.[6]]){
+const sharedLayers=(slotMode?activeForecastSlots().map(v=>({slot:v.n,lock:v.snapshot.forecast,signalSource:v.snapshot.selection.forecastSignals})):
+ selectedForecast?[{slot:0,lock:sharedSelectedForecast(a,$('tf').value)}]:[])
+ .filter(v=>v.lock).map(v=>({...v,points:sharedForecastPoints(v.lock,a,$('tf').value,left,plotW/count,plotW)})).filter(v=>v.points.length);
+if(!data.length&&!sharedLayers.length)return;
+if(sharedLayers.length&&verticalZoom===1&&Math.abs(verticalPan)<1e-9){
+ for(const {lock,points} of sharedLayers)for(const {k} of points){
+  const row=chartIndicators.fib?lock.fib?.[k]:null;
+  for(const price of [lock.scenario.prices[k],row?.[0],row?.[6]]){
    if(!Number.isFinite(price))continue;
    base.lo=Math.min(base.lo,price);base.hi=Math.max(base.hi,price);
   }
@@ -11149,18 +11297,15 @@ if(!selectedForecast&&chartIndicators.bbForecast)drawProjectedBollingerBands(ctx
 // Auto-Fibonacci shares the same hypothetical future close series and is
 // visible in both normal and expanded charts (the same canvas draw path).
 if(!selectedForecast&&chartIndicators.fib)drawProjectedAutoFib(ctx,a,left,count,plotW,top,priceBottom,y,bw);
-paintSharedSavedForecast(ctx,sharedLock,sharedPoints,y,top,priceBottom,plotW,bw,(a.length-left)*bw);
-if(sharedLock&&sharedPoints.length){
- const signals=sharedForecastSignalPoints(sharedLock,a),tf=$('tf').value;
- // Reuse the forecast's existing absolute timeline and marker renderer.
- // Clip at the real-candle boundary and never alter actual chart signals.
+for(const {lock,points,slot,signalSource} of sharedLayers){
+ paintSharedSavedForecast(ctx,lock,points,y,top,priceBottom,plotW,bw,(a.length-left)*bw,slot,sharedLayers.length>1);
+ const signals=slot?projectPatternSignalSource(signalSource,lock.scenario,lock.tf,lock.time,lock.time).filter(mark=>mark.t>a.at(-1).t):sharedForecastSignalPoints(lock,a),tf=$('tf').value;
  const F=k=>{
-  const i=Math.floor(k),t0=nextCandleTime(sharedLock.tf,sharedLock.time,i),
-   t1=nextCandleTime(sharedLock.tf,sharedLock.time,i+1);
+  const i=Math.floor(k),t0=nextCandleTime(lock.tf,lock.time,i),t1=nextCandleTime(lock.tf,lock.time,i+1);
   return sharedForecastX(t0+(t1-t0)*(k-i),a,tf,left,bw);
  };
  drawPatternForecastSignals(ctx,signals,F,y,0,plotW,top,priceBottom,
-  (a.length-left)*bw,sharedLock.scenario.prices.length-1);
+  (a.length-left)*bw,lock.scenario.prices.length-1,slot);
 }
 if(chartIndicators.bb)for(let [key,color] of [['upper','#63b6a8'],['lower','#63b6a8'],['mid','#63b6a8']]){ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=key==='mid'?1.8:2.1;let started=false;bb.forEach((v,i)=>{if(!v)return;let x=(start+i-left+.5)*bw;if(!started){ctx.moveTo(x,y(v[key]));started=true}else ctx.lineTo(x,y(v[key]))});ctx.stroke()}ctx.restore();
 // Visual-only daily contraction analogues; never used by positions, orders or signals.
@@ -13845,7 +13990,7 @@ function initSignalAlerts(){
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!overlay.hidden){event.preventDefault();close()}});
 })();
 
-setInterval(checkAppUpdate,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkAppUpdate()});window.addEventListener('focus',checkAppUpdate);document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});document.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});document.addEventListener('dblclick',e=>{if(!e.target.closest('input,textarea,select'))e.preventDefault()},{passive:false});window.addEventListener('pagehide',()=>{savePaperState();saveAutoSignals()});restorePaperState();syncPyramidStages();initCandleDimensionMode();initAutoPaperUi();initSignalAlerts();initChartIndicatorControls();initDailyHistoryJump();initIntradayHistoryJump();initChartDateRangeTool();initChartTimeJump();initChartPriceOrderChoice();initPatternComparison();initIndicatorPatternSearch();render();const lastViewChartCacheTask=restoreChartHistoryCache();refresh();
+setInterval(checkAppUpdate,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkAppUpdate()});window.addEventListener('focus',checkAppUpdate);document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});document.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});document.addEventListener('dblclick',e=>{if(!e.target.closest('input,textarea,select'))e.preventDefault()},{passive:false});window.addEventListener('pagehide',()=>{savePaperState();saveAutoSignals()});restorePaperState();syncPyramidStages();initCandleDimensionMode();initForecastSlotChecks();initAutoPaperUi();initSignalAlerts();initChartIndicatorControls();initDailyHistoryJump();initIntradayHistoryJump();initChartDateRangeTool();initChartTimeJump();initChartPriceOrderChoice();initPatternComparison();initIndicatorPatternSearch();render();const lastViewChartCacheTask=restoreChartHistoryCache();refresh();
 setTimeout(()=>{Promise.resolve(lastViewChartCacheTask).then(()=>restoreLastVisibleScreen()).catch(e=>console.warn('마지막 화면 복구 실패',e))},350);loadFx();tick();connectWs();updateFunding();updateDailyVolume();setInterval(updateFunding,30000);setInterval(updateDailyVolume,60000);setInterval(()=>{if(!$('oiPanel').hidden)updateOi()},60000);setInterval(renderFundingCountdown,1000);setInterval(()=>{if(document.visibilityState==='visible'&&$('page-chart').classList.contains('active')&&chartViewBars()?.length>=22)draw()},1000);setInterval(tick,2000);
 setInterval(pollAutoPaperMinute,5000);
 setInterval(()=>{
@@ -15180,7 +15325,7 @@ resumeState();renderState();
  if(enabled)void acquire();
  else report('화면 유지 OFF · 아이폰 자동 잠금 설정 적용');
 })();
-</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=chart-sync-411"></script><style>
+</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=forecast-slots-412"></script><style>
 /* The Windows launcher opens this page using Edge or Chrome. */
 #hanine-windows #disparityStageInspectorText {font-size:16px;font-weight:700;line-height:1.25}
 

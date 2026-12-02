@@ -7,7 +7,9 @@
     'autoMaxPositions','autoDailyLossPct','autoCooldownMin'];
   const calculated = new Set(['lev','stop','rr','fx','sizeMode','marginPct','pyramidEntryCount']);
   const entryPolicyFields=['pcSignalAlignmentMode','pcSignalStrength','pcSignalMinuteException'];
-  const chartKeys=['chartPrefs','chartForecast'];
+  const slotKeys=['chartSlot1','chartSlot2'];
+  const framedKeys=['chartForecast',...slotKeys];
+  const chartKeys=['chartPrefs',...framedKeys];
   const optional=['pcSignalDirection','pcSignalOpposite','pcSignalTimeframe',...entryPolicyFields,...chartKeys];
   const keys = [...fields,...optional,'quickSwitch','signalAlerts','priceAlerts'];
   const quickKey = 'hanine.quick-switch.preferences.v265';
@@ -24,6 +26,7 @@
   function read(key) {
     if(key==='chartPrefs')return readChartPeerPrefs();
     if(key==='chartForecast')return readChartPeerForecast();
+    if(slotKeys.includes(key))return readForecastSlot(Number(key.slice(-1)));
     if (key === 'quickSwitch') return JSON.parse(localStorage.getItem(quickKey) || '{"marginPct":95,"tpRoi":5,"slRoi":5}');
     if (key === 'signalAlerts') return signalAlertEnabled;
     if (key === 'priceAlerts') return priceAlertRows().map(({id,price}) => ({id,price:Number(price)}));
@@ -35,6 +38,7 @@
     if (equal(read(key),value)) return;
     if(key==='chartPrefs'){applyChartPeerPrefs(value);return;}
     if(key==='chartForecast'){applyChartPeerForecast(value);return;}
+    if(slotKeys.includes(key)){applyForecastSlot(Number(key.slice(-1)),value);return;}
     if (key === 'signalAlerts') {
       if (typeof value !== 'boolean') throw Error();
       signalAlertEnabled = value;
@@ -86,8 +90,8 @@
     try{localStorage.setItem(storageKey,JSON.stringify(pair));}
     catch(e){
       // Storage pressure must not break pairing or normal setting recovery.
-      if(!pair?.state.chartForecast)throw e;
-      const {chartForecast,...state}=pair.state;
+      if(!framedKeys.some(k=>pair?.state[k]))throw e;
+      const state=Object.fromEntries(Object.entries(pair.state).filter(([k])=>!framedKeys.includes(k)));
       localStorage.setItem(storageKey,JSON.stringify({...pair,state}));
     }
   }
@@ -127,8 +131,8 @@
       const field=fields.includes(key)&&byId(key);
       if(field?.type==='number'&&(!field.value||field.validity.rangeOverflow||field.validity.rangeUnderflow||document.activeElement===field))continue;
       const v=read(key),old=pair.state[key];
-      if((!old&&optional.includes(key)&&!v)||(key==='chartForecast'&&!v))continue;
-      if(key==='chartForecast'&&old&&equal(v,old[2])){old[2]=v;continue;}
+      if((!old&&optional.includes(key)&&!v)||(framedKeys.includes(key)&&!v))continue;
+      if(framedKeys.includes(key)&&old&&equal(v,old[2])){old[2]=v;continue;}
       if(!old||!equal(v,old[2])){
         pair.state[key]=[(old?.[0]||0)+1,pair.role==='phone'?1:0,v];changed=true;
       }
@@ -142,7 +146,7 @@
     for(const [k,row] of Object.entries(state)){
       if(!keys.includes(k)||!Array.isArray(row)||row.length!==3||!Number.isSafeInteger(row[0])||row[0]<1||![0,1].includes(row[1]))throw Error();
       const old=pair.state[k];
-      if(k==='chartForecast')throw Error('chart forecast must be framed');
+      if(framedKeys.includes(k))throw Error('chart forecast must be framed');
       if(newer(k,row,old)){
         write(k,row[2]);pair.state[k]=row;
       }
@@ -302,58 +306,62 @@
     for(const part of parts){out.set(part,at);at+=part.length;}
     return dec.decode(out);
   }
-  async function sendChartForecast(s,force=false){
-    const row=pair?.state.chartForecast;
-    if(!s.chartSync||!row)return;
+  async function sendChartForecast(s,force=false,key='chartForecast'){
+    const row=pair?.state[key];
+    if(!s.chartSync||!row||(slotKeys.includes(key)&&!s.chartSlots))return;
     const rev=chartRevision(row),generation=s.chartReplay||0;
-    if(!force&&s.chartSent===rev)return;
+    const sent=s.chartSent||(s.chartSent={});
+    if(!force&&sent[key]===rev)return;
     const raw=JSON.stringify(row[2]);
     const packed=await chartBytes(raw,s.chartGzip);
     const total=Math.ceil(packed.bytes.length/CHART_CHUNK);
     if(total<1||total>CHART_PARTS)throw Error('차트 예측 자료 용량 초과');
     const id=crypto.randomUUID();
     for(let i=0;i<total;i++){
-      if(session!==s||!s.open||!pair?.state.chartForecast||chartRevision(pair.state.chartForecast)!==rev)return;
+      if(session!==s||!s.open||!pair?.state[key]||chartRevision(pair.state[key])!==rev)return;
       const data=btoa(String.fromCharCode(...packed.bytes.subarray(i*CHART_CHUNK,(i+1)*CHART_CHUNK)));
-      const message=await packet(s,{role:pair.role,chartPart:{id,rev:row[0],actor:row[1],i,total,gzip:packed.gzip,data}});
+      const message=await packet(s,{role:pair.role,chartPart:{id,rev:row[0],actor:row[1],i,total,gzip:packed.gzip,data,...(key==='chartForecast'?{}:{key})}});
       if(message.length>16384)throw Error('차트 메시지 용량 초과');
       const {response}=await requestRelay(s,'POST','',message);
       if(!response.ok)throw Error('차트 전송 HTTP '+response.status);
     }
-    if(session===s&&(s.chartReplay||0)===generation)s.chartSent=rev;
+    if(session===s&&(s.chartReplay||0)===generation)(s.chartSent||(s.chartSent={}))[key]=rev;
   }
   async function receiveChartPart(s,m){
     if(!s.chartSync||!m||typeof m.id!=='string'||m.id.length>64||!Number.isSafeInteger(m.rev)||m.rev<1||
        ![0,1].includes(m.actor)||!Number.isInteger(m.total)||m.total<1||m.total>CHART_PARTS||
        !Number.isInteger(m.i)||m.i<0||m.i>=m.total||typeof m.gzip!=='boolean'||
        typeof m.data!=='string'||m.data.length>8000)return;
+    const key=m.key===undefined?'chartForecast':m.key;
+    if(!framedKeys.includes(key)||(slotKeys.includes(key)&&!s.chartSlots))return;
     const row=[m.rev,m.actor,null];
     // Preserve edits made locally while a large snapshot was in transit.
     const changed=scan();
-    if(!newer('chartForecast',row,pair.state.chartForecast)){
+    if(!newer(key,row,pair.state[key])){
       if(changed)queueSend(s);return;
     }
-    let incoming=s.chartIncoming;
+    const incomingMap=s.chartIncoming||(s.chartIncoming={});
+    let incoming=incomingMap[key];
     if(!incoming||incoming.id!==m.id){
-      if(incoming&&!newer('chartForecast',row,incoming.row)&&chartRevision(row)!==chartRevision(incoming.row))return;
-      incoming=s.chartIncoming={id:m.id,row,total:m.total,gzip:m.gzip,parts:new Map()};
+      if(incoming&&!newer(key,row,incoming.row)&&chartRevision(row)!==chartRevision(incoming.row))return;
+      incoming=incomingMap[key]={id:m.id,row,total:m.total,gzip:m.gzip,parts:new Map()};
     }
     if(incoming.total!==m.total||incoming.gzip!==m.gzip||chartRevision(incoming.row)!==chartRevision(row))return;
     const bytes=Uint8Array.from(atob(m.data),c=>c.charCodeAt(0));
     if(bytes.length<1||bytes.length>CHART_CHUNK||m.i<m.total-1&&bytes.length!==CHART_CHUNK)return;
     incoming.parts.set(m.i,bytes);
     if(incoming.parts.size!==m.total){if(changed)queueSend(s);return;}
-    s.chartIncoming=null;
+    delete incomingMap[key];
     const length=[...incoming.parts.values()].reduce((n,p)=>n+p.length,0),combined=new Uint8Array(length);
     let at=0;
     for(let i=0;i<m.total;i++){const p=incoming.parts.get(i);combined.set(p,at);at+=p.length;}
     row[2]=JSON.parse(await decodeChartBytes(combined,m.gzip));
-    if(session!==s||!validateChartPeerForecast(row[2]))return;
+    if(session!==s||!(key==='chartForecast'?validateChartPeerForecast(row[2]):validateForecastSlot(row[2])))return;
     const localChanged=scan();
-    if(newer('chartForecast',row,pair.state.chartForecast)){
-      write('chartForecast',row[2]);pair.state.chartForecast=row;saved();
+    if(newer(key,row,pair.state[key])){
+      write(key,row[2]);pair.state[key]=row;saved();
       // The peer already owns this exact revision. No large echo packet.
-      s.chartSent=chartRevision(row);
+      (s.chartSent||(s.chartSent={}))[key]=chartRevision(row);
     }
     if(changed||localChanged)queueSend(s);
   }
@@ -362,10 +370,10 @@
     const hello=s.hello;s.hello=false;
     let delay=250,retryAfter=0,reason='네트워크 전송 실패';
     try{
-      const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>key!=='chartForecast'&&
+      const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>!framedKeys.includes(key)&&
         (!chartKeys.includes(key)||s.chartSync)&&(!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes)&&(!entryPolicyFields.includes(key)||s.entryPolicies)))));
       const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true,entryPolicies:true,
-        chartSync:true,chartGzip:typeof DecompressionStream==='function'});
+        chartSync:true,chartSlots:true,chartGzip:typeof DecompressionStream==='function'});
       if(session!==s)return;
       const {response}=await requestRelay(s,'POST','',message);
       if(!response.ok){
@@ -382,8 +390,10 @@
       // A chart transfer failure must not invalidate ordinary settings or
       // remote-control liveness. Retry on a later heartbeat/reconnect.
       if(s.chartSync){
-        try{await sendChartForecast(s,hello);}
-        catch(e){s.chartSent=null;if(session===s)status('설정 연결 유지 · 차트 예측 재전송 대기');}
+        for(const key of framedKeys){
+          try{await sendChartForecast(s,hello,key);}
+          catch(e){if(s.chartSent)delete s.chartSent[key];if(session===s)status('설정 연결 유지 · 차트 예측 재전송 대기');}
+        }
       }
       if(session!==s)return;
       if(!s.confirmed){
@@ -416,9 +426,9 @@
     if(session!==s||!msg||msg.role!==(pair.role==='phone'?'pc':'phone'))return;
     if(msg.control){try{await control(s,msg.control);}catch{}return;}
     if(msg.chartPart){try{await receiveChartPart(s,msg.chartPart);}catch{status('설정 연결 유지 · 차트 자료 수신 실패');}return;}
-    const newChartPeer=!s.chartSync&&msg.chartSync===true;
+    const newChartPeer=(!s.chartSync&&msg.chartSync===true)||(!s.chartSlots&&msg.chartSlots===true);
     s.controlVersion=msg.controlVersion===1;s.timeframes=msg.timeframes===true;s.entryPolicies=msg.entryPolicies===true;
-    s.chartSync=msg.chartSync===true;s.chartGzip=msg.chartGzip===true;
+    s.chartSync=msg.chartSync===true;s.chartSlots=msg.chartSlots===true;s.chartGzip=msg.chartGzip===true;
     // A newly opened peer may have missed earlier broadcasts; replay the
     // last chart on its hello, even if our own socket never disconnected.
     if(msg.hello||newChartPeer){s.chartSent=null;s.chartReplay=(s.chartReplay||0)+1;}
