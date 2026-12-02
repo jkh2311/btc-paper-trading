@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-shared-forecast-signals-v408"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261202-entry-policy-v409"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -13686,7 +13686,7 @@ setInterval(()=>{
 },5000);
 timer=setInterval(()=>{if(demo){for(let tf of tfs){let a=candles[tf],v=a.at(-1),p=Math.max(1000,v.c*(1+(Math.random()-.5)*.001));a.push({t:Date.now(),o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:Math.round(30+Math.random()*200)});a.shift()}last=candles['1m'].at(-1).c;process();render()}else refresh()},45000);
 
-</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=mobile-period-385"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=reserved-close-only-397"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=switch-tp-replacement"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
+</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=mobile-period-385"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=entry-policy-409"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=switch-tp-replacement"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
 <script>
 /* v200: Opt-in foreground-only live switch. Standalone single TP trigger or
  * manual price. No 3-part TP integration. Never auto-arm after reload.
@@ -15005,7 +15005,7 @@ resumeState();renderState();
  if(enabled)void acquire();
  else report('화면 유지 OFF · 아이폰 자동 잠금 설정 적용');
 })();
-</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=direct-sync-399"></script><style>
+</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=entry-policy-409"></script><style>
 /* The Windows launcher opens this page using Edge or Chrome. */
 #hanine-windows #disparityStageInspectorText {font-size:16px;font-weight:700;line-height:1.25}
 
@@ -15114,7 +15114,10 @@ resumeState();renderState();
     <label>반대 신호 처리
     <select id="pcSignalOpposite"><option value="">선택하세요</option><option value="close">청산만</option><option value="switch">청산 후 스위칭</option></select></label></div>
    <label>진입 기준봉<select id="pcSignalTimeframe"><option value="">선택하세요</option>${signalTimeframes.map(tf=>'<option value="'+tf+'">'+timeframeName(tf)+'</option>').join('')}</select></label>
-   <p class="muted" id="pcStageTwoPolicy" hidden>상승추세 · 1분봉 모의 롱 2단계도 롱 진입 (설정한 단계 한도 적용)</p>
+   <label>진입 방식<select id="pcSignalAlignmentMode"><option value="aligned">하위 분봉 방향 일치</option><option value="base">선택 기준봉 단독</option></select></label>
+   <label>진입 신호 강도<select id="pcSignalStrength"><option value="strong">강력 롱·숏만</option><option value="all">일반 롱·숏 + 강력 롱·숏</option></select></label>
+   <label>상승추세 1분봉 2단계 예외<select id="pcSignalMinuteException"><option value="off">사용 안 함</option><option value="on">사용 (하위 분봉 일치 방식만)</option></select></label>
+   <p class="muted" id="pcStageTwoPolicy" hidden>상승추세 · 1분봉 모의 롱 2단계 예외 진입 허용</p>
    <p class="muted" id="pcSignalAlignment" aria-live="polite"></p>
    <button type="button" id="pcSignalArm" disabled>실전 자동매매 시작</button>`;
   $('peerSettings').before(signalPrefsCard);
@@ -15124,15 +15127,19 @@ resumeState();renderState();
   direction.value=savedPrefs?.direction||'';
   opposite.value=savedPrefs?.opposite||'';
   const timeframe=$('pcSignalTimeframe');timeframe.value=savedPrefs?.timeframe||'';
+  const alignment=$('pcSignalAlignmentMode'),strength=$('pcSignalStrength'),exception=$('pcSignalMinuteException');
+  alignment.value=savedPrefs?.alignment==='base'?'base':'aligned';
+  strength.value=savedPrefs?.strength==='all'?'all':'strong';
+  exception.value=savedPrefs?.minuteException==='on'?'on':'off';
   function updateSignalPolicy(){
-    $('pcStageTwoPolicy').hidden=$('rmiSignalStrategy').value!=='bull'||direction.value==='SHORT';
-    const required=signalTimeframes.slice(0,signalTimeframes.indexOf(timeframe.value)+1);
+    exception.disabled=alignment.value==='base';
+    $('pcStageTwoPolicy').hidden=exception.disabled||exception.value!=='on'||$('rmiSignalStrategy').value!=='bull'||direction.value==='SHORT';
+    const required=signalTimeframes.includes(timeframe.value)?(alignment.value==='base'?[timeframe.value]:signalTimeframes.slice(0,signalTimeframes.indexOf(timeframe.value)+1)):[];
     const side=direction.value==='LONG'?'롱':direction.value==='SHORT'?'숏':'같은 방향';
-    $('pcSignalAlignment').textContent=required.length?required.map(timeframeName).join(' · ')+'봉 모두 '+side+' 신호 필요':'';
-
+    $('pcSignalAlignment').textContent=required.length?(alignment.value==='base'?timeframeName(timeframe.value)+'봉 단독':required.map(timeframeName).join(' · ')+'봉 '+side+' 방향 일치')+' · '+(strength.value==='strong'?'기준봉 강력 신호':'기준봉 일반/강력 신호'):'';
   }
-  for(const input of [direction,opposite,timeframe])input.addEventListener('change',()=>{
-    localStorage.setItem(signalPrefsKey,JSON.stringify({direction:direction.value,opposite:opposite.value,timeframe:timeframe.value}));
+  for(const input of [direction,opposite,timeframe,alignment,strength,exception])input.addEventListener('change',()=>{
+    localStorage.setItem(signalPrefsKey,JSON.stringify({direction:direction.value,opposite:opposite.value,timeframe:timeframe.value,alignment:alignment.value,strength:strength.value,minuteException:exception.value}));
     updateSignalPolicy();
   });
   $('rmiSignalStrategy').addEventListener('change',updateSignalPolicy);

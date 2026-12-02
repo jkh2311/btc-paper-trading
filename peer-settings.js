@@ -6,7 +6,8 @@
     'lev','stop','rr','fx','sizeMode','marginPct','pyramidEntryCount','autoMaxChasePct',
     'autoMaxPositions','autoDailyLossPct','autoCooldownMin'];
   const calculated = new Set(['lev','stop','rr','fx','sizeMode','marginPct','pyramidEntryCount']);
-  const optional=['pcSignalDirection','pcSignalOpposite','pcSignalTimeframe'];
+  const entryPolicyFields=['pcSignalAlignmentMode','pcSignalStrength','pcSignalMinuteException'];
+  const optional=['pcSignalDirection','pcSignalOpposite','pcSignalTimeframe',...entryPolicyFields];
   const keys = [...fields,...optional,'quickSwitch','signalAlerts','priceAlerts'];
   const quickKey = 'hanine.quick-switch.preferences.v265';
   const status = message => { byId('peerStatus').textContent = message; };
@@ -168,6 +169,9 @@
       if(requestId===id)remoteIdle('PC 연결 확인 필요 · 휴대폰과 PC에서 앱을 열어 주세요.');
     });
   }
+  function entryPolicyMatches(m){
+    return entryPolicyFields.every(id=>typeof m[id]==='string'&&m[id]===byId(id)?.value);
+  }
   async function control(s,m){
     if(!pair?.paired||!m||typeof m.id!=='string'||m.id.length>64)return;
     const button=byId('pcSignalArm'),info=byId('pcSignalExecutionStatus');
@@ -178,7 +182,7 @@
         if(grant?.token!==m.token||grant.until<Date.now()||typeof m.on!=='boolean')return;
         const approved=grant;grant=null;
         if(!button.disabled&&armed()===approved.armed&&m.on!==armed()&&
-           (!m.on||(m.direction===byId('pcSignalDirection').value&&m.opposite===byId('pcSignalOpposite').value&&m.timeframe===byId('pcSignalTimeframe').value)))button.click();
+           (!m.on||(m.direction===byId('pcSignalDirection').value&&m.opposite===byId('pcSignalOpposite').value&&m.timeframe===byId('pcSignalTimeframe').value&&entryPolicyMatches(m))))button.click();
       }else if(m.kind!=='query')return;
       grant={token:crypto.randomUUID(),until:Date.now()+30000,armed:armed()};
       await sendControl(s,{kind:'state',id:m.id,token:grant.token,on:armed(),enabled:!button.disabled,text:(m.kind==='set'&&m.on&&!armed()?'시작되지 않음 · PC의 API 잠금 해제와 진입 설정을 확인하세요.':info.textContent.slice(0,140))});
@@ -186,7 +190,7 @@
       if(m.kind==='changed'){if(byId('signalPrefsCard')?.open)askPc();return;}
       if(m.kind!=='state'||m.id!==requestId||typeof m.on!=='boolean'||typeof m.token!=='string')return;
       clearTimeout(remoteTimer);requestId=null;remote=m;
-      button.disabled=m.enabled!==true;button.textContent=m.on?'실전자동매매 끄기':'실전자동매매 시작';
+      button.disabled=m.enabled!==true||(!m.on&&!s.entryPolicies);button.textContent=m.on?'실전자동매매 끄기':s.entryPolicies?'실전자동매매 시작':'PC 업데이트 필요';
       info.textContent='PC 확인 '+new Date().toLocaleTimeString('ko-KR')+' · '+(m.on?'ON':'OFF')+' · '+m.text;
       remoteTimer=setTimeout(()=>{
         if(viewingControl()&&session?.open){askPc();return;}
@@ -217,9 +221,10 @@
     });
     visibility.observe(button);
     button.onclick=()=>{
-      if(!remote||button.disabled)return;
+      if(!remote||button.disabled||(!remote.on&&!session?.entryPolicies))return;
       const command={kind:'set',token:remote.token,on:!remote.on,id:crypto.randomUUID(),
-        direction:byId('pcSignalDirection').value,opposite:byId('pcSignalOpposite').value,timeframe:byId('pcSignalTimeframe').value};
+        direction:byId('pcSignalDirection').value,opposite:byId('pcSignalOpposite').value,timeframe:byId('pcSignalTimeframe').value,
+        ...Object.fromEntries(entryPolicyFields.map(id=>[id,byId(id).value]))};
       remoteIdle('PC에 요청 중…');requestId=command.id;
       remoteTimer=setTimeout(()=>remoteIdle('실행 상태 미확인 · PC 상태를 다시 확인하세요.'),12000);
       sendControl(session,command).catch(()=>{if(requestId===command.id)remoteIdle('PC 전송 실패 · 상태 다시 확인');});
@@ -250,8 +255,8 @@
     const hello=s.hello;s.hello=false;
     let delay=250,retryAfter=0,reason='네트워크 전송 실패';
     try{
-      const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes))));
-      const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true});
+      const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes)&&(!entryPolicyFields.includes(key)||s.entryPolicies))));
+      const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true,entryPolicies:true});
       if(session!==s)return;
       const {response}=await requestRelay(s,'POST','',message);
       if(!response.ok){
@@ -294,7 +299,7 @@
     }catch{return;}
     if(session!==s||!msg||msg.role!==(pair.role==='phone'?'pc':'phone'))return;
     if(msg.control){try{await control(s,msg.control);}catch{}return;}
-    s.controlVersion=msg.controlVersion===1;s.timeframes=msg.timeframes===true;
+    s.controlVersion=msg.controlVersion===1;s.timeframes=msg.timeframes===true;s.entryPolicies=msg.entryPolicies===true;
     if(msg.unlink){forget();return;}
     try{
       const changed=scan();
