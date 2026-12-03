@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261203-persistent-pattern-history"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261203-position-calculator-krw-liq-usdt"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -7379,292 +7379,6 @@ async function historicalPatternCandidates(bars,tf,now=Date.now(),onProgress=nul
  }
  return results;
 }
-
-// Comparison-only OHLCV archive, isolated from live orders and signals.
-const PATTERN_ARCHIVE_START=Date.UTC(2020,0,1);
-const PATTERN_ARCHIVE_DB='hanine-pattern-ohlcv-v1';
-let patternArchiveDb=null,patternArchiveSaveFailed=false,patternArchiveCacheHits=0,patternArchiveDownloads=0,patternArchiveRestAt=0;
-const patternArchiveMemory=new Map(),patternArchivePending=new Map();
-const patternArchiveLong=tf=>['1d','1w','1M'].includes(tf);
-const patternArchiveBlockStart=(tf,t)=>{const d=new Date(t);return Date.UTC(d.getUTCFullYear(),patternArchiveLong(tf)?0:d.getUTCMonth(),1);};
-const patternArchiveBlockEnd=(tf,t)=>{const d=new Date(t);return Date.UTC(d.getUTCFullYear()+(patternArchiveLong(tf)?1:0),patternArchiveLong(tf)?0:d.getUTCMonth()+1,1);};
-function patternArchiveCeil(tf,t){const a=candleOpenTime(tf,t);return a<t?nextCandleTime(tf,a,1):a;}
-function patternArchiveOpen(){
- if(patternArchiveDb)return patternArchiveDb;
- patternArchiveDb=new Promise((resolve,reject)=>{
-  if(!window.indexedDB){reject(Error('IndexedDB unavailable'));return;}
-  const r=indexedDB.open(PATTERN_ARCHIVE_DB,1);
-  r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('blocks'))r.result.createObjectStore('blocks',{keyPath:'key'});};
-  r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>{db.close();patternArchiveDb=null;};resolve(db);};
-  r.onerror=()=>reject(r.error||Error('archive open'));r.onblocked=()=>reject(Error('archive blocked'));
- }).catch(e=>{patternArchiveDb=null;throw e;});
- return patternArchiveDb;
-}
-function patternArchivePack(rows){
- const data=new Float64Array(rows.length*6);
- for(let i=0;i<rows.length;i++){const b=rows[i];data.set([b.t,b.o,b.h,b.l,b.c,b.v],i*6);}
- return data;
-}
-function patternArchiveUnpack(data,market){
- if(!(data instanceof Float64Array)||data.length%6)return [];
- const rows=[];
- for(let i=0;i<data.length;i+=6)rows.push({t:data[i],o:data[i+1],h:data[i+2],l:data[i+3],c:data[i+4],v:data[i+5],...(market==='spot'?{source:'spot'}:{})});
- return rows;
-}
-function patternArchiveRemember(key,record){
- patternArchiveMemory.delete(key);patternArchiveMemory.set(key,record);
- while(patternArchiveMemory.size>4)patternArchiveMemory.delete(patternArchiveMemory.keys().next().value);
-}
-async function patternArchiveRead(key){
- if(patternArchiveMemory.has(key)){const r=patternArchiveMemory.get(key);if(r.volatile)patternArchiveSaveFailed=true;patternArchiveRemember(key,r);return r;}
- try{
-  const db=await patternArchiveOpen();
-  const row=await new Promise((resolve,reject)=>{const r=db.transaction('blocks','readonly').objectStore('blocks').get(key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});
-  if(row)patternArchiveRemember(key,row);
-  return row;
- }catch(e){patternArchiveSaveFailed=true;return null;}
-}
-async function patternArchiveWrite(key,market,rows,checkedUntil,retryAt=0){
- const row={key,market,data:patternArchivePack(rows),checkedUntil,retryAt,version:1};
- patternArchiveRemember(key,row);
- try{
-  const db=await patternArchiveOpen();
-  await new Promise((resolve,reject)=>{const tx=db.transaction('blocks','readwrite');tx.objectStore('blocks').put(row);tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(tx.error);});
- }catch(e){row.volatile=true;patternArchiveSaveFailed=true;console.warn('유사비교 캐시 저장 실패',key,e);}
-}
-function patternArchiveRows(raw,market,tf,start,end){
- const map=new Map();
- for(const v of raw||[]){
-  let t=Number(v.t);if(t>1e14)t=Math.floor(t/1000);
-  const b={t,o:Number(v.o),h:Number(v.h),l:Number(v.l),c:Number(v.c),v:Number(v.v)};
-  if(!Number.isFinite(t)||t<start||t>=end||candleOpenTime(tf,t)!==t||!Object.values(b).every(Number.isFinite)||b.l<=0||b.o<b.l||b.c<b.l||b.h<Math.max(b.o,b.c)||b.v<0)continue;
-  map.set(t,market==='spot'?{...b,source:'spot'}:b);
- }
- return [...map.values()].sort((a,b)=>a.t-b.t);
-}
-// Read the ZIP central directory, including files with data descriptors.
-async function patternArchiveZipCsv(buffer){
- const v=new DataView(buffer);let e=-1;
- for(let p=v.byteLength-22;p>=Math.max(0,v.byteLength-65557);p--)if(v.getUint32(p,true)===0x06054b50&&p+22+v.getUint16(p+20,true)===v.byteLength){e=p;break;}
- if(e<0)throw Error('ZIP directory');
- let p=v.getUint32(e+16,true),count=v.getUint16(e+10,true);
- for(let i=0;i<count;i++){
-  if(p+46>v.byteLength||v.getUint32(p,true)!==0x02014b50)throw Error('ZIP entry');
-  const method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),unpacked=v.getUint32(p+24,true),nl=v.getUint16(p+28,true),extra=v.getUint16(p+30,true),comment=v.getUint16(p+32,true),offset=v.getUint32(p+42,true);
-  const name=new TextDecoder().decode(buffer.slice(p+46,p+46+nl));p+=46+nl+extra+comment;
-  if(!name.toLowerCase().endsWith('.csv'))continue;
-  if(unpacked>64*1024*1024||offset+30>v.byteLength||v.getUint32(offset,true)!==0x04034b50)throw Error('ZIP size/header');
-  const start=offset+30+v.getUint16(offset+26,true)+v.getUint16(offset+28,true);
-  if(start+size>v.byteLength)throw Error('ZIP truncated');
-  const data=buffer.slice(start,start+size);
-  if(method===0)return new TextDecoder().decode(data);
-  if(method!==8||typeof DecompressionStream==='undefined')throw Error('ZIP compression unavailable');
-  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
- }
- throw Error('ZIP CSV missing');
-}
-async function patternArchiveDownloadMonth(market,tf,block,start,end){
- const ym=new Date(block).toISOString().slice(0,7),root=market==='spot'?'spot':'futures/um';
- const res=await fetch('https://data.binance.vision/data/'+root+'/monthly/klines/BTCUSDT/'+tf+'/BTCUSDT-'+tf+'-'+ym+'.zip',{cache:'force-cache',signal:AbortSignal.timeout(35000)});
- if(!res.ok){if([418,429].includes(res.status)){patternManualRetry=Date.now()+120000;throw Error('바이낸스 자료 요청 제한 '+res.status);}throw Error('ZIP HTTP '+res.status);}
- const csv=await patternArchiveZipCsv(await res.arrayBuffer()),rows=[];
- for(const line of csv.split(/\r?\n/)){
-  const a=line.split(',');if(a.length<6)continue;
-  rows.push({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:+a[5]});
- }
- return patternArchiveRows(rows,market,tf,start,end);
-}
-function patternArchiveMissing(rows,tf,start,end){
- const gaps=[];let want=start;
- for(const b of rows){
-  if(b.t<want)continue;if(b.t>=end)break;
-  if(b.t>want)gaps.push([want,b.t]);
-  want=nextCandleTime(tf,b.t,1);
- }
- if(want<end)gaps.push([want,end]);
- return gaps;
-}
-function patternArchiveCount(tf,start,end){
- if(end<=start)return 0;
- if(tf==='1M'){const a=new Date(start),b=new Date(end);return (b.getUTCFullYear()-a.getUTCFullYear())*12+b.getUTCMonth()-a.getUTCMonth();}
- return Math.ceil((end-start)/candleDuration[tf]);
-}
-// Closed blocks persist across restarts. Missing runs alone are fetched.
-// Rate limits abort the task, preserving every completed/partial block.
-async function patternArchiveBlock(market,tf,block,now=Date.now(),cacheOnly=false){
- const key=[market,tf,block].join(':');
- if(patternArchivePending.has(key)&&!cacheOnly){await patternArchivePending.get(key);return patternArchiveBlock(market,tf,block,now,cacheOnly);}
- const task=(async()=>{
-  const launch=market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START;
-  const earliest=patternArchiveLong(tf)?candleOpenTime(tf,launch):patternArchiveCeil(tf,launch);
-  const start=Math.max(earliest,patternArchiveCeil(tf,block));
-  const end=Math.min(patternArchiveCeil(tf,patternArchiveBlockEnd(tf,block)),candleOpenTime(tf,now));
-  if(start>=end)return [];
-  const prior=await patternArchiveRead(key);
-  let rows=patternArchiveRows(patternArchiveUnpack(prior?.data,market),market,tf,start,end);
-  let gaps=patternArchiveMissing(rows,tf,start,end);
-  if(!gaps.length){patternArchiveCacheHits++;return rows;}
-  if(cacheOnly||prior?.checkedUntil>=end&&prior?.retryAt>Date.now())return rows;
-  if(demo)throw Error('실시간 모드에서 과거 자료 조회 가능');
-  if(Date.now()<patternManualRetry)throw Error('바이낸스 요청 제한 · '+Math.ceil((patternManualRetry-Date.now())/1000)+'초 후 재시도');
-  patternArchiveDownloads++;
-  try{
-   if(!rows.length&&!patternArchiveLong(tf)&&patternArchiveBlockEnd(tf,block)<=now){
-    try{rows=await patternArchiveDownloadMonth(market,tf,block,start,end);
-     if(rows.length)await patternArchiveWrite(key,market,rows,0);
-    }catch(e){if(Date.now()<patternManualRetry)throw e;}
-   }
-   gaps=patternArchiveMissing(rows,tf,start,end);
-   let pages=0;
-   for(const [from,to] of gaps){
-    for(let cursor=from;cursor<to;){
-     if(demo)throw Error('조회 중단 · 모의 모드');
-     if(Date.now()<patternManualRetry)throw Error('바이낸스 요청 제한 · 나중에 이어서 조회');
-     const finish=Math.min(to,nextCandleTime(tf,cursor,1000));
-     // Globally pace archive REST fallback even when multiple panes request data.
-     const at=Math.max(Date.now(),patternArchiveRestAt);patternArchiveRestAt=at+350;
-     if(at>Date.now())await new Promise(r=>setTimeout(r,at-Date.now()));
-     if(Date.now()<patternManualRetry)throw Error('바이낸스 요청 제한 · 나중에 이어서 조회');
-     const part=await fetchPatternManualCandlesNetwork(market,tf,cursor,finish-1);
-     const clean=patternArchiveRows(part,market,tf,cursor,finish);
-     if(clean.length)rows=mergeDailyCandles(rows,clean);
-     cursor=finish;
-     if(++pages%5===0)await patternArchiveWrite(key,market,rows,0);
-     await new Promise(r=>setTimeout(r,0));
-    }
-   }
-   const remaining=patternArchiveMissing(rows,tf,start,end);
-   await patternArchiveWrite(key,market,rows,end,remaining.length?Date.now()+3600000:0);
-   return rows;
-  }catch(e){if(rows.length)await patternArchiveWrite(key,market,rows,0);throw e;}
- })();
- if(!cacheOnly)patternArchivePending.set(key,task);
- try{return await task;}finally{if(!cacheOnly&&patternArchivePending.get(key)===task)patternArchivePending.delete(key);}
-}
-async function patternArchiveNativeRange(market,tf,start,end,now=Date.now(),cacheOnly=false){
- if(!Number.isFinite(start)||!Number.isFinite(end)||start>=end)return [];
- const out=[];
- for(let block=patternArchiveBlockStart(tf,start);block<end;block=patternArchiveBlockEnd(tf,block)){
-  const rows=await patternArchiveBlock(market,tf,block,now,cacheOnly);
-  for(const b of rows)if(b.t>=start&&b.t<end)out.push(b);
- }
- return out;
-}
-async function patternArchiveRange(tf,start,end,now=Date.now(),cacheOnly=false){
- const native=historySourceTf(tf),launch=candleOpenTime(tf,FUTURES_DAILY_START);
- const first=Math.max(candleOpenTime(tf,MANUAL_SPOT_START),candleOpenTime(tf,start));
- const finish=Math.min(end,candleOpenTime(tf,now));
- if(first>=finish)return [];
- const out=[];
- for(const [market,a,b] of [['spot',first,Math.min(finish,launch)],['futures',Math.max(first,launch),finish]]){
-  if(a>=b)continue;
-  const rows=await patternArchiveNativeRange(market,native,a,b,now,cacheOnly);
-  for(const r of aggregateChartSource(tf,rows))if(r.t>=a&&nextCandleTime(tf,r.t,1)<=b)out.push(market==='spot'?{...r,source:'spot'}:r);
- }
- return mergeDailyCandles([],out);
-}
-function patternArchiveContiguousWindow(bars,tf,index,before=1200,after=1100){
- if(index<0||!bars[index])return [];
- let a=index,b=index;
- while(a>0&&index-a<before&&bars[a].t===nextCandleTime(tf,bars[a-1].t,1))a--;
- while(b+1<bars.length&&b-index<after&&bars[b+1].t===nextCandleTime(tf,bars[b].t,1))b++;
- return bars.slice(a,b+1);
-}
-function patternArchiveWindowReady(bars,tf,time,before,after,now=Date.now()){
- const i=patternHistoricalAnchorIndex(bars,tf,time);
- if(i<0)return false;
- const first=Math.max(candleOpenTime(tf,MANUAL_SPOT_START),nextCandleTime(tf,bars[i].t,-before));
- const last=Math.min(nextCandleTime(tf,bars[i].t,after),nextCandleTime(tf,now,-1));
- const a=patternHistoricalAnchorIndex(bars,tf,first),b=patternHistoricalAnchorIndex(bars,tf,last);
- return a>=0&&b>=i&&indicatorPatternContinuous(bars,tf,a,b);
-}
-async function loadPatternArchiveWindow(tf,time,before=700,after=PATTERN_COMPARE_MAX_FUTURE,cacheOnly=false){
- const anchor=candleOpenTime(tf,time),now=Date.now();
- if(!Number.isFinite(anchor)||anchor>=now)throw Error('과거 기준 날짜 확인 필요');
- const start=nextCandleTime(tf,anchor,-before),end=nextCandleTime(tf,anchor,after+1);
- const lists=[cachedSegmentFor(tf,anchor)?.bars,tf==='1m'?minuteChartArchive:candles[tf]];
- for(const rows of lists)if(patternArchiveWindowReady(rows,tf,anchor,before,after,now)){
-  return patternArchiveContiguousWindow(rows,tf,patternHistoricalAnchorIndex(rows,tf,anchor),before,after);
- }
- const rows=await patternArchiveRange(tf,start,end,now,cacheOnly);
- const i=patternHistoricalAnchorIndex(rows,tf,anchor);
- return i<0?[]:patternArchiveContiguousWindow(rows,tf,i,before,after);
-}
-// Process month/year-sized feature matrices; retain only numeric scores.
-// Warm up RMI with up to 1000 preceding candles. Rank every valid candle,
-// then select global top five without overlapping comparison windows.
-async function searchPatternArchive(tf,basis,excluded,progress){
- const now=Date.now(),config=indicatorPatternConfig(tf),maOnly=basis==='ma';
- const currentEnd=candleOpenTime(tf,now),presentTime=nextCandleTime(tf,currentEnd,-1);
- const first=patternArchiveLong(tf)?candleOpenTime(tf,MANUAL_SPOT_START):PATTERN_ARCHIVE_START;
- const from=patternArchiveLong(tf)?first:Math.max(candleOpenTime(tf,MANUAL_SPOT_START),nextCandleTime(tf,first,-1000));
- const start=patternArchiveBlockStart(tf,from),blocks=[];
- for(let b=start;b<currentEnd;b=patternArchiveBlockEnd(tf,b))blocks.push(b);
- const tail=await patternArchiveRange(tf,nextCandleTime(tf,currentEnd,-1000),currentEnd,now);
- const tailIndex=tail.length-1,warm=Math.max(config.bb,...config.ma,...(maOnly?[]:config.disparity))+3;
- const feature=bars=>maOnly?historicalMAOnlyFeatures(bars,config,tf):historicalPatternFeatures(bars,config);
- const distance=maOnly?indicatorMAOnlyDistance:indicatorPatternDistance;
- if(tail[tailIndex]?.t!==presentTime||!indicatorPatternContinuous(tail,tf,tailIndex-warm-config.window+1,tailIndex))
-  throw Error('최신 완료봉 또는 지표 계산용 연속 캔들 부족');
- const target=feature(tail).slice(-config.window);
- if(target.length!==config.window||target.some(v=>!v))throw Error('최신 지표 계산 실패');
- const near=(a,b)=>a>nextCandleTime(tf,b,-config.window)&&a<nextCandleTime(tf,b,config.window);
- const maxTime=nextCandleTime(tf,presentTime,-config.window-config.lookahead);
- const scored=[];let carry=[],seen=0,missing=0;
- const load=b=>patternArchiveRange(tf,Math.max(from,patternArchiveCeil(tf,b)),Math.min(currentEnd,patternArchiveCeil(tf,patternArchiveBlockEnd(tf,b))),now);
- progress?.(0,blocks.length,'최신 완료봉 확인 · 과거 캐시 조회');
- let rows=blocks.length?await load(blocks[0]):[];
- for(let j=0;j<blocks.length;j++){
-  progress?.(j,blocks.length,new Date(blocks[j]).toISOString().slice(0,patternArchiveLong(tf)?4:7)+' · 저장 자료 확인 / 부족 구간 조회');
-  const b=blocks[j],next=j+1<blocks.length?await load(blocks[j+1]):[];
-  const lo=Math.max(first,patternArchiveCeil(tf,b)),hi=Math.min(currentEnd,patternArchiveCeil(tf,patternArchiveBlockEnd(tf,b)));
-  const available=rows.filter(r=>r.t>=lo&&r.t<hi).length;
-  seen+=available;missing+=Math.max(0,patternArchiveCount(tf,lo,hi)-available);
-  // Need lookahead across multiple small blocks (monthly candles in
-  // yearly chunks). Load from the same persistent cache, not REST again.
-  const following=patternArchiveLong(tf)?await patternArchiveRange(tf,patternArchiveCeil(tf,patternArchiveBlockEnd(tf,b)),nextCandleTime(tf,patternArchiveCeil(tf,patternArchiveBlockEnd(tf,b)),config.lookahead),now):next.slice(0,config.lookahead);
-  const all=carry.concat(rows,following);
-  const features=feature(all),a=features.length+target.length-1;
-  features.push(...target);
-  const times=new Float64Array(rows.length),scores=new Float64Array(rows.length);let count=0;
-  let run=0;const runs=new Int32Array(all.length),forward=new Int32Array(all.length);
-  for(let i=0;i<all.length;i++){run=i&&all[i].t===nextCandleTime(tf,all[i-1].t,1)?run+1:1;runs[i]=run;}
-  run=0;for(let i=all.length-1;i>=0;i--){run=i+1<all.length&&all[i+1].t===nextCandleTime(tf,all[i].t,1)?run+1:1;forward[i]=run;}
-  for(let i=carry.length;i<carry.length+rows.length;i++){
-   if((i-carry.length)%1200===0){progress?.(j,blocks.length,'유사도 계산 '+Math.floor((i-carry.length)/Math.max(1,rows.length)*100)+'%');await new Promise(r=>setTimeout(r,0));}
-   const t=all[i].t;
-   if(t<first||t>maxTime||runs[i]<warm+config.window-1||forward[i]<=config.lookahead||excluded.some(x=>near(t,x)))continue;
-   const d=distance(features,a,i,config);
-   if(Number.isFinite(d)){times[count]=t;scores[count++]=d;}
-  }
-  scored.push({times:times.subarray(0,count),scores:scores.subarray(0,count)});
-  carry=carry.concat(rows).slice(-1000);rows=next;
-  progress?.(j+1,blocks.length,'저장·검색 '+seen.toLocaleString()+'봉');
- }
- const chosen=[];
- for(let k=0;k<5;k++){
-  let best=null;
-  for(const s of scored)for(let i=0;i<s.times.length;i++){
-   const t=s.times[i],d=s.scores[i];
-   if((!best||d<best.distance)&&!chosen.some(v=>near(t,v.time)))best={time:t,distance:d};
-  }
-  if(!best)break;chosen.push(best);
- }
- let bars=tail.slice(),matches=[];
- for(const p of chosen){
-  const w=await loadPatternArchiveWindow(tf,p.time,700,PATTERN_COMPARE_MAX_FUTURE);
-  const i=patternHistoricalAnchorIndex(w,tf,p.time);
-  if(i<0||!indicatorPatternContinuous(w,tf,i,i+config.lookahead))continue;
-  const returns=config.returns.map(period=>({bars:period,percent:(w[i+period].c/w[i].c-1)*100}));
-  bars=mergeDailyCandles(bars,w);
-  matches.push({...p,similarity:Math.max(0,Math.min(100,100*Math.exp(-p.distance*.65))),returns});
- }
- const live=candles[tf]?.at(-1);
- if(live?.t===currentEnd&&live.c>0)bars=mergeDailyCandles(bars,[{...live}]);
- matches=matches.map(m=>({...m,index:patternHistoricalAnchorIndex(bars,tf,m.time)}));
- return {bars,matches,seen,missing,first,last:presentTime};
-}
-
 async function loadIndicatorPatternHistory(tf){
  if(tf==='1m'){
   if(!minuteChartArchive?.length||minuteChartArchive[0].t>historyCutoff('1m')+120000){
@@ -8064,7 +7778,8 @@ function patternCompareFiftyFiftyScenario(bars,index,tf,analogue){
 }
 function patternDisplayBars(state){
  const view=state.views.current;
- return view.displayBars||state.bars;
+ return view.displayTf&&view.displayTf!==state.tf?
+  (view.displayBars||[]):state.bars;
 }
 function patternDisplayTf(state){
  return state.views.current.displayTf||state.tf;
@@ -8849,7 +8564,7 @@ function patternHistoricalTf(state){
 function patternHistoricalData(state){
  const view=state?.views?.historical;
  if(state?.manualReference)return state.manualReference.bars;
- if(view?.displayBars)return view.displayBars;
+ if(document.documentElement.id==='hanine-windows'&&view?.displayBars)return view.displayBars;
  return view?.displayTf&&view.displayTf!==state.tf?(view.displayBars||[]):state.bars;
 }
 // Comparison-only request for an OLD 1-minute historical match.
@@ -8929,28 +8644,38 @@ async function choosePatternHistoricalDisplay(tf){
  const requestId=state.historicalDisplayRequestId=
   (state.historicalDisplayRequestId||0)+1;
  if(selector)selector.disabled=true;
- if(status)status.textContent='저장된 캔들 확인 · 부족 구간만 조회 중';
+ if(status)status.textContent='불러오는 중';
  try{
   const matchTime=patternHistoricalMatchTime(state);
   if(!Number.isFinite(matchTime))throw Error('유사 시점 확인 실패');
+  let bars=tf===state.tf?state.bars:
+   tf==='1m'?(cachedSegmentFor('1m',matchTime)?.bars||
+     minuteChartArchive||candles['1m']||[]):candles[tf]||[];
   const config=indicatorPatternConfig(tf);
-  const warmup=Math.max(config.bb,...config.ma,config.rmiLength+config.rmiMomentum)+2;
-  let bars=await loadPatternArchiveWindow(tf,matchTime,Math.max(700,warmup+config.window),PATTERN_COMPARE_MAX_FUTURE);
+  const warmup=Math.max(config.bb,...config.ma,
+   config.rmiLength+config.rmiMomentum)+2;
   let i=patternHistoricalAnchorIndex(bars,tf,matchTime);
+  if(!Array.isArray(bars)||i<warmup+10){
+   // Download the selected 1-minute DATE only, not two months starting
+   // from today. Other timeframes retain the existing history loaders.
+   bars=tf==='1m'?await loadPatternHistoricalMinuteWindow(matchTime):
+    await loadIndicatorPatternHistory(tf);
+   i=patternHistoricalAnchorIndex(bars,tf,matchTime);
+  }
   if(requestId!==state.historicalDisplayRequestId||patternComparison!==state)return;
   if(matchTime!==patternHistoricalMatchTime(state)){
    if(status)status.textContent='검색 순위 변경됨 · 새 순위의 날짜를 다시 선택해 주세요';
    if(selector)selector.value=oldTf;
    return;
   }
-  if(i<0||!bars[i])throw Error('거래소에 해당 날짜의 '+SIMILAR_PATTERN_LABELS[tf]+' 실제 캔들이 없습니다');
-  view.displayTf=tf;view.displayBars=bars;
+  if(i<warmup+10)throw Error('해당 날짜의 '+SIMILAR_PATTERN_LABELS[tf]+' 실제 캔들 부족');
+  view.displayTf=tf;view.displayBars=tf===state.tf?null:bars;
   view.index=i;view.baseIndex=i;
-  view.count=Math.max(1,Math.min(config.window,i+1));
+  view.count=Math.max(10,Math.min(config.window,i-warmup));
   view.futureEnabled=false;view.futureShift=0;view.inspectIndex=null;
   view.inspectPrice=null;view.inspectFutureOffset=null;
   view.priceZoom=1;view.pricePan=0;
-  if(status)status.textContent=(i<warmup?'이평선 계산용 과거봉 부족 · 실제 캔들만 표시':patternArchiveSaveFailed?'조회 완료 · 기기 캐시 저장 실패':'저장된 실제 캔들 · 부족 구간만 추가 조회');
+  if(status)status.textContent='';
   renderPatternComparison();
   saveLastVisibleScreen(true);
  }catch(e){
@@ -8983,15 +8708,15 @@ function patternCompareSetIndex(which,index,extendHistory=true){
   patternDisplayTf(state):patternHistoricalTf(state));
  const warmup=Math.max(config.bb,...config.ma,
    config.rmiLength+config.rmiMomentum)+2;
- const firstAllowed=Math.min(source.length-1,(which==='historical'?0:warmup)+view.count-1);
+ const firstAllowed=Math.min(source.length-1,warmup+view.count-1);
  if(which==='historical'){
   // Historical pane is a normal, unprojected market chart: scroll freely
   // across EVERY genuine candle available for the chosen timeframe.
   view.index=Math.max(firstAllowed,Math.min(source.length-1,i));
   view.futureShift=0;
-  if(extendHistory){
+  if(state.manualReference&&extendHistory){
    const direction=i<view.index||view.index-firstAllowed<80?-1:i>view.index||source.length-1-view.index<80?1:0;
-   if(direction){if(state.manualReference)void extendPatternManualHistory(state,direction);else void extendRankedPatternArchive(state,direction);}
+   if(direction)void extendPatternManualHistory(state,direction);
   }
  }else{
   // Keep the active candle as the last genuine candle in the main plot.
@@ -9015,34 +8740,6 @@ function patternCompareSetIndex(which,index,extendHistory=true){
   pin.slots=view.count+(view.index===source.length-1?Math.max(32,Math.min(160,Math.ceil(view.count*.9))):0);
  }
  renderPatternComparison();
-}
-// Expand the selected historical pane without merging distant rank windows.
-const rankedPatternArchiveRequests=new WeakMap();
-async function extendRankedPatternArchive(state,direction){
- const view=state.views.historical,tf=patternHistoricalTf(state),source=patternHistoricalData(state);
- if(!source?.length||rankedPatternArchiveRequests.has(view)||demo)return;
- const edge=direction<0?source[0].t:source.at(-1).t;
- const start=direction<0?Math.max(candleOpenTime(tf,MANUAL_SPOT_START),nextCandleTime(tf,edge,-1000)):nextCandleTime(tf,edge,1);
- const end=direction<0?edge:Math.min(candleOpenTime(tf,Date.now()),nextCandleTime(tf,edge,1001));
- if(start>=end)return;
- const key=direction+':'+edge;
- if(view.archiveEdgeAttempt===key&&view.archiveEdgeRetry>Date.now())return;
- view.archiveEdgeAttempt=key;view.archiveEdgeRetry=Date.now()+15000;
- const req={};rankedPatternArchiveRequests.set(view,req);
- try{
-  const rows=await patternArchiveRange(tf,start,end);
-  if(patternComparison!==state||state.views.historical!==view||state.manualReference||patternHistoricalData(state)!==source||patternHistoricalTf(state)!==tf)return;
-  let added=rows.filter(b=>direction<0?b.t<edge:b.t>edge);
-  if(!added.length)return;
-  const i=direction<0?added.length-1:0;
-  if(direction<0?nextCandleTime(tf,added[i].t,1)!==edge:nextCandleTime(tf,edge,1)!==added[i].t)return;
-  added=patternArchiveContiguousWindow(added,tf,i,1000,1000);
-  const merged=direction<0?added.concat(source):source.concat(added);
-  view.displayBars=merged;
-  if(direction<0){view.index+=added.length;view.baseIndex+=added.length;if(Number.isInteger(view.inspectIndex))view.inspectIndex+=added.length;}
-  renderPatternComparison();saveLastVisibleScreen(true);
- }catch(e){if(patternComparison===state&&state.views.historical===view)$('patternCompareHistoricalStatus').textContent='추가 조회 실패 · '+e.message;}
- finally{if(rankedPatternArchiveRequests.get(view)===req)rankedPatternArchiveRequests.delete(view);}
 }
 function pinPatternCurrentView(view){
  const bars=patternDisplayBars(patternComparison),bar=bars[view.index];
@@ -9073,7 +8770,7 @@ async function loadHistoricalZoomWindow(state,view,tf,source,warm,request){
   patternHistoricalTf(state)===tf&&patternHistoricalData(state)===source&&historicalZoomRequests.get(view)===request;
  const status=$('patternManualStatus'),prior=status.textContent;
  try{
-  if(demo||start>=first)return;
+  if(demo||start>=first||Date.now()<patternManualRetry)return;
   status.textContent='축소할 이전 캔들 조회 중…';
   const older=[];
   for(let cursor=start;cursor<first;){
@@ -9108,8 +8805,8 @@ function patternCompareSetCount(which,count){
   patternHistoricalData(patternComparison);
  const minWarmup=Math.max(config.bb,...config.ma,
    config.rmiLength+config.rmiMomentum)+2;
- const minCount=which==='historical'?1:10;
- const maxCount=Math.max(minCount,Math.min(pcChartZoomLimit(source,300),source.length-(which==='historical'?0:minWarmup),view.index-(which==='historical'?0:minWarmup)+1));
+ const maxCount=Math.max(10,Math.min(pcChartZoomLimit(source,300),source.length-minWarmup,
+  view.index-minWarmup+1));
  if(which==='historical'&&document.documentElement.id==='hanine-windows'){
   const pending=historicalZoomRequests.get(view);
   if(pending)pending.count=Math.max(10,Math.min(2400,Math.round(count>view.count?pending.count*count/view.count:count)));
@@ -9124,7 +8821,7 @@ function patternCompareSetCount(which,count){
   }
  }
  if(which==='current')view.manualViewport=null;
- view.count=Math.max(minCount,Math.min(maxCount,Math.round(count)));
+ view.count=Math.max(10,Math.min(maxCount,Math.round(count)));
  patternCompareSetIndex(which,view.index+(view.futureShift||0)-
   (view.pastReveal||0),which!=='historical'||document.documentElement.id!=='hanine-windows');
  if(which==='current')pinPatternCurrentView(view);
@@ -9190,7 +8887,7 @@ async function choosePatternCurrentDisplay(tf){
  if(selector)selector.disabled=true;
  if(status)status.textContent=SIMILAR_PATTERN_LABELS[tf]+' 현재 차트 불러오는 중…';
  try{
-  let bars=tf===state.tf?patternArchiveContiguousWindow(state.bars,tf,state.bars.length-1,4800,0):tf==='1m'&&minuteChartArchive?.length?
+  let bars=tf===state.tf?state.bars:tf==='1m'&&minuteChartArchive?.length?
    minuteChartArchive:candles[tf]||[];
   const config=indicatorPatternConfig(tf);
   const required=Math.max(...config.ma,config.bb)+config.window+2;
@@ -9202,7 +8899,7 @@ async function choosePatternCurrentDisplay(tf){
    throw Error('해당 봉의 실제 캔들 데이터가 부족해');
   view.manualViewport=null;
   view.displayTf=tf;
-  view.displayBars=bars;
+  view.displayBars=tf===state.tf?null:bars;
   view.index=bars.length-1;view.baseIndex=view.index;
   view.count=Math.min(config.window,bars.length-1);
   view.futureShift=0;view.pastReveal=0;view.priceZoom=1;view.pricePan=0;
@@ -9249,7 +8946,6 @@ function refreshPatternComparisonCandles(){
    // No expensive history merge or index remap on every tick.
    old[old.length-1]={...oldLast,...newLast};
    const current=state.views.current;
-   if(current.displayTf===state.tf&&current.displayBars?.at(-1)?.t===newLast.t)current.displayBars[current.displayBars.length-1]=old.at(-1);
    current.replayKey=null;
   }
   return;
@@ -9257,11 +8953,10 @@ function refreshPatternComparisonCandles(){
  const anchorTimes={};
  for(const which of ['current','historical']){
   const view=state.views[which];
-  const series=which==='current'?patternDisplayBars(state):patternHistoricalData(state);
   anchorTimes[which]={
-   index:series[view.index]?.t,
-   base:series[view.baseIndex]?.t,
-   inspect:Number.isInteger(view.inspectIndex)?series[view.inspectIndex]?.t:null
+   index:old[view.index]?.t,
+   base:old[view.baseIndex]?.t,
+   inspect:Number.isInteger(view.inspectIndex)?old[view.inspectIndex]?.t:null
   };
  }
  const rankedTimes=state.matches.map(m=>old[m.index]?.t??m.time);
@@ -9279,36 +8974,30 @@ function refreshPatternComparisonCandles(){
  updatePatternCompareHistorySnapshot();
  for(const which of ['current','historical']){
   const view=state.views[which],saved=anchorTimes[which];
-  if(which==='historical'&&(state.manualReference||view.displayBars))continue;
+  if(which==='historical'&&state.manualReference)continue;
   if(which==='current'&&view.displayTf&&view.displayTf!==state.tf)continue;
-  const series=which==='current'?patternArchiveContiguousWindow(merged,state.tf,merged.length-1,4800,0):merged;
-  if(which==='current')view.displayBars=series;
   if(which==='current'&&saved.index===oldLast.t)
-   view.index=series.length-1;
+   view.index=merged.length-1;
   else if(Number.isFinite(saved.index))
-   view.index=patternCompareNearestIndex(series,saved.index);
-  if(Number.isFinite(saved.base))view.baseIndex=patternCompareNearestIndex(series,saved.base);
-  if(Number.isFinite(saved.inspect))view.inspectIndex=patternCompareNearestIndex(series,saved.inspect);
+   view.index=patternCompareNearestIndex(merged,saved.index);
+  if(Number.isFinite(saved.base))view.baseIndex=patternCompareNearestIndex(merged,saved.base);
+  if(Number.isFinite(saved.inspect))view.inspectIndex=patternCompareNearestIndex(merged,saved.inspect);
  }
 }
 function nativePatternReference(state,tf){
  const time=patternHistoricalMatchTime(state);
  if(!Number.isFinite(time))return null;
- const market=tf==='1s'?'spot':tf==='30s'?'futures':patternManualMarket(tf,time);
+ const market=tf==='1s'?'spot':tf==='30s'?'futures':state.manualReference?.market||patternManualMarket(tf,time);
  const anchor=candleOpenTime(tf,time);
  const key=[market,tf,anchor,state.forecastBars].join('|');
  const cache=state.nativeReferences||(state.nativeReferences=new Map());
  const ref=state.manualReference;
- const displayed=state.views?.historical?.displayTf===tf?state.views.historical.displayBars:null;
- const di=patternHistoricalAnchorIndex(displayed,tf,anchor);
  const local=ref?.tf===tf?(ref.replayBars||ref.bars.slice(ref.index)):
-  di>=0?displayed.slice(di,di+state.forecastBars+1):
   !ref&&state.tf===tf?state.bars.slice(state.match.index,state.match.index+state.forecastBars+1):null;
- const wanted=Math.min(state.forecastBars+1,patternArchiveCount(tf,anchor,candleOpenTime(tf,Date.now())));
- if(local?.length>=Math.max(2,wanted)&&local[0]?.t===anchor&&indicatorPatternContinuous(local,tf,0,wanted-1))return {key,bars:local.slice(0,wanted)};
+ if(local?.[0]?.t===anchor&&local[1]?.t===nextCandleTime(tf,anchor,1))return {key,bars:local};
  let record=cache.get(key);
  if(record?.bars)return record;
- if(record?.pending||record?.retryAt>Date.now())return null;
+ if(record?.pending||record?.retryAt>Date.now()||patternManualRetry>Date.now())return null;
  const status=state.onNativeReferenceReady?null:$('patternCompareDisplayTfStatus');
  if(status)status.textContent=SIMILAR_PATTERN_LABELS[tf]+' 실제 과거 캔들로 예측 준비 중…';
  record={key,pending:true};cache.set(key,record);
@@ -9320,7 +9009,7 @@ function nativePatternReference(state,tf){
    // target interval's RMI/disparity annotations. Existing popup requests
    // retain their original range.
    const warmup=state.mainNativeSignalWarmup?500:0;
-   const earliest=tf==='30s'?FUTURES_DAILY_START:candleOpenTime(tf,MANUAL_SPOT_START);
+   const earliest=market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START;
    const startTime=warmup?Math.max(earliest,nextCandleTime(tf,anchor,-warmup)):anchor;
    let rows=[];
    if(tf==='30s'){
@@ -9332,8 +9021,6 @@ function nativePatternReference(state,tf){
      const part=archive?.filter(b=>b.t>=start&&b.t<=finish)||await fetchFuturesThirtyRange(start,finish);
      rows=rows.concat(part);
     }
-   }else if(tf!=='1s'){
-    rows=await patternArchiveRange(tf,startTime,end+1);
    }else for(let cursor=startTime;cursor<=end;){
     const part=await fetchPatternManualCandles(market,native,cursor,end);
     if(!part.length)break;
@@ -9342,7 +9029,7 @@ function nativePatternReference(state,tf){
     if(next<=cursor||part.length<1000)break;
     cursor=next;
    }
-   const bars=tf==='30s'||tf==='1s'?aggregateChartSource(tf,rows):rows;
+   const bars=aggregateChartSource(tf,rows);
    const i=warmup?bars.findIndex(b=>b.t===anchor):0;
    if(i<0||bars[i]?.t!==anchor||bars[i+1]?.t!==nextCandleTime(tf,anchor,1))
     throw Error('기준 시각 이후 실제 캔들이 부족합니다');
@@ -9537,7 +9224,7 @@ function setPatternComparisonRank(rank){
  const selectedTime=patternHistoricalMatchTime(state);
  // A former manual reference may still be in the historical view. Use
  // original ranked bars whenever the interval is the original interval.
- if(historicalTf===state.tf)historicalBars=patternArchiveContiguousWindow(state.bars,state.tf,selected.index);
+ if(historicalTf===state.tf)historicalBars=state.bars;
  if(historicalTf==='1m'&&historicalTf!==state.tf)
   historicalBars=cachedSegmentFor('1m',selectedTime)?.bars||historicalBars;
  let chosenIndex=patternHistoricalAnchorIndex(historicalBars,historicalTf,selectedTime);
@@ -9547,8 +9234,8 @@ function setPatternComparisonRank(rank){
  if(chosenIndex<warmup+10){
   // Cached alternate timeframe cannot contain this rank: fall back to
   // the ORIGINAL genuine match timeframe rather than a false date marker.
-  historicalTf=state.tf;historicalBars=patternArchiveContiguousWindow(state.bars,state.tf,selected.index);
-  chosenIndex=patternHistoricalAnchorIndex(historicalBars,state.tf,selectedTime);
+  historicalTf=state.tf;historicalBars=state.bars;
+  chosenIndex=selected.index;
   $('patternCompareHistoricalStatus').textContent='이 순위의 이전 분봉 기록이 없어 원본봉 표시';
  }else $('patternCompareHistoricalStatus').textContent='';
  const targetConfig=indicatorPatternConfig(historicalTf);
@@ -9558,7 +9245,8 @@ function setPatternComparisonRank(rank){
   ...previous,displayTf:historicalTf,
   displayBars:historicalBars===state.bars?null:historicalBars,
   index:chosenIndex,baseIndex:chosenIndex,
-  count:Math.max(1,Math.min(targetConfig.window,chosenIndex+1)),
+  count:Math.max(10,Math.min(targetConfig.window,
+   chosenIndex-targetWarmup)),
   inspectIndex:null,inspectPrice:null,inspectFutureOffset:null,
   priceZoom:1,pricePan:0,futureShift:0,futureEnabled:false
  };
@@ -9600,19 +9288,17 @@ function openPatternComparison(tf,bars,matches,rank,basis="combined"){
     !match||match.index>=currentIndex)return;
  if(!openDesktopPatternWindow())return;
  invalidatePatternManualRequest();
- const config=indicatorPatternConfig(tf),history=patternArchiveContiguousWindow(bars,tf,match.index);
- const historyIndex=patternHistoricalAnchorIndex(history,tf,bars[match.index].t);
- const currentSeries=patternArchiveContiguousWindow(bars,tf,currentIndex,4800,0);
+ const config=indicatorPatternConfig(tf);
  patternComparison={
   tf,bars,config,searchBasis:normalizePatternSearchBasis(basis),match:{...match},matches:matches.map(x=>({...x})),rank,applySharedSelection:!restoringLastView,
   forecastBars:patternCompareFutureBars,
   views:{
-   current:{index:currentSeries.length-1,baseIndex:currentSeries.length-1,count:Math.min(config.window,currentSeries.length),
-    displayTf:tf,displayBars:currentSeries,
+   current:{index:currentIndex,baseIndex:currentIndex,count:config.window,
+    displayTf:tf,displayBars:null,
     show:{ma:true,bb:true,rmi:true,disparity:true},priceZoom:1,pricePan:0,
     futureEnabled:true,futureShift:0,pastReveal:0},
-   historical:{index:historyIndex,baseIndex:historyIndex,count:Math.min(config.window,historyIndex+1),
-    displayTf:tf,displayBars:history,
+   historical:{index:match.index,baseIndex:match.index,count:config.window,
+    displayTf:tf,displayBars:null,
     show:{ma:true,bb:true,rmi:true,disparity:true},priceZoom:1,pricePan:0,
     futureEnabled:false,futureShift:0}
   }
@@ -10082,7 +9768,7 @@ function patternManualMarket(tf,time){
 function patternManualMarketLabel(market){
  return market==='spot'?'바이낸스 현물':'바이낸스 선물';
 }
-async function fetchPatternManualCandlesNetwork(market,interval,start,end){
+async function fetchPatternManualCandles(market,interval,start,end){
  const endpoint=market==='spot'?'https://data-api.binance.vision/api/v3/klines':'https://fapi.binance.com/fapi/v1/klines';
  const params=new URLSearchParams({symbol:'BTCUSDT',interval,startTime:String(start),endTime:String(end),limit:'1000'});
  const response=await fetch(endpoint+'?'+params,{cache:'no-store',signal:AbortSignal.timeout(15000)});
@@ -10090,12 +9776,6 @@ async function fetchPatternManualCandlesNetwork(market,interval,start,end){
  const raw=await response.json();
  if(!Array.isArray(raw))throw Error('캔들 응답 오류');
  return normalizeChartCacheBars(raw.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5],source:market})));
-}
-async function fetchPatternManualCandles(market,interval,start,end){
- if(interval==='1s'||interval==='30s')return fetchPatternManualCandlesNetwork(market,interval,start,end);
- const a=patternArchiveCeil(interval,start),finish=Math.min(end+1,nextCandleTime(interval,a,1000));
- if(!Number.isFinite(a)||finish<=a)return [];
- return patternArchiveNativeRange(market,interval,a,finish);
 }
 // For a mouse-selected reference, retain the exact historical viewport.
 // Merge only the already visible candles and their indicator warmup, not
@@ -10162,6 +9842,11 @@ async function loadPatternManualReference(tf,time,keepStart=false,viewport=null,
   $('patternCompareHistoricalTf').disabled=false;
   useReference(cached);return;
  }
+ if(Date.now()<patternManualRetry){
+  status.textContent='바이낸스 요청 제한 · '+Math.ceil((patternManualRetry-Date.now())/1000)+'초 후 다시 조회해 주세요.';
+  $('patternCompareHistoricalTf').value=patternHistoricalTf(state);
+  return;
+ }
  const config=indicatorPatternConfig(tf),warm=Math.max(265,...config.ma,config.bb,config.rmiLength+config.rmiMomentum)+config.window+5;
  const before=Math.min(850,warm),after=PATTERN_COMPARE_MAX_FUTURE;
  const request={state};
@@ -10171,8 +9856,20 @@ async function loadPatternManualReference(tf,time,keepStart=false,viewport=null,
  syncPatternForecastControls(state);
  $('patternCompareHistoricalTf').disabled=true;status.textContent=patternManualMarketLabel(market)+' 실제 캔들 조회 중…';
  try{
-  const bars=await loadPatternArchiveWindow(tf,anchor,before,after);
+  const earliest=market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START;
+  let cursor=Math.max(earliest,nextCandleTime(tf,anchor,-before));
+  const end=Math.min(nextCandleTime(tf,anchor,after+1)-1,candleOpenTime(native,Date.now())-1);
+  let rows=[];
+  for(let page=0;cursor<=end&&page<7;page++){
+   const part=await fetchPatternManualCandles(market,native,cursor,end);
+   if(!stillCurrent())return;
+   if(!part.length)break;
+   rows=mergeDailyCandles(rows,part);
+   const next=nextCandleTime(native,part.at(-1).t,1);if(next<=cursor)break;cursor=next;
+   if(part.length<1000)break;
+  }
   if(!stillCurrent())return;
+  const bars=aggregateChartSource(tf,rows);
   const i=patternHistoricalAnchorIndex(bars,tf,anchor);
   const required=Math.max(...config.ma,config.bb,config.rmiLength+config.rmiMomentum)+2;
   if(i<0||!bars[i+1]||bars[i+1].t!==nextCandleTime(tf,bars[i].t,1))throw Error('해당 날짜의 실제 '+(market==='spot'?'현물':'선물')+' 캔들이 부족합니다.');
@@ -10197,7 +9894,7 @@ async function loadPatternManualReference(tf,time,keepStart=false,viewport=null,
 let patternManualExtendBusy=false,patternManualExtendAfter=0;
 async function extendPatternManualHistory(state,direction){
  const ref=state?.manualReference;
- if(!ref||patternManualBusy||patternManualExtendBusy||demo||Date.now()<patternManualExtendAfter)return;
+ if(!ref||patternManualBusy||patternManualExtendBusy||demo||Date.now()<Math.max(patternManualRetry,patternManualExtendAfter))return;
  if(direction<0&&ref.startReached||direction>0&&ref.endReachedUntil>Date.now())return;
  const tf=ref.tf,native=historySourceTf(tf),old=ref.bars;
  const edge=direction<0?old[0].t:old.at(-1).t;
@@ -10782,7 +10479,7 @@ async function restoreLastVisibleScreen(reopen=false){
    const backup=snap.backupSources||{};
    const live=tf==='1m'&&minuteChartArchive?.length?minuteChartArchive:candles[tf];
    const bars=snap.backupSources?mergeDailyCandles(backup[tf]||[],live||[]):live;
-   if(!Array.isArray(bars)||bars.length<indicatorPatternConfig(tf).window+2)return;
+   if(!Array.isArray(bars)||bars.length<230)return;
    let cachedDisplayBars=null;
    if(snap.displayTf&&snap.displayTf!==tf){
     cachedDisplayBars=snap.displayTf==='1m'&&minuteChartArchive?.length?
@@ -10825,23 +10522,16 @@ async function restoreLastVisibleScreen(reopen=false){
      const cachedHistoric=snap.historicalTf==='1m'?
       cachedSegmentFor('1m',matchTime)?.bars||
        minuteChartArchive||candles['1m']:candles[snap.historicalTf];
-     let historic=snap.backupSources?mergeDailyCandles(backup[snap.historicalTf]||[],cachedHistoric||[]):cachedHistoric;
-     if(!patternArchiveWindowReady(historic,snap.historicalTf,matchTime,235,24)){
-      const restoringState=patternComparison;
-      const cached=await loadPatternArchiveWindow(snap.historicalTf,matchTime,700,PATTERN_COMPARE_MAX_FUTURE,true);
-      if(patternComparison!==restoringState||$('patternCompare')?.hidden||patternHistoricalMatchTime(patternComparison)!==matchTime)return;
-      if(cached.length)historic=cached;
-     }
+     const historic=snap.backupSources?mergeDailyCandles(backup[snap.historicalTf]||[],cachedHistoric||[]):cachedHistoric;
      const historical=patternComparison.views.historical,
       candidate=patternHistoricalAnchorIndex(historic,snap.historicalTf,matchTime);
      const conf=indicatorPatternConfig(snap.historicalTf),
       required=Math.max(conf.bb,...conf.ma,
        conf.rmiLength+conf.rmiMomentum)+12;
-     if(candidate>=0&&historic?.[candidate]){
+     if(candidate>=required){
       historical.displayTf=snap.historicalTf;
-      historical.displayBars=patternArchiveContiguousWindow(historic,snap.historicalTf,candidate);
-      historical.index=patternHistoricalAnchorIndex(historical.displayBars,snap.historicalTf,matchTime);historical.baseIndex=historical.index;
-      historical.count=Math.min(historical.count,historical.index+1);
+      historical.displayBars=historic;
+      historical.index=candidate;historical.baseIndex=candidate;
       $('patternCompareHistoricalTf').value=snap.historicalTf;
      }else{
       $('patternCompareHistoricalStatus').textContent='저장된 과거 분봉 기록 없음 · 원본봉 표시';
@@ -10961,28 +10651,52 @@ function initIndicatorPatternSearch(){
   status.textContent=research?'이전 후보 제외 · 새 유사 패턴 검색 중…':'이전 검색 결과 초기화 · 새 검색 시작…';
   try{
    status.textContent=SIMILAR_PATTERN_LABELS[tf]+' 과거 캔들 기록 확인 중…';
-   patternArchiveSaveFailed=false;patternArchiveCacheHits=0;patternArchiveDownloads=0;
-   try{if(navigator.storage?.persist)void navigator.storage.persist().catch(()=>{});}catch(_){}
+   let bars=await loadIndicatorPatternHistory(tf);
+   if(!bars?.length)throw Error('해당 시간봉의 캔들 기록이 없어');
+   // The 10m chart is a synthesis of exactly two exchange 5m candles.
+   // Never use a segment with a missing constituent in similarity ranking.
+   if(tf==='10m')syncTenMinuteCandles();
+   if(tf==='45m')syncFortyFiveMinuteCandles();
+   bars=tf==='1m'?(minuteChartArchive||[]):(candles[tf]||bars);
+   if(research){
+    status.textContent='최신 완료 캔들 확인 중 · 이전 후보 제외';
+    const native=historySourceTf(tf);
+    const response=await fetch('https://fapi.binance.com/fapi/v1/klines?'+new URLSearchParams({symbol:'BTCUSDT',interval:native,limit:'30'}),{cache:'no-store',signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw Error('최신 캔들 조회 실패 HTTP '+response.status+' · 잠시 후 재검색');
+    const raw=await response.json();if(!Array.isArray(raw)||!raw.length)throw Error('최신 캔들 응답 없음');
+    const rows=normalizeChartCacheBars(raw.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5]})));
+    const tail=aggregateChartSource(tf,rows);
+    const lastClosed=tail.filter(b=>nextCandleTime(tf,b.t,1)<=Date.now()).at(-1);
+    if(!lastClosed||nextCandleTime(tf,lastClosed.t,1)!==candleOpenTime(tf,Date.now()))throw Error('최신 완료 캔들 확인 실패 · 재검색 중단');
+    // Isolated search snapshot; never change live trading/indicator inputs.
+    bars=mergeDailyCandles(bars,tail.filter(b=>nextCandleTime(tf,b.t,1)<=Date.now())).map(b=>({...b}));
+   }
+   status.textContent='선택한 '+SIMILAR_PATTERN_LABELS[tf]+
+    ' '+patternSearchBasisLabel(basis)+' 유사도 계산 중…';
+   await new Promise(resolve=>setTimeout(resolve,40));
+   const firstAvailable=bars[0]?.t,lastAvailable=bars.at(-1)?.t;
    const asKst=t=>new Date(t+9*3600000).toISOString().slice(0,10);
-   const result=await searchPatternArchive(tf,basis,excluded,(done,total,phase)=>{
-    status.textContent=SIMILAR_PATTERN_LABELS[tf]+' 전체 과거 검색 · '+done+'/'+total+' 구간 · '+phase;
-   });
-   const {bars,matches,seen,missing,first:firstAvailable,last:lastAvailable}=result;
+   const matches=await historicalPatternCandidates(bars,tf,Date.now(),(done,total)=>{
+    if(done===total||done===1||done%1800===1)
+     status.textContent=SIMILAR_PATTERN_LABELS[tf]+' 과거 전체 탐색 중… '+
+      Math.min(100,Math.floor(done/Math.max(1,total)*100))+'% · '+
+      '조회 범위 '+asKst(firstAvailable)+' ~ '+asKst(lastAvailable);
+   },excluded,basis);
    if(!matches.length&&research){status.textContent='새 유사 패턴 후보가 더 없습니다. 일반 검색으로 처음부터 검색할 수 있습니다.';return;}
    if(!matches.length)throw Error('유효한 연속 '+config.window+
     '봉 구간이 부족해. 누락된 과거 캔들 조회를 확인해 줘.');
    seenByTf.set(key,[...new Set([...excluded,...matches.map(m=>m.time)])]);
    const best=matches[0]?.similarity||0;
    const weak=best<55;
-   status.textContent=patternSearchBasisLabel(basis)+' · '+config.name+' · 과거 '+seen.toLocaleString()+
+   status.textContent=patternSearchBasisLabel(basis)+' · '+config.name+' · 과거 '+bars.length.toLocaleString()+
     '개 캔들 검색 ('+asKst(firstAvailable)+' ~ '+asKst(lastAvailable)+
     ') · '+(weak?'⚠ 충분히 닮은 구간을 찾지 못함 (최고 '+best.toFixed(1)+
     '점) · 아래는 상대적으로 가까운 후보일 뿐이야':
-    '유사 TOP '+matches.length+' · 누르면 비교 차트 표시')+(missing?' · 실제 데이터 누락 '+missing.toLocaleString()+'봉 (해당 구간 제외)':' · 조회 범위 완료')+(patternArchiveSaveFailed?' · 기기 캐시 저장 실패':' · 캐시 재사용 '+patternArchiveCacheHits+' / 신규·보완 '+patternArchiveDownloads)+(research?' · 최신 완료봉 기준 재평가 · 이전 '+excluded.length+'개 후보 제외':'');
+    '유사 TOP '+matches.length+' · 누르면 비교 차트 표시')+(research?' · 최신 완료봉 기준 재평가 · 이전 '+excluded.length+'개 후보 제외':'');
    try{
     persistPatternSearchResults(tf,bars,matches,seenByTf.get(key),basis);
     localStorage.removeItem(HANINE_LOCK_KEY);
-    clearSharedPatternSelection();
+    clearSharedPatternSelection();patternManualCache.clear();
     renderResults(tf,bars,matches,basis);cacheResult(key,{tf,bars,matches,basis,status:status.textContent});
    }
    catch(e){status.textContent+=' · 검색 결과 보관 실패';}
