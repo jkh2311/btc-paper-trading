@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261203-ma-only-similarity"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261203-main-chart-zoom-range"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -5173,18 +5173,61 @@ function pcChartZoomLimit(bars, fallback){
     ? Math.max(fallback,Math.min(2400,bars.length+futureSlots))
     : fallback;
 }
+// Main/expanded chart share one bounded viewport rule, independent of
+// indicator checkboxes. Keep the separate comparison-window limit intact.
+// Permit a wider overview without drawing an entire multi-year archive
+// on every realtime tick (particularly expensive on mobile Safari).
+function mainChartZoomLimit(bars){
+ const cap=mobileForecastDevice()?2400:4800,n=bars?.length||0;
+ if(!n)return cap;
+ // Small histories should fit their real bars plus the actual forecast
+ // space, rather than leaving a large empty plot at maximum zoom out.
+ // The cap is already appropriate for a long loaded series.
+ if(n>=cap)return cap;
+ let lo=Math.max(20,n),hi=cap;
+ if(lo>=hi)return hi;
+ while(lo<hi){
+  const mid=Math.floor((lo+hi)/2);
+  if(mid-visibleFutureSlots(mid)>=n)hi=mid;else lo=mid+1;
+ }
+ return lo;
+}
+function mainChartClampedCount(bars,count){
+ const requested=Number.isFinite(count)?Math.round(count):65;
+ return Math.max(20,Math.min(mainChartZoomLimit(bars),requested));
+}
+function setMainChartZoom(bars,nextCount,anchor=null,ratio=.5,followLatest=false){
+ const next=mainChartClampedCount(bars,nextCount);
+ if(!bars.length){viewCount=next;return;}
+ const previous=visibleWindow(bars);
+ if(!Number.isFinite(anchor))anchor=previous.left+ratio*previous.count;
+ if(next===viewCount)return;
+ viewCount=next;
+ const latestLeft=Math.max(0,bars.length-next+visibleFutureSlots(next));
+ // During zoom-out, do not let an old anchor push every real candle
+ // offscreen. At the live edge keep the latest candle in view.
+ const targetLeft=followLatest?latestLeft:Math.max(0,Math.min(latestLeft,anchor-ratio*next));
+ viewOffset=bars.length-next+visibleFutureSlots(next)-targetLeft;
+ if(followLatest||latestLeft===0)viewOffset=0;
+}
 function zoomChartKeepingAnchor(nextCount){
-  const a=chartViewBars()||[],previous=visibleWindow(a);
-  const next=Math.max(20,Math.min(pcChartZoomLimit(a,400),Math.round(nextCount)));
-  if(a.length){
-    const ratio=previous.end===a.length
-      ?Math.max(.1,Math.min(.9,(a.length-.5-previous.left)/previous.count))
-      :.5;
-    const anchor=previous.left+ratio*previous.count;
-    viewCount=next;
-    viewOffset=Math.max(-1000000,Math.min(a.length,a.length-next+visibleFutureSlots(next)+ratio*next-anchor));
-  }else viewCount=next;
-  draw();drawRmi();
+ const a=chartViewBars()||[],previous=visibleWindow(a);
+ const followLatest=Math.abs(viewOffset)<.01;
+ const ratio=previous.end===a.length?
+  Math.max(.1,Math.min(.9,(a.length-.5-previous.left)/previous.count)):.5;
+ setMainChartZoom(a,nextCount,previous.left+ratio*previous.count,ratio,followLatest);
+ draw();drawRmi();
+}
+function fitMainChartVisiblePriceRange(base,data,wide){
+ if(!wide||!data.length||verticalZoom!==1||Math.abs(verticalPan)>=1e-9)return;
+ let low=Infinity,high=-Infinity;
+ for(const v of data){
+  if(!Number.isFinite(v.l)||!Number.isFinite(v.h)||v.h<v.l)continue;
+  low=Math.min(low,v.l);high=Math.max(high,v.h);
+ }
+ if(!Number.isFinite(low)||!Number.isFinite(high))return;
+ const padding=Math.max(2,(high-low)*.12);
+ base.lo=low-padding;base.hi=high+padding;
 }
 
 /* Experimental, opt-in paper-only entry engine. Never calls a trading API. */
@@ -11698,7 +11741,7 @@ function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEd
  const color=forecastSlotColor(slot);
  line(z.prices,color,2.2);ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle=color;ctx.fillText((slot?forecastSlotName(slot)+(slot===RANK_FORECAST_SLOT&&lock.rank?' '+lock.rank+'위':''):lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12+(multiple?labelRow*13:0));ctx.restore();
 }
-function draw(){updateDailyHistoryJump();updateIntradayHistoryJump();if($('tf').value==='10m')syncTenMinuteCandles();if($('tf').value==='45m')syncFortyFiveMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a||a.length<($('tf').value==='30s'?1:22)){syncChartPriceOrderTap(cv,0,NaN,null);ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=Math.max(20,Math.min(pcChartZoomLimit(a,(chartIndicators.maForecast||chartIndicators.bbForecast)?600:400),viewCount));let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
+function draw(){updateDailyHistoryJump();updateIntradayHistoryJump();if($('tf').value==='10m')syncTenMinuteCandles();if($('tf').value==='45m')syncFortyFiveMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a||a.length<($('tf').value==='30s'?1:22)){syncChartPriceOrderTap(cv,0,NaN,null);ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=mainChartClampedCount(a,viewCount);let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
 // Stored snapshots are not visibility flags. All unchecked snapshots must
 // restore the original indicator-driven forecasts without deleting a slot.
 const allowForecast=chartForecastsAllowed();
@@ -11707,6 +11750,7 @@ const activeSlots=slotMode?activeForecastSlots():[];
 const selectedForecast=allowForecast&&!chartJumpSegment&&(slotMode?activeSlots.length>0:readSharedPatternSelection());
 if(!data.length&&!selectedForecast){syncChartPriceOrderTap(cv,0,NaN,null);return;}
 if(chartJumpSegment?.bars===a)scheduleJumpExtension(a,left,count);let right=72,plotW=w-right-8,top=18,priceBottom=Math.max(42,h-Math.max(31,h*(document.body.classList.contains('chart-focus-mode')?focusVolumeFraction:normalVolumeFraction))),volTop=priceBottom+18,volBottom=h-8;let bb=data.map((v,i)=>{let k=start+i;if(k<19)return null;let v20=a.slice(k-19,k+1).map(x=>x.c),m=v20.reduce((x,y)=>x+y,0)/20,sd=Math.sqrt(v20.reduce((x,y)=>x+(y-m)**2,0)/20);return {mid:m,upper:m+2*sd,lower:m-2*sd}});const anchor=stableChartPriceRange(a,$('tf').value),base={lo:anchor.lo,hi:anchor.hi};
+fitMainChartVisiblePriceRange(base,data,count>120);
 if((chartJumpSegment||isSpotSecondsTf()||$('tf').value==='1m'||$('tf').value==='1d'||Object.hasOwn(HISTORY_LOOKBACK_MONTHS,$('tf').value))&&viewOffset>0&&data.length&&
    Math.abs(verticalPan)<1e-9&&verticalZoom===1){
   // Past 1m prices may be far from today's fixed live-price scale.
@@ -12462,7 +12506,7 @@ chart.addEventListener('contextmenu',e=>e.preventDefault());
 chart.addEventListener('selectstart',e=>e.preventDefault());
 chart.addEventListener('dragstart',e=>e.preventDefault());
 chart.addEventListener('touchstart',e=>{e.preventDefault();clearHold();if(e.touches.length>=2){levelDragPreview=null;touchStart=null;gesture=makePinch(e);suppressTapUntil=Date.now()+1000;return}if(e.touches.length===1){let t=e.touches[0];touchStart={x:t.clientX,y:t.clientY,offset:viewOffset,futureStart:futureSlots-20,pan:verticalPan,dragSpan:chartPriceScale?chartPriceScale.hi-chartPriceScale.lo:0,dragHeight:chartPriceScale?chartPriceScale.priceBottom-chartPriceScale.top:0,moved:false,inspecting:false,axis:t.clientX>=chart.getBoundingClientRect().right-80,zoom:verticalZoom,dragCrosshair:false};gesture={type:touchStart.axis?'axis':'pan'};if(touchStart.axis){suppressTapUntil=Date.now()+1000;return}holdTimer=setTimeout(()=>{holdTimer=null;if(!touchStart||gesture?.type!=='pan'||touchStart.moved)return;const level=levelHitAt(touchStart.y,touchStart.x);if(level){touchStart.levelDragKind=level.kind;touchStart.levelPositionId=level.id;touchStart.levelOriginal=level.price;touchStart.levelStartY=touchStart.y;levelDragPreview={id:level.id,kind:level.kind,price:level.price};touchStart.inspecting=false;suppressTapUntil=Date.now()+1500;if(navigator.vibrate)navigator.vibrate(12);return}const active=crosshairIndex!==null||futureCrosshairSlot!==null;if(!active)inspectAt(touchStart.x,touchStart.y);const scale=chartPriceScale,rect=chart.getBoundingClientRect();touchStart.crosshairAnchorX=crosshairX()??touchStart.x;touchStart.crosshairAnchorY=scale&&crosshairPrice!==null?rect.top+scale.top+(scale.hi-crosshairPrice)/(scale.hi-scale.lo)*(scale.priceBottom-scale.top):touchStart.y;touchStart.inspecting=true;suppressTapUntil=Date.now()+1500;if(navigator.vibrate)navigator.vibrate(12)},350)}},{passive:false});
-chart.addEventListener('touchmove',e=>{e.preventDefault();if(e.touches.length>=2){clearHold();levelDragPreview=null;if(gesture?.type!=='pinch'){gesture=makePinch(e);touchStart=null}let dx=Math.max(10,Math.abs(e.touches[0].clientX-e.touches[1].clientX));viewCount=Math.round(Math.max(20,Math.min(400,gesture.count*gesture.dx/dx)));let a=chartViewBars()||[],n=Math.min(viewCount,a.length),rect=chart.getBoundingClientRect(),plotW=Math.max(1,rect.width-80),mid=(e.touches[0].clientX+e.touches[1].clientX)/2-rect.left,ratio=Math.max(0,Math.min(1,mid/plotW));viewOffset=Math.min(a.length,Math.max(-1000000,a.length-viewCount+visibleFutureSlots(viewCount)+ratio*viewCount-gesture.anchor));suppressTapUntil=Date.now()+1000;draw();drawRmi();return}if(e.touches.length===1&&touchStart){let t=e.touches[0],dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;if(touchStart.axis){verticalZoom=Math.max(.001,Math.min(1000,touchStart.zoom*Math.exp((touchStart.y-t.clientY)/170)));touchStart.moved=true;suppressTapUntil=Date.now()+1200;draw();return}if(touchStart.levelDragKind&&levelDragPreview){const scale=chartPriceScale;const deltaPrice=-dy/(scale.priceBottom-scale.top)*(scale.hi-scale.lo);levelDragPreview.price=Math.max(.01,Math.round((touchStart.levelOriginal+deltaPrice)*100)/100);touchStart.levelMoved=touchStart.levelMoved||Math.abs(dy)>3;suppressTapUntil=Date.now()+1500;draw();return}if(touchStart.inspecting){suppressTapUntil=Date.now()+1500;inspectAt(touchStart.crosshairAnchorX+dx,touchStart.crosshairAnchorY+dy);return}if(Math.abs(dx)>9||Math.abs(dy)>12){touchStart.moved=true;clearHold();suppressTapUntil=Date.now()+1000}if(touchStart.moved){
+chart.addEventListener('touchmove',e=>{e.preventDefault();if(e.touches.length>=2){clearHold();levelDragPreview=null;if(gesture?.type!=='pinch'){gesture=makePinch(e);touchStart=null}let dx=Math.max(10,Math.abs(e.touches[0].clientX-e.touches[1].clientX));let a=chartViewBars()||[],rect=chart.getBoundingClientRect(),plotW=Math.max(1,rect.width-80),mid=(e.touches[0].clientX+e.touches[1].clientX)/2-rect.left,ratio=Math.max(0,Math.min(1,mid/plotW));setMainChartZoom(a,gesture.count*gesture.dx/dx,gesture.anchor,ratio);suppressTapUntil=Date.now()+1000;draw();drawRmi();return}if(e.touches.length===1&&touchStart){let t=e.touches[0],dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;if(touchStart.axis){verticalZoom=Math.max(.001,Math.min(1000,touchStart.zoom*Math.exp((touchStart.y-t.clientY)/170)));touchStart.moved=true;suppressTapUntil=Date.now()+1200;draw();return}if(touchStart.levelDragKind&&levelDragPreview){const scale=chartPriceScale;const deltaPrice=-dy/(scale.priceBottom-scale.top)*(scale.hi-scale.lo);levelDragPreview.price=Math.max(.01,Math.round((touchStart.levelOriginal+deltaPrice)*100)/100);touchStart.levelMoved=touchStart.levelMoved||Math.abs(dy)>3;suppressTapUntil=Date.now()+1500;draw();return}if(touchStart.inspecting){suppressTapUntil=Date.now()+1500;inspectAt(touchStart.crosshairAnchorX+dx,touchStart.crosshairAnchorY+dy);return}if(Math.abs(dx)>9||Math.abs(dy)>12){touchStart.moved=true;clearHold();suppressTapUntil=Date.now()+1000}if(touchStart.moved){
   // Allow simultaneous horizontal time panning and vertical price panning.
   // Both offsets use the gesture-start anchors so diagonal dragging stays smooth.
   const width=Math.max(1,chart.getBoundingClientRect().width-80);
