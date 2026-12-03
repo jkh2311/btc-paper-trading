@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261204-combined-pattern-search-only"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261204-comparison-actual-ohlc-range"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -7562,13 +7562,22 @@ try{
 // Comparison replay also shows the two short averages. Keep the independent
 // main-chart price-pattern slope model and its seven-period list unchanged.
 const PATTERN_REPLAY_MA_PERIODS=[[5,'#ffd65e'],[10,'#ffffff'],...MA_FORECAST_PERIODS];
+// Project each actual historical OHLC with the same scale as its close.
+ // No artificial volatility multiplier, invented wick or live-order input.
+function patternScaledHistoricalCandle(bar,scale,t,close){
+ if(!bar||!(scale>0)||!Number.isFinite(scale)||!Number.isFinite(t)||
+  ![bar.o,bar.h,bar.l,bar.c,close].every(v=>Number.isFinite(v)&&v>0)||
+  bar.h<Math.max(bar.o,bar.c)||bar.l>Math.min(bar.o,bar.c))return null;
+ const o=bar.o*scale,h=Math.max(bar.h*scale,o,close),l=Math.min(bar.l*scale,o,close);
+ return [o,h,l].every(v=>Number.isFinite(v)&&v>0)?{t,o,h,l,c:close,projected:true}:null;
+}
 function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical=false){
  if(!Array.isArray(allBars)||anchorIndex<0||rankIndex<0||
     anchorIndex>=allBars.length||rankIndex>=allBars.length)return null;
  const anchor=allBars[anchorIndex],reference=allBars[rankIndex];
  if(!(anchor?.c>0&&reference?.c>0))return null;
  const period=Math.min(PATTERN_COMPARE_MAX_FUTURE,Math.max(0,Math.floor(horizon)));
- const prices=[anchor.c],actual=[];
+ const prices=[anchor.c],actual=[],ohlc=[];
  for(let k=1;k<=period;k++){
   const before=allBars[rankIndex+k-1],after=allBars[rankIndex+k];
   if(!after||!before||after.t!==nextCandleTime(tf,before.t,1))break;
@@ -7576,6 +7585,7 @@ function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical
   if(!(price>0&&Number.isFinite(price)))break;
   prices.push(price);
   if(historical)actual.push(after);
+  else ohlc.push(patternScaledHistoricalCandle(after,anchor.c/reference.c,nextCandleTime(tf,anchor.t,k),price));
  }
  const ma=[];
  for(const [length,color] of PATTERN_REPLAY_MA_PERIODS){
@@ -7600,7 +7610,7 @@ function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical
    bb.push({mid:mean,upper:mean+2*sd,lower:mean-2*sd});
   }
  }
- return {prices,ma,bb,actual,rankTime:reference.t,
+ return {prices,ma,bb,actual,ohlc,rankTime:reference.t,
   available:prices.length-1,historical};
 }
 // Convert ONE fixed source-timeframe analogy into target-timeframe display.
@@ -7818,8 +7828,10 @@ function patternCompareScenarioFromPrices(bars,index,tf,base,prices){
  const ohlc=[];
  for(let k=1;k<prices.length;k++){
   const t=nextCandleTime(tf,bars[index].t,k);
-  const o=prices[k-1],c=prices[k];
-  ohlc.push({t,o,c,h:Math.max(o,c),l:Math.min(o,c),projected:true});
+  const o=prices[k-1],c=prices[k],raw=base.ohlc?.[k-1];
+  const highBody=Math.max(o,c),lowBody=Math.min(o,c);
+  const upper=raw?raw.h/Math.max(raw.o,raw.c):1,lower=raw?raw.l/Math.min(raw.o,raw.c):1;
+  ohlc.push({t,o,c,h:highBody*upper,l:lowBody*lower,projected:true});
  }
  return {...base,prices,ma,bb,ohlc,actual:[],
   available:prices.length-1,blend50:true};
@@ -8242,6 +8254,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   const bounds=[];
   for(let k=first;k<=last;k++){
    bounds.push(scenario.prices[k]);
+   const candle=scenario.ohlc?.[k-1];if(candle)bounds.push(candle.h,candle.l);
    for(const line of projectedMa||[])bounds.push(line.values[k]);
    const v=projectedBb?.values?.[k];
    if(v)bounds.push(v.upper,v.lower);
@@ -8324,7 +8337,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   ctx.textAlign='center';
   if(boundary<left+pw)ctx.fillText(
     priceView?.historical?'선택일 이후 · 실제':
-     scenario?.nativeDisplay&&scenario.locked?SIMILAR_PATTERN_LABELS[tf]+' 실제 캔들 기반 · 고정':
+     scenario?.nativeDisplay&&scenario.locked?SIMILAR_PATTERN_LABELS[tf]+(scenario.blend50?' 5:5 혼합':' 실제 캔들 기반')+(scenario.ohlc?.some(Boolean)?' · OHLC':' · 종가')+' · 고정':
      scenario?.locked?'저장된 미래 예측 · 고정':scenario?.blend50?'5:5 과거+현재지표 · 시나리오':
      '과거 유사 흐름 · 시나리오',
     Math.max(left+40,Math.min(left+pw-40,(boundary+left+pw)/2)),pt+15);
@@ -8375,16 +8388,16 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
      const candleW=Math.max(1.3,Math.min(9,pw/slots*.56));
      for(let k=1;k<=scenario.ohlc.length&&k<=futureCount;k++){
       const v=scenario.ohlc[k-1],x=F(k);
-      if(x<left-10||x>left+pw+10)continue;
+      if(!v||x<left-10||x>left+pw+10)continue;
       const up=v.c>=v.o;
       ctx.save();ctx.strokeStyle=up?'rgba(104,226,186,.85)':
        'rgba(255,140,158,.85)';
-      ctx.fillStyle=up?'rgba(48,178,137,.16)':'rgba(240,91,113,.16)';
-      ctx.lineWidth=1;ctx.setLineDash([2,3]);
+      ctx.fillStyle=up?'rgba(48,178,137,.25)':'rgba(240,91,113,.25)';
+      ctx.lineWidth=1;ctx.setLineDash([]);
       ctx.beginPath();ctx.moveTo(x,Y(v.h));ctx.lineTo(x,Y(v.l));ctx.stroke();
       const y0=Math.min(Y(v.o),Y(v.c)),bodyH=Math.max(1.3,Math.abs(Y(v.o)-Y(v.c)));
       ctx.fillRect(x-candleW/2,y0,candleW,bodyH);
-      ctx.strokeRect(x-candleW/2,y0,candleW,bodyH);
+      ctx.setLineDash([2,3]);ctx.strokeRect(x-candleW/2,y0,candleW,bodyH);
       ctx.restore();
      }
     }
@@ -10082,7 +10095,17 @@ function patternResampleLockedReplay(lock,time,tf){
  const ma=z.ma.map(m=>({...m,values:target.map(t=>sample(m.values,t))}));
  const bb=target.map(t=>{const row={};for(const key of ['mid','upper','lower'])row[key]=sample(z.bb.map(b=>b?.[key]),t);return Object.values(row).every(Number.isFinite)?row:{mid:NaN,upper:NaN,lower:NaN};});
  const frozenFib=lock.fib?target.map(t=>{const row=Array.from({length:7},(_,i)=>sample(lock.fib.map(v=>v?.[i]),t));return row.every(Number.isFinite)?row:null;}):null;
- return {...z,locked:true,prices,ma,bb,ohlc:[],frozenFib,available:prices.length-1,interpolated:true};
+ const ohlc=[];
+ const coarser=(candleDuration[tf]||0)>=(candleDuration[lock.tf]||Infinity);
+ if(coarser&&Array.isArray(z.ohlc)&&z.ohlc.length===z.prices.length-1){
+  for(let k=1;k<target.length;k++){
+   const first=times.indexOf(target[k-1]),last=times.indexOf(target[k]);
+   const rows=first>=0&&last>first?z.ohlc.slice(first,last):[];
+   if(!rows.length||rows.some(b=>!b)||!Number.isFinite(prices[k])){ohlc.push(null);continue;}
+   ohlc.push({t:target[k],o:rows[0].o,c:prices[k],h:Math.max(...rows.map(b=>b.h)),l:Math.min(...rows.map(b=>b.l)),projected:true});
+  }
+ }
+ return {...z,locked:true,prices,ma,bb,ohlc,frozenFib,available:prices.length-1,interpolated:true};
 }
 // Old saved price scenarios contain only seven MAs. Add display-only short
 // averages without changing the immutable prices, existing MAs, or storage.
@@ -11467,7 +11490,7 @@ function captureChartPeerForecast(selected,forecast){
  const z=forecast.scenario;
  chartPeerCaptured={selected,original:z,fib:forecast.fib,forecast:{tf:forecast.tf,time:forecast.time,
   rank:selected.rank,automatic:!!forecast.automatic,
-  scenario:{prices:z.prices,ma:z.ma||[],bb:z.bb||[],available:z.prices.length-1},fib:forecast.fib||null}};
+  scenario:{prices:z.prices,ma:z.ma||[],bb:z.bb||[],available:z.prices.length-1,...(Array.isArray(z.ohlc)&&z.ohlc.length===z.prices.length-1?{ohlc:z.ohlc}:{}),...(z.blend50===true?{blend50:true}:{})},fib:forecast.fib||null}};
  chartPeerReadCache=null;
 }
 function readChartPeerForecast(){
@@ -11510,6 +11533,9 @@ function validateChartPeerForecast(value){
  if(!f||!tf(f.tf)||!stamp(f.time)||f.rank!==v.rank||typeof f.automatic!=='boolean')return false;
  const z=f.scenario,n=z?.prices?.length;
  if(!Array.isArray(z?.prices)||n<2||n>PATTERN_COMPARE_MAX_FUTURE+1||z.available!==n-1||!z.prices.every(positive))return false;
+ if(z.ohlc!==undefined&&(!Array.isArray(z.ohlc)||z.ohlc.length!==n-1||
+  !z.ohlc.every((b,i)=>b===null||b&&Number.isSafeInteger(b.t)&&b.t===nextCandleTime(f.tf,f.time,i+1)&&
+   [b.o,b.h,b.l,b.c].every(positive)&&b.c===z.prices[i+1]&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c)&&b.projected===true)))return false;
  const series=a=>Array.isArray(a)&&a.length<=n&&a.every(x=>x===null||positive(x));
  if(!Array.isArray(z.ma)||z.ma.length>9||!z.ma.every(m=>m&&[5,10,20,40,60,90,120,160,200].includes(m.period)&&
   typeof m.color==='string'&&/^#[0-9a-f]{3,8}$/i.test(m.color)&&series(m.values)))return false;
@@ -11759,7 +11785,7 @@ function snapshotForecastSlot(state){
  const marks=patternForecastSignalSource(state,f.tf,f.time,horizon);
  const snapshot={version:1,selection:{version:1,time,market:ref?.market,rank,manualStart:ref?.startedAt??null,
   forecastBars:state.forecastBars,blend:!!(state.forecastBlend??patternCompareBlendEnabled),anchor:{time:anchor.time,price:anchor.price},forecastSignals:marks},
-  forecast:{tf:f.tf,time:f.time,rank,automatic:!!f.automatic,scenario:{prices:z.prices,ma:z.ma||[],bb:z.bb||[],available:z.prices.length-1},fib:f.fib||null}};
+  forecast:{tf:f.tf,time:f.time,rank,automatic:!!f.automatic,scenario:{prices:z.prices,ma:z.ma||[],bb:z.bb||[],available:z.prices.length-1,...(Array.isArray(z.ohlc)&&z.ohlc.length===z.prices.length-1?{ohlc:z.ohlc}:{}),...(z.blend50===true?{blend50:true}:{})},fib:f.fib||null}};
  return validateChartPeerForecast(snapshot)?JSON.parse(JSON.stringify(snapshot)):null;
 }
 function patternReferenceLineHit(canvas,x,y){
