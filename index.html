@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261203-main-chart-zoom-range"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261203-position-calculator"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2128,7 +2128,7 @@ html.hanine-mobile-forecast #expandedForecastMenu:not([hidden]){
 <div id="indicatorPatternMatches" style="display:grid;gap:6px;margin-top:7px"></div>
 </div></div></div></div></div><div id="focusRmiDivider" role="separator" aria-label="거래량과 RMI 사이 높이 조절" aria-orientation="horizontal" tabindex="0"></div><div class="indicator-label"><span id="rmiSignalReadyLabel" style="color:#ffc857;font-weight:700;margin-left:6px" hidden>🟡 LONG 신호준비</span></div><canvas id="rmiChart" style="height:130px"></canvas><div id="disparityStageInspector" hidden style="position:absolute;z-index:9;display:none;left:7px;align-items:center;gap:5px;max-width:calc(100% - 98px);font-size:10px;pointer-events:auto"><span id="disparityStageInspectorText" style="background:#091729ec;border:1px solid #6787a2;border-radius:5px;padding:4px 5px;color:#dce8f6;white-space:nowrap"></span><button id="disparityStageSave" type="button" style="font-size:10px;min-width:35px;padding:3px 6px;background:#173c38;color:#8df3ba;border:1px solid #408876;border-radius:5px">저장</button><button id="disparityStageDelete" type="button" hidden style="font-size:10px;min-width:35px;padding:3px 6px;background:#43212d;color:#ff9eb3;border:1px solid #ad5c72;border-radius:5px">삭제</button></div></div></div>
  <div id="candleTime" class="muted candle-info"></div>
- <div class="chart-tools"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="latest">최신 차트</button><button id="expandChartBtn" type="button" aria-label="차트 크게 보기">⛶ 확대</button></div>
+ <div class="chart-tools"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="latest">최신 차트</button><button id="expandChartBtn" type="button" aria-label="차트 크게 보기">⛶ 확대</button><button id="positionCalcOpen" type="button" aria-haspopup="dialog" aria-controls="positionCalcDialog">계산기</button></div>
  <div id="range" style="display:none"></div><div id="chartHint" style="display:none"></div><p id="selected" style="display:none"></p>
  <div id="entrySheet" class="card" style="display:none"><b id="sheetPrice">실제 BTCUSDT 주문</b><div class="order-types"><label><input type="radio" name="orderType" value="limit" checked> 지정가</label><label><input type="radio" name="orderType" value="market"> 시장가</label><label id="entryPostOnlyLabel"><input type="checkbox" id="entryPostOnly" checked> Post Only</label></div><label id="limitLabel" for="limitPrice">지정가 (USDT)</label><input id="limitPrice" type="number" min="0.01" step="0.1" inputmode="decimal" placeholder="원하는 진입 가격"><p id="orderHelp" class="muted" style="font-size:11px">지정가 주문은 바이낸스에 실제 전송됩니다.</p><div class="row"><button class="buy" id="sheetLong">롱 진입</button><button class="sell" id="sheetShort">숏 진입</button><button id="sheetCancel">닫기</button></div></div>
  <div class="account-strip"><div><small id="balanceSummaryLabel">실제 사용 가능 잔고</small><strong id="balanceSummary">—</strong></div><div><small id="pnlSummaryLabel">미실현 손익 (원화 추정)</small><strong id="pnlSummary">—</strong></div></div>
@@ -13938,7 +13938,7 @@ $('sizeMode').addEventListener('change',()=>{syncSizeMode();calc();savePaperStat
  const choice=$('chartPriceOrderChoice'),sheet=$('entrySheet');
  return !!(choice&&!choice.hidden||sheet&&sheet.classList.contains('chart-price-entry-sheet')&&sheet.style.display!=='none'||window.btcReservationEditorOpen?.());
 }
-async function checkAppUpdate(){if(document.visibilityState==='hidden')return;try{const url=new URL(window.location.href);url.searchParams.set('update_check',String(Date.now()));const response=await fetch(url.toString(),{cache:'no-store'});if(!response.ok)return;const html=await response.text();const match=html.match(/<meta name="btc-app-build" content="([^"]+)"/);const current=document.querySelector('meta[name="btc-app-build"]')?.content;if(match&&current&&match[1]!==current){if(patternComparison&&!$('patternCompare')?.hidden)return;if(chartOrderDraftOpen())return;saveLastVisibleScreen(true);savePaperState();const next=new URL(window.location.href);next.searchParams.delete('update_check');next.searchParams.set('app_refresh',String(Date.now()));window.location.replace(next.toString())}}catch(e){console.warn('앱 업데이트 확인 실패',e)}}
+async function checkAppUpdate(){if(document.visibilityState==='hidden')return;try{const url=new URL(window.location.href);url.searchParams.set('update_check',String(Date.now()));const response=await fetch(url.toString(),{cache:'no-store'});if(!response.ok)return;const html=await response.text();const match=html.match(/<meta name="btc-app-build" content="([^"]+)"/);const current=document.querySelector('meta[name="btc-app-build"]')?.content;if(match&&current&&match[1]!==current){if(patternComparison&&!$('patternCompare')?.hidden)return;if(chartOrderDraftOpen()||$('positionCalcDialog')?.open)return;saveLastVisibleScreen(true);savePaperState();const next=new URL(window.location.href);next.searchParams.delete('update_check');next.searchParams.set('app_refresh',String(Date.now()));window.location.replace(next.toString())}}catch(e){console.warn('앱 업데이트 확인 실패',e)}}
 
 // Local-only RMI alert. A system notification can be shown while the PWA's
 // JavaScript is running; iOS may suspend it when the screen is locked.
@@ -16106,7 +16106,7 @@ resumeState();renderState();
   const mainStrategy=$('expandedRmiStrategy').cloneNode(true);
   mainStrategy.id='pcMainRmiStrategy';
   mainStrategy.setAttribute('aria-label','메인 차트 RMI 신호 전략');
-  actions.appendChild(mainStrategy);
+  actions.append(mainStrategy, $('positionCalcOpen'));
   bindChartRmiStrategy(mainStrategy);
   toolbar.append(strategy, actions);
 
@@ -16240,6 +16240,148 @@ resumeState();renderState();
   chart.addEventListener('mousedown',startMouseDrag);
   priceLabel.addEventListener('mousedown',startMouseDrag);
 
+})();
+</script>
+
+<style>
+#hanine-windows .pc-chart-actions>#positionCalcOpen{width:auto;min-width:58px;padding:0 9px;font-size:12px}
+#positionCalcOpen{white-space:nowrap;touch-action:manipulation}
+#positionCalcDialog{color-scheme:dark;box-sizing:border-box;width:min(520px,calc(100% - 24px));max-width:520px;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto;padding:16px;border:1px solid #597591;border-radius:14px;background:#14243a;color:#e6efff;overflow:auto;overscroll-behavior:contain;box-shadow:0 15px 65px #0009}
+#positionCalcDialog::backdrop{background:#030913c9}
+#positionCalcDialog .pcalc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+#positionCalcDialog .pcalc-head strong{font-size:17px}
+#positionCalcDialog .pcalc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+#positionCalcDialog label{display:block;min-width:0;color:#b8c9dd;font-size:12px;margin:0}
+#positionCalcDialog input:not([type=checkbox]),#positionCalcDialog select{display:block;width:100%;min-width:0;box-sizing:border-box;margin:4px 0 0;padding:8px 7px;font-size:16px;background:#203952;color:#f0f5fc;border:1px solid #57728e;border-radius:7px}
+#positionCalcDialog button{min-height:32px;width:auto;margin:0;padding:5px 10px;background:#294863;border:1px solid #6284a3;color:#eff6ff;border-radius:7px;font-size:12px;touch-action:manipulation}
+#positionCalcDialog .pcalc-inline{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#positionCalcDialog .pcalc-wide{grid-column:1/-1}
+#positionCalcDialog .pcalc-check{display:flex;align-items:center;gap:8px}
+#positionCalcDialog input[type=checkbox]{width:17px;height:17px;margin:0}
+#positionCalcDialog details{margin:9px 0;font-size:12px;color:#b8c9dd}
+#positionCalcDialog summary{cursor:pointer;padding:5px 0}
+#positionCalcDialog .pcalc-results{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#positionCalcDialog .pcalc-result{background:#0c1929;border:1px solid #30485e;border-radius:8px;padding:9px;min-width:0}
+#positionCalcDialog .pcalc-result span,#positionCalcDialog .pcalc-result small{display:block;font-size:11px;color:#adc2da}
+#positionCalcDialog output{display:block;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin:4px 0}
+#positionCalcDialog output[data-tone=positive]{color:#61dab1}
+#positionCalcDialog output[data-tone=negative]{color:#ff93a6}
+#positionCalcDialog .pcalc-note{font-size:11px;line-height:1.5;color:#b9c9da;margin:8px 0 0}
+#positionCalcWarning{font-size:12px;line-height:1.5;color:#ffd180;white-space:pre-line;margin:8px 0}
+@media(max-width:420px){#positionCalcDialog{padding:12px}#positionCalcDialog .pcalc-grid{gap:7px}#positionCalcDialog output{font-size:15px}}
+</style>
+<dialog id="positionCalcDialog" aria-labelledby="positionCalcTitle">
+ <div class="pcalc-head"><strong id="positionCalcTitle">BTCUSDT 선물 계산기</strong><button id="positionCalcClose" type="button">✕ 닫기</button></div>
+ <div class="pcalc-grid">
+  <label>증거금 (USDT)<input id="pcalcMargin" type="number" min="0.01" step="any" inputmode="decimal" value="100"></label>
+  <label>레버리지 (배)<input id="pcalcLev" type="number" min="1" max="125" step="1" inputmode="numeric" value="10"></label>
+  <label>방향<select id="pcalcSide"><option value="LONG">롱 (LONG)</option><option value="SHORT">숏 (SHORT)</option></select></label>
+  <label>진입가 (USDT)<input id="pcalcEntry" type="number" min="0.01" step="any" inputmode="decimal" placeholder="진입 가격"></label>
+  <div class="pcalc-wide pcalc-inline"><span class="pcalc-note">격리 증거금 · 단일 포지션</span><button id="pcalcUsePrice" type="button">현재가 입력</button></div>
+  <label>익절가 (USDT)<input id="pcalcTp" type="number" min="0.01" step="any" inputmode="decimal" placeholder="목표 가격"></label>
+  <label>손절가 (USDT)<input id="pcalcSl" type="number" min="0.01" step="any" inputmode="decimal" placeholder="손절 가격"></label>
+ </div>
+ <details><summary>수수료 · 유지증거금 · 원화 환산 설정</summary>
+  <div class="pcalc-grid">
+   <label class="pcalc-wide pcalc-check"><input id="pcalcFees" type="checkbox">손익에 진입·청산 수수료 반영</label>
+   <label>진입 수수료 (%)<input id="pcalcOpenFee" type="number" min="0" max="1" step="any" inputmode="decimal" value="0.04"></label>
+   <label>청산 수수료 (%)<input id="pcalcCloseFee" type="number" min="0" max="1" step="any" inputmode="decimal" value="0.04"></label>
+   <label>유지증거금률 (%)<input id="pcalcMmr" type="number" min="0" max="50" step="any" inputmode="decimal" value="0.4"></label>
+   <label>유지증거금 차감액 (USDT)<input id="pcalcDeduct" type="number" min="0" step="any" inputmode="decimal" value="0"></label>
+   <label class="pcalc-wide">환산율 (1 USDT = 원, 선택)<input id="pcalcFx" type="number" min="0.01" step="any" inputmode="decimal" placeholder="미입력 시 USDT만 표시"></label>
+  </div>
+  <p class="pcalc-note">수수료율과 유지증거금률 기본값은 예시이며 거래소 계정·포지션 구간에 맞게 입력해야 합니다. 수수료는 손익에만 반영합니다.</p>
+ </details>
+ <div class="pcalc-results" aria-live="polite">
+  <div class="pcalc-result"><span>포지션 규모</span><output id="pcalcNotional">—</output></div>
+  <div class="pcalc-result"><span>BTC 수량 (반올림 전)</span><output id="pcalcQty">—</output></div>
+  <div class="pcalc-result"><span>익절 시 손익</span><output id="pcalcTpPnl">—</output><small id="pcalcTpMeta"></small></div>
+  <div class="pcalc-result"><span>손절 시 손익</span><output id="pcalcSlPnl">—</output><small id="pcalcSlMeta"></small></div>
+  <div class="pcalc-result pcalc-wide"><span>예상 강제청산가 (격리 · 마크가격)</span><output id="pcalcLiq">—</output><small id="pcalcLiqMeta"></small></div>
+ </div>
+ <div id="positionCalcWarning" role="status"></div>
+ <p class="pcalc-note">예상값입니다. 실제 청산가는 마크가격, 유지증거금 구간, 계좌 상태, 펀딩비·수수료 등에 따라 달라집니다. 교차증거금·추가증거금·슬리피지는 계산하지 않으며 주문은 전송하지 않습니다.</p>
+</dialog><script>
+(function(){
+ 'use strict';
+ // Read-only arithmetic: no trade API, settings writes, or order functions.
+ function calculatePositionScenario(v){
+  const {margin,lev,entry,side,tp,sl,mmr,deduct,openFee,closeFee,fees,fx}=v;
+  const positive=x=>Number.isFinite(x)&&x>0;
+  const errors=[],warnings=[];
+  if(!positive(margin)||!positive(entry)||!Number.isInteger(lev)||lev<1||lev>125||!['LONG','SHORT'].includes(side))return {errors:['증거금·진입가는 양수, 레버리지는 1~125 정수로 입력하세요.'],warnings};
+  const sign=side==='LONG'?1:-1,notional=margin*lev,qty=notional/entry;
+  if(!positive(notional)||!positive(qty))return {errors:['계산 가능한 범위로 입력하세요.'],warnings};
+  const feeValid=!fees||[openFee,closeFee].every(x=>Number.isFinite(x)&&x>=0&&x<=1);
+  if(!feeValid)errors.push('수수료율은 0~1%로 입력하세요.');
+  if(fx!==null&&!positive(fx))errors.push('원화 환산율은 양수로 입력하세요.');
+  let liq=null,liqNone=false,unsafeEntry=false;
+  if(!Number.isFinite(mmr)||mmr<0||mmr>50||!Number.isFinite(deduct)||deduct<0||deduct>notional*mmr/100){
+   errors.push('유지증거금률·차감액을 확인하세요.');
+  }else{
+   const rate=mmr/100;
+   // margin + sign*q*(mark-entry) = q*mark*MMR - maintenance deduction
+   if(margin<=notional*rate-deduct){
+    unsafeEntry=true;warnings.push('입력한 증거금이 진입 시 유지증거금 이하입니다. 이 조건에서는 정상 진입을 가정할 수 없습니다.');
+   }else{
+    const raw=(sign*qty*entry-margin-deduct)/(qty*(sign-rate));
+    if(Number.isFinite(raw)&&raw>0)liq=raw;
+    else if(Number.isFinite(raw)&&side==='LONG'&&raw<=0)liqNone=true;
+    else errors.push('예상 청산가를 계산할 수 없습니다.');
+   }
+  }
+  function pnl(exit,label,profit){
+   if(exit===null)return null;
+   if(!positive(exit)){errors.push(label+'는 양수로 입력하세요.');return null;}
+   if((exit-entry)*sign*(profit?1:-1)<=0){errors.push(label+'가 '+(side==='LONG'?(profit?'진입가보다 높아야':'진입가보다 낮아야'):(profit?'진입가보다 낮아야':'진입가보다 높아야'))+' 합니다.');return null;}
+   if(!feeValid||unsafeEntry)return null;
+   const gross=sign*(exit-entry)*qty;
+   const fee=fees?(notional*openFee/100+exit*qty*closeFee/100):0;
+   const net=gross-fee,roi=net/margin*100;
+   if(!Number.isFinite(net)||!Number.isFinite(roi)){errors.push(label+' 손익 계산 범위를 초과했습니다.');return null;}
+   const beyondLiq=!profit&&liq!==null&&(exit-liq)*sign<=0;
+   if(beyondLiq)warnings.push('손절가가 예상 강제청산가에 도달하거나 그 너머입니다. 손절 전에 강제청산될 수 있으며 아래 손익은 가상 체결값입니다.');
+   return {net,roi,fee,krw:positive(fx)&&Number.isFinite(net*fx)?net*fx:null,beyondLiq};
+  }
+  return {notional,qty,liq,liqNone,unsafeEntry,tp:pnl(tp,'익절가',true),sl:pnl(sl,'손절가',false),errors,warnings};
+ }
+ const el=id=>document.getElementById(id),dialog=el('positionCalcDialog'),button=el('positionCalcOpen');
+ if(!dialog||!button)return;
+ const n=id=>{const x=el(id).value.trim();return x===''?null:Number(x)};
+ const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'—';
+ const signed=(x,d=2)=>(x>0?'+':'')+fmt(x,d);
+ function render(){
+  const result=calculatePositionScenario({margin:n('pcalcMargin'),lev:n('pcalcLev'),entry:n('pcalcEntry'),side:el('pcalcSide').value,tp:n('pcalcTp'),sl:n('pcalcSl'),mmr:n('pcalcMmr'),deduct:n('pcalcDeduct'),openFee:n('pcalcOpenFee'),closeFee:n('pcalcCloseFee'),fees:el('pcalcFees').checked,fx:n('pcalcFx')});
+  el('pcalcNotional').textContent=Number.isFinite(result.notional)?fmt(result.notional)+' USDT':'—';
+  el('pcalcQty').textContent=Number.isFinite(result.qty)?fmt(result.qty,8)+' BTC':'—';
+  for(const [key,id] of [['tp','Tp'],['sl','Sl']]){
+   const out=el('pcalc'+id+'Pnl'),meta=el('pcalc'+id+'Meta'),p=result[key];
+   out.textContent=p?signed(p.net)+' USDT':'—';out.dataset.tone=p?(p.net>=0?'positive':'negative'):'';
+   meta.textContent=p?signed(p.roi)+'%'+(p.krw!==null?' · ₩'+signed(p.krw,0):'')+(el('pcalcFees').checked?' · 수수료 '+fmt(p.fee):'')+(p.beyondLiq?' · 가상 체결':''):'';
+  }
+  el('pcalcLiq').textContent=result.liq!==null&&Number.isFinite(result.liq)?fmt(result.liq)+' USDT':result.liqNone?'양수 청산가 없음':'—';
+  el('pcalcLiqMeta').textContent=result.liqNone?'입력한 단순 격리 가정 기준':Number.isFinite(result.liq)?'진입가 대비 '+signed((result.liq/n('pcalcEntry')-1)*100)+'%':'';
+  el('positionCalcWarning').textContent=[...result.errors,...result.warnings].join('\n');
+ }
+ function usePrice(){
+  // Read the app quote only; do not touch live order state.
+  const raw=el('price')?.textContent||'',match=raw.match(/^\s*([0-9][0-9,.]*)\s*USDT/);
+  const price=match?Number(match[1].replace(/,/g,'')):NaN;
+  if(Number.isFinite(price)&&price>0){el('pcalcEntry').value=String(price);render();}
+  else el('positionCalcWarning').textContent='현재 시세가 아직 없습니다. 진입가를 직접 입력하세요.';
+ }
+ button.addEventListener('click',()=>{
+  if(dialog.open)return;
+  if(!el('pcalcFx').value){const fx=Number(el('fx')?.value);if(Number.isFinite(fx)&&fx>0)el('pcalcFx').value=String(fx);}
+  if(!el('pcalcEntry').value)usePrice();else render();
+  dialog.showModal();
+ });
+ el('positionCalcClose').addEventListener('click',()=>dialog.close());
+ el('pcalcUsePrice').addEventListener('click',usePrice);
+ dialog.addEventListener('input',render);dialog.addEventListener('change',render);
+ // Prevent calculator keys from reaching chart and order keyboard handlers.
+ dialog.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();dialog.close();}});
+ dialog.addEventListener('close',()=>button.focus({preventScroll:true}));
 })();
 </script>
 </body></html>
