@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261204-comparison-chart-drawings"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261204-multiple-comparison-windows"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -3961,7 +3961,7 @@ function paintLivePrice(){
 }
 let patternComparePaintQueued=false,lastPatternComparePaintAt=0;
 function scheduleLivePaint(){
-  if(document.visibilityState==='hidden'&&!(patternPopup&&!patternPopup.closed&&patternWindowVisible()))return;
+  if(document.visibilityState==='hidden'&&!(patternPopup&&!patternPopup.closed&&patternWindowVisible())&&![...patternWindows.keys()].some(w=>!w.closed&&w.document.visibilityState!=='hidden'))return;
   if(!pricePaintQueued){
     pricePaintQueued=true;
     pricePaintTimer=setTimeout(paintLivePrice,Math.max(0,80-(Date.now()-lastPricePaintAt)));
@@ -7409,6 +7409,104 @@ async function loadIndicatorPatternHistory(tf){
 }
 // Read-only dual chart view for a selected similarity match.
 let patternComparison=null,patternCompareBodyOverflow='',patternPopupTimers=[];
+const patternWindows=new Map();
+let patternWindowTemplates=null,patternWindowSerial=0,patternPassiveRender=false,patternBusyCount=0,patternPreviewOwner=null,patternLockOwner=null,patternClosingAll=false;
+const patternBusyOwners=new Map();
+function rememberPatternWindowTemplates(){
+ if(!patternWindowTemplates)patternWindowTemplates=[$('patternCompare'),$('patternCompareEntryModal')].filter(Boolean).map(n=>n.cloneNode(true));
+}
+function patternWindowCapture(){
+ return {win:patternPopup,roots:patternPopupRoots,state:patternComparison,timers:patternPopupTimers,
+  drawing:{...compareDrawing},live:[lastRenderedLiveTick,lastRenderedLiveBar,lastRenderedQuoteFresh]};
+}
+function patternWindowInstall(c){
+ patternPopup=c.win;patternPopupRoots=c.roots;patternComparison=c.state;patternPopupTimers=c.timers;
+ Object.assign(compareDrawing,c.drawing);
+ [lastRenderedLiveTick,lastRenderedLiveBar,lastRenderedQuoteFresh]=c.live;
+}
+function patternWindowRecord(){
+ const r=patternWindows.get(patternPopup);if(r)Object.assign(r,patternWindowCapture());return r;
+}
+function patternWindowBlocked(){
+ return patternBusyCount>0||patternManualBusy||patternManualRefreshBusy||patternManualExtendBusy||!!patternEntrySession||
+  document.body.classList.contains('pattern-compare-real-order')||$('entrySheet')?.style.display==='block';
+}
+function patternBusy(task){
+ const owner=patternComparison;
+ patternBusyCount++;patternBusyOwners.set(owner,(patternBusyOwners.get(owner)||0)+1);
+ const finish=()=>{patternBusyCount--;const n=(patternBusyOwners.get(owner)||1)-1;if(n)patternBusyOwners.set(owner,n);else patternBusyOwners.delete(owner);};
+ let result;try{result=task();}catch(e){finish();throw e;}
+ return Promise.resolve(result).finally(finish);
+}
+function deactivatePatternWindow(){
+ closeForecastSlotMenu();
+ for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])$(id)?.dispatchEvent(new Event('pattern-window-deactivate'));
+ if(compareDrawing.gesture?.mode==='edit')drawSave();
+ compareDrawing.gesture=null;compareDrawing.lastTap=null;
+ patternWindowRecord();
+}
+function activatePatternWindow(win){
+ if(patternPopup===win)return true;
+ const target=patternWindows.get(win);
+ if(!target||win.closed||patternClosingAll||patternPassiveRender)return false;
+ if(patternWindowBlocked()){
+  const msg=target.roots[0]?.querySelector('#patternCompareDisplayTfStatus');
+  if(msg)msg.textContent='다른 비교창 조회 또는 주문 확인 진행 중 · 완료 후 다시 선택해 주세요.';
+  return false;
+ }
+ if(patternPopup)deactivatePatternWindow();
+ patternWindowInstall(target);
+ if(patternComparison){patternCompareBlendButton();refreshPatternComparisonCandles();renderPatternComparison();}
+ return true;
+}
+function runPatternWindow(win,task){
+ if(patternClosingAll||win.closed||!patternWindows.has(win))return;
+ if(patternPopup===win){task();return;}
+ const target=patternWindows.get(win);
+ if(!target?.state||patternPassiveRender)return;
+ const active=patternWindowCapture(),was=patternPassiveRender;
+ patternPassiveRender=true;patternWindowInstall(target);
+ try{task();}catch(e){console.warn('비활성 비교창 표시 갱신 실패',e);}
+ finally{Object.assign(target,patternWindowCapture());patternWindowInstall(active);patternPassiveRender=was;}
+}
+function closeOtherPatternWindow(win){
+ const c=patternWindows.get(win);if(!c)return;
+ for(const timer of c.timers||[])win.clearInterval(timer);
+ patternWindows.delete(win);
+ if(patternPreviewOwner===c.state)patternPreviewOwner=null;
+ if(!win.closed)try{win.close();}catch(_){}
+}
+function installPatternPopupEvents(win,doc){
+ const allow=e=>{
+  if(e.target?.closest?.('#patternCompareClose')){
+   if(patternPopup!==win&&e.type==='click'){e.preventDefault();e.stopImmediatePropagation();closeOtherPatternWindow(win);}
+   return;
+  }
+  if(patternPopup===win){
+   // An earlier window may have been closed during a pending request.
+   // Its completion must not race a new user's request/order confirmation.
+   if(patternBusyCount>0&&!patternBusyOwners.has(patternComparison)){
+    e.preventDefault();e.stopImmediatePropagation();return;
+   }
+   return;
+  }
+  if(activatePatternWindow(win))return;
+  e.preventDefault();e.stopImmediatePropagation();
+ };
+ for(const type of ['pointerdown','click','dblclick','contextmenu','wheel','keydown','change','input'])
+  doc.addEventListener(type,allow,{capture:true,passive:false});
+ win.addEventListener('focus',()=>{if(patternWindows.has(win))activatePatternWindow(win);});
+ win.addEventListener('resize',()=>win.requestAnimationFrame(()=>runPatternWindow(win,renderPatternComparison)));
+ doc.addEventListener('visibilitychange',()=>{if(doc.visibilityState!=='hidden')runPatternWindow(win,()=>{refreshPatternComparisonCandles();renderPatternComparison();});});
+ win.addEventListener('blur',()=>{
+  if(patternPopup===win)for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])$(id)?.dispatchEvent(new Event('pattern-window-blur'));
+ });
+ doc.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault();});
+ doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&patternPopup===win){
+  if(!$('patternCompareEntryModal').hidden)closePatternEntry();else if(compareDrawingActive())compareDrawingReset(true);else closePatternComparison();
+ }});
+ win.addEventListener('pagehide',()=>{if(patternClosingAll)return;if(patternPopup===win)closePatternComparison(true);else closeOtherPatternWindow(win);});
+}
 function desktopPatternWindow(){return document.documentElement.id==='hanine-windows';}
 function patternWindowVisible(){
  return patternPopup&&!patternPopup.closed?patternPopup.document.visibilityState!=='hidden':document.visibilityState!=='hidden';
@@ -7416,19 +7514,24 @@ function patternWindowVisible(){
 function releasePatternWindow(closeNative=true){
  closeForecastSlotMenu();
  const win=patternPopup;if(!win)return;
+ const roots=patternPopupRoots;
  for(const timer of patternPopupTimers)win.clearInterval(timer);
- patternPopupTimers=[];
- for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])
-  $(id)?.dispatchEvent(new Event('pattern-window-reset'));
- patternPopup=null;
- for(const root of patternPopupRoots)document.body.appendChild(root);
- patternPopupRoots=[];
+ for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])$(id)?.dispatchEvent(new Event('pattern-window-reset'));
+ patternWindows.delete(win);
+ patternPopup=null;patternPopupRoots=[];patternPopupTimers=[];patternComparison=null;
  if(closeNative&&!win.closed)win.close();
+ if(!patternClosingAll){
+  const remaining=[...patternWindows.values()].filter(c=>!c.win.closed).at(-1);
+  if(remaining){patternWindowInstall(remaining);remaining.win.focus();if(!patternWindowBlocked())renderPatternComparison();return;}
+ }
+ for(const root of roots){root.hidden=true;document.body.appendChild(root);}
 }
 function openDesktopPatternWindow(){
  if(!desktopPatternWindow())return true;
- if(patternPopup&&!patternPopup.closed){patternPopup.focus();return true;}
- if(patternPopup)closePatternComparison(true);
+ if(patternPopup?.closed)closePatternComparison(true);
+ if(patternWindowBlocked()){const s=$('indicatorPatternStatus');if(s)s.textContent='비교창 조회 또는 주문 확인 진행 중 · 완료 후 새 창을 열어 주세요.';return false;}
+ rememberPatternWindowTemplates();
+ const previous=patternPopup?patternWindowCapture():null;
  let win=null;
  try{
   const width=Math.min(1180,Math.max(640,screen.availWidth-80));
@@ -7436,7 +7539,7 @@ function openDesktopPatternWindow(){
   win=window.open('about:blank','_blank','popup=yes,resizable=yes,scrollbars=yes,width='+width+',height='+height);
   if(!win||win.closed)throw Error('popup blocked');
   const doc=win.document;
-  doc.title='한이네 · 과거 유사 지표 패턴';
+  doc.title='한이네 · 과거 유사 지표 패턴 #'+(++patternWindowSerial);
   doc.documentElement.id='hanine-windows';
   doc.body.className='hanine-pattern-popup';
   for(const style of document.querySelectorAll('style,link[rel="stylesheet"]'))
@@ -7450,42 +7553,36 @@ function openDesktopPatternWindow(){
   @media(max-width:800px){body.hanine-pattern-popup #patternCompare:not([hidden]){min-height:660px!important}body.hanine-pattern-popup #patternCompare:not([hidden])>div{display:flex!important;flex-direction:column!important}}
   @media(max-height:620px) and (min-width:801px){body.hanine-pattern-popup #patternCompare:not([hidden]){min-height:450px!important}}`;
   doc.head.appendChild(style);
-  patternPopup=win;
-  patternPopupRoots=[$('patternCompare'),$('patternCompareEntryModal')].filter(Boolean);
-  for(const root of patternPopupRoots)doc.body.appendChild(root);
-  for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])
-   $(id)?.dispatchEvent(new Event('pattern-window-reset'));
-  // Own the UI-only clocks in the visible comparison window. No extra
-  // market socket, account polling, or order execution loop is started.
+  if(previous)deactivatePatternWindow();
+  const fresh=!!previous;
+  const roots=fresh?patternWindowTemplates.map(n=>n.cloneNode(true)):[$('patternCompare'),$('patternCompareEntryModal')].filter(Boolean);
+  if(roots.length!==2)throw Error('비교창 UI 준비 실패');
+  patternPopup=win;patternPopupRoots=roots;patternComparison=null;patternPopupTimers=[];
+  Object.assign(compareDrawing,{tool:null,draft:[],selected:null,editing:false,gesture:null,lastTap:null,handledAt:0});
+  lastRenderedLiveTick=0;lastRenderedLiveBar=0;lastRenderedQuoteFresh=null;
+  for(const root of roots)doc.body.appendChild(root);
+  if(fresh)initPatternComparison(true);
+  const record=patternWindowCapture();patternWindows.set(win,record);
+  for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])$(id)?.dispatchEvent(new Event('pattern-window-reset'));
+  // UI timers only: sockets, account monitor, and execution loops stay in the opener.
   patternPopupTimers=[
    win.setInterval(()=>{if(patternPopup===win&&patternWindowVisible())refreshPatternEntryCurrentQuote();},150),
-   win.setInterval(()=>{if(patternPopup===win)patternDisplayLiveTick();},1000),
-   win.setInterval(()=>{if(patternPopup===win)patternPeriodicRender();},12000)
-  ];
-  doc.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault();});
-  win.addEventListener('resize',()=>{if(patternPopup===win)win.requestAnimationFrame(renderPatternComparison);});
-  win.addEventListener('focus',()=>{if(patternPopup===win&&patternComparison){refreshPatternComparisonCandles();renderPatternComparison();}});
-  doc.addEventListener('visibilitychange',()=>{if(patternPopup===win&&patternWindowVisible()&&patternComparison){refreshPatternComparisonCandles();renderPatternComparison();}});
-  win.addEventListener('blur',()=>{
-   if(patternPopup!==win)return;
-   for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])
-    $(id)?.dispatchEvent(new Event('pattern-window-blur'));
-  });
-  doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&patternPopup===win){
-   if(!$('patternCompareEntryModal').hidden)closePatternEntry();else if(compareDrawingActive())compareDrawingReset(true);else closePatternComparison();
-  }});
-  win.addEventListener('pagehide',()=>{if(patternPopup===win)closePatternComparison(true);});
+   win.setInterval(()=>runPatternWindow(win,patternDisplayLiveTick),1000),
+   win.setInterval(()=>runPatternWindow(win,patternPeriodicRender),12000)
+  ];record.timers=patternPopupTimers;
+  installPatternPopupEvents(win,doc);
   win.focus();return true;
  }catch(e){
   if(patternPopup===win)releasePatternWindow();
   else if(win&&!win.closed)win.close();
+  if(previous&&patternWindows.has(previous.win)&&!previous.win.closed&&patternPopup!==previous.win)patternWindowInstall(patternWindows.get(previous.win));
   const status=$('indicatorPatternStatus');
   if(status)status.textContent='새 비교창을 열 수 없습니다 · 브라우저 팝업 허용 후 다시 선택하세요.';
   return false;
  }
 }
 window.addEventListener('pagehide',()=>{
- if(patternPopup){try{saveLastVisibleScreen(true);}finally{releasePatternWindow();}}
+ if(patternPopup){try{saveLastVisibleScreen(true);}finally{patternClosingAll=true;for(const win of [...patternWindows.keys()])if(win!==patternPopup)closeOtherPatternWindow(win);releasePatternWindow();patternClosingAll=false;}}
 });
 // Comparison-only analogue replay. Rank #N is frozen at its historical
 // timestamp. Past candles AFTER that timestamp are used as an illustrative
@@ -8641,7 +8738,8 @@ async function loadPatternHistoricalMinuteWindow(matchTime){
  finally{patternHistoricMinuteInFlight.delete(target)}
 }
 // Explicit lower-pane timeframe selection; no similarity re-search or orders.
-async function choosePatternHistoricalDisplay(tf){
+function choosePatternHistoricalDisplay(...args){return patternBusy(()=>choosePatternHistoricalDisplayImpl(...args));}
+async function choosePatternHistoricalDisplayImpl(tf){
  if(patternComparison?.manualReference){await loadPatternManualReference(tf,patternComparison.manualReference.time,true);return;}
  const state=patternComparison,selector=$('patternCompareHistoricalTf'),
   status=$('patternCompareHistoricalStatus');
@@ -8766,7 +8864,8 @@ function restorePatternCurrentWindow(view,bars){
  view.pastReveal=Math.max(0,-shift);
 }
 const historicalZoomRequests=new WeakMap();
-async function loadHistoricalZoomWindow(state,view,tf,source,warm,request){
+function loadHistoricalZoomWindow(...args){return patternBusy(()=>loadHistoricalZoomWindowImpl(...args));}
+async function loadHistoricalZoomWindowImpl(state,view,tf,source,warm,request){
  const ref=state.manualReference,interval=historySourceTf(tf);
  const market=ref?.market||source[0].source||patternManualMarket(tf,source[0].t);
  const first=source[0].t,earliest=market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START;
@@ -8885,7 +8984,8 @@ function refreshPatternCurrentTarget(){
   patternCompareNearestIndex(updated,oldBaseTime):updated.length-1;
  view.replayKey=null;
 }
-async function choosePatternCurrentDisplay(tf){
+function choosePatternCurrentDisplay(...args){return patternBusy(()=>choosePatternCurrentDisplayImpl(...args));}
+async function choosePatternCurrentDisplayImpl(tf){
  const state=patternComparison,status=$('patternCompareDisplayTfStatus');
  if(!state||!SIMILAR_PATTERN_LABELS[tf])return;
  const view=state.views.current,selector=$('patternCompareDisplayTf');
@@ -9136,7 +9236,7 @@ function renderPatternComparison(){
    }
    replay=view.replayScenario;
    view.forecastSignalPoints=patternForecastSignalPoints(state,replay,displayTf,bar.t,view.replaySignalOrigin);
-   if(state.forecastLock&&!chartPeerRemote&&readSharedPatternSelection()?.anchor===state.projectionAnchor)
+   if(!patternPassiveRender&&state.forecastLock&&!chartPeerRemote&&readSharedPatternSelection()?.anchor===state.projectionAnchor)
     captureChartPeerForecast(readSharedPatternSelection(),state.forecastLock);
   }else{
    view.replayScenario=null;view.replayKey=null;view.replaySource=null;view.forecastSignalPoints=[];
@@ -9169,6 +9269,7 @@ function renderPatternComparison(){
  saveLastVisibleScreen();
 }
 function closePatternComparison(nativeClosing=false){
+ if(!nativeClosing&&patternEntrySession?.realPending)return;
  closeForecastSlotMenu();
  const detached=!!patternPopup;
  if($('patternCompare')?.hidden){if(detached)releasePatternWindow(!nativeClosing);return;}
@@ -9180,6 +9281,7 @@ function closePatternComparison(nativeClosing=false){
  if(patternComparison&&!patternComparison.forecastLock&&!patternComparison.forecastEditSlot)persistLockedComparison(true,true);
  invalidatePatternManualRequest();
  if(patternEntrySession)closePatternEntry();
+ if(patternPreviewOwner===patternComparison)patternPreviewOwner=null;
  compareDrawingReset();$('patternCompare').hidden=true;patternComparison=null;
  if(detached)releasePatternWindow(!nativeClosing);
  else document.body.style.overflow=patternCompareBodyOverflow;
@@ -9285,18 +9387,19 @@ function renderPatternComparisonRankButtons(){
  }
 }
 function openPatternComparison(tf,bars,matches,rank,basis="combined"){
- if(!bars?.length||!$('patternCompare'))return;
+ if(!bars?.length||!$('patternCompare'))return false;
  // Match ranking uses only closed candles; the current comparison
  // shows the latest live bar as the primary chart does.
  const currentIndex=bars.length-1;
  const match=matches?.[rank-1];
  if(currentIndex<0||!Array.isArray(matches)||!matches.length||
-    !match||match.index>=currentIndex)return;
- if(!openDesktopPatternWindow())return;
+    !match||match.index>=currentIndex)return false;
+ if(!openDesktopPatternWindow())return false;
  invalidatePatternManualRequest();
  const config=indicatorPatternConfig(tf);
  patternComparison={
-  tf,bars,config,searchBasis:normalizePatternSearchBasis(basis),match:{...match},matches:matches.map(x=>({...x})),rank,applySharedSelection:!restoringLastView,
+  tf,bars:bars.slice(),config,searchBasis:normalizePatternSearchBasis(basis),match:{...match},matches:matches.map(x=>({...x})),rank,applySharedSelection:!restoringLastView,
+  multiWindow:!!patternPopup,windowId:patternPopup?patternWindowSerial:null,...(patternPopup?{forecastBlend:patternCompareBlendEnabled}:{ }),
   forecastBars:patternCompareFutureBars,
   views:{
    current:{index:currentIndex,baseIndex:currentIndex,count:config.window,
@@ -9334,6 +9437,7 @@ function openPatternComparison(tf,bars,matches,rank,basis="combined"){
  saveLastVisibleScreen(true);
  (patternPopup||window).requestAnimationFrame(renderPatternComparison);
  $('patternCompareClose')?.focus({preventScroll:true});
+ patternWindowRecord();return true;
 }
 // v347: Order entry initiated ONLY by a second tap on the current
 // comparison chart's pinned horizontal PRICE guide. Historical chart and
@@ -9576,7 +9680,7 @@ function openPatternEntryRealStage(index){
   patternEntryMessage('기존 바이낸스 실전 주문창을 열 수 없습니다. API 연결을 확인하세요.');
  }
 }
-function initPatternEntry(){
+function initPatternEntry(localOnly=false){
  for(const id of ['patternEntryPrice','patternEntryStages',
   'patternEntryTp','patternEntrySl']){
   $(id)?.addEventListener('change',()=>{
@@ -9645,6 +9749,7 @@ function initPatternEntry(){
  $('patternCompareEntryModal').addEventListener('click',e=>{
   if(e.target===$('patternCompareEntryModal'))closePatternEntry();
  });
+ if(localOnly)return;
  $('sheetCancel')?.addEventListener('click',()=>{
   if(!patternEntrySession||!document.body.classList.contains('pattern-compare-real-order'))return;
   setTimeout(()=>{
@@ -9691,7 +9796,8 @@ function patternDisplayLiveTick(){
 // Manual refresh uses only the current display/search timeframes; never reload the app,
 // account, historical search results, or submit any order.
 let patternManualRefreshBusy=false,patternManualRefreshAfter=0;
-async function refreshPatternCurrentManually(){
+function refreshPatternCurrentManually(...args){return patternBusy(()=>refreshPatternCurrentManuallyImpl(...args));}
+async function refreshPatternCurrentManuallyImpl(){
  const state=patternComparison,button=$('patternCompareRefresh');
  if(!state||$('patternCompare')?.hidden||!button||patternManualRefreshBusy)return;
  const status=$('patternCompareDisplayTfStatus');
@@ -9815,7 +9921,8 @@ function attachManualReference(state,ref,viewport=null){
  const stamp=patternCompareLocalInputDate(time);$('patternManualDate').value=stamp.slice(0,10);$('patternManualTime').value=stamp.slice(11);
  $('patternManualStatus').textContent='자동 유지 · 실시간 예측 연동';
 }
-async function loadPatternManualReference(tf,time,keepStart=false,viewport=null,slotRecall=null){
+function loadPatternManualReference(...args){return patternBusy(()=>loadPatternManualReferenceImpl(...args));}
+async function loadPatternManualReferenceImpl(tf,time,keepStart=false,viewport=null,slotRecall=null){
  const state=patternComparison,status=$('patternManualStatus');
  if(!state||patternManualBusy)return;
  const existingLock=state.forecastLock;
@@ -9898,7 +10005,8 @@ async function loadPatternManualReference(tf,time,keepStart=false,viewport=null,
 // candles or the fixed comparison reference. Preserve the visible timestamp
 // and candle count when earlier rows are prepended.
 let patternManualExtendBusy=false,patternManualExtendAfter=0;
-async function extendPatternManualHistory(state,direction){
+function extendPatternManualHistory(...args){return patternBusy(()=>extendPatternManualHistoryImpl(...args));}
+async function extendPatternManualHistoryImpl(state,direction){
  const ref=state?.manualReference;
  if(!ref||patternManualBusy||patternManualExtendBusy||demo||Date.now()<Math.max(patternManualRetry,patternManualExtendAfter))return;
  if(direction<0&&ref.startReached||direction>0&&ref.endReachedUntil>Date.now())return;
@@ -9952,7 +10060,7 @@ function patternManualForecast(state,source,index,tf){
   scenario=patternProjectToTimeframe(combined,0,1,ref.tf,[current],0,ref.tf,state.forecastBars);
  }
  if((scenario?.prices?.length||0)<2)return null;
- if(patternCompareBlendEnabled&&forecastTf===tf)
+ if((state.forecastBlend??patternCompareBlendEnabled)&&forecastTf===tf)
   scenario=patternCompareFiftyFiftyScenario(source,index,tf,scenario);
  const fib=patternCompareProjectedFibLevels(source.slice(Math.max(0,index-264),index+1),scenario.prices);
  const forecast={tf:forecastTf,time:forecastTime,scenario,fib,automatic:true};
@@ -10027,7 +10135,7 @@ function togglePatternForecastLock(){
  if(state.forecastEditSlot&&!state.forecastLock){saveForecastSlotDraft(state,state.forecastEditSlot);return;}
  const view=state.views.current,status=$('patternManualStatus');
  if(state.forecastLock){
-  try{localStorage.removeItem(HANINE_LOCK_KEY);if(localStorage.getItem(HANINE_LOCK_KEY)!==null)throw Error('저장 해제 실패');}catch(e){status.textContent='저장 풀기 실패 · 다시 시도하세요.';return;}
+  try{if(!state.multiWindow||patternLockOwner===state.windowId){localStorage.removeItem(HANINE_LOCK_KEY);if(localStorage.getItem(HANINE_LOCK_KEY)!==null)throw Error('저장 해제 실패');patternLockOwner=null;}}catch(e){status.textContent='저장 풀기 실패 · 다시 시도하세요.';return;}
   state.forecastLock=null;view.replayKey=null;view.replaySource=null;
   $('patternCompareDisplayTf').disabled=false;$('patternCompareHistoricalTf').disabled=false;
   status.textContent='저장 풀기 · 실시간 예측 연동';renderPatternComparison();saveLastVisibleScreen(true);draw();return;
@@ -10036,7 +10144,8 @@ function togglePatternForecastLock(){
  const source=patternDisplayBars(state),index=patternCompareLimit(view),scenario=view.replayScenario;
  if(!scenario?.prices||scenario.prices.length<2){status.textContent='저장할 미래 예측 자료가 없습니다.';return;}
  state.forecastLock={tf:patternDisplayTf(state),time:source[index].t,scenario:JSON.parse(JSON.stringify(scenario)),fib:patternCompareProjectedFibLevels(source.slice(Math.max(0,index-264),index+1),scenario.prices)};
- if(!persistLockedComparison(true)){state.forecastLock=null;status.textContent='기기 저장 공간 부족 또는 저장 실패 · 다시 시도하세요.';renderPatternComparison();return;}
+ const priorLockOwner=patternLockOwner;if(state.multiWindow)patternLockOwner=state.windowId;
+ if(!persistLockedComparison(true)){patternLockOwner=priorLockOwner;state.forecastLock=null;status.textContent='기기 저장 공간 부족 또는 저장 실패 · 다시 시도하세요.';renderPatternComparison();return;}
  status.textContent='저장됨 · 앱 재실행 및 업데이트 후 복원';renderPatternComparison();draw();
 }
 function patternPeriodicRender(){
@@ -10081,8 +10190,9 @@ function selectPatternHistoricalReferenceAt(canvas,x,y){
   if(patternComparison===state)$('patternManualStatus').textContent='조회 실패 · '+String(e?.message||e);
  });
 }
-function initPatternComparison(){
- initPatternEntry();
+function initPatternComparison(localOnly=false){
+ if(!localOnly)rememberPatternWindowTemplates();
+ initPatternEntry(localOnly);
  for(const n of forecastSlotNumbers)$('patternForecastRecall'+n)?.addEventListener('click',()=>{
   void recallPatternForecastSlot(n);
  });
@@ -10117,7 +10227,8 @@ function initPatternComparison(){
   if(state?.forecastEditSlot){
    state.forecastBlend=!(state.forecastBlend??patternCompareBlendEnabled);state.slotDraftSaved=null;
   }else{
-   patternCompareBlendEnabled=!patternCompareBlendEnabled;
+   patternCompareBlendEnabled=!(state?.forecastBlend??patternCompareBlendEnabled);
+   if(state?.multiWindow){state.forecastBlend=patternCompareBlendEnabled;state.applySharedSelection=true;}
    try{localStorage.setItem(PATTERN_COMPARE_BLEND_KEY,patternCompareBlendEnabled?'on':'off')}catch(_){}
   }
   patternCompareBlendButton();
@@ -10140,6 +10251,7 @@ function initPatternComparison(){
   }
   if(patternComparison){
    patternComparison.forecastBars=count;
+   if(patternComparison.multiWindow&&!patternComparison.forecastEditSlot)patternComparison.applySharedSelection=true;
    // Future length is meaningful ONLY for the current pane. Do not alter
    // the historical pane's freely chosen time position.
    const view=patternComparison.views.current;
@@ -10152,6 +10264,7 @@ function initPatternComparison(){
   const button=e.target.closest('button[data-rank]');
   if(button)selectRankForecast(Number(button.dataset.rank));
  });
+ if(!localOnly){
  document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!patternPopup&&!$('patternCompare')?.hidden){if(compareDrawingActive()&&$('patternCompareEntryModal')?.hidden){compareDrawingReset(true);return;}closePatternComparison();}
  });
@@ -10162,6 +10275,7 @@ function initPatternComparison(){
   if(patternPopup?.closed){closePatternComparison(true);return;}
   if(!patternPopup)patternPeriodicRender();
  },12000);
+ }
  for(const which of ['current','historical']){
   const canvas=$(which==='current'?'patternCompareCurrentCanvas':'patternCompareHistoricalCanvas');
   if(!canvas)continue;
@@ -10253,7 +10367,7 @@ function initPatternComparison(){
   }
   function clearHover(){
    cancelHoverFrame();
-   if(hovering){hovering=false;clearComparisonGuides();}
+   if(hovering){hovering=false;if(canvas===$(which==='current'?'patternCompareCurrentCanvas':'patternCompareHistoricalCanvas'))clearComparisonGuides();}
   }
   function hover(e){
    if(!patternComparison||$('patternCompare').hidden||!$('patternCompareEntryModal')?.hidden)return;
@@ -10270,7 +10384,7 @@ function initPatternComparison(){
    hoverOwner=owner;
    hoverFrame=owner.requestAnimationFrame(()=>{
     hoverFrame=0;hoverOwner=null;
-    if(!hovering||!patternComparison||$('patternCompare').hidden||
+    if(!hovering||canvas!==$(which==='current'?'patternCompareCurrentCanvas':'patternCompareHistoricalCanvas')||!patternComparison||$('patternCompare').hidden||
        !$('patternCompareEntryModal')?.hidden||canvas.ownerDocument.defaultView!==owner)return;
     const rect=canvas.getBoundingClientRect();
     if(x<rect.left||x>=rect.right-71||y<rect.top||y>=rect.bottom){clearHover();return;}
@@ -10290,6 +10404,7 @@ function initPatternComparison(){
    selectPatternHistoricalReferenceAt(canvas,e.clientX,e.clientY);
   });
   canvas.addEventListener('pattern-window-blur',clearHover);
+  canvas.addEventListener('pattern-window-deactivate',()=>{cancelHoverFrame();hovering=false;clearHold();pointers.clear();pinchStart=null;priceLabelHold=null;holdingCrosshair=false;referenceDown=null;lastReferenceTap=null;tapX=null;tapY=null;tapMoved=false;dragMode='time';});
   canvas.addEventListener('pattern-window-reset',()=>{
    if(which==='current'){compareDrawingReset();canvas.patternDrawingGeometry=null;}
    cancelHoverFrame();hovering=false;clearHold();
@@ -10298,7 +10413,7 @@ function initPatternComparison(){
    pointers.clear();pinchStart=null;priceLabelHold=null;holdingCrosshair=false;
    tapX=null;tapY=null;tapMoved=false;dragMode='time';
   });
-  window.addEventListener('blur',()=>{if(canvas.ownerDocument===document)clearHover();});
+  if(!localOnly)window.addEventListener('blur',()=>{if(canvas.ownerDocument===document)clearHover();});
   canvas.addEventListener('pointerdown',e=>{
    if(!patternComparison||(pcMouse(e)&&e.button!==0))return;
    cancelHoverFrame();
@@ -10351,6 +10466,7 @@ function initPatternComparison(){
    try{canvas.setPointerCapture(e.pointerId)}catch(_){}
   });
   canvas.addEventListener('pointermove',e=>{
+   if(canvas!==$(which==='current'?'patternCompareCurrentCanvas':'patternCompareHistoricalCanvas'))return;
    if(which==='current'&&compareDrawingPointerMove(canvas,e)){e.preventDefault();e.stopImmediatePropagation();return;}
    if(which==='current'&&compareDrawingActive()&&!pointers.has(e.pointerId))return;
    if(pcMouse(e)&&!e.buttons&&!pointers.has(e.pointerId)){hover(e);return;}
@@ -10428,6 +10544,7 @@ function initPatternComparison(){
    }
   });
   const endPointer=e=>{
+   if(canvas!==$(which==='current'?'patternCompareCurrentCanvas':'patternCompareHistoricalCanvas'))return;
    if(which==='current'&&compareDrawingPointerEnd(canvas,e)){e.preventDefault();e.stopImmediatePropagation();return;}
    if(!pointers.has(e.pointerId))return;
    // A simple tap inspects the candle like the original crosshair. Dragging
@@ -10556,7 +10673,7 @@ async function restoreLastVisibleScreen(reopen=false){
    }
    if(!matches.length)return;
    const rank=Math.max(1,Math.min(matches.length,Math.floor(snap.rank)||1));
-   openPatternComparison(tf,bars,matches,rank,snap.searchBasis);
+   if(!openPatternComparison(tf,bars,matches,rank,snap.searchBasis))return;
    if(!$('patternCompare')?.hidden){
     if(Number.isInteger(snap.forecastBars)&&snap.forecastBars>=5&&
        snap.forecastBars<=PATTERN_COMPARE_MAX_FUTURE){
@@ -10622,7 +10739,7 @@ async function restoreLastVisibleScreen(reopen=false){
      if(row.show&&typeof row.show==='object')
       view.show={...view.show,...row.show};
     }
-    if(snap.forecastLock){patternComparison.forecastLock=snap.forecastLock;$('patternManualStatus').textContent='저장된 비교창 복원 완료';}
+    if(snap.forecastLock){patternComparison.forecastLock=snap.forecastLock;if(patternComparison.multiWindow)patternLockOwner=patternComparison.windowId;$('patternManualStatus').textContent='저장된 비교창 복원 완료';}
     renderPatternComparison();
    }
   }
@@ -10753,7 +10870,7 @@ function initIndicatorPatternSearch(){
     '유사 TOP '+matches.length+' · 누르면 비교 차트 표시')+(research?' · 최신 완료봉 기준 재평가 · 이전 '+excluded.length+'개 후보 제외':'');
    try{
     persistPatternSearchResults(tf,bars,matches,seenByTf.get(key),basis);
-    localStorage.removeItem(HANINE_LOCK_KEY);
+    localStorage.removeItem(HANINE_LOCK_KEY);patternLockOwner=null;
     clearSharedPatternSelection();patternManualCache.clear();
     renderResults(tf,bars,matches,basis);cacheResult(key,{tf,bars,matches,basis,status:status.textContent});
    }
@@ -11176,7 +11293,7 @@ function storeSharedPatternSelection(selected){
   localStorage.setItem(SHARED_PATTERN_SELECTION_KEY,JSON.stringify(selected));
  }catch(_){}
 }
-function clearSharedPatternSelection(){storeSharedPatternSelection(null);}
+function clearSharedPatternSelection(){patternPreviewOwner=null;storeSharedPatternSelection(null);}
 function publishSharedForecastSignals(state,source){
  if(state.forecastEditSlot)return;
  const selected=readSharedPatternSelection();
@@ -11244,6 +11361,7 @@ function sharedForecastSignalPoints(lock,a){
   .filter(mark=>mark.t>a.at(-1).t);
 }
 function publishSharedPatternSelection(state,bar){
+ if(patternPassiveRender)return;
  if(state.forecastEditSlot){
   // A slot draft never publishes the common preview or edits another
   // slot. The shared snapshot is changed only by an explicit slot save.
@@ -11251,6 +11369,10 @@ function publishSharedPatternSelection(state,bar){
    state.projectionAnchor={time:state.manualReference?.startedAt??Date.now(),price:bar.c};
   }
   state.applySharedSelection=false;return;
+ }
+ if(state.multiWindow){
+  if(!state.applySharedSelection&&state.projectionAnchor&&patternPreviewOwner!==state)return;
+  if(state.applySharedSelection||!state.projectionAnchor)patternPreviewOwner=state;
  }
  // An older comparison window must not overwrite the other device's choice.
  if(chartPeerRemote&&!state.applySharedSelection)return;
@@ -11267,8 +11389,9 @@ function publishSharedPatternSelection(state,bar){
   state.applySharedSelection=false;
  }
  state.projectionAnchor=anchor;
- if(same&&selected.forecastBars===state.forecastBars&&selected.blend===patternCompareBlendEnabled)return;
- storeSharedPatternSelection({version:1,time,market,rank,manualStart,forecastBars:state.forecastBars,blend:patternCompareBlendEnabled,anchor});
+ const blend=state.forecastBlend??patternCompareBlendEnabled;
+ if(same&&selected.forecastBars===state.forecastBars&&selected.blend===blend)return;
+ storeSharedPatternSelection({version:1,time,market,rank,manualStart,forecastBars:state.forecastBars,blend,anchor});
 }
 function sharedPatternState(selected){
  if(!sharedPatternRuntime){
@@ -11280,7 +11403,7 @@ function sharedPatternState(selected){
  return sharedPatternRuntime;
 }
 function rememberSharedPatternForecast(state,tf,forecast){
- if(state.forecastEditSlot)return;
+ if(patternPassiveRender||state.forecastEditSlot||state.multiWindow&&patternPreviewOwner!==state)return;
  const selected=readSharedPatternSelection();
  if(!selected||chartPeerRemote||selected.anchor!==state.projectionAnchor)return;
  sharedPatternState(selected).byTf.set(tf,{...forecast,rank:selected.rank});
@@ -11386,7 +11509,8 @@ function applyChartPeerForecast(value){
  // Preserve the local comparison backup; receiving data does not simulate
  // user clicks or start a new comparison/search/order.
  const old=patternComparison,editing=!!old?.forecastEditSlot&&!$('patternCompare')?.hidden;
- if(old&&!editing&&!$('patternCompare')?.hidden){
+ patternPreviewOwner=null;
+ if(old&&!old.multiWindow&&!editing&&!$('patternCompare')?.hidden){
   old.applySharedSelection=false;
   try{closePatternComparison();}catch(_){}
  }
@@ -11401,7 +11525,7 @@ function applyChartPeerForecast(value){
    localStorage.setItem(PATTERN_COMPARE_FUTURE_KEY,String(patternCompareFutureBars));
    localStorage.setItem(PATTERN_COMPARE_BLEND_KEY,patternCompareBlendEnabled?'on':'off');
   }catch(_){}
-  if(!editing&&$('patternForecastBars'))$('patternForecastBars').value=String(patternCompareFutureBars);
+  if(!editing&&!old?.multiWindow&&$('patternForecastBars'))$('patternForecastBars').value=String(patternCompareFutureBars);
   patternCompareBlendButton();
  }
  chartJumpSegment=null;viewOffset=0;resetStableChartScale();
@@ -11536,7 +11660,8 @@ function refreshPatternForecastRecall(state){
    (active&&time!==current?' · 변경된 날짜는 저장 전까지 반영되지 않음':'')+(state?.forecastLock?' · 저장 풀기 필요':'');
  }
 }
-async function recallPatternForecastSlot(n){
+function recallPatternForecastSlot(...args){return patternBusy(()=>recallPatternForecastSlotImpl(...args));}
+async function recallPatternForecastSlotImpl(n){
  const state=patternComparison,slot=readForecastSlot(n);
  const snapshot=slot?.snapshot,time=snapshot?.selection?.time;
  if(!forecastSlotNumbers.includes(n)||!state||$('patternCompare')?.hidden||!$('patternCompareEntryModal')?.hidden||
@@ -13596,6 +13721,8 @@ function readLastView(){
 }
 function persistLockedComparison(force=false,automatic=false){
  const state=patternComparison;
+ if(patternPassiveRender)return true;
+ if(!automatic&&state?.multiWindow&&patternLockOwner!==state.windowId)return true;
  if(automatic&&state?.forecastEditSlot)return true;if(!(automatic?state?.matches?.length:state?.forecastLock)||$('patternCompare')?.hidden)return false;
  if(!force&&Date.now()-lastLockScreenWrite<5000)return true;
  try{
@@ -13651,6 +13778,7 @@ function lastComparisonSnapshot(){
   matches,views,seen:(()=>{const saved=readAutomaticComparison()?.comparison;return saved?.tf===state.tf&&normalizePatternSearchBasis(saved.searchBasis)===normalizePatternSearchBasis(state.searchBasis)?saved.seen:matches.map(m=>m.at);})()};
 }
 function saveLastVisibleScreen(force=false){
+ if(patternPassiveRender)return;
  if(restoringLastView||patternComparison?.forecastEditSlot&&!$('patternCompare')?.hidden)return;
  if(patternComparison?.forecastLock&&!$('patternCompare')?.hidden){persistLockedComparison(force);return;}
  const now=Date.now();
