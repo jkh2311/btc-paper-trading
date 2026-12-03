@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261203-horizontal-price-rays"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261203-comparison-ma5-ma10"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -7498,6 +7498,9 @@ try{
  if(Number.isInteger(stored)&&stored>=5&&stored<=PATTERN_COMPARE_MAX_FUTURE)
   patternCompareFutureBars=stored;
 }catch(_){}
+// Comparison replay also shows the two short averages. Keep the independent
+// main-chart price-pattern slope model and its seven-period list unchanged.
+const PATTERN_REPLAY_MA_PERIODS=[[5,'#ffd65e'],[10,'#ffffff'],...MA_FORECAST_PERIODS];
 function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical=false){
  if(!Array.isArray(allBars)||anchorIndex<0||rankIndex<0||
     anchorIndex>=allBars.length||rankIndex>=allBars.length)return null;
@@ -7514,8 +7517,8 @@ function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical
   if(historical)actual.push(after);
  }
  const ma=[];
- for(const [length,color] of MA_FORECAST_PERIODS){
-  const base=allBars.slice(anchorIndex-length+1,anchorIndex+1)
+ for(const [length,color] of PATTERN_REPLAY_MA_PERIODS){
+  const base=allBars.slice(Math.max(0,anchorIndex-length+1),anchorIndex+1)
    .map(row=>row.c);
   if(base.length!==length||base.some(v=>!(v>0)))continue;
   let sum=base.reduce((a,b)=>a+b,0);
@@ -9056,7 +9059,7 @@ function nativePatternReference(state,tf){
 }
 function nativePatternForecast(state,source,index,tf,reference){
  const recalled=matchingSlotDraftSnapshot(state,tf);
- if(recalled&&source[index])return recalled.forecast;
+ if(recalled&&source[index])return withReplayShortMAs(recalled.forecast,source,tf);
  if(!reference||!source[index])return null;
  const ref=state.manualReference;
  const original=state.forecastLock||ref?.forecast;
@@ -9114,12 +9117,12 @@ function renderPatternComparison(){
     let scenario=null,signalOrigin=bar.t;
     if(!browsePast){
      if(!unlocked){
-      scenario=patternLockedReplay(state.forecastLock,bar.t,displayTf);
+      scenario=patternLockedReplay(state.forecastLock,bar.t,displayTf,source);
       signalOrigin=state.forecastLock.time;
      }else if(reference||recalled){
       const native=nativePatternForecast(state,source,index,displayTf,reference);
       if(Number.isFinite(native?.time))signalOrigin=native.time;
-      scenario=state.projectionAnchor||state.manualReference||state.forecastLock?patternLockedReplay(native,bar.t,displayTf):native;
+      scenario=state.projectionAnchor||state.manualReference||state.forecastLock?patternLockedReplay(native,bar.t,displayTf,source):native;
       if(scenario)scenario={...scenario,nativeDisplay:true};
       if(native?.scenario&&state.projectionAnchor)
        rememberSharedPatternForecast(state,displayTf,native);
@@ -9972,8 +9975,44 @@ function patternResampleLockedReplay(lock,time,tf){
  const frozenFib=lock.fib?target.map(t=>{const row=Array.from({length:7},(_,i)=>sample(lock.fib.map(v=>v?.[i]),t));return row.every(Number.isFinite)?row:null;}):null;
  return {...z,locked:true,prices,ma,bb,ohlc:[],frozenFib,available:prices.length-1,interpolated:true};
 }
-function patternLockedReplay(lock,time,tf){
+// Old saved price scenarios contain only seven MAs. Add display-only short
+// averages without changing the immutable prices, existing MAs, or storage.
+// Use actual contiguous closes before the original anchor, and the stored
+// scenario close at the anchor itself (it may have been a forming candle).
+function withReplayShortMAs(lock,bars,tf){
+ const z=lock?.scenario;
+ if(lock?.tf!==tf||!Array.isArray(z?.prices)||!z.prices.length||!Array.isArray(z.ma))return lock;
+ const missing=PATTERN_REPLAY_MA_PERIODS.slice(0,2).filter(([p])=>!z.ma.some(m=>m.period===p));
+ if(!missing.length)return lock;
+ let i=-1;
+ if(bars?.length){
+  let lo=0,hi=bars.length;
+  while(lo<hi){const mid=(lo+hi)>>1;if(bars[mid].t<lock.time)lo=mid+1;else hi=mid;}
+  if(bars[lo]?.t===lock.time)i=lo;
+ }
+ const prior=[];
+ if(i>=0){
+  for(let k=i-1;k>=0&&prior.length<9;k--){
+   const bar=bars[k];
+   if(nextCandleTime(tf,bar.t,1)!==bars[k+1].t||!Number.isFinite(bar.c)||bar.c<=0)break;
+   prior.unshift(bar.c);
+  }
+ }
+ const closes=prior.concat(z.prices),added=[];
+ for(const [period,color] of missing){
+  const values=z.prices.map((_,k)=>{
+   const end=prior.length+k+1,start=end-period;
+   if(start<0)return null;
+   const q=closes.slice(start,end);
+   return q.every(p=>Number.isFinite(p)&&p>0)?q.reduce((a,b)=>a+b,0)/period:null;
+  });
+  if(values.some(Number.isFinite))added.push({period,color,values});
+ }
+ return added.length?{...lock,scenario:{...z,ma:[...z.ma,...added].sort((a,b)=>a.period-b.period)}}:lock;
+}
+function patternLockedReplay(lock,time,tf,bars=null){
  if(!lock)return null;
+ lock=withReplayShortMAs(lock,bars,tf);
  if(lock.tf!==tf)return patternResampleLockedReplay(lock,time,tf);
  let offset=0;while(offset<lock.scenario.prices.length&&nextCandleTime(tf,lock.time,offset)<time)offset++;
  if(offset>=lock.scenario.prices.length||nextCandleTime(tf,lock.time,offset)!==time)return null;
@@ -11252,7 +11291,7 @@ function sharedSelectedForecast(bars,tf){
 function localSharedSelectedForecast(selected,bars,tf){
  const saved=sharedLockedComparison(),lock=saved?.forecastLock;
  if(lock?.tf===tf&&(saved.manualReference?.time??saved.matches?.[saved.rank-1]?.at)===selected.time)
-  return {...lock,rank:selected.rank};
+  return withReplayShortMAs({...lock,rank:selected.rank},bars,tf);
  const state=sharedPatternState(selected);
  const previous=state.byTf.get(tf);
  if(previous)return previous;
@@ -11658,7 +11697,7 @@ function mainNativeForecastState(selection,original){
 }
 function mainNativeForecast(selection,original,bars,tf){
  if(!selection||!bars?.length)return null;
- if(original?.tf===tf)return original;
+ if(original?.tf===tf)return withReplayShortMAs(original,bars,tf);
  // Demo must not trigger historical market requests.
  if(demo)return null;
  const state=mainNativeForecastState(selection,original);
