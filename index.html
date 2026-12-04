@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261204-comparison-authentic-ohlc"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261204-preserve-slots-main-ohlc"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -4594,7 +4594,7 @@ function mobileForecastDevice(){
   (/Mac/i.test(platform)&&navigator.maxTouchPoints>1);
 }
 function chartForecastsAllowed(){
- return !mobileForecastDevice()||document.body.classList.contains('chart-focus-mode');
+ return !mobileForecastDevice()||document.body.classList.contains('chart-focus-mode')||activeForecastSlots().length>0||(!hasForecastSlots()&&!!readSharedPatternSelection());
 }
 function visibleFutureSlots(count){
  if(!chartForecastsAllowed())return Math.min(5,Math.max(2,Math.floor(count*.07)));
@@ -8205,7 +8205,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  // MA5/10. Exclude them from both rendering and future autoscale here,
  // without changing real candles, shared forecast data or the main chart.
  const projectedMa=(scenario?.ma||[]).filter(line=>line&&MA_FORECAST_PERIODS.some(([period])=>period===Number(line.period)));
- const exactCandles=id==='patternCompareCurrentCanvas'&&!scenario?.blend50?scenario?.historicalOhlc||[]:[];
+ const exactCandles=id==='patternCompareCurrentCanvas'&&!scenario?.blend50&&validForecastHistoricalOhlc(scenario)?scenario.historicalOhlc:[];
  const projectedBb=scenario?.bb?.length?{values:scenario.bb}:null;
  const projectedFib=chartIndicators.fib&&scenario?.prices?.length?
   (scenario.locked?scenario.frozenFib:patternCompareProjectedFibLevels(bars.slice(Math.max(0,index-264),index+1),scenario.prices)):null;
@@ -11338,7 +11338,7 @@ function sharedSelectedForecast(bars,tf){
  if(chartPeerRemote)return mainNativeForecast(selected,null,bars,tf);
  const forecast=localSharedSelectedForecast(selected,bars,tf);
  if(forecast)captureChartPeerForecast(selected,forecast);
- return forecast;
+ return forecast?mainNativeForecast(selected,forecast,bars,tf):forecast;
 }
 function localSharedSelectedForecast(selected,bars,tf){
  const saved=sharedLockedComparison(),lock=saved?.forecastLock;
@@ -11384,6 +11384,17 @@ function readChartPeerForecast(){
  chartPeerReadCache={selected,forecast,marks,value};return value;
 }
 const chartPeerCleared={version:1,selection:null,forecast:null};
+function validForecastHistoricalOhlc(z){
+ const n=z?.prices?.length,a=z?.historicalOhlc;
+ const positive=v=>Number.isFinite(v)&&v>0;
+ return Array.isArray(a)&&n>1&&a.length===n-1&&a.every((b,i)=>b&&['o','h','l','c'].every(k=>positive(b[k]))&&b.h>=Math.max(b.o,b.c)-1e-7&&b.l<=Math.min(b.o,b.c)+1e-7&&Math.abs(b.c-z.prices[i+1])<=Math.max(1e-7,b.c*1e-9));
+}
+function cleanForecastVisual(value){
+ const z=value?.forecast?.scenario;
+ if(!z||z.historicalOhlc===undefined||validForecastHistoricalOhlc(z))return value;
+ const {historicalOhlc,...scenario}=z;
+ return {...value,forecast:{...value.forecast,scenario}};
+}
 function validateChartPeerForecast(value){
  const v=value?.selection,f=value?.forecast;
  const tf=t=>Object.hasOwn(SIMILAR_PATTERN_LABELS,t)||t==='1s'||t==='30s';
@@ -11412,7 +11423,8 @@ function validateChartPeerForecast(value){
  if(!Array.isArray(z.ma)||z.ma.length>9||!z.ma.every(m=>m&&[5,10,20,40,60,90,120,160,200].includes(m.period)&&
   typeof m.color==='string'&&/^#[0-9a-f]{3,8}$/i.test(m.color)&&series(m.values)))return false;
  if(!Array.isArray(z.bb)||z.bb.length>n||!z.bb.every(b=>b===null||b&&['mid','upper','lower'].every(k=>b[k]===null||Number.isFinite(b[k]))))return false;
- if(z.historicalOhlc!==undefined&&(!Array.isArray(z.historicalOhlc)||z.historicalOhlc.length!==n-1||!z.historicalOhlc.every((b,i)=>b&&['o','h','l','c'].every(k=>positive(b[k]))&&b.h>=Math.max(b.o,b.c)-1e-7&&b.l<=Math.min(b.o,b.c)+1e-7&&Math.abs(b.c-z.prices[i+1])<=Math.max(1e-7,b.c*1e-9))))return false;
+ // OHLC is an optional visual extension. Legacy close paths remain valid
+ // even when the optional candle array is missing or malformed.
  return f.fib===null||Array.isArray(f.fib)&&f.fib.length<=n&&f.fib.every(row=>row===null||Array.isArray(row)&&row.length===7&&row.every(positive));
 }
 function applyChartPeerForecast(value){
@@ -11424,6 +11436,7 @@ function applyChartPeerForecast(value){
   old.applySharedSelection=false;
   try{closePatternComparison();}catch(_){}
  }
+ value=cleanForecastVisual(value);
  const selected=value.selection?JSON.parse(JSON.stringify(value.selection)):null;
  storeSharedPatternSelection(selected);
  chartPeerRemote=true;
@@ -11475,6 +11488,7 @@ function applyChartPeerPrefs(v){
 // Two independent immutable forecast snapshots. A slot is never a
 // trading signal, position, or a lock on the editable comparison window.
 const FORECAST_SLOT_KEY='hanine-forecast-slot-v1-';
+const FORECAST_SLOT_BACKUP_KEY='hanine-forecast-slot-last-good-v1-';
 const forecastSlotCache=new Map();
 const RANK_FORECAST_SLOT=4;
 const forecastSlotNumbers=[1,2,3,RANK_FORECAST_SLOT];
@@ -11487,12 +11501,34 @@ function validateForecastSlot(value){
  return value?.version===1&&typeof value.enabled==='boolean'&&
   (value.snapshot===null?!value.enabled:!!value.snapshot?.selection&&!!value.snapshot?.forecast&&validateChartPeerForecast(value.snapshot));
 }
+function readStoredForecastSlot(key){
+ try{const raw=localStorage.getItem(key);if(raw===null)return null;const value=JSON.parse(raw);return validateForecastSlot(value)?value:null;}catch(_){return null;}
+}
+function cleanForecastSlotVisual(value){
+ return value?.snapshot?{...value,snapshot:cleanForecastVisual(value.snapshot)}:value;
+}
+function recoverForecastSlot(n){
+ const backup=readStoredForecastSlot(FORECAST_SLOT_BACKUP_KEY+n);
+ if(backup?.snapshot)return backup;
+ try{
+  const pair=JSON.parse(localStorage.getItem('hanine.settings-pair.v2')||'null');
+  const value=pair?.state?.['chartSlot'+n]?.[2];
+  if(value?.snapshot&&validateForecastSlot(value))return value;
+ }catch(_){}
+ return null;
+}
 function readForecastSlot(n){
  if(!forecastSlotNumbers.includes(n))return null;
  if(!forecastSlotCache.has(n)){
-  let value=null;
-  try{const raw=localStorage.getItem(FORECAST_SLOT_KEY+n);if(raw){const parsed=JSON.parse(raw);if(validateForecastSlot(parsed))value=parsed;}}catch(_){}
-  forecastSlotCache.set(n,value);
+  // A deliberate empty slot is authoritative. Never revive it automatically.
+  let value=readStoredForecastSlot(FORECAST_SLOT_KEY+n);
+  if(!value){
+   value=recoverForecastSlot(n);
+   if(value)try{localStorage.setItem(FORECAST_SLOT_KEY+n,JSON.stringify(value));}catch(_){}
+  }
+  // Preserve the raw saved record. Optional OHLC must never erase its
+  // original selection, fixed price series, enabled flag or forecast slot.
+  forecastSlotCache.set(n,cleanForecastSlotVisual(value));
  }
  return forecastSlotCache.get(n);
 }
@@ -11618,12 +11654,18 @@ function saveForecastSlotDraft(state,n,confirmWindow=null){
 function applyForecastSlot(n,value){
  if(!forecastSlotNumbers.includes(n)||!validateForecastSlot(value))throw Error('저장한 미래예측 형식 오류');
  // Persist before changing visible state. Never claim a failed save succeeded.
- const clone=JSON.parse(JSON.stringify(value));
+ const clone=JSON.parse(JSON.stringify(cleanForecastSlotVisual(value)));
  localStorage.setItem(FORECAST_SLOT_KEY+n,JSON.stringify(clone));
+ try{if(clone.snapshot)localStorage.setItem(FORECAST_SLOT_BACKUP_KEY+n,JSON.stringify(clone));else localStorage.removeItem(FORECAST_SLOT_BACKUP_KEY+n);}catch(_){}
  forecastSlotCache.set(n,clone);
  refreshForecastSlotChecks();draw();drawRmi();
 }
 function initForecastSlotChecks(){
+ window.addEventListener('storage',e=>{
+  if(!e.key?.startsWith(FORECAST_SLOT_KEY))return;
+  const n=Number(e.key.slice(FORECAST_SLOT_KEY.length));if(!forecastSlotNumbers.includes(n))return;
+  forecastSlotCache.delete(n);refreshForecastSlotChecks();draw();drawRmi();
+ });
  document.documentElement.classList.toggle('hanine-mobile-forecast',mobileForecastDevice());
  for(const n of forecastSlotNumbers)for(const id of ['forecastSlotCheck'+n,'expandedForecastCheck'+n])$(id)?.addEventListener('change',e=>{
   const old=readForecastSlot(n);if(!old?.snapshot)return;
@@ -11750,7 +11792,29 @@ function mainNativeForecastState(selection,original){
 }
 function mainNativeForecast(selection,original,bars,tf){
  if(!selection||!bars?.length)return null;
- if(original?.tf===tf)return original;
+ if(original?.tf===tf){
+  if(selection.blend||validForecastHistoricalOhlc(original.scenario)||demo)return original;
+  // Old slots stored the immutable close series only. Obtain the authentic
+  // reference in the same interval, and attach OHLC only if every close
+  // matches. Never re-anchor, replace or resave the original slot.
+  const state=mainNativeForecastState(selection,original);
+  const key=original.scenario;
+  if(state.exactOriginal===key&&state.exactForecast)return state.exactForecast;
+  const reference=nativePatternReference(state,tf);
+  if(reference?.bars?.length){
+   const origin=candleOpenTime(tf,selection.anchor.time);
+   let offset=0;while(offset<reference.bars.length&&nextCandleTime(tf,origin,offset)<original.time)offset++;
+   if(offset<reference.bars.length&&nextCandleTime(tf,origin,offset)===original.time){
+    const exact=patternExactReplayCandles(reference.bars,original.scenario.prices,offset);
+    if(exact.length&&exact.length===original.scenario.prices.length-1){
+     state.exactOriginal=key;
+     state.exactForecast={...original,scenario:{...original.scenario,historicalOhlc:exact}};
+     return state.exactForecast;
+    }
+   }
+  }
+  return original;
+ }
  // Demo must not trigger historical market requests.
  if(demo)return null;
  const state=mainNativeForecastState(selection,original);
@@ -11831,7 +11895,14 @@ function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEd
  for(const m of z.ma||[])if(chartIndicators['ma'+m.period])line(m.values,m.color,1.4);
  if(chartIndicators.bb)for(const key of ['upper','mid','lower'])line((z.bb||[]).map(v=>v?.[key]),'#63b6a8',1.2);
  const color=forecastSlotColor(slot);
- line(z.prices,color,2.2);ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle=color;ctx.fillText((slot?forecastSlotName(slot)+(slot===RANK_FORECAST_SLOT&&lock.rank?' '+lock.rank+'위':''):lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12+(multiple?labelRow*13:0));ctx.restore();
+ if(validForecastHistoricalOhlc(z)){
+  ctx.save();ctx.globalAlpha=multiple?.68:.82;
+  for(const p of points){const v=z.historicalOhlc[p.k-1];if(!v)continue;drawDimensionCandle(ctx,v,p.x,bw,y);
+   if(multiple){ctx.strokeStyle=color;ctx.lineWidth=.8;const w=Math.max(1,Math.min(bw*.66,bw-1));ctx.strokeRect(p.x-w/2,Math.min(y(v.o),y(v.c)),w,Math.max(1,Math.abs(y(v.o)-y(v.c))));}
+  }
+  ctx.restore();
+ }else line(z.prices,color,2.2);
+ ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle=color;ctx.fillText((slot?forecastSlotName(slot)+(slot===RANK_FORECAST_SLOT&&lock.rank?' '+lock.rank+'위':''):lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12+(multiple?labelRow*13:0));ctx.restore();
 }
 function draw(){updateDailyHistoryJump();updateIntradayHistoryJump();if($('tf').value==='10m')syncTenMinuteCandles();if($('tf').value==='45m')syncFortyFiveMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a||a.length<($('tf').value==='30s'?1:22)){syncChartPriceOrderTap(cv,0,NaN,null);ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=mainChartClampedCount(a,viewCount);let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
 // Stored snapshots are not visibility flags. All unchecked snapshots must
@@ -11888,13 +11959,15 @@ if(!data.length&&!sharedLayers.length){
  drawMainForecastStatus(ctx,requestedForecastLayers,mainTf,a.at(-1).t,plotW,top);return;
 }
 if(sharedLayers.length&&verticalZoom===1&&Math.abs(verticalPan)<1e-9){
- for(const {lock,points} of sharedLayers)for(const {k} of points){
+ for(const {lock,points} of sharedLayers){const candles=validForecastHistoricalOhlc(lock.scenario)?lock.scenario.historicalOhlc:[];
+ for(const {k} of points){
   const row=chartIndicators.fib?lock.fib?.[k]:null;
-  for(const price of [lock.scenario.prices[k],row?.[0],row?.[6]]){
+  const exact=candles[k-1];
+  for(const price of [lock.scenario.prices[k],row?.[0],row?.[6],exact?.h,exact?.l]){
    if(!Number.isFinite(price))continue;
    base.lo=Math.min(base.lo,price);base.hi=Math.max(base.hi,price);
   }
- }
+ }}
 }
 const activeSwitchGuide=!chartJumpSegment&&!viewOffset&&window.btcChartLevelVisible?.('switch')!==false?window.btcLiveSwitchLevel?.():null;
 if(activeSwitchGuide&&Number.isFinite(activeSwitchGuide.price)&&verticalZoom===1&&Math.abs(verticalPan)<1e-9){base.lo=Math.min(base.lo,activeSwitchGuide.price);base.hi=Math.max(base.hi,activeSwitchGuide.price);const pad=Math.max(2,(base.hi-base.lo)*.04);base.lo-=pad;base.hi+=pad;}
@@ -16259,7 +16332,7 @@ resumeState();renderState();
  if(enabled)void acquire();
  else report('화면 유지 OFF · 아이폰 자동 잠금 설정 적용');
 })();
-</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=ranked-forecast-slot-420"></script><style>
+</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=slot-preservation-20261204"></script><style>
 /* The Windows launcher opens this page using Edge or Chrome. */
 #hanine-windows #disparityStageInspectorText {font-size:16px;font-weight:700;line-height:1.25}
 
