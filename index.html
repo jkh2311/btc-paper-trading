@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261204-no-chart-search-cache"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261204-restore-f1ab643-comparison-drawings"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2122,7 +2122,7 @@ html.hanine-mobile-forecast #expandedForecastMenu:not([hidden]){
 <option value="1h">1시간</option><option value="2h">2시간</option><option value="4h" selected>4시간</option><option value="6h">6시간</option>
 <option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option>
 </select>
-<div style="color:#c8deed;font-size:11px;margin:7px 0 4px">유사검색 기준: 기존 종합 지표</div>
+<label for="indicatorPatternBasis" style="display:block;color:#c8deed;font-size:11px;margin:7px 0 4px">유사검색 기준</label><select id="indicatorPatternBasis" aria-label="유사검색 기준" style="width:100%;background:#203c57;border:1px solid #6587a8;border-radius:6px;color:#e8f5ff;padding:7px;font-size:12px"><option value="combined">기존 종합 지표 기준</option><option value="ma">이동평균선 전용 기준</option></select>
 <div id="indicatorPatternHint" style="font-size:10px;color:#a9bfd3;line-height:1.6;margin:5px 0 7px">볼린저밴드·이평선·RMI·이격도 비교. BTC 절대가격 제외 · 유사도는 승률 아님</div>
 <button id="indicatorPatternSearch" type="button" style="font-size:12px;padding:7px;background:#284b69;border:1px solid #648bad;color:#e4f6ff;border-radius:6px;width:100%">선택한 시간봉 유사 패턴 검색</button><button id="indicatorPatternResearch" type="button" disabled style="font-size:12px;padding:7px;background:#284b69;border:1px solid #648bad;color:#e4f6ff;border-radius:6px;width:100%;margin-top:5px">재검색 (이전 결과 제외)</button>
 <div id="indicatorPatternStatus" role="status" aria-live="polite" style="font-size:11px;margin-top:6px;color:#aacee7;line-height:1.55"></div>
@@ -3006,7 +3006,7 @@ async function loadDailyHistory(){
     }
     candles['1d']=combined;
     dailyHistoryReady=true;
-    
+    void saveChartHistorySnapshot('1d',Date.UTC(2017,7,17));
     if($('tf').value==='1d'){resetStableChartScale();draw();drawRmi();}
   }catch(e){
     // Even if the spot endpoint is temporarily unavailable, retain any
@@ -3016,7 +3016,7 @@ async function loadDailyHistory(){
       if($('tf').value==='1d'&&viewOffset>0&&before!==undefined)
         viewOffset+=combined.filter(b=>b.t<before).length;
       candles['1d']=combined;
-      
+      void saveChartHistorySnapshot('1d',null);
     }
     console.warn('일봉 2017년 내역 불러오기 실패',e);
     if($('tf').value==='1d'){$('dailyHistoryJump').title='과거 일봉 조회 실패 · 다시 시도 가능: '+e.message;draw();drawRmi();}
@@ -3046,25 +3046,148 @@ const HISTORY_SOURCE_TF={'10m':'5m','45m':'15m'};
 const historyReadyUntil={},historyLoading={},historyRetryAt={};
 const fullWeekMonthLoaded={'1w':false,'1M':false};
 const fullWeekMonthBusy={'1w':false,'1M':false};
-// Historical OHLCV is kept only in active chart data. Remove only the retired
-// chart database and automatic comparison records, never account vaults.
-function removeObsoleteChartCaches(){
- try{window.indexedDB?.deleteDatabase('btc-chart-ohlcv-v303');}catch(_){}
- for(const key of ['hanine-auto-comparison-v1','hanine-shared-pattern-selection-v1']){
-  try{localStorage.removeItem(key);}catch(_){}
- }
- try{
-  const key='hanine-last-screen-v345',row=JSON.parse(localStorage.getItem(key)||'null');
-  if(row?.mode==='compare')localStorage.setItem(key,JSON.stringify({...row,mode:'tab',comparison:null}));
- }catch(_){}
+// IndexedDB chart-only historical OHLCV cache. No API keys, personal data,
+// positions, paper signals, or trading state enter this database. Browser
+// eviction/private mode can remove it, so network fallback remains essential.
+const CHART_HISTORY_DB='btc-chart-ohlcv-v303';
+const CHART_HISTORY_STORE='full',CHART_SEGMENT_STORE='jumps';
+let chartHistoryDbPromise=null,chartHistoryCacheReady=false;
+let cachedChartSegments=Object.create(null),chartHistoryCacheNotice='';
+function openChartHistoryDb(){
+ if(!window.indexedDB)return Promise.reject(Error('이 기기에서 IndexedDB를 사용할 수 없음'));
+ if(chartHistoryDbPromise)return chartHistoryDbPromise;
+ chartHistoryDbPromise=new Promise((resolve,reject)=>{
+  const request=indexedDB.open(CHART_HISTORY_DB,1);
+  request.onupgradeneeded=()=>{
+   const db=request.result;
+   if(!db.objectStoreNames.contains(CHART_HISTORY_STORE))
+    db.createObjectStore(CHART_HISTORY_STORE,{keyPath:'tf'});
+   if(!db.objectStoreNames.contains(CHART_SEGMENT_STORE))
+    db.createObjectStore(CHART_SEGMENT_STORE,{keyPath:'tf'});
+  };
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||Error('차트 캐시 저장소 연결 실패'));
+ }).catch(e=>{chartHistoryDbPromise=null;throw e});
+ return chartHistoryDbPromise;
 }
-function normalizeHistoricalBars(raw){
+async function chartCacheRead(store,key){
+ const db=await openChartHistoryDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(store,'readonly'),req=tx.objectStore(store).get(key);
+  req.onsuccess=()=>resolve(req.result||null);
+  req.onerror=()=>reject(req.error||Error('차트 캐시 읽기 실패'));
+ });
+}
+async function chartCacheWrite(store,row){
+ const db=await openChartHistoryDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(store,'readwrite');
+  tx.objectStore(store).put(row);
+  tx.oncomplete=()=>resolve(true);
+  tx.onerror=()=>reject(tx.error||Error('차트 캐시 저장 실패'));
+  tx.onabort=()=>reject(tx.error||Error('차트 캐시 저장 중단'));
+ });
+}
+function normalizeChartCacheBars(raw){
  if(!Array.isArray(raw))return [];
  return raw.filter(b=>b&&Number.isFinite(b.t)&&Number.isFinite(b.o)&&
   Number.isFinite(b.h)&&Number.isFinite(b.l)&&Number.isFinite(b.c)&&
   b.t>0&&b.o>0&&b.h>=b.l&&b.l>0&&b.c>0&&Number.isFinite(b.v)&&b.v>=0)
   .map(b=>({t:b.t,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,
     ...(b.source==='spot'?{source:'spot'}:{})}));
+}
+async function saveChartHistorySnapshot(tf,completeFrom){
+ if(demo)return false;
+ const bars=tf==='1m'?(minuteChartArchive||candles['1m']):candles[tf];
+ if(!Array.isArray(bars)||bars.length<22)return false;
+ const clean=normalizeChartCacheBars(tf==='45m'?bars.filter(b=>b.t!==fortyFiveFormingTime&&b.t<candleOpenTime(tf,Date.now())):bars);
+ if(clean.length<22)return false;
+ try{
+  // A completeFrom marker is only written after the relevant full-history
+  // loader successfully reaches its historical boundary.
+  const prior=await chartCacheRead(CHART_HISTORY_STORE,tf);
+  const validFrom=Number.isFinite(completeFrom)?completeFrom:
+   Number.isFinite(prior?.completeFrom)?prior.completeFrom:null;
+  await chartCacheWrite(CHART_HISTORY_STORE,{tf,bars:clean,
+   completeFrom:validFrom,savedAt:Date.now(),version:1});
+  chartHistoryCacheNotice='기기 캐시 저장 ✓';
+  return true;
+ }catch(e){
+  chartHistoryCacheNotice='기기 캐시 저장 실패 (공간/권한 확인)';
+  console.warn('차트 캐시 저장 실패',tf,e);
+  return false;
+ }
+}
+async function saveCachedChartSegment(segment){
+ if(demo||!segment||!segment.tf)return;
+ const bars=normalizeChartCacheBars(segment.bars);
+ if(bars.length<22)return;
+ const tf=segment.tf,existing=cachedChartSegments[tf]||[];
+ const first=bars[0].t,last=bars.at(-1).t;
+ const duration=candleDuration[tf]||60000;
+ const overlapping=existing.filter(x=>x.bars?.length&&
+  x.bars[0].t<=last+duration&&x.bars.at(-1).t>=first-duration);
+ const merged=overlapping.reduce((a,x)=>mergeDailyCandles(a,x.bars),bars);
+ const preserved=existing.filter(x=>!overlapping.includes(x));
+ // Keep every successfully downloaded, non-overlapping date range as long
+ // as the device has storage. No arbitrary last-12-jumps expiration.
+ const chunks=[...preserved,{bars:merged,savedAt:Date.now()}]
+  .sort((a,b)=>a.savedAt-b.savedAt);
+ cachedChartSegments[tf]=chunks;
+ try{await chartCacheWrite(CHART_SEGMENT_STORE,{tf:tf==='30s'?'futures-30s':tf,chunks,version:1})}
+ catch(e){console.warn('날짜 이동 구간 캐시 저장 불가',e)}
+}
+let chartCacheFlushAt=0,chartCacheFlushBusy=false;
+// Incremental recent updates are persisted occasionally, never during each
+// tick/gesture. The initial fetch is also cached even before deep loading.
+function scheduleChartCacheFlush(){
+ if(demo||!chartHistoryCacheReady||chartCacheFlushBusy||
+    Date.now()-chartCacheFlushAt<20*60000)return;
+ chartCacheFlushAt=Date.now();chartCacheFlushBusy=true;
+ setTimeout(async()=>{
+  try{
+   for(const tf of ['1m','3m','5m','10m','15m','30m','45m','1h','2h','4h','6h','12h','1d','1w','1M'])
+    await saveChartHistorySnapshot(tf,null);
+  }finally{chartCacheFlushBusy=false}
+ },80);
+}
+function cachedSegmentFor(tf,time){
+ const chunks=cachedChartSegments[tf]||[];
+ const match=chunks.find(x=>x.bars?.length>=22&&
+  x.bars[0].t<=time&&x.bars.at(-1).t>=time);
+ return match?{tf,bars:match.bars}:null;
+}
+async function restoreChartHistoryCache(){
+ try{
+  // Wait for app declarations + base 1000-bar live data; merging in either
+  // order preserves live values for overlapping timestamps.
+  const tfList=['1s','30s','1m','3m','5m','10m','15m','30m','45m','1h','2h','4h','6h','12h','1d','1w','1M'];
+  for(const tf of tfList){
+   const row=await chartCacheRead(CHART_HISTORY_STORE,tf).catch(()=>null);
+   const saved=normalizeChartCacheBars(row?.bars);
+   if(saved.length>=22){
+    if(tf==='1m')minuteChartArchive=mergeDailyCandles(saved,minuteChartArchive||[]);
+    else candles[tf]=mergeDailyCandles(saved,candles[tf]||[]);
+    if(Number.isFinite(row.completeFrom)){
+     if(tf==='1d'&&row.completeFrom<=Date.UTC(2017,7,17))dailyHistoryReady=true;
+     else if(['1w','1M'].includes(tf)&&row.completeFrom<=Date.UTC(2017,7,17))
+      fullWeekMonthLoaded[tf]=true;
+     else historyReadyUntil[tf]=row.completeFrom;
+    }
+   }
+   const segmentRow=await chartCacheRead(CHART_SEGMENT_STORE,tf==='30s'?'futures-30s':tf).catch(()=>null);
+   if(Array.isArray(segmentRow?.chunks)){
+    cachedChartSegments[tf]=segmentRow.chunks.filter(x=>
+     Array.isArray(x?.bars)&&x.bars.length>=22);
+   }
+  }
+  chartHistoryCacheNotice='저장된 차트 불러오기 완료';
+ }catch(e){console.warn('차트 캐시 복구 실패',e)}
+ finally{
+  chartHistoryCacheReady=true;
+  updateDailyHistoryJump();updateIntradayHistoryJump();
+  if(!demo){tenMinuteSourceCache=null;fortyFiveSourceSignature=null;syncFortyFiveMinuteCandles(true);syncMinuteChartArchive();draw();drawRmi();requestChartGapRepairs()}
+ }
 }
 // The full-history button joins Binance Futures from launch (Sep 2019)
 // with earlier Binance Spot OHLCV (Aug 2017); spot is chart-only.
@@ -3098,7 +3221,7 @@ async function loadFullWeekMonthHistory(tf){
   // A later explicit click on a search result switches the visible chart.
   candles[tf]=mergeDailyCandles(spot,mergeDailyCandles(future,candles[tf]));
   fullWeekMonthLoaded[tf]=true;
-  
+  void saveChartHistorySnapshot(tf,Date.UTC(2017,7,17));
   if($('tf').value===tf){
    if(status)status.textContent=(tf==='1w'?'주봉':'월봉')+
     ' 전체 과거 연결 완료 · 2017년 이후 현물/선물 기록 · 현재까지 탐색 가능';
@@ -3169,6 +3292,7 @@ async function openPcMinuteHistory(tf){
   if(tf==='1m')minuteChartArchive=bars;
   else candles[tf]=bars;
   historyReadyUntil[tf]=start;
+  if(pages.length)void saveChartHistorySnapshot(tf,start);
   if($('tf').value===tf){chartJumpSegment=null;centerChartOnTimestamp(bars,start);}
   pcMinuteQueries.delete(tf);
  }catch(e){
@@ -3272,7 +3396,7 @@ async function loadTwoMonthMinuteChart(){
   // Binance latest/WS-confirmed values win for matching minutes.
   minuteChartArchive=mergeDailyCandles(all,candles['1m']);
   syncMinuteChartArchive();
-  
+  void saveChartHistorySnapshot('1m',start);
   if($('tf').value==='1m'){
    // The current/rightmost chart remains the starting viewport.
    chartJumpSegment=null;viewOffset=0;
@@ -3347,7 +3471,7 @@ async function loadOneYearThirtyMinuteChart(){
   // Merge the latest Binance/WS data ONLY after successful full history.
   candles[tf]=mergeDailyCandles(ordered,candles[tf]);
   historyReadyUntil[tf]=cutoff;
-  
+  void saveChartHistorySnapshot(tf,cutoff);
   if($('tf').value===tf){
    chartJumpSegment=null;viewOffset=0;
    crosshairIndex=null;futureCrosshairSlot=null;crosshairPrice=null;
@@ -3420,7 +3544,7 @@ async function loadThreeMonthThreeMinuteChart(){
   // Merge the latest Binance/WS data ONLY after successful full history.
   candles[tf]=mergeDailyCandles(ordered,candles[tf]);
   historyReadyUntil[tf]=cutoff;
-  
+  void saveChartHistorySnapshot(tf,cutoff);
   if($('tf').value===tf){
    chartJumpSegment=null;viewOffset=0;
    crosshairIndex=null;futureCrosshairSlot=null;crosshairPrice=null;
@@ -3485,7 +3609,7 @@ async function loadIntradayHistory(tf){
     if(!Number.isFinite(first)||first>cutoff+candleDuration[tf]*2)
       throw Error('요청한 과거 시작 날짜까지 데이터가 없습니다');
     historyReadyUntil[tf]=cutoff;
-    
+    void saveChartHistorySnapshot(tf,cutoff);
     return true;
   }catch(e){
     console.warn('과거 '+tf+' 데이터 조회 실패',e);
@@ -3493,7 +3617,7 @@ async function loadIntradayHistory(tf){
     return false;
   }finally{
     historyLoading[tf]=false;updateIntradayHistoryJump();
-    
+    void saveChartHistorySnapshot(tf,null);
     if($('tf').value===tf){draw();drawRmi();}
   }
 }
@@ -3571,7 +3695,7 @@ function firstMissingChartWindow(tf,bars){
  return null;
 }
 function requestChartGapRepairs(){
- if(demo||gapRepairPumpQueued||gapRepairRunning)return;
+ if(demo||!chartHistoryCacheReady||gapRepairPumpQueued||gapRepairRunning)return;
  gapRepairPumpQueued=true;
  setTimeout(()=>{gapRepairPumpQueued=false;void repairChartHistoryGaps()},100);
 }
@@ -3606,7 +3730,7 @@ async function repairChartGapPage(tf,gap){
  return aggregateChartSource(tf,collected);
 }
 async function repairChartHistoryGaps(){
- if(gapRepairRunning||demo)return;
+ if(gapRepairRunning||demo||!chartHistoryCacheReady)return;
  gapRepairRunning=true;
  let foundWork=false;
  try{
@@ -3643,7 +3767,7 @@ async function repairChartHistoryGaps(){
      state.failUntil=Date.now()+120000;
     }else{
      state.failUntil=0;
-     
+     void saveChartHistorySnapshot(tf,null);
      if($('tf')?.value===tf&&!chartJumpSegment){
       draw();drawRmi();
      }
@@ -3680,7 +3804,7 @@ async function refresh(){if(working||demo)return;working=true;$('status').textCo
  candles[tf]=tf==='1m'?mergeMinuteCandles(old,incoming):
   old?.length?mergeDailyCandles(old,incoming):incoming;ok++}else errors.push(tfs[i]+': '+String(r.reason.message||r.reason))});syncTenMinuteCandles();syncFortyFiveMinuteCandles(true);syncMinuteChartArchive();if(candles['1m']&&(!lastTickAt||Date.now()-lastTickAt>12000)){last=candles['1m'].at(-1).c;lastTickAt=Date.now()}$('status').textContent='캔들 연결 '+ok+'/'+tfs.length+(errors.length?' · 오류: '+errors.join(' | '):' · 캔들 보정 15초');if(!ok){$('mode').textContent='연결 실패';if(!wsConnected)showMarketConnectionError('캔들 조회 실패 · 연결 상태를 확인하고 다시 시도해 주세요.')}else if(wsConnected)hideMarketConnectionError();working=false;detectDailyConvergence();renderMarketRegimeBadge();process();if(out[tfs.indexOf('1m')]?.status==='fulfilled')maybeEvaluateAutoPaperSignals();
 if(!wsConnected)render();else scheduleLivePaint();
-if(ok>0)requestChartGapRepairs();
+if(ok>0){scheduleChartCacheFlush();requestChartGapRepairs();}
 if(candles['1m']?.length)void loadFiveDayMinuteHistory();if($('tf').value==='1d'&&!dailyHistoryReady)void loadDailyHistory();}
 async function tick(){if(demo||priceBusy||(wsConnected&&Date.now()-lastTickAt<3000))return;priceBusy=true;try{let r=await fetch('https://fapi.binance.com/fapi/v1/ticker/price?symbol=BTCUSDT',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('HTTP '+r.status);let d=await r.json(),p=Number(d.price);if(!(p>0))throw Error('가격 형식 오류');if(!wsConnected||Date.now()-lastTickAt>3000){last=p;lastTickAt=Date.now();advanceLiveCandles(p,Date.now());syncMinuteChartArchive(true);process();scheduleLivePaint()}}catch(e){$('status').textContent='가격 갱신 오류: '+e.message+' · 마지막 수신가를 표시 중';if(!wsConnected&&!last)showMarketConnectionError('BTC 시세 조회 실패 · 실시간 연결 재시도 중')}finally{priceBusy=false}}// Binance USD-M Futures raw trade stream; browser receives trades immediately.
 // DOM/Canvas drawing is throttled separately to avoid blocking iPhone WebSocket processing.
@@ -3837,7 +3961,7 @@ function paintLivePrice(){
 }
 let patternComparePaintQueued=false,lastPatternComparePaintAt=0;
 function scheduleLivePaint(){
-  if(document.visibilityState==='hidden'&&!(patternPopup&&!patternPopup.closed&&patternWindowVisible())&&![...patternWindows.keys()].some(w=>!w.closed&&w.document.visibilityState!=='hidden'))return;
+  if(document.visibilityState==='hidden'&&!(patternPopup&&!patternPopup.closed&&patternWindowVisible()))return;
   if(!pricePaintQueued){
     pricePaintQueued=true;
     pricePaintTimer=setTimeout(paintLivePrice,Math.max(0,80-(Date.now()-lastPricePaintAt)));
@@ -3890,6 +4014,7 @@ function addFuturesThirtyTrade(buckets,time,price,qty){
   bar.h=Math.max(bar.h,price);bar.l=Math.min(bar.l,price);bar.v+=qty;
  }else buckets.set(t,{t,o:price,h:price,l:price,c:price,v:qty,first:time,last:time});
 }
+function futuresThirtyDayKey(day){return 'futures-30s-'+new Date(day).toISOString().slice(0,10);}
 function validFuturesThirtyDay(bars,day){
  return Array.isArray(bars)&&bars.length>0&&bars.every((b,i)=>Number.isFinite(b.t)&&b.t>=day&&b.t<day+FUTURES_ARCHIVE_DAY&&b.t%FUTURES_THIRTY_STEP===0&&
   (i===0||b.t>bars[i-1].t)&&Number.isFinite(b.o)&&b.o>0&&Number.isFinite(b.h)&&Number.isFinite(b.l)&&b.l>0&&Number.isFinite(b.c)&&b.c>0&&Number.isFinite(b.v)&&b.v>=0&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c));
@@ -3901,9 +4026,11 @@ async function loadFuturesThirtyArchiveDay(day){
  try{return await task;}finally{if(futuresThirtyArchiveInflight.get(day)===task)futuresThirtyArchiveInflight.delete(day);}
 }
 async function readFuturesThirtyArchiveDay(day){
- const date=new Date(day).toISOString().slice(0,10);
+ const date=new Date(day).toISOString().slice(0,10),key=futuresThirtyDayKey(day);
+ const cached=await chartCacheRead(CHART_HISTORY_STORE,key).catch(()=>null);
+ if(validFuturesThirtyDay(cached?.bars,day))return cached.bars;
  const url='https://data.binance.vision/data/futures/um/daily/aggTrades/BTCUSDT/BTCUSDT-aggTrades-'+date+'.zip';
- const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(90000)});
+ const response=await fetch(url,{signal:AbortSignal.timeout(90000)});
  if(response.status===404)return null;
  if(!response.ok)throw Error('일별 선물 데이터 HTTP '+response.status);
  const zip=await response.arrayBuffer(),view=new DataView(zip);
@@ -3927,8 +4054,9 @@ async function readFuturesThirtyArchiveDay(day){
   if(performance.now()-yieldAt>16){await new Promise(resolve=>setTimeout(resolve,0));yieldAt=performance.now();}
  }
  if(tail)consume(tail);
- const bars=normalizeHistoricalBars([...buckets.values()].sort((a,b)=>a.t-b.t));
+ const bars=normalizeChartCacheBars([...buckets.values()].sort((a,b)=>a.t-b.t));
  if(!validFuturesThirtyDay(bars,day))throw Error('일별 선물 체결 데이터 오류');
+ await chartCacheWrite(CHART_HISTORY_STORE,{tf:key,bars}).catch(()=>{});
  return bars;
 }
 function prependAdjacentThirtyBars(older,newer){
@@ -4007,7 +4135,12 @@ function openFuturesThirtyMonthView(){
  draw();drawRmi();return true;
 }
 async function loadFuturesThirtyDays(days,active){
+ // IndexedDB holds compact 30-second OHLCV, not the large source ZIPs.
  const missing=days.filter(d=>!futuresThirtyDays.has(d));
+ const cached=await Promise.all(missing.map(async d=>[d,await chartCacheRead(CHART_HISTORY_STORE,futuresThirtyDayKey(d)).catch(()=>null)]));
+ let restored=false;
+ for(const [day,row] of cached)if(validFuturesThirtyDay(row?.bars,day)){futuresThirtyDays.set(day,row.bars);restored=true;}
+ if(restored)rebuildFuturesThirtyArchive();
  // Bound concurrency and never accelerate the private/trading REST calls.
  const pending=missing.filter(d=>!futuresThirtyDays.has(d)&&Date.now()>=(futuresThirtyUnavailable.get(d)||0));
  for(let i=0;i<pending.length&&active();i+=2){
@@ -4211,7 +4344,7 @@ async function refreshSpotSecondChart(){
   if(!response.ok)throw Error('HTTP '+response.status);
   const raw=await response.json();
   if(!Array.isArray(raw))throw Error('현물 캔들 응답 오류');
-  const next=normalizeHistoricalBars(raw.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5],source:'spot'})));
+  const next=normalizeChartCacheBars(raw.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5],source:'spot'})));
   if(!next.length)return;
   const contiguous=last&&next[0].t<=last+1000;
   spotSecondBars=mergeDailyCandles(contiguous?spotSecondBars:[],next).slice(-5000);
@@ -6899,7 +7032,7 @@ async function extendJumpHistory(direction,segment){
      (direction==='before'?first-adjacent<=step:adjacent-last<=step)){
    segment.bars=direction==='before'?
     mergeDailyCandles(additions,original):mergeDailyCandles(original,additions);
-   
+   void saveCachedChartSegment(segment);
    if(direction==='after'){
     // Adding to the right increases the end-anchored offset. Preserve the
     // exact candle and screen position the user was browsing.
@@ -6972,6 +7105,12 @@ async function jumpChartToUtc(requestedTime){
   if(status)status.textContent='바이낸스 선물 30초봉 · 날짜 이동 완료';
   return;
  }
+ const cached=cachedSegmentFor(tf,target);
+ if(cached){
+  chartJumpSegment=cached;
+  if(status)status.textContent='기기에 저장된 차트 · 추가 다운로드 없이 이동';
+  centerChartOnTimestamp(cached.bars,target);return;
+ }
  chartJumpBusy=true;if(button)button.disabled=true;
  if(status)status.textContent='선택한 날짜 주변 캔들 불러오는 중…';
  try{
@@ -6993,7 +7132,7 @@ async function jumpChartToUtc(requestedTime){
      Math.min(candleOpenTime(tf,Date.now())-1,target+duration*15-1));
     if($('tf').value!==tf)return;
     if(!bars.some(b=>b.t===target))throw Error('선택한 시각의 선물 30초봉이 부족합니다');
-    chartJumpSegment={tf,bars};
+    chartJumpSegment={tf,bars};void saveCachedChartSegment(chartJumpSegment);
     centerChartOnTimestamp(bars,target);
     if(status)status.textContent='바이낸스 선물 30초봉 · 날짜 이동 완료';
     return;
@@ -7027,7 +7166,7 @@ async function jumpChartToUtc(requestedTime){
      throw Error('해당 시간대의 거래소 캔들을 찾지 못했어');
    if($('tf').value!==tf)return;
    chartJumpSegment={tf,bars};
-   
+   void saveCachedChartSegment(chartJumpSegment);
    centerChartOnTimestamp(bars,target);
    if(status)status.textContent='이동 완료 · '+tf+' · 한국시간 기준 · 최신 복귀 가능';
  }catch(e){
@@ -7066,13 +7205,49 @@ function indicatorPatternConfig(tf){
  return {window:60,lookahead:24,ma:[5,10,20,40,60,90,120,160,200],disparity:[20,50,200],bb:20,rmiLength:14,rmiMomentum:5,
   returns:[6,12,24],name:SIMILAR_PATTERN_LABELS[tf]+' · 60봉 비교 · 메인과 동일 이평 5·10·20·40·60·90·120·160·200'};
 }
-// Combined indicator search is the only supported ranking method.
-// Legacy MA-only results are not relabelled as combined results.
-function normalizePatternSearchBasis(){return 'combined';}
-function patternSearchBasisLabel(){return '기존 종합 지표';}
-function patternSearchKey(tf){return tf+':combined';}
-function isLegacyMASearchSnapshot(snap){return snap?.searchBasis==='ma';}
-function combinedComparisonSnapshot(value){return value?.comparison&&!isLegacyMASearchSnapshot(value.comparison)?value:null;}
+function normalizePatternSearchBasis(basis){return basis==='ma'?'ma':'combined';}
+function patternSearchBasisLabel(basis){return basis==='ma'?'이평선 전용':'기존 종합 지표';}
+function patternSearchKey(tf,basis){return tf+':'+normalizePatternSearchBasis(basis);}
+// MA-only search: normalized MA-to-MA geometry, three-bar MA slope,
+// and adjacent MA spacing. No close-to-MA disparity, BB, RMI or volume.
+// A contiguous warmup prevents SMA values across missing candles.
+function historicalMAOnlyFeatures(bars,config,tf){
+ const n=bars.length,periods=config.ma,m=periods.length;
+ const sums=new Float64Array(n+1),features=new Array(n).fill(null);
+ let run=0;const required=Math.max(...periods)+3;
+ for(let i=0;i<n;i++){
+  const c=Number(bars[i].c);
+  if(!(c>0&&Number.isFinite(c)))return [];
+  sums[i+1]=sums[i]+c;
+  run=i>0&&bars[i].t===nextCandleTime(tf,bars[i-1].t,1)?run+1:1;
+  if(run<required)continue;
+  const ma=periods.map(p=>(sums[i+1]-sums[i+1-p])/p);
+  const past=periods.map(p=>(sums[i-2]-sums[i-2-p])/p);
+  if(ma.some(v=>!(v>0))||past.some(v=>!(v>0)))continue;
+  const slow=ma[m-1];
+  features[i]=[...ma.map(v=>(v/slow-1)*100),
+   ...ma.map((v,j)=>(v/past[j]-1)*100),
+   ...ma.slice(0,-1).map((v,j)=>(v/ma[j+1]-1)*100)];
+ }
+ return features;
+}
+function indicatorMAOnlyDistance(features,a,b,config){
+ const m=config.ma.length,stride=config.window>=40?2:1;
+ let geometry=0,slope=0,gaps=0,total=0;
+ const clip=(v,scale)=>Math.min(3,Math.abs(v)/scale);
+ for(let k=0;k<config.window;k+=stride){
+  const p=features[a-k],q=features[b-k];if(!p||!q)return Infinity;
+  const w=1.5-.5*k/Math.max(1,config.window-1);
+  for(let j=0;j<m;j++){
+   geometry+=w*clip(p[j]-q[j],2.7)/m;
+   slope+=w*clip(p[m+j]-q[m+j],.55)/m;
+  }
+  for(let j=0;j<m-1;j++)gaps+=w*clip(p[2*m+j]-q[2*m+j],1.4)/(m-1);
+  total+=w;
+ }
+ // Preserve the relative MA-only weights of the existing combined search.
+ return total?(.33*geometry+.32*slope+.21*gaps)/(.86*total):Infinity;
+}
 function historicalPatternFeatures(bars,config){
  const n=bars.length,maLengths=config.ma;
  const sums=new Float64Array(n+1),squares=new Float64Array(n+1);
@@ -7159,16 +7334,17 @@ function indicatorPatternContinuous(bars,tf,from,to){
   if(bars[j].t!==nextCandleTime(tf,bars[j-1].t,1))return false;
  return true;
 }
-async function historicalPatternCandidates(bars,tf,now=Date.now(),onProgress=null,excludedTimes=[]){
- const config=indicatorPatternConfig(tf),n=bars.length;
- const warmup=Math.max(config.bb,...config.ma,...config.disparity);
+async function historicalPatternCandidates(bars,tf,now=Date.now(),onProgress=null,excludedTimes=[],basis='combined'){
+ const config=indicatorPatternConfig(tf),n=bars.length,maOnly=basis==='ma';
+ const warmup=maOnly?Math.max(...config.ma)+3:Math.max(config.bb,...config.ma,...config.disparity);
  if(n<warmup+config.window+config.lookahead+3)return [];
  // If the last bar is still forming, exclude it. If already closed, use it.
  let present=n-1;
  while(present>=0&&nextCandleTime(tf,bars[present].t,1)>now)present--;
  if(present<warmup+config.window)return [];
  if(!indicatorPatternContinuous(bars,tf,present-config.window+1,present))return [];
- const features=historicalPatternFeatures(bars.slice(0,present+1),config);
+ const closed=bars.slice(0,present+1);
+ const features=maOnly?historicalMAOnlyFeatures(closed,config,tf):historicalPatternFeatures(closed,config);
  if(!features[present])return [];
  const picks=[],minIndex=warmup+config.window-2,
   maxIndex=present-config.window-config.lookahead;
@@ -7184,7 +7360,7 @@ async function historicalPatternCandidates(bars,tf,now=Date.now(),onProgress=nul
   if(excludedIndices.some(j=>Math.abs(j-i)<config.window))continue;
   if(!features[i]||!indicatorPatternContinuous(bars,tf,i-config.window+1,i))continue;
   // A comparison cannot straddle a missing market candle.
-  const distance=indicatorPatternDistance(features,present,i,config);
+  const distance=maOnly?indicatorMAOnlyDistance(features,present,i,config):indicatorPatternDistance(features,present,i,config);
   if(Number.isFinite(distance))picks.push({index:i,distance});
  }
  picks.sort((a,b)=>a.distance-b.distance);
@@ -7233,104 +7409,6 @@ async function loadIndicatorPatternHistory(tf){
 }
 // Read-only dual chart view for a selected similarity match.
 let patternComparison=null,patternCompareBodyOverflow='',patternPopupTimers=[];
-const patternWindows=new Map();
-let patternWindowTemplates=null,patternWindowSerial=0,patternPassiveRender=false,patternBusyCount=0,patternPreviewOwner=null,patternLockOwner=null,patternClosingAll=false;
-const patternBusyOwners=new Map();
-function rememberPatternWindowTemplates(){
- if(!patternWindowTemplates)patternWindowTemplates=[$('patternCompare'),$('patternCompareEntryModal')].filter(Boolean).map(n=>n.cloneNode(true));
-}
-function patternWindowCapture(){
- return {win:patternPopup,roots:patternPopupRoots,state:patternComparison,timers:patternPopupTimers,
-  drawing:{...compareDrawing},live:[lastRenderedLiveTick,lastRenderedLiveBar,lastRenderedQuoteFresh]};
-}
-function patternWindowInstall(c){
- patternPopup=c.win;patternPopupRoots=c.roots;patternComparison=c.state;patternPopupTimers=c.timers;
- Object.assign(compareDrawing,c.drawing);
- [lastRenderedLiveTick,lastRenderedLiveBar,lastRenderedQuoteFresh]=c.live;
-}
-function patternWindowRecord(){
- const r=patternWindows.get(patternPopup);if(r)Object.assign(r,patternWindowCapture());return r;
-}
-function patternWindowBlocked(){
- return patternBusyCount>0||patternManualBusy||patternManualRefreshBusy||patternManualExtendBusy||!!patternEntrySession||
-  document.body.classList.contains('pattern-compare-real-order')||$('entrySheet')?.style.display==='block';
-}
-function patternBusy(task){
- const owner=patternComparison;
- patternBusyCount++;patternBusyOwners.set(owner,(patternBusyOwners.get(owner)||0)+1);
- const finish=()=>{patternBusyCount--;const n=(patternBusyOwners.get(owner)||1)-1;if(n)patternBusyOwners.set(owner,n);else patternBusyOwners.delete(owner);};
- let result;try{result=task();}catch(e){finish();throw e;}
- return Promise.resolve(result).finally(finish);
-}
-function deactivatePatternWindow(){
- closeForecastSlotMenu();
- for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])$(id)?.dispatchEvent(new Event('pattern-window-deactivate'));
- if(compareDrawing.gesture?.mode==='edit')drawSave();
- compareDrawing.gesture=null;compareDrawing.lastTap=null;
- patternWindowRecord();
-}
-function activatePatternWindow(win){
- if(patternPopup===win)return true;
- const target=patternWindows.get(win);
- if(!target||win.closed||patternClosingAll||patternPassiveRender)return false;
- if(patternWindowBlocked()){
-  const msg=target.roots[0]?.querySelector('#patternCompareDisplayTfStatus');
-  if(msg)msg.textContent='다른 비교창 조회 또는 주문 확인 진행 중 · 완료 후 다시 선택해 주세요.';
-  return false;
- }
- if(patternPopup)deactivatePatternWindow();
- patternWindowInstall(target);
- if(patternComparison){patternCompareBlendButton();refreshPatternComparisonCandles();renderPatternComparison();}
- return true;
-}
-function runPatternWindow(win,task){
- if(patternClosingAll||win.closed||!patternWindows.has(win))return;
- if(patternPopup===win){task();return;}
- const target=patternWindows.get(win);
- if(!target?.state||patternPassiveRender)return;
- const active=patternWindowCapture(),was=patternPassiveRender;
- patternPassiveRender=true;patternWindowInstall(target);
- try{task();}catch(e){console.warn('비활성 비교창 표시 갱신 실패',e);}
- finally{Object.assign(target,patternWindowCapture());patternWindowInstall(active);patternPassiveRender=was;}
-}
-function closeOtherPatternWindow(win){
- const c=patternWindows.get(win);if(!c)return;
- for(const timer of c.timers||[])win.clearInterval(timer);
- patternWindows.delete(win);
- if(patternPreviewOwner===c.state)patternPreviewOwner=null;
- if(!win.closed)try{win.close();}catch(_){}
-}
-function installPatternPopupEvents(win,doc){
- const allow=e=>{
-  if(e.target?.closest?.('#patternCompareClose')){
-   if(patternPopup!==win&&e.type==='click'){e.preventDefault();e.stopImmediatePropagation();closeOtherPatternWindow(win);}
-   return;
-  }
-  if(patternPopup===win){
-   // An earlier window may have been closed during a pending request.
-   // Its completion must not race a new user's request/order confirmation.
-   if(patternBusyCount>0&&!patternBusyOwners.has(patternComparison)){
-    e.preventDefault();e.stopImmediatePropagation();return;
-   }
-   return;
-  }
-  if(activatePatternWindow(win))return;
-  e.preventDefault();e.stopImmediatePropagation();
- };
- for(const type of ['pointerdown','click','dblclick','contextmenu','wheel','keydown','change','input'])
-  doc.addEventListener(type,allow,{capture:true,passive:false});
- win.addEventListener('focus',()=>{if(patternWindows.has(win))activatePatternWindow(win);});
- win.addEventListener('resize',()=>win.requestAnimationFrame(()=>runPatternWindow(win,renderPatternComparison)));
- doc.addEventListener('visibilitychange',()=>{if(doc.visibilityState!=='hidden')runPatternWindow(win,()=>{refreshPatternComparisonCandles();renderPatternComparison();});});
- win.addEventListener('blur',()=>{
-  if(patternPopup===win)for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])$(id)?.dispatchEvent(new Event('pattern-window-blur'));
- });
- doc.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault();});
- doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&patternPopup===win){
-  if(!$('patternCompareEntryModal').hidden)closePatternEntry();else if(compareDrawingActive())compareDrawingReset(true);else closePatternComparison();
- }});
- win.addEventListener('pagehide',()=>{if(patternClosingAll)return;if(patternPopup===win)closePatternComparison(true);else closeOtherPatternWindow(win);});
-}
 function desktopPatternWindow(){return document.documentElement.id==='hanine-windows';}
 function patternWindowVisible(){
  return patternPopup&&!patternPopup.closed?patternPopup.document.visibilityState!=='hidden':document.visibilityState!=='hidden';
@@ -7338,24 +7416,19 @@ function patternWindowVisible(){
 function releasePatternWindow(closeNative=true){
  closeForecastSlotMenu();
  const win=patternPopup;if(!win)return;
- const roots=patternPopupRoots;
  for(const timer of patternPopupTimers)win.clearInterval(timer);
- for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])$(id)?.dispatchEvent(new Event('pattern-window-reset'));
- patternWindows.delete(win);
- patternPopup=null;patternPopupRoots=[];patternPopupTimers=[];patternComparison=null;
+ patternPopupTimers=[];
+ for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])
+  $(id)?.dispatchEvent(new Event('pattern-window-reset'));
+ patternPopup=null;
+ for(const root of patternPopupRoots)document.body.appendChild(root);
+ patternPopupRoots=[];
  if(closeNative&&!win.closed)win.close();
- if(!patternClosingAll){
-  const remaining=[...patternWindows.values()].filter(c=>!c.win.closed).at(-1);
-  if(remaining){patternWindowInstall(remaining);remaining.win.focus();if(!patternWindowBlocked())renderPatternComparison();return;}
- }
- for(const root of roots){root.hidden=true;document.body.appendChild(root);}
 }
 function openDesktopPatternWindow(){
  if(!desktopPatternWindow())return true;
- if(patternPopup?.closed)closePatternComparison(true);
- if(patternWindowBlocked()){const s=$('indicatorPatternStatus');if(s)s.textContent='비교창 조회 또는 주문 확인 진행 중 · 완료 후 새 창을 열어 주세요.';return false;}
- rememberPatternWindowTemplates();
- const previous=patternPopup?patternWindowCapture():null;
+ if(patternPopup&&!patternPopup.closed){patternPopup.focus();return true;}
+ if(patternPopup)closePatternComparison(true);
  let win=null;
  try{
   const width=Math.min(1180,Math.max(640,screen.availWidth-80));
@@ -7363,7 +7436,7 @@ function openDesktopPatternWindow(){
   win=window.open('about:blank','_blank','popup=yes,resizable=yes,scrollbars=yes,width='+width+',height='+height);
   if(!win||win.closed)throw Error('popup blocked');
   const doc=win.document;
-  doc.title='한이네 · 과거 유사 지표 패턴 #'+(++patternWindowSerial);
+  doc.title='한이네 · 과거 유사 지표 패턴';
   doc.documentElement.id='hanine-windows';
   doc.body.className='hanine-pattern-popup';
   for(const style of document.querySelectorAll('style,link[rel="stylesheet"]'))
@@ -7377,36 +7450,42 @@ function openDesktopPatternWindow(){
   @media(max-width:800px){body.hanine-pattern-popup #patternCompare:not([hidden]){min-height:660px!important}body.hanine-pattern-popup #patternCompare:not([hidden])>div{display:flex!important;flex-direction:column!important}}
   @media(max-height:620px) and (min-width:801px){body.hanine-pattern-popup #patternCompare:not([hidden]){min-height:450px!important}}`;
   doc.head.appendChild(style);
-  if(previous)deactivatePatternWindow();
-  const fresh=!!previous;
-  const roots=fresh?patternWindowTemplates.map(n=>n.cloneNode(true)):[$('patternCompare'),$('patternCompareEntryModal')].filter(Boolean);
-  if(roots.length!==2)throw Error('비교창 UI 준비 실패');
-  patternPopup=win;patternPopupRoots=roots;patternComparison=null;patternPopupTimers=[];
-  Object.assign(compareDrawing,{tool:null,draft:[],selected:null,editing:false,gesture:null,lastTap:null,handledAt:0});
-  lastRenderedLiveTick=0;lastRenderedLiveBar=0;lastRenderedQuoteFresh=null;
-  for(const root of roots)doc.body.appendChild(root);
-  if(fresh)initPatternComparison(true);
-  const record=patternWindowCapture();patternWindows.set(win,record);
-  for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])$(id)?.dispatchEvent(new Event('pattern-window-reset'));
-  // UI timers only: sockets, account monitor, and execution loops stay in the opener.
+  patternPopup=win;
+  patternPopupRoots=[$('patternCompare'),$('patternCompareEntryModal')].filter(Boolean);
+  for(const root of patternPopupRoots)doc.body.appendChild(root);
+  for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])
+   $(id)?.dispatchEvent(new Event('pattern-window-reset'));
+  // Own the UI-only clocks in the visible comparison window. No extra
+  // market socket, account polling, or order execution loop is started.
   patternPopupTimers=[
    win.setInterval(()=>{if(patternPopup===win&&patternWindowVisible())refreshPatternEntryCurrentQuote();},150),
-   win.setInterval(()=>runPatternWindow(win,patternDisplayLiveTick),1000),
-   win.setInterval(()=>runPatternWindow(win,patternPeriodicRender),12000)
-  ];record.timers=patternPopupTimers;
-  installPatternPopupEvents(win,doc);
+   win.setInterval(()=>{if(patternPopup===win)patternDisplayLiveTick();},1000),
+   win.setInterval(()=>{if(patternPopup===win)patternPeriodicRender();},12000)
+  ];
+  doc.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault();});
+  win.addEventListener('resize',()=>{if(patternPopup===win)win.requestAnimationFrame(renderPatternComparison);});
+  win.addEventListener('focus',()=>{if(patternPopup===win&&patternComparison){refreshPatternComparisonCandles();renderPatternComparison();}});
+  doc.addEventListener('visibilitychange',()=>{if(patternPopup===win&&patternWindowVisible()&&patternComparison){refreshPatternComparisonCandles();renderPatternComparison();}});
+  win.addEventListener('blur',()=>{
+   if(patternPopup!==win)return;
+   for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])
+    $(id)?.dispatchEvent(new Event('pattern-window-blur'));
+  });
+  doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&patternPopup===win){
+   if(!$('patternCompareEntryModal').hidden)closePatternEntry();else if(compareDrawingActive())compareDrawingReset(true);else closePatternComparison();
+  }});
+  win.addEventListener('pagehide',()=>{if(patternPopup===win)closePatternComparison(true);});
   win.focus();return true;
  }catch(e){
   if(patternPopup===win)releasePatternWindow();
   else if(win&&!win.closed)win.close();
-  if(previous&&patternWindows.has(previous.win)&&!previous.win.closed&&patternPopup!==previous.win)patternWindowInstall(patternWindows.get(previous.win));
   const status=$('indicatorPatternStatus');
   if(status)status.textContent='새 비교창을 열 수 없습니다 · 브라우저 팝업 허용 후 다시 선택하세요.';
   return false;
  }
 }
 window.addEventListener('pagehide',()=>{
- if(patternPopup){try{saveLastVisibleScreen(true);}finally{patternClosingAll=true;for(const win of [...patternWindows.keys()])if(win!==patternPopup)closeOtherPatternWindow(win);releasePatternWindow();patternClosingAll=false;}}
+ if(patternPopup){try{saveLastVisibleScreen(true);}finally{releasePatternWindow();}}
 });
 // Comparison-only analogue replay. Rank #N is frozen at its historical
 // timestamp. Past candles AFTER that timestamp are used as an illustrative
@@ -7420,25 +7499,13 @@ try{
  if(Number.isInteger(stored)&&stored>=5&&stored<=PATTERN_COMPARE_MAX_FUTURE)
   patternCompareFutureBars=stored;
 }catch(_){}
-// Comparison replay also shows the two short averages. Keep the independent
-// main-chart price-pattern slope model and its seven-period list unchanged.
-const PATTERN_REPLAY_MA_PERIODS=[[5,'#ffd65e'],[10,'#ffffff'],...MA_FORECAST_PERIODS];
-// Project each actual historical OHLC with the same scale as its close.
- // No artificial volatility multiplier, invented wick or live-order input.
-function patternScaledHistoricalCandle(bar,scale,t,close){
- if(!bar||!(scale>0)||!Number.isFinite(scale)||!Number.isFinite(t)||
-  ![bar.o,bar.h,bar.l,bar.c,close].every(v=>Number.isFinite(v)&&v>0)||
-  bar.h<Math.max(bar.o,bar.c)||bar.l>Math.min(bar.o,bar.c))return null;
- const o=bar.o*scale,h=Math.max(bar.h*scale,o,close),l=Math.min(bar.l*scale,o,close);
- return [o,h,l].every(v=>Number.isFinite(v)&&v>0)?{t,o,h,l,c:close,projected:true}:null;
-}
 function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical=false){
  if(!Array.isArray(allBars)||anchorIndex<0||rankIndex<0||
     anchorIndex>=allBars.length||rankIndex>=allBars.length)return null;
  const anchor=allBars[anchorIndex],reference=allBars[rankIndex];
  if(!(anchor?.c>0&&reference?.c>0))return null;
  const period=Math.min(PATTERN_COMPARE_MAX_FUTURE,Math.max(0,Math.floor(horizon)));
- const prices=[anchor.c],actual=[],ohlc=[];
+ const prices=[anchor.c],actual=[];
  for(let k=1;k<=period;k++){
   const before=allBars[rankIndex+k-1],after=allBars[rankIndex+k];
   if(!after||!before||after.t!==nextCandleTime(tf,before.t,1))break;
@@ -7446,11 +7513,10 @@ function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical
   if(!(price>0&&Number.isFinite(price)))break;
   prices.push(price);
   if(historical)actual.push(after);
-  else ohlc.push(patternScaledHistoricalCandle(after,anchor.c/reference.c,nextCandleTime(tf,anchor.t,k),price));
  }
  const ma=[];
- for(const [length,color] of PATTERN_REPLAY_MA_PERIODS){
-  const base=allBars.slice(Math.max(0,anchorIndex-length+1),anchorIndex+1)
+ for(const [length,color] of MA_FORECAST_PERIODS){
+  const base=allBars.slice(anchorIndex-length+1,anchorIndex+1)
    .map(row=>row.c);
   if(base.length!==length||base.some(v=>!(v>0)))continue;
   let sum=base.reduce((a,b)=>a+b,0);
@@ -7471,7 +7537,7 @@ function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical
    bb.push({mid:mean,upper:mean+2*sd,lower:mean-2*sd});
   }
  }
- return {prices,ma,bb,actual,ohlc,rankTime:reference.t,
+ return {prices,ma,bb,actual,rankTime:reference.t,
   available:prices.length-1,historical};
 }
 // Convert ONE fixed source-timeframe analogy into target-timeframe display.
@@ -7689,10 +7755,8 @@ function patternCompareScenarioFromPrices(bars,index,tf,base,prices){
  const ohlc=[];
  for(let k=1;k<prices.length;k++){
   const t=nextCandleTime(tf,bars[index].t,k);
-  const o=prices[k-1],c=prices[k],raw=base.ohlc?.[k-1];
-  const highBody=Math.max(o,c),lowBody=Math.min(o,c);
-  const upper=raw?raw.h/Math.max(raw.o,raw.c):1,lower=raw?raw.l/Math.min(raw.o,raw.c):1;
-  ohlc.push({t,o,c,h:highBody*upper,l:lowBody*lower,projected:true});
+  const o=prices[k-1],c=prices[k];
+  ohlc.push({t,o,c,h:Math.max(o,c),l:Math.min(o,c),projected:true});
  }
  return {...base,prices,ma,bb,ohlc,actual:[],
   available:prices.length-1,blend50:true};
@@ -8241,7 +8305,26 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
     }
     forecastLine(scenario.prices,'rgba(228,233,245,.54)',1);
    }else{
-    // Display projected closes only, including for saved OHLC scenarios.
+    // Scenario-only target candles use source-forecast OHLC envelopes.
+    // Render transparently with dashed edges to distinguish projections
+    // from actual Binance candles, and show the original dashed path.
+    if(scenario.ohlc?.length){
+     const candleW=Math.max(1.3,Math.min(9,pw/slots*.56));
+     for(let k=1;k<=scenario.ohlc.length&&k<=futureCount;k++){
+      const v=scenario.ohlc[k-1],x=F(k);
+      if(!v||x<left-10||x>left+pw+10)continue;
+      const up=v.c>=v.o;
+      ctx.save();ctx.strokeStyle=up?'rgba(104,226,186,.85)':
+       'rgba(255,140,158,.85)';
+      ctx.fillStyle=up?'rgba(48,178,137,.16)':'rgba(240,91,113,.16)';
+      ctx.lineWidth=1;ctx.setLineDash([2,3]);
+      ctx.beginPath();ctx.moveTo(x,Y(v.h));ctx.lineTo(x,Y(v.l));ctx.stroke();
+      const y0=Math.min(Y(v.o),Y(v.c)),bodyH=Math.max(1.3,Math.abs(Y(v.o)-Y(v.c)));
+      ctx.fillRect(x-candleW/2,y0,candleW,bodyH);
+      ctx.strokeRect(x-candleW/2,y0,candleW,bodyH);
+      ctx.restore();
+     }
+    }
     // Historical subsequent percentage change is re-anchored to today's
     // close; its direction agrees with the real historical continuation.
     forecastLine(scenario.prices,'rgba(255,215,128,.94)',2.1);
@@ -8489,12 +8572,14 @@ function patternHistoricalData(state){
 }
 // Comparison-only request for an OLD 1-minute historical match.
 // The main live signal/order feed and two-month 1m archive stay unchanged.
-// Use active chart data if available; otherwise one <=1000 candle public request.
+// Read the date-scoped IndexedDB chart-segment cache before contacting
+// Binance. One <=1000 candle public request, only on explicit selection.
 let patternHistoricMinuteCooldownUntil=0;
 const patternHistoricMinuteInFlight=new Map();
 function cachedPatternHistoricalMinuteWindow(matchTime,minBefore=235){
  const target=candleOpenTime('1m',matchTime);
  const lists=[
+  cachedSegmentFor('1m',target)?.bars,
   minuteChartArchive,
   candles['1m']
  ];
@@ -8533,7 +8618,7 @@ async function loadPatternHistoricalMinuteWindow(matchTime){
   }
   const raw=await response.json();
   if(!Array.isArray(raw))throw Error('거래소 1분봉 응답이 올바르지 않아요');
-  const bars=normalizeHistoricalBars(raw.map(v=>({
+  const bars=normalizeChartCacheBars(raw.map(v=>({
    t:Number(v[0]),o:Number(v[1]),h:Number(v[2]),l:Number(v[3]),
    c:Number(v[4]),v:Number(v[5])})));
   const index=patternHistoricalAnchorIndex(bars,'1m',target);
@@ -8545,15 +8630,15 @@ async function loadPatternHistoricalMinuteWindow(matchTime){
   }
   // Keep date-specific historical segments separate from the ordinary
   // archive: never disturb live chart, WS cache, or trading indicators.
-  return bars;
+  await saveCachedChartSegment({tf:'1m',bars});
+  return cachedSegmentFor('1m',target)?.bars||bars;
  })();
  patternHistoricMinuteInFlight.set(target,task);
  try{return await task}
  finally{patternHistoricMinuteInFlight.delete(target)}
 }
 // Explicit lower-pane timeframe selection; no similarity re-search or orders.
-function choosePatternHistoricalDisplay(...args){return patternBusy(()=>choosePatternHistoricalDisplayImpl(...args));}
-async function choosePatternHistoricalDisplayImpl(tf){
+async function choosePatternHistoricalDisplay(tf){
  if(patternComparison?.manualReference){await loadPatternManualReference(tf,patternComparison.manualReference.time,true);return;}
  const state=patternComparison,selector=$('patternCompareHistoricalTf'),
   status=$('patternCompareHistoricalStatus');
@@ -8567,7 +8652,8 @@ async function choosePatternHistoricalDisplayImpl(tf){
   const matchTime=patternHistoricalMatchTime(state);
   if(!Number.isFinite(matchTime))throw Error('유사 시점 확인 실패');
   let bars=tf===state.tf?state.bars:
-   tf==='1m'?(minuteChartArchive||candles['1m']||[]):candles[tf]||[];
+   tf==='1m'?(cachedSegmentFor('1m',matchTime)?.bars||
+     minuteChartArchive||candles['1m']||[]):candles[tf]||[];
   const config=indicatorPatternConfig(tf);
   const warmup=Math.max(config.bb,...config.ma,
    config.rmiLength+config.rmiMomentum)+2;
@@ -8677,8 +8763,7 @@ function restorePatternCurrentWindow(view,bars){
  view.pastReveal=Math.max(0,-shift);
 }
 const historicalZoomRequests=new WeakMap();
-function loadHistoricalZoomWindow(...args){return patternBusy(()=>loadHistoricalZoomWindowImpl(...args));}
-async function loadHistoricalZoomWindowImpl(state,view,tf,source,warm,request){
+async function loadHistoricalZoomWindow(state,view,tf,source,warm,request){
  const ref=state.manualReference,interval=historySourceTf(tf);
  const market=ref?.market||source[0].source||patternManualMarket(tf,source[0].t);
  const first=source[0].t,earliest=market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START;
@@ -8797,8 +8882,7 @@ function refreshPatternCurrentTarget(){
   patternCompareNearestIndex(updated,oldBaseTime):updated.length-1;
  view.replayKey=null;
 }
-function choosePatternCurrentDisplay(...args){return patternBusy(()=>choosePatternCurrentDisplayImpl(...args));}
-async function choosePatternCurrentDisplayImpl(tf){
+async function choosePatternCurrentDisplay(tf){
  const state=patternComparison,status=$('patternCompareDisplayTfStatus');
  if(!state||!SIMILAR_PATTERN_LABELS[tf])return;
  const view=state.views.current,selector=$('patternCompareDisplayTf');
@@ -8964,7 +9048,7 @@ function nativePatternReference(state,tf){
   finally{
    record.pending=false;
    state.onNativeReferenceReady?.();
-   if(status&&patternComparison===state&&cache===state.nativeReferences&&cache.get(key)===record&&patternDisplayTf(state)===tf&&patternHistoricalMatchTime(state)===time){
+   if(status&&patternComparison===state&&patternDisplayTf(state)===tf&&patternHistoricalMatchTime(state)===time){
     state.views.current.replayKey=null;
     status.textContent=record.error?'예측 조회 실패 · '+record.error:SIMILAR_PATTERN_LABELS[tf]+' 실제 과거 캔들 기준 예측';
     if(record.bars){renderPatternComparison();saveLastVisibleScreen(true);draw();}
@@ -8975,7 +9059,7 @@ function nativePatternReference(state,tf){
 }
 function nativePatternForecast(state,source,index,tf,reference){
  const recalled=matchingSlotDraftSnapshot(state,tf);
- if(recalled&&source[index])return withReplayShortMAs(recalled.forecast,source,tf);
+ if(recalled&&source[index])return recalled.forecast;
  if(!reference||!source[index])return null;
  const ref=state.manualReference;
  const original=state.forecastLock||ref?.forecast;
@@ -8985,7 +9069,7 @@ function nativePatternForecast(state,source,index,tf,reference){
  const anchorTime=fixed?candleOpenTime(tf,baseline?.time??original?.time??source[index].t):source[index].t;
  const anchoredIndex=patternHistoricalAnchorIndex(source,tf,anchorTime);
  const anchorPrice=fixed?(baseline?.price??original?.scenario?.prices?.[0]??source[index].c):source[index].c;
- const settings=[reference.key,anchorTime,anchorPrice,blend,ref?.startedAt,state.forecastBars].join('|');
+ const settings=[reference.key,anchorTime,anchorPrice,blend,ref?.startedAt].join('|');
  const fixedCache=state.nativeForecasts||(state.nativeForecasts=new Map());
  if(fixed&&fixedCache.has(settings))return fixedCache.get(settings);
  const warm=anchoredIndex>=0?source.slice(Math.max(0,anchoredIndex-264),anchoredIndex+1):[{t:anchorTime,c:anchorPrice}];
@@ -9033,12 +9117,12 @@ function renderPatternComparison(){
     let scenario=null,signalOrigin=bar.t;
     if(!browsePast){
      if(!unlocked){
-      scenario=patternLockedReplay(state.forecastLock,bar.t,displayTf,source);
+      scenario=patternLockedReplay(state.forecastLock,bar.t,displayTf);
       signalOrigin=state.forecastLock.time;
      }else if(reference||recalled){
       const native=nativePatternForecast(state,source,index,displayTf,reference);
       if(Number.isFinite(native?.time))signalOrigin=native.time;
-      scenario=state.projectionAnchor||state.manualReference||state.forecastLock?patternLockedReplay(native,bar.t,displayTf,source):native;
+      scenario=state.projectionAnchor||state.manualReference||state.forecastLock?patternLockedReplay(native,bar.t,displayTf):native;
       if(scenario)scenario={...scenario,nativeDisplay:true};
       if(native?.scenario&&state.projectionAnchor)
        rememberSharedPatternForecast(state,displayTf,native);
@@ -9049,7 +9133,7 @@ function renderPatternComparison(){
    }
    replay=view.replayScenario;
    view.forecastSignalPoints=patternForecastSignalPoints(state,replay,displayTf,bar.t,view.replaySignalOrigin);
-   if(!patternPassiveRender&&state.forecastLock&&!chartPeerRemote&&readSharedPatternSelection()?.anchor===state.projectionAnchor)
+   if(state.forecastLock&&!chartPeerRemote&&readSharedPatternSelection()?.anchor===state.projectionAnchor)
     captureChartPeerForecast(readSharedPatternSelection(),state.forecastLock);
   }else{
    view.replayScenario=null;view.replayKey=null;view.replaySource=null;view.forecastSignalPoints=[];
@@ -9082,7 +9166,6 @@ function renderPatternComparison(){
  saveLastVisibleScreen();
 }
 function closePatternComparison(nativeClosing=false){
- if(!nativeClosing&&patternEntrySession?.realPending)return;
  closeForecastSlotMenu();
  const detached=!!patternPopup;
  if($('patternCompare')?.hidden){if(detached)releasePatternWindow(!nativeClosing);return;}
@@ -9091,9 +9174,9 @@ function closePatternComparison(nativeClosing=false){
   if(!nativeClosing)return;
   $('indicatorPatternStatus').textContent='비교창 종료 · 최근 저장 확인 실패, 이전 저장 결과를 확인하세요.';
  }
+ if(patternComparison&&!patternComparison.forecastLock&&!patternComparison.forecastEditSlot)persistLockedComparison(true,true);
  invalidatePatternManualRequest();
  if(patternEntrySession)closePatternEntry();
- if(patternPreviewOwner===patternComparison)patternPreviewOwner=null;
  compareDrawingReset();$('patternCompare').hidden=true;patternComparison=null;
  if(detached)releasePatternWindow(!nativeClosing);
  else document.body.style.overflow=patternCompareBodyOverflow;
@@ -9118,8 +9201,7 @@ function selectRankForecast(rank){
 function setPatternComparisonRank(rank){
  const state=patternComparison;
  if(!state||state.forecastLock||patternManualBusy||!Number.isInteger(rank)||rank<1||rank>state.matches.length)return;
- delete state.pendingManualAnchor;
- if(state.manualReference){state.manualReference=null;}
+ if(state.manualReference){if(!state.forecastEditSlot)clearAutomaticComparison();state.manualReference=null;}
  if(state.forecastEditSlot){state.slotDraftSaved=null;state.projectionAnchor=null;}
  state.views.current.replayKey=null;$('patternManualStatus').textContent='';
  const selected=state.matches[rank-1];
@@ -9146,6 +9228,8 @@ function setPatternComparisonRank(rank){
  // A former manual reference may still be in the historical view. Use
  // original ranked bars whenever the interval is the original interval.
  if(historicalTf===state.tf)historicalBars=state.bars;
+ if(historicalTf==='1m'&&historicalTf!==state.tf)
+  historicalBars=cachedSegmentFor('1m',selectedTime)?.bars||historicalBars;
  let chosenIndex=patternHistoricalAnchorIndex(historicalBars,historicalTf,selectedTime);
  const configCheck=indicatorPatternConfig(historicalTf);
  const warmup=Math.max(configCheck.bb,...configCheck.ma,
@@ -9170,7 +9254,7 @@ function setPatternComparisonRank(rank){
   priceZoom:1,pricePan:0,futureShift:0,futureEnabled:false
  };
  $('patternCompareHistoricalTf').value=historicalTf;
- $('patternCompareHistoricalTitle').textContent='과거 실제 차트 ('+rank+'위'+')';
+ $('patternCompareHistoricalTitle').textContent='과거 실제 차트 ('+rank+'위'+(patternComparison.searchBasis==='ma'?' · 이평':'')+')';
  const stamp=patternCompareLocalInputDate(selectedTime);
  $('patternManualDate').value=stamp.slice(0,10);$('patternManualTime').value=stamp.slice(11);
  for(const button of $('patternCompareRanks')?.querySelectorAll('button[data-rank]')||[])
@@ -9198,19 +9282,18 @@ function renderPatternComparisonRankButtons(){
  }
 }
 function openPatternComparison(tf,bars,matches,rank,basis="combined"){
- if(basis==='ma'||!bars?.length||!$('patternCompare'))return false;
+ if(!bars?.length||!$('patternCompare'))return;
  // Match ranking uses only closed candles; the current comparison
  // shows the latest live bar as the primary chart does.
  const currentIndex=bars.length-1;
  const match=matches?.[rank-1];
  if(currentIndex<0||!Array.isArray(matches)||!matches.length||
-    !match||match.index>=currentIndex)return false;
- if(!openDesktopPatternWindow())return false;
+    !match||match.index>=currentIndex)return;
+ if(!openDesktopPatternWindow())return;
  invalidatePatternManualRequest();
  const config=indicatorPatternConfig(tf);
  patternComparison={
-  tf,bars:bars.slice(),config,searchBasis:normalizePatternSearchBasis(basis),match:{...match},matches:matches.map(x=>({...x})),rank,applySharedSelection:!restoringLastView,
-  multiWindow:!!patternPopup,windowId:patternPopup?patternWindowSerial:null,...(patternPopup?{forecastBlend:patternCompareBlendEnabled}:{ }),
+  tf,bars,config,searchBasis:normalizePatternSearchBasis(basis),match:{...match},matches:matches.map(x=>({...x})),rank,applySharedSelection:!restoringLastView,
   forecastBars:patternCompareFutureBars,
   views:{
    current:{index:currentIndex,baseIndex:currentIndex,count:config.window,
@@ -9223,7 +9306,7 @@ function openPatternComparison(tf,bars,matches,rank,basis="combined"){
     futureEnabled:false,futureShift:0}
   }
  };
- $('patternCompareHistoricalTitle').textContent='과거 실제 차트 ('+rank+'위'+')';
+ $('patternCompareHistoricalTitle').textContent='과거 실제 차트 ('+rank+'위'+(patternComparison.searchBasis==='ma'?' · 이평':'')+')';
  $('patternManualStatus').textContent='';
  const stamp=patternCompareLocalInputDate(bars[match.index].t);$('patternManualDate').value=stamp.slice(0,10);$('patternManualTime').value=stamp.slice(11);
  $('patternCompareHistoricalTf').disabled=false;$('patternCompareDisplayTf').disabled=false;
@@ -9243,10 +9326,11 @@ function openPatternComparison(tf,bars,matches,rank,basis="combined"){
   document.body.style.overflow='hidden';
  }
  $('patternCompare').hidden=false;
+ const automatic=readAutomaticComparison()?.comparison;
+ if(restoringLastView&&automatic?.manualReference)attachManualReference(patternComparison,automatic.manualReference);
  saveLastVisibleScreen(true);
  (patternPopup||window).requestAnimationFrame(renderPatternComparison);
  $('patternCompareClose')?.focus({preventScroll:true});
- patternWindowRecord();return true;
 }
 // v347: Order entry initiated ONLY by a second tap on the current
 // comparison chart's pinned horizontal PRICE guide. Historical chart and
@@ -9489,7 +9573,7 @@ function openPatternEntryRealStage(index){
   patternEntryMessage('기존 바이낸스 실전 주문창을 열 수 없습니다. API 연결을 확인하세요.');
  }
 }
-function initPatternEntry(localOnly=false){
+function initPatternEntry(){
  for(const id of ['patternEntryPrice','patternEntryStages',
   'patternEntryTp','patternEntrySl']){
   $(id)?.addEventListener('change',()=>{
@@ -9558,7 +9642,6 @@ function initPatternEntry(localOnly=false){
  $('patternCompareEntryModal').addEventListener('click',e=>{
   if(e.target===$('patternCompareEntryModal'))closePatternEntry();
  });
- if(localOnly)return;
  $('sheetCancel')?.addEventListener('click',()=>{
   if(!patternEntrySession||!document.body.classList.contains('pattern-compare-real-order'))return;
   setTimeout(()=>{
@@ -9605,8 +9688,7 @@ function patternDisplayLiveTick(){
 // Manual refresh uses only the current display/search timeframes; never reload the app,
 // account, historical search results, or submit any order.
 let patternManualRefreshBusy=false,patternManualRefreshAfter=0;
-function refreshPatternCurrentManually(...args){return patternBusy(()=>refreshPatternCurrentManuallyImpl(...args));}
-async function refreshPatternCurrentManuallyImpl(){
+async function refreshPatternCurrentManually(){
  const state=patternComparison,button=$('patternCompareRefresh');
  if(!state||$('patternCompare')?.hidden||!button||patternManualRefreshBusy)return;
  const status=$('patternCompareDisplayTfStatus');
@@ -9665,6 +9747,7 @@ let patternManualBusy=false,patternManualRetry=0,patternManualRequest=null;
 function invalidatePatternManualRequest(){
  patternManualRequest=null;patternManualBusy=false;
 }
+const patternManualCache=new Map();
 function patternParseKst(date,time){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time))return NaN;
  const t=Date.parse(date+'T'+time+':00+09:00');
@@ -9695,7 +9778,7 @@ async function fetchPatternManualCandles(market,interval,start,end){
  if(!response.ok){if([418,429].includes(response.status))patternManualRetry=Date.now()+120000;throw Error(patternManualMarketLabel(market)+' HTTP '+response.status);}
  const raw=await response.json();
  if(!Array.isArray(raw))throw Error('캔들 응답 오류');
- return normalizeHistoricalBars(raw.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5],source:market})));
+ return normalizeChartCacheBars(raw.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5],source:market})));
 }
 // For a mouse-selected reference, retain the exact historical viewport.
 // Merge only the already visible candles and their indicator warmup, not
@@ -9729,40 +9812,7 @@ function attachManualReference(state,ref,viewport=null){
  const stamp=patternCompareLocalInputDate(time);$('patternManualDate').value=stamp.slice(0,10);$('patternManualTime').value=stamp.slice(11);
  $('patternManualStatus').textContent='자동 유지 · 실시간 예측 연동';
 }
-// A direct historical selection is a NEW draft, even on the same candle.
-// Explicitly recalled slots, locked forecasts and interval conversions are
-// not new selections. Retain their original anchor and immutable prices.
-function resetManualForecastAnchor(state){
- refreshPatternComparisonCandles();refreshPatternCurrentTarget();
- const tf=patternDisplayTf(state),source=patternDisplayBars(state),tail=source?.at(-1);
- if(!Number.isFinite(tail?.t)||!(tail.c>0))return false;
- const live=patternCompareLiveCandle(source,tf),now=Date.now();
- const price=live?.t===tail.t&&Number.isFinite(live.c)&&live.c>0?live.c:tail.c;
- // Use the actual last plotted candle, not a wall-clock candle that may
- // not have arrived yet. Preserve time within the bar for TF conversion.
- const time=candleOpenTime(tf,now)===tail.t?now:tail.t;
- const anchor={time,price};
- state.projectionAnchor=anchor;
- state.pendingManualAnchor=anchor;
- state.applySharedSelection=true;
- state.slotDraftSaved=null;state.slotRankReference=null;
- state.nativeForecasts=new Map();state.nativeReferences=new Map();
- state.forecastSignalCache=null;
- const ref=state.manualReference;
- if(ref){
-  ref.forecast=null;
-  const i=patternHistoricalAnchorIndex(ref.bars,ref.tf,ref.time);
-  // Reuse the very same real candles the historical pane is displaying.
-  if(i>=0){ref.index=i;ref.replayBars=ref.bars.slice(i,i+PATTERN_COMPARE_MAX_FUTURE+1);}
- }
- const view=state.views.current;
- Object.assign(view,{index:source.length-1,baseIndex:source.length-1,manualViewport:null,
-  futureShift:0,pastReveal:0,inspectIndex:null,inspectPrice:null,inspectFutureOffset:null,
-  replayKey:null,replaySource:null,replayScenario:null,replaySignalOrigin:null,forecastSignalPoints:[]});
- return true;
-}
-function loadPatternManualReference(...args){return patternBusy(()=>loadPatternManualReferenceImpl(...args));}
-async function loadPatternManualReferenceImpl(tf,time,keepStart=false,viewport=null,slotRecall=null){
+async function loadPatternManualReference(tf,time,keepStart=false,viewport=null,slotRecall=null){
  const state=patternComparison,status=$('patternManualStatus');
  if(!state||patternManualBusy)return;
  const existingLock=state.forecastLock;
@@ -9770,28 +9820,26 @@ async function loadPatternManualReferenceImpl(tf,time,keepStart=false,viewport=n
  if(!Number.isFinite(time)||time<MANUAL_SPOT_START||time>=Date.now()||demo){status.textContent='2017년 8월 17일 09:00 KST 이후의 과거 날짜와 시간을 입력하세요.';return;}
  const anchor=candleOpenTime(tf,time),native=historySourceTf(tf);
  if(nextCandleTime(tf,anchor,2)>Date.now()){status.textContent='이후 완료 캔들이 있는 과거 시점을 선택하세요.';return;}
- const market=patternManualMarket(tf,time);
+ const market=patternManualMarket(tf,time),key=market+':'+tf+':'+anchor;
  const useReference=ref=>{
   if(patternComparison!==state||$('patternCompare')?.hidden)return;
-  const preserveStart=keepStart||!!existingLock;
+  const priorTime=patternHistoricalMatchTime(state);
+  const sameDraftDate=!!state.forecastEditSlot&&time===priorTime&&!slotRecall;
+  const preserveStart=keepStart||sameDraftDate;
   attachManualReference(state,{...ref,time,startedAt:slotRecall?.snapshot?.selection?.manualStart??(preserveStart?state.manualReference?.startedAt:Date.now()),forecast:preserveStart?state.manualReference?.forecast:null},viewport);
   if(slotRecall){
    beginForecastSlotEdit(state,slotRecall.n,slotRecall.snapshot);
    if(state.slotRankReference)$('patternCompareHistoricalTitle').textContent='과거 실제 차트 (저장 순위 '+state.slotRankReference.rank+'위)';
   }
-  else if(!preserveStart){
-   if(!resetManualForecastAnchor(state)){
-    // Never silently retain an old draft if the current price is missing.
-    state.slotDraftSaved=null;state.slotRankReference=null;state.projectionAnchor=null;
-    delete state.pendingManualAnchor;state.nativeForecasts=new Map();state.nativeReferences=new Map();
-    state.applySharedSelection=true;
-   }
+  else if(state.forecastEditSlot&&!keepStart&&time!==priorTime){
+   state.slotDraftSaved=null;state.projectionAnchor=null;state.slotRankReference=null;
   }
-  status.textContent=(existingLock?'저장 유지 · ':state.forecastEditSlot?forecastSlotName(state.forecastEditSlot)+' 편집 · '+(slotRecall?'저장 날짜 불러옴':preserveStart?'저장 전까지 기존 예측 유지':'새 기준 · 저장 전까지 기존 저장본 유지')+' · ':preserveStart?'자동 유지 · 실시간 예측 연동 · ':'새 기준 · 현재 가격부터 예측 · ')+patternCompareLocalInputDate(state.manualReference.time).replace('T',' ')+' KST';
+  status.textContent=(existingLock?'저장 유지 · ':state.forecastEditSlot?forecastSlotName(state.forecastEditSlot)+' 편집 · '+(slotRecall?'저장 날짜 불러옴':'저장 전까지 기존 예측 유지')+' · ':'자동 유지 · 실시간 예측 연동 · ')+patternCompareLocalInputDate(state.manualReference.time).replace('T',' ')+' KST';
+  if(!preserveStart&&!slotRecall)state.applySharedSelection=true;
   renderPatternComparison();saveLastVisibleScreen(true);draw();
  };
  const current=state.manualReference;
- const cached=(keepStart||existingLock)&&current?.tf===tf&&(current.market||'futures')===market&&candleOpenTime(tf,current.time)===anchor?current:null;
+ const cached=current?.tf===tf&&(current.market||'futures')===market&&candleOpenTime(tf,current.time)===anchor?current:patternManualCache.get(key);
  if(cached){
   state.historicalDisplayRequestId=(state.historicalDisplayRequestId||0)+1;
   $('patternCompareHistoricalTf').disabled=false;
@@ -9830,6 +9878,8 @@ async function loadPatternManualReferenceImpl(tf,time,keepStart=false,viewport=n
   if(i<0||!bars[i+1]||bars[i+1].t!==nextCandleTime(tf,bars[i].t,1))throw Error('해당 날짜의 실제 '+(market==='spot'?'현물':'선물')+' 캔들이 부족합니다.');
   for(let j=Math.max(1,i-required-9);j<=i;j++)if(bars[j].t!==nextCandleTime(tf,bars[j-1].t,1))throw Error('기준일 주변 캔들 누락');
   const ref={tf,market,time:anchor,bars,index:i,replayBars:bars.slice(i,i+1+PATTERN_COMPARE_MAX_FUTURE)};
+  patternManualCache.set(key,ref);
+  if(patternManualCache.size>12)patternManualCache.delete(patternManualCache.keys().next().value);
   useReference(ref);
  }catch(e){if(stillCurrent()){status.textContent='조회 실패 · '+String(e?.message||e);$('patternCompareHistoricalTf').value=patternHistoricalTf(state);}}
  finally{
@@ -9845,8 +9895,7 @@ async function loadPatternManualReferenceImpl(tf,time,keepStart=false,viewport=n
 // candles or the fixed comparison reference. Preserve the visible timestamp
 // and candle count when earlier rows are prepended.
 let patternManualExtendBusy=false,patternManualExtendAfter=0;
-function extendPatternManualHistory(...args){return patternBusy(()=>extendPatternManualHistoryImpl(...args));}
-async function extendPatternManualHistoryImpl(state,direction){
+async function extendPatternManualHistory(state,direction){
  const ref=state?.manualReference;
  if(!ref||patternManualBusy||patternManualExtendBusy||demo||Date.now()<Math.max(patternManualRetry,patternManualExtendAfter))return;
  if(direction<0&&ref.startReached||direction>0&&ref.endReachedUntil>Date.now())return;
@@ -9900,7 +9949,7 @@ function patternManualForecast(state,source,index,tf){
   scenario=patternProjectToTimeframe(combined,0,1,ref.tf,[current],0,ref.tf,state.forecastBars);
  }
  if((scenario?.prices?.length||0)<2)return null;
- if((state.forecastBlend??patternCompareBlendEnabled)&&forecastTf===tf)
+ if(patternCompareBlendEnabled&&forecastTf===tf)
   scenario=patternCompareFiftyFiftyScenario(source,index,tf,scenario);
  const fib=patternCompareProjectedFibLevels(source.slice(Math.max(0,index-264),index+1),scenario.prices);
  const forecast={tf:forecastTf,time:forecastTime,scenario,fib,automatic:true};
@@ -9924,68 +9973,23 @@ function patternResampleLockedReplay(lock,time,tf){
  const ma=z.ma.map(m=>({...m,values:target.map(t=>sample(m.values,t))}));
  const bb=target.map(t=>{const row={};for(const key of ['mid','upper','lower'])row[key]=sample(z.bb.map(b=>b?.[key]),t);return Object.values(row).every(Number.isFinite)?row:{mid:NaN,upper:NaN,lower:NaN};});
  const frozenFib=lock.fib?target.map(t=>{const row=Array.from({length:7},(_,i)=>sample(lock.fib.map(v=>v?.[i]),t));return row.every(Number.isFinite)?row:null;}):null;
- const ohlc=[];
- const coarser=(candleDuration[tf]||0)>=(candleDuration[lock.tf]||Infinity);
- if(coarser&&Array.isArray(z.ohlc)&&z.ohlc.length===z.prices.length-1){
-  for(let k=1;k<target.length;k++){
-   const first=times.indexOf(target[k-1]),last=times.indexOf(target[k]);
-   const rows=first>=0&&last>first?z.ohlc.slice(first,last):[];
-   if(!rows.length||rows.some(b=>!b)||!Number.isFinite(prices[k])){ohlc.push(null);continue;}
-   ohlc.push({t:target[k],o:rows[0].o,c:prices[k],h:Math.max(...rows.map(b=>b.h)),l:Math.min(...rows.map(b=>b.l)),projected:true});
-  }
- }
- return {...z,locked:true,prices,ma,bb,ohlc,frozenFib,available:prices.length-1,interpolated:true};
+ return {...z,locked:true,prices,ma,bb,ohlc:[],frozenFib,available:prices.length-1,interpolated:true};
 }
-// Old saved price scenarios contain only seven MAs. Add display-only short
-// averages without changing the immutable prices, existing MAs, or storage.
-// Use actual contiguous closes before the original anchor, and the stored
-// scenario close at the anchor itself (it may have been a forming candle).
-function withReplayShortMAs(lock,bars,tf){
- const z=lock?.scenario;
- if(lock?.tf!==tf||!Array.isArray(z?.prices)||!z.prices.length||!Array.isArray(z.ma))return lock;
- const missing=PATTERN_REPLAY_MA_PERIODS.slice(0,2).filter(([p])=>!z.ma.some(m=>m.period===p));
- if(!missing.length)return lock;
- let i=-1;
- if(bars?.length){
-  let lo=0,hi=bars.length;
-  while(lo<hi){const mid=(lo+hi)>>1;if(bars[mid].t<lock.time)lo=mid+1;else hi=mid;}
-  if(bars[lo]?.t===lock.time)i=lo;
- }
- const prior=[];
- if(i>=0){
-  for(let k=i-1;k>=0&&prior.length<9;k--){
-   const bar=bars[k];
-   if(nextCandleTime(tf,bar.t,1)!==bars[k+1].t||!Number.isFinite(bar.c)||bar.c<=0)break;
-   prior.unshift(bar.c);
-  }
- }
- const closes=prior.concat(z.prices),added=[];
- for(const [period,color] of missing){
-  const values=z.prices.map((_,k)=>{
-   const end=prior.length+k+1,start=end-period;
-   if(start<0)return null;
-   const q=closes.slice(start,end);
-   return q.every(p=>Number.isFinite(p)&&p>0)?q.reduce((a,b)=>a+b,0)/period:null;
-  });
-  if(values.some(Number.isFinite))added.push({period,color,values});
- }
- return added.length?{...lock,scenario:{...z,ma:[...z.ma,...added].sort((a,b)=>a.period-b.period)}}:lock;
-}
-function patternLockedReplay(lock,time,tf,bars=null){
+function patternLockedReplay(lock,time,tf){
  if(!lock)return null;
- lock=withReplayShortMAs(lock,bars,tf);
  if(lock.tf!==tf)return patternResampleLockedReplay(lock,time,tf);
  let offset=0;while(offset<lock.scenario.prices.length&&nextCandleTime(tf,lock.time,offset)<time)offset++;
  if(offset>=lock.scenario.prices.length||nextCandleTime(tf,lock.time,offset)!==time)return null;
  const z=lock.scenario;
- return {...z,locked:true,prices:z.prices.slice(offset),ma:z.ma.map(m=>({...m,values:m.values.slice(offset)})),bb:z.bb.slice(offset),ohlc:(z.ohlc||[]).slice(offset),frozenFib:lock.fib?.slice(offset)||null,available:z.prices.length-offset-1};
+ const ohlc=z.blend50?(z.ohlc||[]).slice(offset).map(v=>v?{...v,h:Math.max(v.o,v.c),l:Math.min(v.o,v.c)}:null):[];
+ return {...z,locked:true,prices:z.prices.slice(offset),ma:z.ma.map(m=>({...m,values:m.values.slice(offset)})),bb:z.bb.slice(offset),ohlc,frozenFib:lock.fib?.slice(offset)||null,available:z.prices.length-offset-1};
 }
 function togglePatternForecastLock(){
  const state=patternComparison;if(!state||patternManualBusy)return;
  if(state.forecastEditSlot&&!state.forecastLock){saveForecastSlotDraft(state,state.forecastEditSlot);return;}
  const view=state.views.current,status=$('patternManualStatus');
  if(state.forecastLock){
-  try{if(!state.multiWindow||patternLockOwner===state.windowId){localStorage.removeItem(HANINE_LOCK_KEY);if(localStorage.getItem(HANINE_LOCK_KEY)!==null)throw Error('저장 해제 실패');patternLockOwner=null;}}catch(e){status.textContent='저장 풀기 실패 · 다시 시도하세요.';return;}
+  try{localStorage.removeItem(HANINE_LOCK_KEY);if(localStorage.getItem(HANINE_LOCK_KEY)!==null)throw Error('저장 해제 실패');}catch(e){status.textContent='저장 풀기 실패 · 다시 시도하세요.';return;}
   state.forecastLock=null;view.replayKey=null;view.replaySource=null;
   $('patternCompareDisplayTf').disabled=false;$('patternCompareHistoricalTf').disabled=false;
   status.textContent='저장 풀기 · 실시간 예측 연동';renderPatternComparison();saveLastVisibleScreen(true);draw();return;
@@ -9994,8 +9998,7 @@ function togglePatternForecastLock(){
  const source=patternDisplayBars(state),index=patternCompareLimit(view),scenario=view.replayScenario;
  if(!scenario?.prices||scenario.prices.length<2){status.textContent='저장할 미래 예측 자료가 없습니다.';return;}
  state.forecastLock={tf:patternDisplayTf(state),time:source[index].t,scenario:JSON.parse(JSON.stringify(scenario)),fib:patternCompareProjectedFibLevels(source.slice(Math.max(0,index-264),index+1),scenario.prices)};
- const priorLockOwner=patternLockOwner;if(state.multiWindow)patternLockOwner=state.windowId;
- if(!persistLockedComparison(true)){patternLockOwner=priorLockOwner;state.forecastLock=null;status.textContent='기기 저장 공간 부족 또는 저장 실패 · 다시 시도하세요.';renderPatternComparison();return;}
+ if(!persistLockedComparison(true)){state.forecastLock=null;status.textContent='기기 저장 공간 부족 또는 저장 실패 · 다시 시도하세요.';renderPatternComparison();return;}
  status.textContent='저장됨 · 앱 재실행 및 업데이트 후 복원';renderPatternComparison();draw();
 }
 function patternPeriodicRender(){
@@ -10040,9 +10043,8 @@ function selectPatternHistoricalReferenceAt(canvas,x,y){
   if(patternComparison===state)$('patternManualStatus').textContent='조회 실패 · '+String(e?.message||e);
  });
 }
-function initPatternComparison(localOnly=false){
- if(!localOnly)rememberPatternWindowTemplates();
- initPatternEntry(localOnly);
+function initPatternComparison(){
+ initPatternEntry();
  for(const n of forecastSlotNumbers)$('patternForecastRecall'+n)?.addEventListener('click',()=>{
   void recallPatternForecastSlot(n);
  });
@@ -10077,8 +10079,7 @@ function initPatternComparison(localOnly=false){
   if(state?.forecastEditSlot){
    state.forecastBlend=!(state.forecastBlend??patternCompareBlendEnabled);state.slotDraftSaved=null;
   }else{
-   patternCompareBlendEnabled=!(state?.forecastBlend??patternCompareBlendEnabled);
-   if(state?.multiWindow){state.forecastBlend=patternCompareBlendEnabled;state.applySharedSelection=true;}
+   patternCompareBlendEnabled=!patternCompareBlendEnabled;
    try{localStorage.setItem(PATTERN_COMPARE_BLEND_KEY,patternCompareBlendEnabled?'on':'off')}catch(_){}
   }
   patternCompareBlendButton();
@@ -10101,7 +10102,6 @@ function initPatternComparison(localOnly=false){
   }
   if(patternComparison){
    patternComparison.forecastBars=count;
-   if(patternComparison.multiWindow&&!patternComparison.forecastEditSlot)patternComparison.applySharedSelection=true;
    // Future length is meaningful ONLY for the current pane. Do not alter
    // the historical pane's freely chosen time position.
    const view=patternComparison.views.current;
@@ -10114,7 +10114,6 @@ function initPatternComparison(localOnly=false){
   const button=e.target.closest('button[data-rank]');
   if(button)selectRankForecast(Number(button.dataset.rank));
  });
- if(!localOnly){
  document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!patternPopup&&!$('patternCompare')?.hidden){if(compareDrawingActive()&&$('patternCompareEntryModal')?.hidden){compareDrawingReset(true);return;}closePatternComparison();}
  });
@@ -10125,7 +10124,6 @@ function initPatternComparison(localOnly=false){
   if(patternPopup?.closed){closePatternComparison(true);return;}
   if(!patternPopup)patternPeriodicRender();
  },12000);
- }
  for(const which of ['current','historical']){
   const canvas=$(which==='current'?'patternCompareCurrentCanvas':'patternCompareHistoricalCanvas');
   if(!canvas)continue;
@@ -10217,7 +10215,7 @@ function initPatternComparison(localOnly=false){
   }
   function clearHover(){
    cancelHoverFrame();
-   if(hovering){hovering=false;if(canvas===$(which==='current'?'patternCompareCurrentCanvas':'patternCompareHistoricalCanvas'))clearComparisonGuides();}
+   if(hovering){hovering=false;clearComparisonGuides();}
   }
   function hover(e){
    if(!patternComparison||$('patternCompare').hidden||!$('patternCompareEntryModal')?.hidden)return;
@@ -10234,7 +10232,7 @@ function initPatternComparison(localOnly=false){
    hoverOwner=owner;
    hoverFrame=owner.requestAnimationFrame(()=>{
     hoverFrame=0;hoverOwner=null;
-    if(!hovering||canvas!==$(which==='current'?'patternCompareCurrentCanvas':'patternCompareHistoricalCanvas')||!patternComparison||$('patternCompare').hidden||
+    if(!hovering||!patternComparison||$('patternCompare').hidden||
        !$('patternCompareEntryModal')?.hidden||canvas.ownerDocument.defaultView!==owner)return;
     const rect=canvas.getBoundingClientRect();
     if(x<rect.left||x>=rect.right-71||y<rect.top||y>=rect.bottom){clearHover();return;}
@@ -10254,7 +10252,6 @@ function initPatternComparison(localOnly=false){
    selectPatternHistoricalReferenceAt(canvas,e.clientX,e.clientY);
   });
   canvas.addEventListener('pattern-window-blur',clearHover);
-  canvas.addEventListener('pattern-window-deactivate',()=>{cancelHoverFrame();hovering=false;clearHold();pointers.clear();pinchStart=null;priceLabelHold=null;holdingCrosshair=false;referenceDown=null;lastReferenceTap=null;tapX=null;tapY=null;tapMoved=false;dragMode='time';});
   canvas.addEventListener('pattern-window-reset',()=>{
    if(which==='current'){compareDrawingReset();canvas.patternDrawingGeometry=null;}
    cancelHoverFrame();hovering=false;clearHold();
@@ -10263,7 +10260,7 @@ function initPatternComparison(localOnly=false){
    pointers.clear();pinchStart=null;priceLabelHold=null;holdingCrosshair=false;
    tapX=null;tapY=null;tapMoved=false;dragMode='time';
   });
-  if(!localOnly)window.addEventListener('blur',()=>{if(canvas.ownerDocument===document)clearHover();});
+  window.addEventListener('blur',()=>{if(canvas.ownerDocument===document)clearHover();});
   canvas.addEventListener('pointerdown',e=>{
    if(!patternComparison||(pcMouse(e)&&e.button!==0))return;
    cancelHoverFrame();
@@ -10316,7 +10313,6 @@ function initPatternComparison(localOnly=false){
    try{canvas.setPointerCapture(e.pointerId)}catch(_){}
   });
   canvas.addEventListener('pointermove',e=>{
-   if(canvas!==$(which==='current'?'patternCompareCurrentCanvas':'patternCompareHistoricalCanvas'))return;
    if(which==='current'&&compareDrawingPointerMove(canvas,e)){e.preventDefault();e.stopImmediatePropagation();return;}
    if(which==='current'&&compareDrawingActive()&&!pointers.has(e.pointerId))return;
    if(pcMouse(e)&&!e.buttons&&!pointers.has(e.pointerId)){hover(e);return;}
@@ -10394,7 +10390,6 @@ function initPatternComparison(localOnly=false){
    }
   });
   const endPointer=e=>{
-   if(canvas!==$(which==='current'?'patternCompareCurrentCanvas':'patternCompareHistoricalCanvas'))return;
    if(which==='current'&&compareDrawingPointerEnd(canvas,e)){e.preventDefault();e.stopImmediatePropagation();return;}
    if(!pointers.has(e.pointerId))return;
    // A simple tap inspects the candle like the original crosshair. Dragging
@@ -10483,9 +10478,9 @@ function initPatternComparison(localOnly=false){
 async function restoreLastVisibleScreen(reopen=false){
  if(restoringViewStarted&&!reopen)return;
  restoringViewStarted=true;
- const stored=reopen?combinedComparisonSnapshot(readPersistentComparison()):null;
- const saved=stored?{...stored,mode:'compare',tab:'chart'}:reopen?null:readLastView();
- if(!saved||saved.mode==='compare'&&isLegacyMASearchSnapshot(saved.comparison))return;
+ const stored=reopen?(readPersistentComparison()||readAutomaticComparison()):null;
+ const saved=stored?{...stored,mode:'compare',tab:'chart'}:readLastView();
+ if(!saved)return;
  // Desktop browsers require a user gesture for native popups. Keep the saved
  // comparison available through the existing 'previous comparison' button.
  if(!reopen&&(desktopPatternWindow()||chartPeerRemote)&&saved.mode==='compare')return;
@@ -10498,8 +10493,9 @@ async function restoreLastVisibleScreen(reopen=false){
    const snap=saved.comparison,tf=snap.tf;
    if(!Object.hasOwn(SIMILAR_PATTERN_LABELS,tf))return;
    switchTab('chart');
-   // Use the explicit saved comparison backup and live data only.
-   // Never launch a multi-year download on startup.
+   // Use ONLY the chart history already restored from IndexedDB. A PWA
+   // wake must never launch a multi-year REST history download by itself.
+   // If iOS evicted its cache, keep the saved view for manual restoration.
    const backup=snap.backupSources||{};
    const live=tf==='1m'&&minuteChartArchive?.length?minuteChartArchive:candles[tf];
    const bars=snap.backupSources?mergeDailyCandles(backup[tf]||[],live||[]):live;
@@ -10522,7 +10518,7 @@ async function restoreLastVisibleScreen(reopen=false){
    }
    if(!matches.length)return;
    const rank=Math.max(1,Math.min(matches.length,Math.floor(snap.rank)||1));
-   if(!openPatternComparison(tf,bars,matches,rank,snap.searchBasis))return;
+   openPatternComparison(tf,bars,matches,rank,snap.searchBasis);
    if(!$('patternCompare')?.hidden){
     if(Number.isInteger(snap.forecastBars)&&snap.forecastBars>=5&&
        snap.forecastBars<=PATTERN_COMPARE_MAX_FUTURE){
@@ -10544,7 +10540,8 @@ async function restoreLastVisibleScreen(reopen=false){
      // multi-year download just to recreate the historical sub-pane.
      const matchTime=patternHistoricalMatchTime(patternComparison);
      const cachedHistoric=snap.historicalTf==='1m'?
-      minuteChartArchive||candles['1m']:candles[snap.historicalTf];
+      cachedSegmentFor('1m',matchTime)?.bars||
+       minuteChartArchive||candles['1m']:candles[snap.historicalTf];
      const historic=snap.backupSources?mergeDailyCandles(backup[snap.historicalTf]||[],cachedHistoric||[]):cachedHistoric;
      const historical=patternComparison.views.historical,
       candidate=patternHistoricalAnchorIndex(historic,snap.historicalTf,matchTime);
@@ -10587,7 +10584,7 @@ async function restoreLastVisibleScreen(reopen=false){
      if(row.show&&typeof row.show==='object')
       view.show={...view.show,...row.show};
     }
-    if(snap.forecastLock){patternComparison.forecastLock=snap.forecastLock;if(patternComparison.multiWindow)patternLockOwner=patternComparison.windowId;$('patternManualStatus').textContent='저장된 비교창 복원 완료';}
+    if(snap.forecastLock){patternComparison.forecastLock=snap.forecastLock;$('patternManualStatus').textContent='저장된 비교창 복원 완료';}
     renderPatternComparison();
    }
   }
@@ -10609,24 +10606,28 @@ window.addEventListener('pagehide',()=>saveLastVisibleScreen(true));
 function initIndicatorPatternSearch(){
  const btn=$('indicatorPatternSearch'),retry=$('indicatorPatternResearch'),tfSelect=$('indicatorPatternTf'),
   status=$('indicatorPatternStatus'),resultsEl=$('indicatorPatternMatches'),
-  hint=$('indicatorPatternHint');
- if(!btn||!retry||!tfSelect||!status||!resultsEl)return;
- let seen=[];let seenKey=null;
- const currentKey=()=>patternSearchKey(tfSelect.value);
- const syncRetry=()=>{retry.disabled=indicatorPatternSearchBusy||!(seenKey===currentKey()&&seen.length);};
+  hint=$('indicatorPatternHint'),basisSelect=$('indicatorPatternBasis');
+ if(!btn||!retry||!tfSelect||!status||!resultsEl||!basisSelect)return;
+ const seenByTf=new Map(),resultByKey=new Map();
+ const currentKey=()=>patternSearchKey(tfSelect.value,basisSelect.value);
+ const cacheResult=(key,value)=>{resultByKey.delete(key);resultByKey.set(key,value);while(resultByKey.size>2)resultByKey.delete(resultByKey.keys().next().value);};
+ const syncRetry=()=>{retry.disabled=indicatorPatternSearchBusy||!(seenByTf.get(currentKey())?.length);};
  const updateHint=()=>{
   syncRetry();
   const tf=tfSelect.value,config=indicatorPatternConfig(tf);
-  if(hint)hint.textContent=config.name+' · 이평 50% / 이격도 30% / 볼밴 15% / RMI 5%'+' · BTC 절대가격 제외 · 유사도 ≠ 승률';
+  if(hint)hint.textContent=config.name+(basisSelect.value==='ma'?' · 이평선 배열·기울기·간격만 비교 (이격도·볼밴·RMI 제외)':' · 이평 50% / 이격도 30% / 볼밴 15% / RMI 5%')+' · BTC 절대가격 제외 · 유사도 ≠ 승률';
  };
  const changeSelection=()=>{
-  seen=[];seenKey=null;updateHint();
+  updateHint();
+  const cached=resultByKey.get(currentKey());
   resultsEl.replaceChildren();
-  status.textContent=patternSearchBasisLabel()+' · 검색 버튼을 눌러 주세요.';
+  if(cached){renderResults(cached.tf,cached.bars,cached.matches,cached.basis);status.textContent=cached.status;}
+  else status.textContent=patternSearchBasisLabel(basisSelect.value)+' · 검색 버튼을 눌러 주세요.';
  };
  tfSelect.addEventListener('change',changeSelection);
+ basisSelect.addEventListener('change',changeSelection);
  $('tf')?.addEventListener('change',()=>{
-  if(!indicatorPatternSearchBusy&&!isSecondsChartTf()&&tfSelect.value!==$('tf').value){tfSelect.value=$('tf').value;changeSelection();}
+  if(!indicatorPatternSearchBusy&&!isSecondsChartTf()){tfSelect.value=$('tf').value;changeSelection();}
  });
  tfSelect.value=isSecondsChartTf($('tf')?.value)?'1m':$('tf')?.value||'4h';updateHint();
  const renderResults=(tf,bars,matches,basis)=>{
@@ -10649,13 +10650,23 @@ function initIndicatorPatternSearch(){
     resultsEl.appendChild(button);
    }
  };
+ const restored=readAutomaticComparison()?.comparison||readPersistentComparison()?.comparison;
+ if(restored?.matches?.length&&SIMILAR_PATTERN_LABELS[restored.tf]){
+  tfSelect.value=restored.tf;basisSelect.value=normalizePatternSearchBasis(restored.searchBasis);
+  seenByTf.set(currentKey(),restored.seen||restored.matches.map(m=>m.at));
+  status.textContent=patternSearchBasisLabel(basisSelect.value)+' · 이전 유사차트 검색 결과';
+  const bars=restored.backupSources?.[restored.tf]||[];
+  const matches=restored.matches.map(m=>({...m,index:patternCompareNearestIndex(bars,m.at)}));
+  if(bars.length&&matches.every(m=>bars[m.index]?.t===m.at)){renderResults(restored.tf,bars,matches,basisSelect.value);cacheResult(currentKey(),{tf:restored.tf,bars,matches,basis:basisSelect.value,status:status.textContent});}
+  updateHint();
+ }
  const search=async(research=false)=>{
   if(indicatorPatternSearchBusy)return;
   if(demo){status.textContent='실제 과거 시세 조회 모드에서 검색할 수 있어.';return}
-  const tf=tfSelect.value,config=indicatorPatternConfig(tf),basis='combined',key=patternSearchKey(tf);
-  const excluded=research&&seenKey===key?seen:[];
+  const tf=tfSelect.value,config=indicatorPatternConfig(tf),basis=normalizePatternSearchBasis(basisSelect.value),key=patternSearchKey(tf,basis);
+  const excluded=research?(seenByTf.get(key)||[]):[];
   if(research&&!excluded.length)return;
-  indicatorPatternSearchBusy=true;btn.disabled=true;retry.disabled=true;tfSelect.disabled=true;
+  indicatorPatternSearchBusy=true;btn.disabled=true;retry.disabled=true;tfSelect.disabled=true;basisSelect.disabled=true;
 
   status.textContent=research?'이전 후보 제외 · 새 유사 패턴 검색 중…':'이전 검색 결과 초기화 · 새 검색 시작…';
   try{
@@ -10673,7 +10684,7 @@ function initIndicatorPatternSearch(){
     const response=await fetch('https://fapi.binance.com/fapi/v1/klines?'+new URLSearchParams({symbol:'BTCUSDT',interval:native,limit:'30'}),{cache:'no-store',signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw Error('최신 캔들 조회 실패 HTTP '+response.status+' · 잠시 후 재검색');
     const raw=await response.json();if(!Array.isArray(raw)||!raw.length)throw Error('최신 캔들 응답 없음');
-    const rows=normalizeHistoricalBars(raw.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5]})));
+    const rows=normalizeChartCacheBars(raw.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5]})));
     const tail=aggregateChartSource(tf,rows);
     const lastClosed=tail.filter(b=>nextCandleTime(tf,b.t,1)<=Date.now()).at(-1);
     if(!lastClosed||nextCandleTime(tf,lastClosed.t,1)!==candleOpenTime(tf,Date.now()))throw Error('최신 완료 캔들 확인 실패 · 재검색 중단');
@@ -10690,11 +10701,11 @@ function initIndicatorPatternSearch(){
      status.textContent=SIMILAR_PATTERN_LABELS[tf]+' 과거 전체 탐색 중… '+
       Math.min(100,Math.floor(done/Math.max(1,total)*100))+'% · '+
       '조회 범위 '+asKst(firstAvailable)+' ~ '+asKst(lastAvailable);
-   },excluded);
+   },excluded,basis);
    if(!matches.length&&research){status.textContent='새 유사 패턴 후보가 더 없습니다. 일반 검색으로 처음부터 검색할 수 있습니다.';return;}
    if(!matches.length)throw Error('유효한 연속 '+config.window+
     '봉 구간이 부족해. 누락된 과거 캔들 조회를 확인해 줘.');
-   seenKey=key;seen=[...new Set([...excluded,...matches.map(m=>m.time)])];
+   seenByTf.set(key,[...new Set([...excluded,...matches.map(m=>m.time)])]);
    const best=matches[0]?.similarity||0;
    const weak=best<55;
    status.textContent=patternSearchBasisLabel(basis)+' · '+config.name+' · 과거 '+bars.length.toLocaleString()+
@@ -10702,14 +10713,19 @@ function initIndicatorPatternSearch(){
     ') · '+(weak?'⚠ 충분히 닮은 구간을 찾지 못함 (최고 '+best.toFixed(1)+
     '점) · 아래는 상대적으로 가까운 후보일 뿐이야':
     '유사 TOP '+matches.length+' · 누르면 비교 차트 표시')+(research?' · 최신 완료봉 기준 재평가 · 이전 '+excluded.length+'개 후보 제외':'');
-   clearSharedPatternSelection();
-   renderResults(tf,bars,matches,basis);
+   try{
+    persistPatternSearchResults(tf,bars,matches,seenByTf.get(key),basis);
+    localStorage.removeItem(HANINE_LOCK_KEY);
+    clearSharedPatternSelection();patternManualCache.clear();
+    renderResults(tf,bars,matches,basis);cacheResult(key,{tf,bars,matches,basis,status:status.textContent});
+   }
+   catch(e){status.textContent+=' · 검색 결과 보관 실패';}
    draw();
   }catch(e){status.textContent='검색 실패: '+String(e.message||e)}
-  finally{indicatorPatternSearchBusy=false;btn.disabled=false;tfSelect.disabled=false;syncRetry()}
+  finally{indicatorPatternSearchBusy=false;btn.disabled=false;tfSelect.disabled=false;basisSelect.disabled=false;syncRetry()}
  };
  btn.addEventListener('click',()=>void search(false));
- const savedButton=document.createElement('button');savedButton.type='button';savedButton.textContent='직접 저장한 비교창 열기';savedButton.style.cssText='width:100%;margin-top:5px;padding:7px;font-size:12px';savedButton.onclick=()=>{if(combinedComparisonSnapshot(readPersistentComparison()))void restoreLastVisibleScreen(true);else status.textContent='직접 저장한 비교창이 없습니다.';};retry.after(savedButton);
+ const savedButton=document.createElement('button');savedButton.type='button';savedButton.textContent='이전 유사 비교창 열기';savedButton.style.cssText='width:100%;margin-top:5px;padding:7px;font-size:12px';savedButton.onclick=()=>{if(readPersistentComparison()||readAutomaticComparison())void restoreLastVisibleScreen(true);else status.textContent='저장된 비교 결과가 없습니다.';};retry.after(savedButton);
  retry.addEventListener('click',()=>void search(true));
 }
 // The focus strategy selector mirrors the Settings select; all existing
@@ -11091,13 +11107,19 @@ function paintChartWeekendRegions(ctx,regions,top,bottom,plotW,layer){
  ctx.restore();
 }
 // Keep the same selection and anchor across comparison, main and expanded charts.
+const SHARED_PATTERN_SELECTION_KEY='hanine-shared-pattern-selection-v1';
 var sharedPatternSelection,sharedPatternRuntime,sharedSavedRaw,sharedSavedSnapshot;
-let sharedPreviewCleared=false;
 function readSharedPatternSelection(){
  if(sharedPatternSelection!==undefined)return sharedPatternSelection;
  try{
-  const snap=readPersistentComparison()?.comparison;
-  const ref=snap?.manualReference,lock=snap?.forecastLock;
+  const raw=localStorage.getItem(SHARED_PATTERN_SELECTION_KEY);
+  if(raw==='null'){sharedPatternSelection=null;return null;}
+  const selected=JSON.parse(raw||'null');
+  if(selected?.version===1&&Number.isFinite(selected.time)&&selected.anchor?.price>0){
+   sharedPatternSelection=selected;return selected;
+  }
+  const saved=readPersistentComparison()||readAutomaticComparison(),snap=saved?.comparison;
+  const ref=snap?.manualReference,lock=snap?.forecastLock||ref?.forecast;
   const time=ref?.time??snap?.matches?.[snap.rank-1]?.at;
   if(Number.isFinite(time)&&lock?.scenario?.prices?.[0]>0){
    const selected={version:1,time,market:ref?.market,rank:ref?null:snap.rank,
@@ -11105,14 +11127,18 @@ function readSharedPatternSelection(){
     blend:patternCompareBlendEnabled,anchor:{time:ref?.startedAt||lock.time,price:lock.scenario.prices[0]}};
    storeSharedPatternSelection(selected);return selected;
   }
- }catch(_){}
- sharedPatternSelection=null;return null;
+  sharedPatternSelection=null;
+ }catch(_){return null;}
+ return sharedPatternSelection;
 }
 function storeSharedPatternSelection(selected){
- sharedPatternSelection=selected;sharedPatternRuntime=null;sharedPreviewCleared=selected===null;
+ sharedPatternSelection=selected;sharedPatternRuntime=null;
  chartPeerRemote=false;chartPeerCaptured=null;chartPeerReadCache=null;
+ try{
+  localStorage.setItem(SHARED_PATTERN_SELECTION_KEY,JSON.stringify(selected));
+ }catch(_){}
 }
-function clearSharedPatternSelection(){patternPreviewOwner=null;storeSharedPatternSelection(null);}
+function clearSharedPatternSelection(){storeSharedPatternSelection(null);}
 function publishSharedForecastSignals(state,source){
  if(state.forecastEditSlot)return;
  const selected=readSharedPatternSelection();
@@ -11123,7 +11149,7 @@ function publishSharedForecastSignals(state,source){
  const same=JSON.stringify(selected.forecastSignals)===JSON.stringify(source);
  if(same)return;
  selected.forecastSignals=source;
- 
+ try{localStorage.setItem(SHARED_PATTERN_SELECTION_KEY,JSON.stringify(selected));}catch(_){}
 }
 function validSharedForecastSignals(source,selected){
  return source?.version===1&&source.match===selected.time&&
@@ -11150,7 +11176,7 @@ function sharedForecastSignalSource(selected,lock){
  if(validSharedForecastSignals(selected.forecastSignals,selected))return selected.forecastSignals;
  // Migrate a pre-v408 selection from the existing saved historical bars.
  // Never invent signals or fetch extra market data just to draw a label.
- for(const snap of [sharedLockedComparison()]){
+ for(const snap of [sharedLockedComparison(),readAutomaticComparison()?.comparison]){
   const ref=snap?.manualReference;
   if(!snap||(ref?.time??snap.matches?.[snap.rank-1]?.at)!==selected.time||
      (ref?null:snap.rank)!==selected.rank||(ref?.startedAt||null)!==selected.manualStart)continue;
@@ -11166,7 +11192,7 @@ function sharedForecastSignalSource(selected,lock){
   const result=patternForecastSignalSource(state,lock.tf,lock.time,horizon);
   if(result){
    selected.forecastSignals=result;
-   
+   try{localStorage.setItem(SHARED_PATTERN_SELECTION_KEY,JSON.stringify(selected));}catch(_){}
    return result;
   }
  }
@@ -11180,20 +11206,13 @@ function sharedForecastSignalPoints(lock,a){
   .filter(mark=>mark.t>a.at(-1).t);
 }
 function publishSharedPatternSelection(state,bar){
- if(patternPassiveRender)return;
  if(state.forecastEditSlot){
   // A slot draft never publishes the common preview or edits another
   // slot. The shared snapshot is changed only by an explicit slot save.
-  if(state.pendingManualAnchor){
-   state.projectionAnchor=state.pendingManualAnchor;delete state.pendingManualAnchor;
-  }else if(bar?.c>0&&(!state.projectionAnchor||state.applySharedSelection)){
+  if(bar?.c>0&&(!state.projectionAnchor||state.applySharedSelection)){
    state.projectionAnchor={time:state.manualReference?.startedAt??Date.now(),price:bar.c};
   }
   state.applySharedSelection=false;return;
- }
- if(state.multiWindow){
-  if(!state.applySharedSelection&&state.projectionAnchor&&patternPreviewOwner!==state)return;
-  if(state.applySharedSelection||!state.projectionAnchor)patternPreviewOwner=state;
  }
  // An older comparison window must not overwrite the other device's choice.
  if(chartPeerRemote&&!state.applySharedSelection)return;
@@ -11203,17 +11222,15 @@ function publishSharedPatternSelection(state,bar){
  const manualStart=ref?.startedAt||null,market=ref?.market;
  const same=!chartPeerRemote&&!state.applySharedSelection&&selected?.time===time&&selected.rank===rank&&selected.manualStart===manualStart&&selected.market===market;
  const saved=state.forecastLock||ref?.forecast;
- const anchor=state.pendingManualAnchor||(same?selected.anchor:{time:ref?.startedAt??Date.now(),price:saved?.scenario?.prices?.[0]??bar.c});
- delete state.pendingManualAnchor;
+ const anchor=same?selected.anchor:{time:ref?.startedAt??Date.now(),price:saved?.scenario?.prices?.[0]??bar.c};
  if(state.applySharedSelection){
   if(chartJumpSegment)resetStableChartScale();
   chartJumpSegment=null;viewOffset=0;
   state.applySharedSelection=false;
  }
  state.projectionAnchor=anchor;
- const blend=state.forecastBlend??patternCompareBlendEnabled;
- if(same&&selected.forecastBars===state.forecastBars&&selected.blend===blend)return;
- storeSharedPatternSelection({version:1,time,market,rank,manualStart,forecastBars:state.forecastBars,blend,anchor});
+ if(same&&selected.forecastBars===state.forecastBars&&selected.blend===patternCompareBlendEnabled)return;
+ storeSharedPatternSelection({version:1,time,market,rank,manualStart,forecastBars:state.forecastBars,blend:patternCompareBlendEnabled,anchor});
 }
 function sharedPatternState(selected){
  if(!sharedPatternRuntime){
@@ -11225,7 +11242,7 @@ function sharedPatternState(selected){
  return sharedPatternRuntime;
 }
 function rememberSharedPatternForecast(state,tf,forecast){
- if(patternPassiveRender||state.forecastEditSlot||state.multiWindow&&patternPreviewOwner!==state)return;
+ if(state.forecastEditSlot)return;
  const selected=readSharedPatternSelection();
  if(!selected||chartPeerRemote||selected.anchor!==state.projectionAnchor)return;
  sharedPatternState(selected).byTf.set(tf,{...forecast,rank:selected.rank});
@@ -11255,7 +11272,7 @@ function sharedSelectedForecast(bars,tf){
 function localSharedSelectedForecast(selected,bars,tf){
  const saved=sharedLockedComparison(),lock=saved?.forecastLock;
  if(lock?.tf===tf&&(saved.manualReference?.time??saved.matches?.[saved.rank-1]?.at)===selected.time)
-  return withReplayShortMAs({...lock,rank:selected.rank},bars,tf);
+  return {...lock,rank:selected.rank};
  const state=sharedPatternState(selected);
  const previous=state.byTf.get(tf);
  if(previous)return previous;
@@ -11277,14 +11294,14 @@ function captureChartPeerForecast(selected,forecast){
  const z=forecast.scenario;
  chartPeerCaptured={selected,original:z,fib:forecast.fib,forecast:{tf:forecast.tf,time:forecast.time,
   rank:selected.rank,automatic:!!forecast.automatic,
-  scenario:{prices:z.prices,ma:z.ma||[],bb:z.bb||[],available:z.prices.length-1,...(Array.isArray(z.ohlc)&&z.ohlc.length===z.prices.length-1?{ohlc:z.ohlc}:{}),...(z.blend50===true?{blend50:true}:{})},fib:forecast.fib||null}};
+  scenario:{prices:z.prices,ma:z.ma||[],bb:z.bb||[],available:z.prices.length-1},fib:forecast.fib||null}};
  chartPeerReadCache=null;
 }
 function readChartPeerForecast(){
  const selected=readSharedPatternSelection();
  if(!selected){
   // No initial selection is not a clear command; a deliberate clear is.
-  return sharedPreviewCleared?chartPeerCleared:null;
+  return localStorage.getItem(SHARED_PATTERN_SELECTION_KEY)==='null'?chartPeerCleared:null;
  }
  const forecast=chartPeerCaptured?.selected===selected?chartPeerCaptured.forecast:null;
  const marks=selected.forecastSignals||null;
@@ -11320,9 +11337,6 @@ function validateChartPeerForecast(value){
  if(!f||!tf(f.tf)||!stamp(f.time)||f.rank!==v.rank||typeof f.automatic!=='boolean')return false;
  const z=f.scenario,n=z?.prices?.length;
  if(!Array.isArray(z?.prices)||n<2||n>PATTERN_COMPARE_MAX_FUTURE+1||z.available!==n-1||!z.prices.every(positive))return false;
- if(z.ohlc!==undefined&&(!Array.isArray(z.ohlc)||z.ohlc.length!==n-1||
-  !z.ohlc.every((b,i)=>b===null||b&&Number.isSafeInteger(b.t)&&b.t===nextCandleTime(f.tf,f.time,i+1)&&
-   [b.o,b.h,b.l,b.c].every(positive)&&b.c===z.prices[i+1]&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c)&&b.projected===true)))return false;
  const series=a=>Array.isArray(a)&&a.length<=n&&a.every(x=>x===null||positive(x));
  if(!Array.isArray(z.ma)||z.ma.length>9||!z.ma.every(m=>m&&[5,10,20,40,60,90,120,160,200].includes(m.period)&&
   typeof m.color==='string'&&/^#[0-9a-f]{3,8}$/i.test(m.color)&&series(m.values)))return false;
@@ -11334,8 +11348,7 @@ function applyChartPeerForecast(value){
  // Preserve the local comparison backup; receiving data does not simulate
  // user clicks or start a new comparison/search/order.
  const old=patternComparison,editing=!!old?.forecastEditSlot&&!$('patternCompare')?.hidden;
- patternPreviewOwner=null;
- if(old&&!old.multiWindow&&!editing&&!$('patternCompare')?.hidden){
+ if(old&&!editing&&!$('patternCompare')?.hidden){
   old.applySharedSelection=false;
   try{closePatternComparison();}catch(_){}
  }
@@ -11350,7 +11363,7 @@ function applyChartPeerForecast(value){
    localStorage.setItem(PATTERN_COMPARE_FUTURE_KEY,String(patternCompareFutureBars));
    localStorage.setItem(PATTERN_COMPARE_BLEND_KEY,patternCompareBlendEnabled?'on':'off');
   }catch(_){}
-  if(!editing&&!old?.multiWindow&&$('patternForecastBars'))$('patternForecastBars').value=String(patternCompareFutureBars);
+  if(!editing&&$('patternForecastBars'))$('patternForecastBars').value=String(patternCompareFutureBars);
   patternCompareBlendButton();
  }
  chartJumpSegment=null;viewOffset=0;resetStableChartScale();
@@ -11438,7 +11451,6 @@ function matchingSlotDraftSnapshot(state,tf){
   snap.selection.forecastBars===state.forecastBars&&snap.selection.blend===(state.forecastBlend??patternCompareBlendEnabled)?snap:null;
 }
 function beginForecastSlotEdit(state,n,snapshot=null){
- delete state.pendingManualAnchor;
  // Unsaved targets must not inherit another target's custom horizon/blend.
  if(state.forecastEditSlot!==n){
   state.forecastBars=patternCompareFutureBars;
@@ -11486,8 +11498,7 @@ function refreshPatternForecastRecall(state){
    (active&&time!==current?' · 변경된 날짜는 저장 전까지 반영되지 않음':'')+(state?.forecastLock?' · 저장 풀기 필요':'');
  }
 }
-function recallPatternForecastSlot(...args){return patternBusy(()=>recallPatternForecastSlotImpl(...args));}
-async function recallPatternForecastSlotImpl(n){
+async function recallPatternForecastSlot(n){
  const state=patternComparison,slot=readForecastSlot(n);
  const snapshot=slot?.snapshot,time=snapshot?.selection?.time;
  if(!forecastSlotNumbers.includes(n)||!state||$('patternCompare')?.hidden||!$('patternCompareEntryModal')?.hidden||
@@ -11572,7 +11583,7 @@ function snapshotForecastSlot(state){
  const marks=patternForecastSignalSource(state,f.tf,f.time,horizon);
  const snapshot={version:1,selection:{version:1,time,market:ref?.market,rank,manualStart:ref?.startedAt??null,
   forecastBars:state.forecastBars,blend:!!(state.forecastBlend??patternCompareBlendEnabled),anchor:{time:anchor.time,price:anchor.price},forecastSignals:marks},
-  forecast:{tf:f.tf,time:f.time,rank,automatic:!!f.automatic,scenario:{prices:z.prices,ma:z.ma||[],bb:z.bb||[],available:z.prices.length-1,...(Array.isArray(z.ohlc)&&z.ohlc.length===z.prices.length-1?{ohlc:z.ohlc}:{}),...(z.blend50===true?{blend50:true}:{})},fib:f.fib||null}};
+  forecast:{tf:f.tf,time:f.time,rank,automatic:!!f.automatic,scenario:{prices:z.prices,ma:z.ma||[],bb:z.bb||[],available:z.prices.length-1},fib:f.fib||null}};
  return validateChartPeerForecast(snapshot)?JSON.parse(JSON.stringify(snapshot)):null;
 }
 function patternReferenceLineHit(canvas,x,y){
@@ -11667,7 +11678,7 @@ function mainNativeForecastState(selection,original){
 }
 function mainNativeForecast(selection,original,bars,tf){
  if(!selection||!bars?.length)return null;
- if(original?.tf===tf)return withReplayShortMAs(original,bars,tf);
+ if(original?.tf===tf)return original;
  // Demo must not trigger historical market requests.
  if(demo)return null;
  const state=mainNativeForecastState(selection,original);
@@ -13492,6 +13503,44 @@ $('oiToggle').addEventListener('click',()=>{const p=$('oiPanel'),show=p.hidden;p
 // are stored here. iOS can suspend or discard a PWA while the screen is off.
 const HANINE_LAST_VIEW_KEY='hanine-last-screen-v345';
 const HANINE_LOCK_KEY='hanine-saved-comparison-v1';
+const HANINE_AUTO_COMPARISON_KEY='hanine-auto-comparison-v1';
+var automaticComparison;
+function readAutomaticComparison(){
+ if(automaticComparison===undefined){
+  try{
+   const saved=JSON.parse(localStorage.getItem(HANINE_AUTO_COMPARISON_KEY)||'null');
+   const ref=saved?.comparison?.manualReference;
+   automaticComparison=saved?.comparison?.matches?.length?saved:null;
+   if(ref&&!Number.isFinite(ref.startedAt)){
+    ref.startedAt=Number.isFinite(saved.savedAt)?saved.savedAt:Date.now();
+    try{localStorage.setItem(HANINE_AUTO_COMPARISON_KEY,JSON.stringify(saved));}catch(_){}
+   }
+  }
+  catch(_){automaticComparison=null;}
+ }
+ return automaticComparison;
+}
+function storeAutomaticPatternSnapshot(value){
+ const json=JSON.stringify(value);
+ localStorage.setItem(HANINE_AUTO_COMPARISON_KEY,json);
+ if(localStorage.getItem(HANINE_AUTO_COMPARISON_KEY)!==json)throw Error('검색 결과 보관 확인 실패');
+ automaticComparison=value;
+}
+function persistPatternSearchResults(tf,bars,matches,seen,basis="combined"){
+ const config=indicatorPatternConfig(tf),tail=bars.slice(-700),windows=[tail];
+ for(const m of matches)windows.push(bars.slice(Math.max(0,m.index-340),m.index+1+PATTERN_COMPARE_MAX_FUTURE));
+ const backup=windows.reduce((a,b)=>mergeDailyCandles(a,b),[]);
+ const rows=matches.map(m=>({...m,at:bars[m.index]?.t}));
+ storeAutomaticPatternSnapshot({version:1,tab:'chart',mode:'compare',savedAt:Date.now(),
+  comparison:{tf,rank:1,searchBasis:normalizePatternSearchBasis(basis),forecastBars:patternCompareFutureBars,displayTf:tf,historicalTf:tf,
+   matches:rows,seen,views:{current:{followLatest:true,count:config.window}},
+   backupSources:{[tf]:backup}}});
+}
+function clearAutomaticComparison(){
+ automaticComparison=null;
+ try{localStorage.removeItem(HANINE_AUTO_COMPARISON_KEY);}catch(_){}
+}
+
 let lastLockScreenWrite=0;
 const HANINE_TABS=new Set(['chart','position','history','liquidation','settings']);
 let restoringLastView=false,lastViewSavedAt=0,restoringViewStarted=false;
@@ -13503,14 +13552,13 @@ function readLastView(){
   const locked=readPersistentComparison();if(locked&&locked.mode==='compare')return locked;
   const value=JSON.parse(localStorage.getItem(HANINE_LAST_VIEW_KEY)||'null');
   if(!value||value.version!==1||!HANINE_TABS.has(value.tab))return null;
-  return value.mode==='compare'?{...value,mode:'tab',comparison:null}:value;
+  const automatic=readAutomaticComparison();
+  return value.mode==='compare'&&automatic?{...value,comparison:automatic.comparison}:value;
  }catch(_){return null;}
 }
-function persistLockedComparison(force=false){
+function persistLockedComparison(force=false,automatic=false){
  const state=patternComparison;
- if(patternPassiveRender)return true;
- if(state?.multiWindow&&patternLockOwner!==state.windowId)return true;
- if(!state?.forecastLock||$('patternCompare')?.hidden)return false;
+ if(automatic&&state?.forecastEditSlot)return true;if(!(automatic?state?.matches?.length:state?.forecastLock)||$('patternCompare')?.hidden)return false;
  if(!force&&Date.now()-lastLockScreenWrite<5000)return true;
  try{
   const snap=lastComparisonSnapshot(),ref=state.manualReference;
@@ -13534,8 +13582,12 @@ function persistLockedComparison(force=false){
    manual={tf:ref.tf,market:ref.market,time:ref.time,startedAt:ref.startedAt,forecast:ref.forecast,bars:subset,replayBars:ref.replayBars,index:patternHistoricalAnchorIndex(subset,ref.tf,ref.time)};
   }
   const value={version:1,tab:'chart',mode:'compare',savedAt:Date.now(),comparison:{...snap,forecastLock:state.forecastLock,manualReference:manual,backupSources:sources}};
-  const json=JSON.stringify(value);localStorage.setItem(HANINE_LOCK_KEY,json);
-  if(localStorage.getItem(HANINE_LOCK_KEY)!==json)throw Error('저장 검증 실패');
+  const key=automatic?HANINE_AUTO_COMPARISON_KEY:HANINE_LOCK_KEY;
+  if(automatic)storeAutomaticPatternSnapshot(value);
+  else{
+   const json=JSON.stringify(value);localStorage.setItem(key,json);
+   if(localStorage.getItem(key)!==json)throw Error('저장 검증 실패');
+  }
   lastLockScreenWrite=Date.now();return true;
  }catch(e){console.warn('저장 비교창 보관 실패',e);return false;}
 }
@@ -13558,10 +13610,9 @@ function lastComparisonSnapshot(){
  })).filter(m=>Number.isFinite(m.at));
  return {tf:state.tf,rank:state.rank,searchBasis:normalizePatternSearchBasis(state.searchBasis),forecastBars:state.forecastBars,
   displayTf:patternDisplayTf(state),historicalTf:patternHistoricalTf(state),
-  matches,views,seen:matches.map(m=>m.at)};
+  matches,views,seen:(()=>{const saved=readAutomaticComparison()?.comparison;return saved?.tf===state.tf&&normalizePatternSearchBasis(saved.searchBasis)===normalizePatternSearchBasis(state.searchBasis)?saved.seen:matches.map(m=>m.at);})()};
 }
 function saveLastVisibleScreen(force=false){
- if(patternPassiveRender)return;
  if(restoringLastView||patternComparison?.forecastEditSlot&&!$('patternCompare')?.hidden)return;
  if(patternComparison?.forecastLock&&!$('patternCompare')?.hidden){persistLockedComparison(force);return;}
  const now=Date.now();
@@ -13570,8 +13621,9 @@ function saveLastVisibleScreen(force=false){
  if(!HANINE_TABS.has(tab))return;
  const compare=!$('patternCompare')?.hidden;
  const expanded=!$('expandedChartOverlay')?.hidden;
- const value={version:1,tab,mode:expanded?'expanded':'tab',
-  savedAt:now,comparison:null};
+ if(compare&&patternComparison&&force)persistLockedComparison(true,true);
+ const value={version:1,tab,mode:compare?'compare':expanded?'expanded':'tab',
+  savedAt:now,comparison:compare?lastComparisonSnapshot():null};
  try{const locked=readPersistentComparison();if(locked&&!compare){localStorage.setItem(HANINE_LOCK_KEY,JSON.stringify({...locked,mode:value.mode,tab:value.tab}));}localStorage.setItem(HANINE_LAST_VIEW_KEY,JSON.stringify(value));
   lastViewSavedAt=now;}catch(_){}
 }
@@ -14792,8 +14844,8 @@ function initSignalAlerts(){
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!overlay.hidden){event.preventDefault();if(forecastMenu&&!forecastMenu.hidden){showForecastMenu(false);forecastToggle?.focus({preventScroll:true});}else close()}});
 })();
 
-setInterval(checkAppUpdate,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkAppUpdate()});window.addEventListener('focus',checkAppUpdate);document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});document.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});document.addEventListener('dblclick',e=>{if(!e.target.closest('input,textarea,select'))e.preventDefault()},{passive:false});window.addEventListener('pagehide',()=>{savePaperState();saveAutoSignals()});restorePaperState();syncPyramidStages();initCandleDimensionMode();initForecastSlotChecks();initAutoPaperUi();initSignalAlerts();initChartIndicatorControls();initDailyHistoryJump();initIntradayHistoryJump();initChartDateRangeTool();initChartTimeJump();initChartPriceOrderChoice();initPatternComparison();initIndicatorPatternSearch();render();removeObsoleteChartCaches();refresh();
-setTimeout(()=>{Promise.resolve().then(()=>restoreLastVisibleScreen()).catch(e=>console.warn('마지막 화면 복구 실패',e))},350);loadFx();tick();connectWs();updateFunding();updateDailyVolume();setInterval(updateFunding,30000);setInterval(updateDailyVolume,60000);setInterval(()=>{if(!$('oiPanel').hidden)updateOi()},60000);setInterval(renderFundingCountdown,1000);setInterval(()=>{if(document.visibilityState==='visible'&&$('page-chart').classList.contains('active')&&chartViewBars()?.length>=22)draw()},1000);setInterval(tick,2000);
+setInterval(checkAppUpdate,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkAppUpdate()});window.addEventListener('focus',checkAppUpdate);document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});document.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});document.addEventListener('dblclick',e=>{if(!e.target.closest('input,textarea,select'))e.preventDefault()},{passive:false});window.addEventListener('pagehide',()=>{savePaperState();saveAutoSignals()});restorePaperState();syncPyramidStages();initCandleDimensionMode();initForecastSlotChecks();initAutoPaperUi();initSignalAlerts();initChartIndicatorControls();initDailyHistoryJump();initIntradayHistoryJump();initChartDateRangeTool();initChartTimeJump();initChartPriceOrderChoice();initPatternComparison();initIndicatorPatternSearch();render();const lastViewChartCacheTask=restoreChartHistoryCache();refresh();
+setTimeout(()=>{Promise.resolve(lastViewChartCacheTask).then(()=>restoreLastVisibleScreen()).catch(e=>console.warn('마지막 화면 복구 실패',e))},350);loadFx();tick();connectWs();updateFunding();updateDailyVolume();setInterval(updateFunding,30000);setInterval(updateDailyVolume,60000);setInterval(()=>{if(!$('oiPanel').hidden)updateOi()},60000);setInterval(renderFundingCountdown,1000);setInterval(()=>{if(document.visibilityState==='visible'&&$('page-chart').classList.contains('active')&&chartViewBars()?.length>=22)draw()},1000);setInterval(tick,2000);
 setInterval(pollAutoPaperMinute,5000);
 setInterval(()=>{
   if(!autoPendingLimit)return;
