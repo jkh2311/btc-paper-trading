@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-numbered-recall-match-timeframe"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-similarity-window-60-90"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2193,6 +2193,8 @@ header.app-header .hanine-premium[data-kind="error"]{color:#b7c3d2;border-color:
 <option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option>
 </select>
 
+<label for="indicatorPatternWindow" style="display:block;color:#c8deed;font-size:11px;margin:7px 0 4px">비교할 봉 수</label>
+<select id="indicatorPatternWindow" aria-label="유사검색 비교 봉 수" style="width:100%;background:#203c57;border:1px solid #6587a8;border-radius:6px;color:#e8f5ff;padding:7px;font-size:12px;margin-bottom:7px"><option value="60" selected>60봉 (기존)</option><option value="90">90봉</option><option value="24" hidden disabled>24봉 (주봉)</option><option value="10" hidden disabled>10봉 (월봉)</option></select>
 <button id="indicatorPatternSearch" type="button" style="font-size:12px;padding:7px;background:#284b69;border:1px solid #648bad;color:#e4f6ff;border-radius:6px;width:100%">선택한 시간봉 유사 패턴 검색</button><button id="indicatorPatternResearch" type="button" disabled style="font-size:12px;padding:7px;background:#284b69;border:1px solid #648bad;color:#e4f6ff;border-radius:6px;width:100%;margin-top:5px">재검색 (이전 결과 제외)</button>
 <div id="indicatorPatternStatus" role="status" aria-live="polite" style="font-size:11px;margin-top:6px;color:#aacee7;line-height:1.55"></div>
 <div id="indicatorPatternMatches" style="display:grid;gap:6px;margin-top:7px"></div>
@@ -7261,7 +7263,9 @@ let indicatorPatternSearchBusy=false;
 const SIMILAR_PATTERN_LABELS={'1m':'1분','3m':'3분','5m':'5분',
  '10m':'10분','15m':'15분','30m':'30분','45m':'45분','1h':'1시간','2h':'2시간','4h':'4시간',
  '6h':'6시간','12h':'12시간','1d':'일봉','1w':'주봉','1M':'월봉'};
-function indicatorPatternConfig(tf){
+// Search window is an explicit per-search parameter, never a global
+// indicator or trading setting. Weekly/monthly keep their original limits.
+function indicatorPatternConfig(tf,searchWindow=60){
  if(tf==='1M')return {window:10,lookahead:6,
   // Main chart has 5/10/20/40/60/90/120/160/200 on EVERY timeframe.
   // Similarity can evaluate only these four monthly periods on both
@@ -7271,8 +7275,9 @@ function indicatorPatternConfig(tf){
   returns:[1,3,6],name:'월봉 · 10봉 비교 · 동일 이평 5·10·20·40 (60~200봉은 검색에서 제외: 이력 부족)'};
  if(tf==='1w')return {window:24,lookahead:12,ma:[5,10,20,40,60,90,120,160,200],disparity:[20,50,200],bb:20,rmiLength:14,rmiMomentum:5,
   returns:[3,6,12],name:'주봉 · 24봉 비교 · 메인과 동일 이평 5·10·20·40·60·90·120·160·200'};
- return {window:60,lookahead:24,ma:[5,10,20,40,60,90,120,160,200],disparity:[20,50,200],bb:20,rmiLength:14,rmiMomentum:5,
-  returns:[6,12,24],name:SIMILAR_PATTERN_LABELS[tf]+' · 60봉 비교 · 메인과 동일 이평 5·10·20·40·60·90·120·160·200'};
+ const window=Number(searchWindow)===90?90:60;
+ return {window,lookahead:24,ma:[5,10,20,40,60,90,120,160,200],disparity:[20,50,200],bb:20,rmiLength:14,rmiMomentum:5,
+  returns:[6,12,24],name:SIMILAR_PATTERN_LABELS[tf]+' · '+window+'봉 비교 · 메인과 동일 이평 5·10·20·40·60·90·120·160·200'};
 }
 // Legacy snapshot marker only: do not restore rankings computed by the retired search.
 function combinedComparisonSnapshot(value){return value?.comparison&&value.comparison.searchBasis!=='ma'?value:null;}
@@ -7362,8 +7367,8 @@ function indicatorPatternContinuous(bars,tf,from,to){
   if(bars[j].t!==nextCandleTime(tf,bars[j-1].t,1))return false;
  return true;
 }
-async function historicalPatternCandidates(bars,tf,now=Date.now(),onProgress=null,excludedTimes=[]){
- const config=indicatorPatternConfig(tf),n=bars.length;
+async function historicalPatternCandidates(bars,tf,now=Date.now(),onProgress=null,excludedTimes=[],searchWindow=60){
+ const config=indicatorPatternConfig(tf,searchWindow),n=bars.length;
  const warmup=Math.max(config.bb,...config.ma,...config.disparity);
  if(n<warmup+config.window+config.lookahead+3)return [];
  // If the last bar is still forming, exclude it. If already closed, use it.
@@ -9313,7 +9318,7 @@ function renderPatternComparisonRankButtons(){
   container.appendChild(button);
  }
 }
-function openPatternComparison(tf,bars,matches,rank){
+function openPatternComparison(tf,bars,matches,rank,searchWindow=60){
  if(!bars?.length||!$('patternCompare'))return;
  // Match ranking uses only closed candles; the current comparison
  // shows the latest live bar as the primary chart does.
@@ -9323,9 +9328,9 @@ function openPatternComparison(tf,bars,matches,rank){
     !match||match.index>=currentIndex)return;
  if(!openDesktopPatternWindow())return;
  invalidatePatternManualRequest();
- const config=indicatorPatternConfig(tf);
+ const config=indicatorPatternConfig(tf,searchWindow);
  patternComparison={
-  tf,bars,config,searchBasis:'combined',match:{...match},matches:matches.map(x=>({...x})),rank,applySharedSelection:!restoringLastView,
+  tf,bars,config,searchWindow:config.window,searchBasis:'combined',match:{...match},matches:matches.map(x=>({...x})),rank,applySharedSelection:!restoringLastView,
   forecastBars:patternCompareFutureBars,
   views:{
    current:{index:currentIndex,baseIndex:currentIndex,count:config.window,
@@ -10582,7 +10587,7 @@ async function restoreLastVisibleScreen(reopen=false){
    }
    if(!matches.length)return;
    const rank=Math.max(1,Math.min(matches.length,Math.floor(snap.rank)||1));
-   openPatternComparison(tf,bars,matches,rank);
+   openPatternComparison(tf,bars,matches,rank,snap.searchWindow);
    if(!$('patternCompare')?.hidden){
     if(Number.isInteger(snap.forecastBars)&&snap.forecastBars>=5&&
        snap.forecastBars<=PATTERN_COMPARE_MAX_FUTURE){
@@ -10672,17 +10677,33 @@ window.addEventListener('pagehide',()=>saveLastVisibleScreen(true));
 // handlers are initialized; normal background->foreground preserves state.
 function initIndicatorPatternSearch(){
  const btn=$('indicatorPatternSearch'),retry=$('indicatorPatternResearch'),tfSelect=$('indicatorPatternTf'),
-  status=$('indicatorPatternStatus'),resultsEl=$('indicatorPatternMatches');
- if(!btn||!retry||!tfSelect||!status||!resultsEl)return;
- const seenByTf=new Map();
- const syncRetry=()=>{retry.disabled=indicatorPatternSearchBusy||!(seenByTf.get(tfSelect.value)?.length);};
- const updateHint=()=>syncRetry();
+  status=$('indicatorPatternStatus'),resultsEl=$('indicatorPatternMatches'),windowSelect=$('indicatorPatternWindow');
+ if(!btn||!retry||!tfSelect||!status||!resultsEl||!windowSelect)return;
+ const seenByTf=new Map(),resultsByKey=new Map();
+ let preferredWindow=60;
+ const keyFor=(tf,window)=>tf+':'+indicatorPatternConfig(tf,window).window;
+ const selectedWindow=()=>indicatorPatternConfig(tfSelect.value,preferredWindow).window;
+ const selectedKey=()=>keyFor(tfSelect.value,selectedWindow());
+ const syncRetry=()=>{retry.disabled=indicatorPatternSearchBusy||!(seenByTf.get(selectedKey())?.length);};
+ const syncWindow=()=>{
+  const fixed=tfSelect.value==='1w'||tfSelect.value==='1M';
+  windowSelect.value=String(selectedWindow());
+  windowSelect.disabled=indicatorPatternSearchBusy||fixed;
+ };
+ const updateHint=()=>{
+  syncWindow();syncRetry();
+  const result=resultsByKey.get(selectedKey());
+  if(result){renderResults(result.tf,result.bars,result.matches,result.window);
+   status.textContent=result.status;}
+  else{resultsEl.replaceChildren();status.textContent=SIMILAR_PATTERN_LABELS[tfSelect.value]+' · '+selectedWindow()+'봉 비교 · 검색 버튼을 눌러 주세요.';}
+ };
  tfSelect.addEventListener('change',updateHint);
+ windowSelect.addEventListener('change',()=>{preferredWindow=Number(windowSelect.value)===90?90:60;updateHint();});
  $('tf')?.addEventListener('change',()=>{
   if(!indicatorPatternSearchBusy&&!isSecondsChartTf()){tfSelect.value=$('tf').value;updateHint();}
  });
- tfSelect.value=isSecondsChartTf($('tf')?.value)?'1m':$('tf')?.value||'4h';updateHint();
- const renderResults=(tf,bars,matches)=>{
+ tfSelect.value=isSecondsChartTf($('tf')?.value)?'1m':$('tf')?.value||'4h';
+ const renderResults=(tf,bars,matches,searchWindow)=>{
   resultsEl.replaceChildren();
    for(const [index,match] of matches.entries()){
     const button=document.createElement('button');
@@ -10692,12 +10713,12 @@ function initIndicatorPatternSearch(){
     const out=match.returns.map(x=>x.bars+'봉 '+(x.percent>=0?'+':'')+
      x.percent.toFixed(1)+'%').join(' · ');
     button.textContent=(index+1)+'위 · '+dt+' KST · 유사도 '+
-     match.similarity.toFixed(1)+'점'+
+     match.similarity.toFixed(1)+'점 · '+searchWindow+'봉 비교'+
      (match.similarity<55?' · ⚠ 유사도 부족':'')+
      '\n이후 실제 변화: '+out;
     button.style.whiteSpace='pre-line';
     button.addEventListener('click',()=>{
-     openPatternComparison(tf,bars,matches,index+1);
+     openPatternComparison(tf,bars,matches,index+1,searchWindow);
     });
     resultsEl.appendChild(button);
    }
@@ -10705,20 +10726,21 @@ function initIndicatorPatternSearch(){
  const restored=readAutomaticComparison()?.comparison||combinedComparisonSnapshot(readPersistentComparison())?.comparison;
  if(restored?.matches?.length&&SIMILAR_PATTERN_LABELS[restored.tf]){
   tfSelect.value=restored.tf;
-  seenByTf.set(restored.tf,restored.seen||restored.matches.map(m=>m.at));
-  status.textContent='이전 유사차트 검색 결과 · 순위를 누르면 다시 표시';
+  const window=indicatorPatternConfig(restored.tf,restored.searchWindow).window,key=keyFor(restored.tf,window);
+  if(window===90)preferredWindow=90;
+  seenByTf.set(key,restored.seen||restored.matches.map(m=>m.at));
   const bars=restored.backupSources?.[restored.tf]||[];
   const matches=restored.matches.map(m=>({...m,index:patternCompareNearestIndex(bars,m.at)}));
-  if(bars.length&&matches.every(m=>bars[m.index]?.t===m.at))renderResults(restored.tf,bars,matches);
-  updateHint();
+  if(bars.length&&matches.every(m=>bars[m.index]?.t===m.at))resultsByKey.set(key,{tf:restored.tf,bars,matches,window,status:'이전 '+window+'봉 유사차트 검색 결과 · 순위를 누르면 다시 표시'});
  }
+ updateHint();
  const search=async(research=false)=>{
   if(indicatorPatternSearchBusy)return;
   if(demo){status.textContent='실제 과거 시세 조회 모드에서 검색할 수 있어.';return}
-  const tf=tfSelect.value,config=indicatorPatternConfig(tf);
-  const excluded=research?(seenByTf.get(tf)||[]):[];
+  const tf=tfSelect.value,config=indicatorPatternConfig(tf,selectedWindow()),key=keyFor(tf,config.window);
+  const excluded=research?(seenByTf.get(key)||[]):[];
   if(research&&!excluded.length)return;
-  indicatorPatternSearchBusy=true;btn.disabled=true;retry.disabled=true;tfSelect.disabled=true;
+  indicatorPatternSearchBusy=true;btn.disabled=true;retry.disabled=true;tfSelect.disabled=true;windowSelect.disabled=true;
 
   status.textContent=research?'이전 후보 제외 · 새 유사 패턴 검색 중…':'이전 검색 결과 초기화 · 새 검색 시작…';
   try{
@@ -10743,21 +10765,21 @@ function initIndicatorPatternSearch(){
     // Isolated search snapshot; never change live trading/indicator inputs.
     bars=mergeDailyCandles(bars,tail.filter(b=>nextCandleTime(tf,b.t,1)<=Date.now())).map(b=>({...b}));
    }
-   status.textContent='선택한 '+SIMILAR_PATTERN_LABELS[tf]+
+   status.textContent='선택한 '+SIMILAR_PATTERN_LABELS[tf]+' · '+config.window+'봉'+
     ' 볼밴·이평·RMI·이격도 유사도 계산 중…';
    await new Promise(resolve=>setTimeout(resolve,40));
    const firstAvailable=bars[0]?.t,lastAvailable=bars.at(-1)?.t;
    const asKst=t=>new Date(t+9*3600000).toISOString().slice(0,10);
    const matches=await historicalPatternCandidates(bars,tf,Date.now(),(done,total)=>{
     if(done===total||done===1||done%1800===1)
-     status.textContent=SIMILAR_PATTERN_LABELS[tf]+' 과거 전체 탐색 중… '+
+     status.textContent=SIMILAR_PATTERN_LABELS[tf]+' · '+config.window+'봉 과거 전체 탐색 중… '+
       Math.min(100,Math.floor(done/Math.max(1,total)*100))+'% · '+
       '조회 범위 '+asKst(firstAvailable)+' ~ '+asKst(lastAvailable);
-   },excluded);
+   },excluded,config.window);
    if(!matches.length&&research){status.textContent='새 유사 패턴 후보가 더 없습니다. 일반 검색으로 처음부터 검색할 수 있습니다.';return;}
    if(!matches.length)throw Error('유효한 연속 '+config.window+
     '봉 구간이 부족해. 누락된 과거 캔들 조회를 확인해 줘.');
-   seenByTf.set(tf,[...new Set([...excluded,...matches.map(m=>m.time)])]);
+   seenByTf.set(key,[...new Set([...excluded,...matches.map(m=>m.time)])]);
    const best=matches[0]?.similarity||0;
    const weak=best<55;
    status.textContent=config.name+' · 과거 '+bars.length.toLocaleString()+
@@ -10766,15 +10788,20 @@ function initIndicatorPatternSearch(){
     '점) · 아래는 상대적으로 가까운 후보일 뿐이야':
     '유사 TOP '+matches.length+' · 누르면 비교 차트 표시')+(research?' · 최신 완료봉 기준 재평가 · 이전 '+excluded.length+'개 후보 제외':'');
    try{
-    persistPatternSearchResults(tf,bars,matches,seenByTf.get(tf));
+    persistPatternSearchResults(tf,bars,matches,seenByTf.get(key),config.window);
     localStorage.removeItem(HANINE_LOCK_KEY);
     clearSharedPatternSelection();patternManualCache.clear();
-    renderResults(tf,bars,matches);
+    renderResults(tf,bars,matches,config.window);
    }
    catch(e){status.textContent+=' · 검색 결과 보관 실패';}
+   resultsByKey.set(key,{tf,bars,matches,window:config.window,status:status.textContent});
+   // Keep at most two result sets, to compare 60/90 without retaining
+   // every multi-year search array on mobile. Scores are never reused in a new search.
+   if(resultsByKey.size>2)resultsByKey.delete(resultsByKey.keys().next().value);
+   renderResults(tf,bars,matches,config.window);
    draw();
   }catch(e){status.textContent='검색 실패: '+String(e.message||e)}
-  finally{indicatorPatternSearchBusy=false;btn.disabled=false;tfSelect.disabled=false;syncRetry()}
+  finally{indicatorPatternSearchBusy=false;btn.disabled=false;tfSelect.disabled=false;syncWindow();syncRetry()}
  };
  btn.addEventListener('click',()=>void search(false));
  const savedButton=document.createElement('button');savedButton.type='button';savedButton.textContent='이전 유사 비교창 열기';savedButton.style.cssText='width:100%;margin-top:5px;padding:7px;font-size:12px';savedButton.onclick=()=>{if(combinedComparisonSnapshot(readPersistentComparison())||readAutomaticComparison())void restoreLastVisibleScreen(true);else status.textContent='저장된 비교 결과가 없습니다.';};retry.after(savedButton);
@@ -13604,13 +13631,13 @@ function storeAutomaticPatternSnapshot(value){
  automaticComparison=value;
  try{localStorage.removeItem('hanine-previous-comparison-view-v1');}catch(_){}
 }
-function persistPatternSearchResults(tf,bars,matches,seen){
- const config=indicatorPatternConfig(tf),tail=bars.slice(-700),windows=[tail];
+function persistPatternSearchResults(tf,bars,matches,seen,searchWindow=60){
+ const config=indicatorPatternConfig(tf,searchWindow),tail=bars.slice(-700),windows=[tail];
  for(const m of matches)windows.push(bars.slice(Math.max(0,m.index-340),m.index+1+PATTERN_COMPARE_MAX_FUTURE));
  const backup=windows.reduce((a,b)=>mergeDailyCandles(a,b),[]);
  const rows=matches.map(m=>({...m,at:bars[m.index]?.t}));
  storeAutomaticPatternSnapshot({version:1,tab:'chart',mode:'compare',savedAt:Date.now(),
-  comparison:{tf,rank:1,searchBasis:'combined',forecastBars:patternCompareFutureBars,displayTf:tf,historicalTf:tf,
+  comparison:{tf,rank:1,searchWindow:config.window,searchBasis:'combined',forecastBars:patternCompareFutureBars,displayTf:tf,historicalTf:tf,
    matches:rows,seen,views:{current:{followLatest:true,count:config.window}},
    backupSources:{[tf]:backup}}});
 }
@@ -13686,9 +13713,9 @@ function lastComparisonSnapshot(){
  const matches=state.matches.slice(0,10).map(m=>({
   ...m,at:state.bars[m.index]?.t
  })).filter(m=>Number.isFinite(m.at));
- return {tf:state.tf,rank:state.rank,searchBasis:'combined',forecastBars:state.forecastBars,
+ return {tf:state.tf,rank:state.rank,searchWindow:state.config.window,searchBasis:'combined',forecastBars:state.forecastBars,
   displayTf:patternDisplayTf(state),historicalTf:patternHistoricalTf(state),
-  matches,views,seen:(()=>{const saved=readAutomaticComparison()?.comparison;return saved?.tf===state.tf?saved.seen:matches.map(m=>m.at);})()};
+  matches,views,seen:(()=>{const saved=readAutomaticComparison()?.comparison;return saved?.tf===state.tf&&indicatorPatternConfig(saved.tf,saved.searchWindow).window===state.config.window?saved.seen:matches.map(m=>m.at);})()};
 }
 function saveLastVisibleScreen(force=false){
  if(restoringLastView||patternComparison?.forecastEditSlot&&!$('patternCompare')?.hidden)return;
