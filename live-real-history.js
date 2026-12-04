@@ -48,6 +48,14 @@ const style=create('style');style.textContent=`
 #page-history .live-real-closed .paper-closed-amount{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #page-history .live-real-closed .paper-closed-rate{font-size:11px;color:#8faac7;white-space:nowrap}
 #page-history .live-real-history-note{font-size:10px}
+#page-history .live-pnl-settings{margin:4px 0 6px;min-width:0}
+#page-history .live-pnl-settings>summary{display:flex;align-items:center;justify-content:flex-end;list-style:none;cursor:pointer;padding:0;min-height:32px}
+#page-history .live-pnl-settings>summary::-webkit-details-marker{display:none}
+#page-history .live-pnl-settings>summary::marker{content:''}
+#page-history .live-pnl-settings>summary .live-pnl-settings-caption{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #4a6485;border-radius:7px;background:#263d5c;color:#dcecff;font-size:11px;line-height:1.4}
+#page-history .live-pnl-settings>summary .live-pnl-settings-caption::after{content:'▾'}
+#page-history .live-pnl-settings[open]>summary .live-pnl-settings-caption::after{content:'▴'}
+#page-history .live-pnl-settings:not([open])>.live-pnl-filter{display:none!important}
 #page-history .live-pnl-filter{display:flex;align-items:center;flex-wrap:wrap;gap:10px;border:1px solid #31445f;border-radius:8px;background:#0a1a30;padding:7px 10px;margin:6px 0;min-width:0}
 #page-history .live-pnl-filter legend{font-size:11px;color:#a9bdd7;padding:0 4px}
 #page-history .live-pnl-filter label{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:12px;cursor:pointer}
@@ -59,8 +67,18 @@ const style=create('style');style.textContent=`
 `;document.head.append(style);
 // Local display filter only. Never change the underlying fills, order
 // grouping, cumulative totals, or trigger a new exchange request.
+const pnlSettings=create('details',undefined,'live-pnl-settings');
+pnlSettings.id='liveHistoryFilterSettings';
+pnlSettings.open=false;
+const pnlSettingsSummary=create('summary');
+const pnlSettingsCaption=create('span','설정 보기','live-pnl-settings-caption');
+pnlSettingsSummary.append(pnlSettingsCaption);
+pnlSettings.append(pnlSettingsSummary);
+pnlSettings.addEventListener('toggle',()=>{
+ pnlSettingsCaption.textContent=pnlSettings.open?'설정 닫기':'설정 보기';
+});
 const pnlFilter=create('fieldset',undefined,'live-pnl-filter');
-pnlFilter.append(create('legend','완료 거래 필터'));
+pnlFilter.setAttribute('aria-label','완료 거래 필터');
 const addPnlCheck=(id,label,cls)=>{
  const wrap=create('label',undefined,cls),input=create('input');
  input.type='checkbox';input.id=id;input.checked=true;
@@ -69,7 +87,8 @@ const addPnlCheck=(id,label,cls)=>{
 };
 const profitCheck=addPnlCheck('liveHistoryProfitCheck','수익','pnl-positive');
 const lossCheck=addPnlCheck('liveHistoryLossCheck','손실','pnl-negative');
-closed.insertAdjacentElement('beforebegin',pnlFilter);
+pnlSettings.append(pnlFilter);
+closed.insertAdjacentElement('beforebegin',pnlSettings);
 const pnlFilterEmpty=create('p',undefined,'live-real-history-note live-pnl-filter-empty');
 pnlFilterEmpty.hidden=true;pnlFilterEmpty.setAttribute('role','status');
 closed.insertAdjacentElement('afterend',pnlFilterEmpty);
