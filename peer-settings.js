@@ -1,4 +1,4 @@
-// Phone-first settings synchronization between two paired devices.
+// Bidirectional settings synchronization: real edits win, not device startup.
 (() => {
   'use strict';
   const byId = id => document.getElementById(id);
@@ -34,11 +34,12 @@
     return field.type === 'checkbox' ? field.checked : field.value;
   }
 
-  function write(key,value) {
+  function write(key,value,revision=null) {
+    // Even equal payloads must retain the received slot's actual revision.
+    if(slotKeys.includes(key))return applyForecastSlot(Number(key.slice(-1)),value,revision);
     if (equal(read(key),value)) return;
     if(key==='chartPrefs'){applyChartPeerPrefs(value);return;}
     if(key==='chartForecast'){applyChartPeerForecast(value);return;}
-    if(slotKeys.includes(key)){applyForecastSlot(Number(key.slice(-1)),value);return;}
     if (key === 'signalAlerts') {
       if (typeof value !== 'boolean') throw Error();
       signalAlertEnabled = value;
@@ -124,17 +125,62 @@
     byId('peerStop').hidden=!pair&&!waitingForCode;
     byId('peerStop').textContent=pair?'기기 연결 해제':'취소';
   }
+  const actor=()=>pair?.role==='phone'?1:pair?.role==='pc'?0:desktop()?0:1;
+  const nextEditRevision=(...rows)=>Math.max(Date.now(),...rows.map(r=>(r?.[0]||0)+1));
+  const validSlotRow=row=>Array.isArray(row)&&row.length===3&&validForecastSlotRevision(row.slice(0,2))&&validateForecastSlot(row[2]);
+  // Existing v1 slot payloads keep their old revision on migration.
+  // A restored value must NEVER get a fresh timestamp merely on startup.
+  function restoreSlotState(key){
+    const n=Number(key.slice(-1)),old=pair.state[key],value=readForecastSlot(n),rev=readForecastSlotRevision(n);
+    const local=value&&rev?[rev[0],rev[1],value]:null;
+    if(local&&(!validSlotRow(old)||newer(key,local,old))){
+      pair.state[key]=local;return;
+    }
+    if(validSlotRow(old)){
+      if(!local||newer(key,old,local)||!equal(value,old[2])){
+        if(write(key,old[2],old.slice(0,2))===false)scanSlot(key);
+      }
+      return;
+    }
+    if(value){
+      const row=[1,actor(),value];write(key,value,row.slice(0,2));pair.state[key]=row;
+    }else delete pair.state[key];
+  }
+  function scanSlot(key){
+    const n=Number(key.slice(-1)),value=readForecastSlot(n),rev=readForecastSlotRevision(n),old=pair.state[key];
+    if(!value)return false; // absence is not a deletion
+    if(!rev){
+      if(validSlotRow(old))return false;
+      const row=[1,actor(),value];write(key,value,row.slice(0,2));pair.state[key]=row;return true;
+    }
+    const row=[rev[0],rev[1],value];
+    if(!validSlotRow(old)||newer(key,row,old)){pair.state[key]=row;return true;}
+    return false;
+  }
+  window.haninePeerNextSlotRevision=n=>[nextEditRevision(readForecastSlotRevision(n),pair?.state?.['chartSlot'+n]),actor()];
+  window.haninePeerSlotSaved=(n,value,rev)=>{
+    if(!pair)return;
+    const key='chartSlot'+n,row=[rev[0],rev[1],value];
+    if(!validSlotRow(pair.state[key])||newer(key,row,pair.state[key])){
+      pair.state[key]=row;
+      // The slot record already contains this exact revision, even if the
+      // larger pairing snapshot cannot be saved due to storage pressure.
+      try{saved();}catch(_){}
+      if(session)queueSend(session);
+    }
+  };
   function scan(){
     if(!pair||(pair.role==='pc'&&!pair.paired))return false;
     let changed=false;
     for(const key of keys){
+      if(slotKeys.includes(key)){if(scanSlot(key))changed=true;continue;}
       const field=fields.includes(key)&&byId(key);
       if(field?.type==='number'&&(!field.value||field.validity.rangeOverflow||field.validity.rangeUnderflow||document.activeElement===field))continue;
       const v=read(key),old=pair.state[key];
       if((!old&&optional.includes(key)&&!v)||(framedKeys.includes(key)&&!v))continue;
       if(framedKeys.includes(key)&&old&&equal(v,old[2])){old[2]=v;continue;}
       if(!old||!equal(v,old[2])){
-        pair.state[key]=[(old?.[0]||0)+1,pair.role==='phone'?1:0,v];changed=true;
+        pair.state[key]=[old?nextEditRevision(old):1,actor(),v];changed=true;
       }
     }
     if(changed)saved();
@@ -307,7 +353,9 @@
     return dec.decode(out);
   }
   function supportsChartKey(s,key){
-    return s.chartSync&&(!slotKeys.includes(key)||s.chartSlots&&Number(key.slice(-1))<=(s.chartSlotCount||2));
+    // A legacy app can re-date an old slot during startup. Do not exchange
+    // numbered slots with it until both devices use durable edit revisions.
+    return s.chartSync&&(!slotKeys.includes(key)||s.latestSlotEdits&&s.chartSlots&&Number(key.slice(-1))<=(s.chartSlotCount||2));
   }
   async function sendChartForecast(s,force=false,key='chartForecast'){
     const row=pair?.state[key];
@@ -362,7 +410,8 @@
     if(session!==s||!(key==='chartForecast'?validateChartPeerForecast(row[2]):validateForecastSlot(row[2])))return;
     const localChanged=scan();
     if(newer(key,row,pair.state[key])){
-      write(key,row[2]);pair.state[key]=row;saved();
+      if(write(key,row[2],slotKeys.includes(key)?row.slice(0,2):null)===false){if(scan())queueSend(s);return;}
+      pair.state[key]=row;saved();
       // The peer already owns this exact revision. No large echo packet.
       (s.chartSent||(s.chartSent={}))[key]=chartRevision(row);
     }
@@ -376,7 +425,7 @@
       const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>!framedKeys.includes(key)&&
         (!chartKeys.includes(key)||s.chartSync)&&(!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes)&&(!entryPolicyFields.includes(key)||s.entryPolicies)))));
       const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true,entryPolicies:true,
-        chartSync:true,chartSlots:true,chartSlotCount:4,chartGzip:typeof DecompressionStream==='function'});
+        chartSync:true,chartSlots:true,chartSlotCount:4,latestSlotEdits:true,chartGzip:typeof DecompressionStream==='function'});
       if(session!==s)return;
       const {response}=await requestRelay(s,'POST','',message);
       if(!response.ok){
@@ -430,9 +479,9 @@
     if(msg.control){try{await control(s,msg.control);}catch{}return;}
     if(msg.chartPart){try{await receiveChartPart(s,msg.chartPart);}catch{status('설정 연결 유지 · 차트 자료 수신 실패');}return;}
     const chartSlotCount=msg.chartSlots===true?(msg.chartSlotCount===4?4:msg.chartSlotCount===3?3:2):0;
-    const newChartPeer=(!s.chartSync&&msg.chartSync===true)||(!s.chartSlots&&msg.chartSlots===true)||chartSlotCount>(s.chartSlotCount||0);
+    const newChartPeer=(!s.chartSync&&msg.chartSync===true)||(!s.chartSlots&&msg.chartSlots===true)||chartSlotCount>(s.chartSlotCount||0)||(!s.latestSlotEdits&&msg.latestSlotEdits===true);
     s.controlVersion=msg.controlVersion===1;s.timeframes=msg.timeframes===true;s.entryPolicies=msg.entryPolicies===true;
-    s.chartSync=msg.chartSync===true;s.chartSlots=msg.chartSlots===true;s.chartSlotCount=chartSlotCount;s.chartGzip=msg.chartGzip===true;
+    s.chartSync=msg.chartSync===true;s.chartSlots=msg.chartSlots===true;s.chartSlotCount=chartSlotCount;s.chartGzip=msg.chartGzip===true;s.latestSlotEdits=msg.latestSlotEdits===true;
     // A newly opened peer may have missed earlier broadcasts; replay the
     // last chart on its hello, even if our own socket never disconnected.
     if(msg.hello||newChartPeer){s.chartSent=null;s.chartReplay=(s.chartReplay||0)+1;}
@@ -445,7 +494,7 @@
       }
       clearTimeout(s.handshakeTimer);s.handshakeTimer=null;
       s.lastSeen=Date.now();
-      pair.paired=true;saved();controls();status('동기화 연결됨 · 설정 변경을 양쪽에 반영합니다.');
+      pair.paired=true;saved();controls();status(s.latestSlotEdits?'동기화 연결됨 · 최근 수정값 우선 반영':'설정 연결됨 · 미래예측 보호 중 · 상대 기기 새로고침 필요');
       if(msg.hello||changed||!s.confirmed||newChartPeer){
         const reconnect=msg.hello||!s.confirmed;
         s.confirmed=true;queueSend(s);
@@ -466,7 +515,7 @@
       if(session!==s)return;
       if(!response.ok||!validPoll(data)||data.messages.length)throw Error('initial poll');
       let {epoch,cursor}=data;
-      s.open=true;s.reconnect=1000;s.lastPoll=Date.now();s.lastSeen=0;s.chartSent=null;s.chartIncoming=null;
+      s.open=true;s.reconnect=1000;s.lastPoll=Date.now();s.lastSeen=0;s.chartSent=null;s.chartIncoming=null;s.latestSlotEdits=false;
       s.nextHeartbeat=s.lastPoll+HEARTBEAT_MS;s.backoff=1000;
       if(!s.sending){clearTimeout(s.sendTimer);s.sendTimer=null;}
       status('PC 직접통신 연결됨 · 상대 기기 응답 대기');
@@ -540,6 +589,10 @@
     forget();
     if(goodbye)try{await fetch(s.url,{method:'POST',body:await goodbye,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});}catch{}
   };
+  document.addEventListener('change',e=>{
+    if(!e.isTrusted||!pair||!keys.includes(e.target?.id))return;
+    queueMicrotask(()=>{try{if(scan()&&session)queueSend(session);}catch(_){}});
+  });
   window.addEventListener('pagehide',()=>{try{scan();}finally{halt();}});
   window.addEventListener('pageshow',()=>{if(pair&&!session)void connect();});
   window.addEventListener('online',()=>{if(pair&&!session?.open)void connect();});
@@ -556,7 +609,11 @@
   if(!relayOrigin)status('PC 직접통신 주소를 먼저 저장하세요 · 기존 연결 정보 유지 중');
   if(pair)window.addEventListener('load',()=>{
     try{
-      for(const key of keys)if(pair.state[key])write(key,pair.state[key][2]);
+      for(const key of keys){
+        if(slotKeys.includes(key)){restoreSlotState(key);continue;}
+        if(pair.state[key])write(key,pair.state[key][2]);
+      }
+      saved();
       void connect();
     }catch{status('기기 연결 유지 중 · 저장된 설정을 복구하지 못했습니다.');}
   },{once:true});

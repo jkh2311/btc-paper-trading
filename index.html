@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-manual-reference-first-candle"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-latest-device-edit-sync"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -11502,6 +11502,8 @@ function applyChartPeerPrefs(v){
 // Two independent immutable forecast snapshots. A slot is never a
 // trading signal, position, or a lock on the editable comparison window.
 const FORECAST_SLOT_KEY='hanine-forecast-slot-v1-';
+const forecastSlotRevisionCache=new Map();
+const FORECAST_SLOT_PREVIOUS_KEY='hanine-forecast-slot-previous-v1-';
 const forecastSlotCache=new Map();
 const RANK_FORECAST_SLOT=4;
 const forecastSlotNumbers=[1,2,3,RANK_FORECAST_SLOT];
@@ -11518,7 +11520,18 @@ function readForecastSlot(n){
  if(!forecastSlotNumbers.includes(n))return null;
  if(!forecastSlotCache.has(n)){
   let value=null;
-  try{const raw=localStorage.getItem(FORECAST_SLOT_KEY+n);if(raw){const parsed=JSON.parse(raw);if(validateForecastSlot(parsed))value=parsed;}}catch(_){}
+  forecastSlotRevisionCache.delete(n);
+  try{
+   const raw=localStorage.getItem(FORECAST_SLOT_KEY+n);
+   if(raw){
+    const parsed=JSON.parse(raw);
+    if(validateForecastSlot(parsed)){
+     const {_syncRevision,...data}=parsed;
+     if(validForecastSlotRevision(_syncRevision))forecastSlotRevisionCache.set(n,_syncRevision);
+     value=data;
+    }
+   }
+  }catch(_){}
   forecastSlotCache.set(n,value);
  }
  return forecastSlotCache.get(n);
@@ -11647,15 +11660,47 @@ function saveForecastSlotDraft(state,n,confirmWindow=null){
   closeForecastSlotMenu();return true;
  }catch(e){status.textContent='미래예측 저장 실패 · '+String(e.message||e);return false;}
 }
-function applyForecastSlot(n,value){
+function validForecastSlotRevision(r){
+ return Array.isArray(r)&&r.length===2&&Number.isSafeInteger(r[0])&&r[0]>0&&[0,1].includes(r[1]);
+}
+function readForecastSlotRevision(n){
+ readForecastSlot(n);return forecastSlotRevisionCache.get(n)||null;
+}
+function applyForecastSlot(n,value,remoteRevision=null){
  if(!forecastSlotNumbers.includes(n)||!validateForecastSlot(value))throw Error('저장한 미래예측 형식 오류');
- // Persist before changing visible state. Never claim a failed save succeeded.
- const clone=JSON.parse(JSON.stringify(value));
- localStorage.setItem(FORECAST_SLOT_KEY+n,JSON.stringify(clone));
- forecastSlotCache.set(n,clone);
- refreshForecastSlotChecks();draw();drawRmi();
+ if(remoteRevision!==null&&!validForecastSlotRevision(remoteRevision))throw Error('미래예측 수정 버전 오류');
+ // Keep the payload and its edit revision in ONE durable record. Closing
+ // immediately after a save cannot lose the edit revision or re-date it.
+ const clone=JSON.parse(JSON.stringify(value));delete clone._syncRevision;
+ // Re-read the durable slot before an edit/remote apply: another app window
+ // may have saved since the last cached read or storage event.
+ forecastSlotCache.delete(n);forecastSlotRevisionCache.delete(n);
+ const old=readForecastSlot(n),prior=readForecastSlotRevision(n);
+ if(remoteRevision&&prior&&(remoteRevision[0]<prior[0]||
+   remoteRevision[0]===prior[0]&&(remoteRevision[0]===1?remoteRevision[1]>prior[1]:remoteRevision[1]<prior[1])))return false;
+ const same=old&&JSON.stringify(old)===JSON.stringify(clone);
+ if(same&&remoteRevision===null)return;
+ const revision=remoteRevision||window.haninePeerNextSlotRevision?.(n)||
+  [Math.max(Date.now(),(prior?.[0]||0)+1),document.documentElement.id==='hanine-windows'?0:1];
+ // Preserve one previous distinct saved prediction, including on peer
+ // replacement. Storage pressure must not prevent the actual save.
+ localStorage.setItem(FORECAST_SLOT_KEY+n,JSON.stringify({...clone,_syncRevision:revision}));
+ if(old?.snapshot&&JSON.stringify(old.snapshot)!==JSON.stringify(clone.snapshot)){
+  try{localStorage.setItem(FORECAST_SLOT_PREVIOUS_KEY+n,JSON.stringify({...old,_syncRevision:prior}));}catch(_){}
+ }
+ forecastSlotCache.set(n,clone);forecastSlotRevisionCache.set(n,revision);
+ if(remoteRevision===null)window.haninePeerSlotSaved?.(n,clone,revision);
+ refreshForecastSlotChecks();draw();drawRmi();return true;
 }
 function initForecastSlotChecks(){
+ // The native comparison window and the main window can share storage.
+ // Invalidate only the changed slot; never generate a new edit on receipt.
+ window.addEventListener('storage',e=>{
+  if(!e.key?.startsWith(FORECAST_SLOT_KEY))return;
+  const n=Number(e.key.slice(FORECAST_SLOT_KEY.length));if(!forecastSlotNumbers.includes(n))return;
+  forecastSlotCache.delete(n);forecastSlotRevisionCache.delete(n);
+  refreshForecastSlotChecks();draw();drawRmi();
+ });
  document.documentElement.classList.toggle('hanine-mobile-forecast',mobileForecastDevice());
  for(const n of forecastSlotNumbers)for(const id of ['forecastSlotCheck'+n,'expandedForecastCheck'+n])$(id)?.addEventListener('change',e=>{
   const old=readForecastSlot(n);if(!old?.snapshot)return;
@@ -16291,7 +16336,7 @@ resumeState();renderState();
  if(enabled)void acquire();
  else report('화면 유지 OFF · 아이폰 자동 잠금 설정 적용');
 })();
-</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=ranked-forecast-slot-420"></script><style>
+</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=latest-device-edit-20261205"></script><style>
 /* The Windows launcher opens this page using Edge or Chrome. */
 #hanine-windows #disparityStageInspectorText {font-size:16px;font-weight:700;line-height:1.25}
 
