@@ -48,7 +48,46 @@ const style=create('style');style.textContent=`
 #page-history .live-real-closed .paper-closed-amount{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #page-history .live-real-closed .paper-closed-rate{font-size:11px;color:#8faac7;white-space:nowrap}
 #page-history .live-real-history-note{font-size:10px}
+#page-history .live-pnl-filter{display:flex;align-items:center;flex-wrap:wrap;gap:10px;border:1px solid #31445f;border-radius:8px;background:#0a1a30;padding:7px 10px;margin:6px 0;min-width:0}
+#page-history .live-pnl-filter legend{font-size:11px;color:#a9bdd7;padding:0 4px}
+#page-history .live-pnl-filter label{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:12px;cursor:pointer}
+#page-history .live-pnl-filter input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#4e92cc;flex:none}
+#page-history .live-pnl-filter .pnl-positive{color:#4ed6a6}
+#page-history .live-pnl-filter .pnl-negative{color:#ff869b}
+#page-history .live-real-closed[hidden]{display:none!important}
+#page-history .live-pnl-filter-empty[hidden]{display:none!important}
 `;document.head.append(style);
+// Local display filter only. Never change the underlying fills, order
+// grouping, cumulative totals, or trigger a new exchange request.
+const pnlFilter=create('fieldset',undefined,'live-pnl-filter');
+pnlFilter.append(create('legend','완료 거래 필터'));
+const addPnlCheck=(id,label,cls)=>{
+ const wrap=create('label',undefined,cls),input=create('input');
+ input.type='checkbox';input.id=id;input.checked=true;
+ wrap.htmlFor=id;wrap.append(input,create('span',label));pnlFilter.append(wrap);
+ return input;
+};
+const profitCheck=addPnlCheck('liveHistoryProfitCheck','수익','pnl-positive');
+const lossCheck=addPnlCheck('liveHistoryLossCheck','손실','pnl-negative');
+closed.insertAdjacentElement('beforebegin',pnlFilter);
+const pnlFilterEmpty=create('p',undefined,'live-real-history-note live-pnl-filter-empty');
+pnlFilterEmpty.hidden=true;pnlFilterEmpty.setAttribute('role','status');
+closed.insertAdjacentElement('afterend',pnlFilterEmpty);
+function matchesPnlFilter(kind,profit,loss){
+ return kind==='profit'?profit:kind==='loss'?loss:profit&&loss;
+}
+function applyPnlFilter(){
+ const items=[...closed.querySelectorAll('details.live-real-closed[data-pnl-kind]')];
+ let shown=0;
+ for(const item of items){
+  item.hidden=!matchesPnlFilter(item.dataset.pnlKind,profitCheck.checked,lossCheck.checked);
+  if(!item.hidden)shown++;
+ }
+ pnlFilterEmpty.hidden=items.length===0||shown>0;
+ pnlFilterEmpty.textContent=!profitCheck.checked&&!lossCheck.checked?'수익 또는 손실을 체크해 주세요.':'선택한 조건에 해당하는 완료 거래가 없습니다.';
+}
+profitCheck.addEventListener('change',applyPnlFilter);
+lossCheck.addEventListener('change',applyPnlFilter);
 let sequence=0,busy=false,controller=null;
 let lastTrades=null,realWallet=NaN;
 // Preserve expanded real fill details across the app's 5-second account refresh.
@@ -210,7 +249,7 @@ function empty(heading){
  log.replaceChildren();log.textContent=heading||'실제 체결 내역 조회 전';
  pending.replaceChildren();pending.textContent='체결 조회 전';
  summary.replaceChildren();summary.textContent='손익 조회 전';
- closed.replaceChildren();closed.textContent='청산 조회 전';
+ closed.replaceChildren();closed.textContent='청산 조회 전';pnlFilterEmpty.hidden=true;
 }
 function validateTrade(t){
  if(t?.symbol!=='BTCUSDT')return null;
@@ -366,6 +405,7 @@ function showRows(rows){
   const node=create('details',undefined,'paper-closed-item paper-closed-compact live-real-closed');
   const detailKey=entry.id+'-'+entry.positionSide+'-'+entry.side;
   node.dataset.realCloseKey=detailKey;
+  node.dataset.pnlKind=netResult>0?'profit':netResult<0?'loss':'zero';
   node.open=openRealCloseDetails.has(detailKey);
   node.addEventListener('toggle',()=>{
    // A queued toggle from an old refreshed node must not override new state.
@@ -392,6 +432,7 @@ function showRows(rows){
    '\n수수료 차감 후 '+won(netResult)+(entry.otherCommission?' (기타 자산 수수료 별도)':'');
   node.append(header,detail);closed.append(node);
  }
+ applyPnlFilter();
 }
 async function run(){
  if(busy||document.hidden)return;
