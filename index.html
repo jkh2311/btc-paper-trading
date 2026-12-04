@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-unified-comparison-reference"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-stable-reference-preview"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -8233,11 +8233,12 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  for(const e of [...realEntries,...realReservations]){low=Math.min(low,e.price);high=Math.max(high,e.price);}
  if(switchGuide&&Number.isFinite(switchGuide.price)&&(priceView?.priceZoom||1)===1&&Math.abs(priceView?.pricePan||0)<1e-9){low=Math.min(low,switchGuide.price);high=Math.max(high,switchGuide.price);}
  const pad=(high-low)*.06;low-=pad;high+=pad;
- const baselineRange=priceView?.manualViewport?.range??(high-low);
+ const referenceScale=id==='patternCompareCurrentCanvas'?priceView?.referencePriceScale:null;
+ const baselineRange=priceView?.manualViewport?.range??referenceScale?.range??(high-low);
  if(priceView){priceView.priceBaselineRange=baselineRange;priceView.pricePlotHeight=pb-pt;}
  const zoom=Math.max(.12,Math.min(20,Number(priceView?.priceZoom)||1));
  const pan=Number.isFinite(priceView?.pricePan)?priceView.pricePan:0;
- const mid=(priceView?.manualViewport?.center??((high+low)/2))+pan*baselineRange,half=baselineRange/(2*zoom);
+ const mid=(priceView?.manualViewport?.center??referenceScale?.center??((high+low)/2))+pan*baselineRange,half=baselineRange/(2*zoom);
  low=mid-half;high=mid+half;
  const Y=v=>pt+(high-v)/(high-low)*(pb-pt);
  if(priceView)priceView.priceAxisRange={low,high,top:pt,bottom:pb,width,height};
@@ -8854,7 +8855,7 @@ function patternCompareSetCount(which,count){
    return;
   }
  }
- if(which==='current')view.manualViewport=null;
+ if(which==='current'){view.manualViewport=null;delete view.referencePriceScale;}
  view.count=Math.max(10,Math.min(maxCount,Math.round(count)));
  patternCompareSetIndex(which,view.index+(view.futureShift||0)-
   (view.pastReveal||0),which!=='historical'||document.documentElement.id!=='hanine-windows');
@@ -8931,7 +8932,7 @@ async function choosePatternCurrentDisplay(tf){
   if(requestId!==state.displayRequestId||patternComparison!==state)return;
   if(!Array.isArray(bars)||bars.length<config.window+2)
    throw Error('해당 봉의 실제 캔들 데이터가 부족해');
-  view.manualViewport=null;
+  view.manualViewport=null;delete view.referencePriceScale;
   view.displayTf=tf;
   view.displayBars=tf===state.tf?null:bars;
   view.index=bars.length-1;view.baseIndex=view.index;
@@ -9026,10 +9027,8 @@ function nativePatternReference(state,tf){
  const key=[market,tf,anchor,state.forecastBars].join('|');
  const cache=state.nativeReferences||(state.nativeReferences=new Map());
  const ref=state.manualReference;
- const actual=ref?.tf===tf?ref.bars:!ref&&state.tf===tf?state.bars:null;
- const localIndex=actual?.length?patternHistoricalAnchorIndex(actual,tf,anchor):-1;
- const local=localIndex>=0&&actual[localIndex]?.t===anchor?
-  actual.slice(localIndex,localIndex+state.forecastBars+1):null;
+ const local=ref?.tf===tf?(ref.replayBars||ref.bars.slice(ref.index)):
+  !ref&&state.tf===tf?state.bars.slice(state.match.index,state.match.index+state.forecastBars+1):null;
  if(local?.[0]?.t===anchor&&local[1]?.t===nextCandleTime(tf,anchor,1))return {key,bars:local};
  let record=cache.get(key);
  if(record?.bars)return record;
@@ -9244,7 +9243,7 @@ function setPatternComparisonRank(rank){
  // A newly selected match can have fewer available subsequent candles.
  // Preserve the user's current-chart zoom, but avoid a blank future viewport.
  const current=state.views.current;
- current.manualViewport=null;
+ current.manualViewport=null;delete current.referencePriceScale;
  current.futureShift=Math.min(current.futureShift||0,PATTERN_COMPARE_MAX_FUTURE);
  // Standardize the two views to the same original comparison horizon
  // whenever a new historical rank is selected. User can zoom afterwards.
@@ -9818,7 +9817,7 @@ async function fetchPatternManualCandles(market,interval,start,end){
 // the entire source archive. The forecast still uses the new reference.
 function preservePatternHistoricalViewport(ref,viewport){
  if(!viewport||viewport.tf!==ref.tf)return null;
- const bars=mergeDailyCandles(viewport.bars,ref.bars);
+ const bars=mergeDailyCandles(ref.bars,viewport.bars);
  const index=patternHistoricalAnchorIndex(bars,ref.tf,ref.time);
  const end=patternHistoricalAnchorIndex(bars,ref.tf,viewport.endTime);
  const start=end-viewport.count+1;
@@ -9831,45 +9830,12 @@ function preservePatternHistoricalViewport(ref,viewport){
   throw Error('기존 차트 범위의 캔들 불일치 · 다시 시도해 주세요.');
  return {ref:{...ref,bars,index,replayBars:bars.slice(index,index+1+PATTERN_COMPARE_MAX_FUTURE)},end,count:viewport.count,priceZoom:viewport.priceZoom,pricePan:viewport.pricePan};
 }
-// Use the identical source candles as the already displayed historical
-// chart when they cover the full forecast window. No second, independent
-// price path is needed when a new reference is chosen in that chart.
-function loadedPatternReference(state,tf,market,anchor){
- const bars=patternHistoricalTf(state)===tf?patternHistoricalData(state):null;
- if(!bars?.length||(state.manualReference?.market||'futures')!==market)return null;
- const index=patternHistoricalAnchorIndex(bars,tf,anchor);
- const config=indicatorPatternConfig(tf);
- const warm=Math.max(...config.ma,config.bb,config.rmiLength+config.rmiMomentum)+2;
- const horizon=Math.min(PATTERN_COMPARE_MAX_FUTURE,Math.max(1,state.forecastBars||50));
- if(index<warm||bars[index]?.t!==anchor||index+horizon>=bars.length)return null;
- if(nextCandleTime(tf,bars[index+horizon].t,1)>Date.now())return null;
- for(let i=index-warm+1;i<=index+horizon;i++)
-  if(bars[i].t!==nextCandleTime(tf,bars[i-1].t,1)||!(bars[i].c>0))return null;
- return {tf,market,time:anchor,bars,index,replayBars:bars.slice(index,index+1+PATTERN_COMPARE_MAX_FUTURE)};
-}
-// A newly selected date is an ordinary fresh comparison preview. Clear
-// only transient state, never saved slots, locks, or stored history.
-function resetPatternDatePreview(state){
- const view=state.views.current;
- const source=patternDisplayBars(state);
- if(!source?.length)return;
- const tf=patternDisplayTf(state);
- const bar=source.at(-1),now=Date.now();
- const start=candleOpenTime(tf,now)===bar.t?now:bar.t;
- // Match the initial open: current candle, original automatic scale.
- // Retain the user's candle count, rather than forcing a different zoom.
- Object.assign(view,{index:source.length-1,baseIndex:source.length-1,
-  futureShift:0,pastReveal:0,manualViewport:null,priceZoom:1,pricePan:0,
-  inspectIndex:null,inspectFutureOffset:null,inspectPrice:null,
-  replayKey:null,replaySource:null,replayScenario:null});
- state.projectionAnchor={time:start,price:bar.c};
- state.manualReference.startedAt=start;
- state.manualReference.forecast=null;
- state.nativeForecasts?.clear();
- state.nativeReferences?.clear();
- state.forecastSignalCache=null;
- state.slotDraftSaved=null;state.slotRankReference=null;
- state.applySharedSelection=true;
+function keepPatternReferenceView(state){
+ const view=state.views.current,axis=view.priceAxisRange,range=view.priceBaselineRange;
+ if(!view.manualViewport&&Number.isFinite(range)&&range>0&&Number.isFinite(axis?.low)&&Number.isFinite(axis?.high)){
+  const center=(axis.low+axis.high)/2-(view.pricePan||0)*range;
+  if(Number.isFinite(center))view.referencePriceScale={range,center};
+ }
 }
 function attachManualReference(state,ref,viewport=null){
  const preserved=preservePatternHistoricalViewport(ref,viewport);
@@ -9900,22 +9866,23 @@ async function loadPatternManualReference(tf,time,keepStart=false,viewport=null,
   const sameDraftDate=!!state.forecastEditSlot&&time===priorTime&&!slotRecall;
   const preserveStart=keepStart||sameDraftDate;
   const changedDate=!keepStart&&!slotRecall&&time!==priorTime;
-  attachManualReference(state,{...ref,time,startedAt:slotRecall?.snapshot?.selection?.manualStart??(preserveStart?state.manualReference?.startedAt:Date.now()),forecast:preserveStart?state.manualReference?.forecast:null},viewport);
-  if(changedDate)resetPatternDatePreview(state);
+  const a=state.projectionAnchor;
+  const retainedAnchor=changedDate&&Number.isFinite(a?.time)&&Number.isFinite(a?.price)&&a.price>0?{time:a.time,price:a.price}:null;
+  attachManualReference(state,{...ref,time,startedAt:slotRecall?.snapshot?.selection?.manualStart??(preserveStart?state.manualReference?.startedAt:retainedAnchor?.time??Date.now()),forecast:preserveStart?state.manualReference?.forecast:null},viewport);
+  if(changedDate){keepPatternReferenceView(state);state.referenceEditAnchor=retainedAnchor;}
   if(slotRecall){
    beginForecastSlotEdit(state,slotRecall.n,slotRecall.snapshot);
    if(state.slotRankReference)$('patternCompareHistoricalTitle').textContent='과거 실제 차트 (저장 순위 '+state.slotRankReference.rank+'위)';
   }
   else if(state.forecastEditSlot&&!keepStart&&time!==priorTime){
-   state.slotDraftSaved=null;state.slotRankReference=null;
+   state.slotDraftSaved=null;state.projectionAnchor=retainedAnchor;state.slotRankReference=null;
   }
   status.textContent=(existingLock?'저장 유지 · ':state.forecastEditSlot?forecastSlotName(state.forecastEditSlot)+' 편집 · '+(slotRecall?'저장 날짜 불러옴':'저장 전까지 기존 예측 유지')+' · ':'자동 유지 · 실시간 예측 연동 · ')+patternCompareLocalInputDate(state.manualReference.time).replace('T',' ')+' KST';
   if(!preserveStart&&!slotRecall)state.applySharedSelection=true;
   renderPatternComparison();saveLastVisibleScreen(true);draw();
  };
  const current=state.manualReference;
- const existing=loadedPatternReference(state,tf,market,anchor);
- const cached=current?.tf===tf&&(current.market||'futures')===market&&candleOpenTime(tf,current.time)===anchor?current:existing||patternManualCache.get(key);
+ const cached=current?.tf===tf&&(current.market||'futures')===market&&candleOpenTime(tf,current.time)===anchor?current:patternManualCache.get(key);
  if(cached){
   state.historicalDisplayRequestId=(state.historicalDisplayRequestId||0)+1;
   $('patternCompareHistoricalTf').disabled=false;
@@ -10517,7 +10484,7 @@ function initPatternComparison(){
     showPatternReferenceSlotMenu(canvas,e.clientX,e.clientY);return;
    }
    if(which==='historical'&&patternComparison.manualReference){view.priceZoom=1;view.pricePan=0;renderPatternComparison();return;}
-   if(which==='current')view.manualViewport=null;
+   if(which==='current'){view.manualViewport=null;delete view.referencePriceScale;}
    if(e.clientX-rect.left>=rect.width-71){view.priceZoom=1;view.pricePan=0;}
    else {view.count=which==='current'?
      indicatorPatternConfig(patternDisplayTf(patternComparison)).window:
@@ -11285,8 +11252,9 @@ function publishSharedPatternSelection(state,bar){
   // A slot draft never publishes the common preview or edits another
   // slot. The shared snapshot is changed only by an explicit slot save.
   if(bar?.c>0&&(!state.projectionAnchor||state.applySharedSelection)){
-   state.projectionAnchor={time:state.manualReference?.startedAt??Date.now(),price:bar.c};
+   state.projectionAnchor=state.referenceEditAnchor||{time:state.manualReference?.startedAt??Date.now(),price:bar.c};
   }
+  delete state.referenceEditAnchor;
   state.applySharedSelection=false;return;
  }
  // An older comparison window must not overwrite the other device's choice.
@@ -11297,7 +11265,8 @@ function publishSharedPatternSelection(state,bar){
  const manualStart=ref?.startedAt||null,market=ref?.market;
  const same=!chartPeerRemote&&!state.applySharedSelection&&selected?.time===time&&selected.rank===rank&&selected.manualStart===manualStart&&selected.market===market;
  const saved=state.forecastLock||ref?.forecast;
- const anchor=same?selected.anchor:{time:ref?.startedAt??Date.now(),price:saved?.scenario?.prices?.[0]??bar.c};
+ const anchor=state.referenceEditAnchor||(same?selected.anchor:{time:ref?.startedAt??Date.now(),price:saved?.scenario?.prices?.[0]??bar.c});
+ delete state.referenceEditAnchor;
  if(state.applySharedSelection){
   if(chartJumpSegment)resetStableChartScale();
   chartJumpSegment=null;viewOffset=0;
@@ -11531,6 +11500,7 @@ function beginForecastSlotEdit(state,n,snapshot=null){
   state.forecastBars=patternCompareFutureBars;
   state.forecastBlend=patternCompareBlendEnabled;
  }
+ delete state.referenceEditAnchor;delete state.views.current.referencePriceScale;
  state.forecastEditSlot=n;
  state.slotRankReference=n===RANK_FORECAST_SLOT&&snapshot?.selection.rank?{rank:snapshot.selection.rank,time:snapshot.selection.time}:null;
  state.slotDraftSaved=snapshot?JSON.parse(JSON.stringify(snapshot)):null;
@@ -11550,6 +11520,7 @@ function beginForecastSlotEdit(state,n,snapshot=null){
 function leaveForecastSlotEdit(state){
  if(!state||patternManualBusy)return;
  state.forecastEditSlot=null;state.slotDraftSaved=null;state.slotRankReference=null;delete state.forecastBlend;
+ delete state.referenceEditAnchor;delete state.views.current.referencePriceScale;
  state.forecastBars=patternCompareFutureBars;
  state.views.current.replayKey=null;state.views.current.replaySource=null;
  state.applySharedSelection=true;
