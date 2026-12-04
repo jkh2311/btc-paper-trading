@@ -556,18 +556,7 @@
   if(!relayOrigin)status('PC 직접통신 주소를 먼저 저장하세요 · 기존 연결 정보 유지 중');
   if(pair)window.addEventListener('load',()=>{
     try{
-      for(const key of keys)if(pair.state[key]){
-        if(slotKeys.includes(key)){
-          const n=Number(key.slice(-1)),local=readForecastSlot(n);
-          if(local&&validateForecastSlot(local)){
-            const prior=pair.state[key];
-            if(!equal(local,prior[2]))pair.state[key]=[prior[0]+1,pair.role==='phone'?1:0,local];
-            continue;
-          }
-        }
-        write(key,pair.state[key][2]);
-      }
-      saved();
+      for(const key of keys)if(pair.state[key])write(key,pair.state[key][2]);
       void connect();
     }catch{status('기기 연결 유지 중 · 저장된 설정을 복구하지 못했습니다.');}
   },{once:true});
