@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-comparison-local-entry-sheet"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-auto-hold-multiframe-alerts"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -14476,7 +14476,7 @@ function signalAccountPnlText(){
 }
 async function showSignalSystemNotification(side,price,tag='btc-signal',timeframe='1분봉',strong=false){
  if(signalNotificationPermission()!=='granted')return false;
- const title=(timeframe==='10분봉'?'🔟 10분봉 ':'1분봉 ')+
+ const title=timeframe+' '+
   (side==='SHORT'?'🔴 BTCUSDT ':'🟢 BTCUSDT ')+rmiMarkerLabel({side,strong})+' 신호';
  const body=timeframe+' RMI 확정봉'+(Number.isFinite(price)&&price>0?' · '+fmt(price)+' USDT':'')+
   '\n'+signalAccountPnlText();
@@ -14501,7 +14501,7 @@ function renderSignalAlertStatus(extra=''){
  const detail=permission==='granted'?'시스템 알림 허용':
   permission==='denied'?'시스템 알림 차단됨':
   permission==='unsupported'?'시스템 알림 미지원':'시스템 알림 권한 필요';
- status.textContent=extra||(signalAlertEnabled?'신호 알림 ON · '+detail+' · 화면 꺼짐 시 수신 미보장':
+ status.textContent=extra||(signalAlertEnabled?'신호 알림 ON · 1·3·5·10분봉 · '+detail+' · 화면 꺼짐 시 수신 미보장':
   '신호 알림 OFF · '+detail);
 }
 function alertAudioContext(){
@@ -14524,10 +14524,10 @@ function playSignalAlertSound(side){
     });
   }catch(e){console.warn('신호 알림 소리 재생 실패',e)}
 }
-function showSignalAlert(side,price,test=false,strong=false){
+function showSignalAlert(side,price,test=false,strong=false,timeframe='1분봉'){
   const el=$('signalAlertToast');if(!el)return;
   const label=(side==='SHORT'?'🔴 ':'🟢 ')+rmiMarkerLabel({side,strong});
-  el.textContent=(test?'소리 테스트 · ':'BTCUSDT · ')+label+' 신호'+(Number.isFinite(price)&&price>0?' · '+fmt(price)+' USDT':'');
+  el.textContent=(test?'소리 테스트 · ':'BTCUSDT · '+timeframe+' · ')+label+' 신호'+(Number.isFinite(price)&&price>0?' · '+fmt(price)+' USDT':'');
   el.style.background=side==='SHORT'?'#60293d':'#125b4e';
   el.hidden=false;
   clearTimeout(signalAlertToastTimer);
@@ -14559,61 +14559,62 @@ function maybeAlertChartSignal(bar,bars){
    void showSignalSystemNotification(selected,bar.c,'btc-rmi-'+key,'1분봉',mark.strong);
   }
 }
-// Ten-minute notifications only; no order or chart modification.
-let lastTenMinuteSignalKey='';
-function maybeAlertTenMinuteSignal(minuteBars){
- if(!signalAlertEnabled||demo)return;
- const grouped=new Map();
- for(const bar of minuteBars){
-  const t=Math.floor(bar.t/600000)*600000;
-  let item=grouped.get(t);
-  if(!item){item={t,c:bar.c,v:0,count:0,lastT:0,valid:true};grouped.set(t,item)}
-  if(bar.t!==t+item.count*60000)item.valid=false;
-  item.c=bar.c;item.v+=bar.v;item.count++;item.lastT=bar.t;
- }
- const ten=[...grouped.values()].filter(x=>x.valid&&x.count===10&&x.lastT===x.t+540000);
- if(ten.length<23)return;
- const bar=ten.at(-1),closedAt=bar.t+600000,now=Date.now();
- if(now<closedAt||now-closedAt>45000||closedAt<=rmiStrategyChangedAt)return;
- const scores=rmiSeries(ten);
- const events=rmiSelectedStrategyEvents(scores,ten.map(x=>x.t),rmiSignalStrategy,ten,600000);
- const side=events.at(-1);
- if(side!=='LONG'&&side!=='SHORT')return;
- const key='10m:'+rmiSignalStrategy+':'+bar.t+':'+side;
- if(key===lastTenMinuteSignalKey)return;
- lastTenMinuteSignalKey=key;
- const history=new Map((candles['10m']||[]).filter(x=>x.t<=bar.t).map(x=>[x.t,x]));
- for(const x of ten)history.set(x.t,x);
- const window=Array.from({length:200},(_,i)=>history.get(bar.t-(199-i)*600000));
- const strong=window.every(Boolean)&&isStrongRmiSignal(side,...[20,50,200].map(n=>disparitySeries(window,n).at(-1)));
- void showSignalSystemNotification(side,bar.c,'btc-rmi-'+key,'10분봉',strong);
+// Read-only multi-timeframe alerts use the very same confirmed RMI
+// chart markers as 1m. Persist a per-frame last key across restarts.
+const extraSignalFrames=['3m','5m','10m'];
+const extraSignalAlertKey='btc-paper-local-multiframe-alert-v1';
+const extraSignalLastKeys=(()=>{try{
+ const saved=JSON.parse(localStorage.getItem(extraSignalAlertKey)||'{}');
+ return Object.fromEntries(extraSignalFrames.filter(tf=>typeof saved?.[tf]==='string').map(tf=>[tf,saved[tf]]));
+}catch{return {}}})();
+function maybeAlertExtraFrame(tf,bars){
+ if(!signalAlertEnabled||demo||!extraSignalFrames.includes(tf)||!Array.isArray(bars)||bars.length<23)return;
+ const duration=candleDuration[tf],bar=bars.at(-1),now=Date.now(),closedAt=bar.t+duration;
+ if(now-1800<closedAt||now-closedAt>45000||closedAt<=rmiStrategyChangedAt)return;
+ const mark=chartRmiZoneMarkers(bars,bars.length-1,bars.length,now-1800,tf).find(x=>x.barTime===bar.t);
+ if(!mark||!['LONG','SHORT'].includes(mark.side))return;
+ const key=tf+':'+rmiSignalStrategy+':'+bar.t+':'+mark.side;
+ if(extraSignalLastKeys[tf]===key)return;
+ extraSignalLastKeys[tf]=key;
+ try{localStorage.setItem(extraSignalAlertKey,JSON.stringify(extraSignalLastKeys))}catch{}
+ const label=tf.slice(0,-1)+'분봉';
+ showSignalAlert(mark.side,bar.c,false,mark.strong,label);
+ void showSignalSystemNotification(mark.side,bar.c,'btc-rmi-'+key,label,mark.strong);
 }
-// Independent READ-ONLY fetch of completed Binance 1m bars for notification
-// detection. Unlike AUTO, this never places orders or changes market arrays.
-// It can fire while the page is hidden IF iOS is still allowing JavaScript to run.
-// iOS may suspend all timers/network after screen lock; this is NOT Web Push.
+// Public read-only quotes. Use 500 native bars for 1m/3m and 1000
+// 5m bars for both 5m and 10m, including MA200 strength warmup.
+async function fetchSignalAlertBars(tf,end,limit){
+ const step=candleDuration[tf];
+ const response=await fetch('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval='+tf+'&limit='+limit+'&endTime='+(end-1),
+  {cache:'no-store',signal:AbortSignal.timeout(8000)});
+ if(!response.ok)return [];
+ const rows=await response.json();
+ if(!Array.isArray(rows)||rows.length<23)return [];
+ const bars=rows.map(v=>({t:Number(v[0]),o:Number(v[1]),h:Number(v[2]),l:Number(v[3]),c:Number(v[4]),v:Number(v[5])}));
+ if(bars.some((b,i)=>!Object.values(b).every(Number.isFinite)||b.t!==end-(bars.length-i)*step||
+  Number(rows[i][6])!==b.t+step-1||!(b.l>0&&b.v>0&&b.c>0&&b.o>0)||
+  b.l>Math.min(b.o,b.c)||b.h<Math.max(b.o,b.c)))return [];
+ return bars;
+}
 let signalSystemPollBusy=false;
+const alertFetchedEnds=new Map();
 async function pollSignalAlertsIndependently(){
  if(!signalAlertEnabled||demo||signalSystemPollBusy)return;
  signalSystemPollBusy=true;
  try{
-  const now=Date.now();
-  const response=await fetch('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1m&limit=500',
-   {cache:'no-store',signal:AbortSignal.timeout(8000)});
-  if(!response.ok)return;
-  const rows=await response.json();
-  if(!Array.isArray(rows)||rows.length<36)return;
-  const bars=rows.map(v=>({t:Number(v[0]),c:Number(v[4]),v:Number(v[5])}));
-  if(bars.some(b=>!Number.isFinite(b.t)||!(b.c>0)||!(b.v>=0)))return;
-  const confirmed=bars.filter(b=>b.t+60000<=Date.now()-1800&&b.v>0);
-  const lastConfirmed=confirmed.at(-1);
-  if(!lastConfirmed)return;
-  // Ignore old signals on resume; only the latest recently closed bar.
-  maybeAlertChartSignal(lastConfirmed,confirmed);
-  maybeAlertTenMinuteSignal(confirmed);
- }catch(e){
-  // Silent network failure: no stale LONG/SHORT signal is fabricated.
-  console.warn('알림 전용 1분봉 확인 실패',e);
+  const now=Date.now(),strategy=rmiSignalStrategy,changedAt=rmiStrategyChangedAt;
+  await Promise.allSettled(['1m','3m','5m'].map(async tf=>{
+   const step=candleDuration[tf],end=Math.floor((now-1800)/step)*step;
+   if(now-end>45000||alertFetchedEnds.get(tf)===end)return;
+   const bars=await fetchSignalAlertBars(tf,end,tf==='5m'?1000:500);
+   if(!bars.length||!signalAlertEnabled||demo||rmiSignalStrategy!==strategy||rmiStrategyChangedAt!==changedAt)return;
+   if(tf==='1m')maybeAlertChartSignal(bars.at(-1),bars);
+   else{
+    maybeAlertExtraFrame(tf,bars);
+    if(tf==='5m')maybeAlertExtraFrame('10m',buildTenMinuteCandles(bars,true));
+   }
+   alertFetchedEnds.set(tf,end);
+  }));
  }finally{signalSystemPollBusy=false}
 }
 // A remote Web Push subscription survives screen lock; the server sends alerts.
@@ -15109,7 +15110,7 @@ setInterval(()=>{
 },5000);
 timer=setInterval(()=>{if(demo){for(let tf of tfs){let a=candles[tf],v=a.at(-1),p=Math.max(1000,v.c*(1+(Math.random()-.5)*.001));a.push({t:Date.now(),o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:Math.round(30+Math.random()*200)});a.shift()}last=candles['1m'].at(-1).c;process();render()}else refresh()},45000);
 
-</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=profit-loss-settings-20261204"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=comparison-local-entry-20261205"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=reservation-edit-417"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
+</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=profit-loss-settings-20261204"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=hold-opposite-20261205"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=reservation-edit-417"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
 <script>
 /* v200: Opt-in foreground-only live switch. Standalone single TP trigger or
  * manual price. No 3-part TP integration. Never auto-arm after reload.
@@ -16535,7 +16536,7 @@ resumeState();renderState();
    <div class="row"><label>진입 허용 방향
     <select id="pcSignalDirection"><option value="">선택하세요</option><option value="SHORT">숏만</option><option value="LONG">롱만</option><option value="BOTH">양방향</option></select></label>
     <label>반대 신호 처리
-    <select id="pcSignalOpposite"><option value="">선택하세요</option><option value="close">청산만</option><option value="switch">청산 후 스위칭</option></select></label></div>
+    <select id="pcSignalOpposite"><option value="">선택하세요</option><option value="close">청산만</option><option value="switch">청산 후 스위칭</option><option value="hold">유지 (자동 진입만)</option></select></label></div>
    <label>진입 기준봉<select id="pcSignalTimeframe"><option value="">선택하세요</option>${signalTimeframes.map(tf=>'<option value="'+tf+'">'+timeframeName(tf)+'</option>').join('')}</select></label>
    <label>진입 방식<select id="pcSignalAlignmentMode"><option value="aligned">하위 분봉 방향 일치</option><option value="base">선택 기준봉 단독</option></select></label>
    <label>진입 신호 강도<select id="pcSignalStrength"><option value="strong">강력 롱·숏만</option><option value="all">일반 롱·숏 + 강력 롱·숏</option></select></label>
