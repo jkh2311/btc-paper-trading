@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-weekly-history-browse"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-exact-dollar-replay"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -7531,7 +7531,9 @@ try{
  if(Number.isInteger(stored)&&stored>=5&&stored<=PATTERN_COMPARE_MAX_FUTURE)
   patternCompareFutureBars=stored;
 }catch(_){}
-function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical=false){
+// Raw replay translates the historical close path by a constant USD offset.
+// Relative replay is retained only for the explicitly selected legacy 5:5 mix.
+function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical=false,relative=false){
  if(!Array.isArray(allBars)||anchorIndex<0||rankIndex<0||
     anchorIndex>=allBars.length||rankIndex>=allBars.length)return null;
  const anchor=allBars[anchorIndex],reference=allBars[rankIndex];
@@ -7541,7 +7543,7 @@ function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical
  for(let k=1;k<=period;k++){
   const before=allBars[rankIndex+k-1],after=allBars[rankIndex+k];
   if(!after||!before||after.t!==nextCandleTime(tf,before.t,1))break;
-  const price=historical?after.c:anchor.c*(after.c/reference.c);
+  const price=historical?after.c:relative?anchor.c*(after.c/reference.c):anchor.c+(after.c-reference.c);
   if(!(price>0&&Number.isFinite(price)))break;
   prices.push(price);
   if(historical)actual.push(after);
@@ -7577,9 +7579,9 @@ function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical
 // Finer periods are linear interpolation of source closes (not new predictions);
 // coarser periods sample the same source forecast at target candle timestamps.
 function patternProjectToTimeframe(sourceBars,sourceIndex,sourceRank,sourceTf,
- targetBars,targetIndex,targetTf,horizon){
+ targetBars,targetIndex,targetTf,horizon,relative=false){
  if(!sourceBars?.length||!targetBars?.length||sourceIndex<0||targetIndex<0)return null;
- const base=patternReplaySeries(sourceBars,sourceIndex,sourceRank,horizon,sourceTf,false);
+ const base=patternReplaySeries(sourceBars,sourceIndex,sourceRank,horizon,sourceTf,false,relative);
  if(!base?.prices?.length)return null;
  const sourceStart=sourceBars[sourceIndex]?.t,targetStart=targetBars[targetIndex]?.t;
  if(!Number.isFinite(sourceStart)||!Number.isFinite(targetStart))return null;
@@ -7604,8 +7606,10 @@ function patternProjectToTimeframe(sourceBars,sourceIndex,sourceRank,sourceTf,
    (base.prices[j+1]-base.prices[j])*fraction;
   if(!(projected>0&&Number.isFinite(projected)))break;
   // Keep the price path continuous with the target chart's actual latest
-  // close; use the fixed source scenario's RELATIVE subsequent movement.
-  prices.push(currentClose*(projected/base.prices[0]));
+  // close; preserve the source dollar displacement in raw replay mode.
+  const price=relative?currentClose*(projected/base.prices[0]):currentClose+(projected-base.prices[0]);
+  if(!(price>0&&Number.isFinite(price)))break;
+  prices.push(price);
  }
  // Build scenario-only OHLC for a target candle by aggregating the
  // original source forecast knots within the target time boundary.
@@ -7627,7 +7631,7 @@ function patternProjectToTimeframe(sourceBars,sourceIndex,sourceRank,sourceTf,
   const time=nextCandleTime(targetTf,targetStart,k),points=[prevPrice,prices[k]];
   for(let j=1;j<sourceTimes.length;j++){
    if(sourceTimes[j]>prevTime&&sourceTimes[j]<=time)
-    points.push(currentClose*base.prices[j]/base.prices[0]);
+    points.push(relative?currentClose*base.prices[j]/base.prices[0]:currentClose+(base.prices[j]-base.prices[0]));
   }
   projectedOhlc.push({t:time,o:prevPrice,c:prices[k],
    h:Math.max(...points),l:Math.min(...points),projected:true});
@@ -7674,6 +7678,16 @@ const PATTERN_COMPARE_BLEND_KEY='btc-pattern-comparison-blend-v355';
 let patternCompareBlendEnabled=false;
 try{patternCompareBlendEnabled=localStorage.getItem(PATTERN_COMPARE_BLEND_KEY)==='on'}
 catch(_){}
+// New date/rank previews default to untouched historical dollar moves.
+ // Recalling an existing saved scenario never invokes this function.
+function useRawPatternPreview(state){
+ if(state?.forecastEditSlot)state.forecastBlend=false;
+ else{
+  patternCompareBlendEnabled=false;
+  try{localStorage.setItem(PATTERN_COMPARE_BLEND_KEY,'off')}catch(_){}
+ }
+ patternCompareBlendButton();
+}
 function patternCompareBlendButton(){
  const toggle=$('patternCompareBlendToggle');if(!toggle)return;
  const blend=patternComparison?.forecastBlend??patternCompareBlendEnabled;
@@ -7681,7 +7695,7 @@ function patternCompareBlendButton(){
  toggle.textContent='5:5 '+(blend?'ON':'OFF');
  toggle.title=blend?
   '과거 유사 변동률 50% + 현재 이평·볼밴·피보·이격도·RMI 50% (참고용)':
-  '기존 과거 유사 차트의 후속 가격만 사용하는 예측';
+  '과거 종가의 실제 USDT 변동폭 그대로 재현 · 현재 가격에서 시작';
 }
 // Compute a strictly forward, scenario-only price path from the selected
 // CURRENT timeframe. Each projected step uses the immediately preceding
@@ -9125,7 +9139,7 @@ function nativePatternForecast(state,source,index,tf,reference){
  const warm=anchoredIndex>=0?source.slice(Math.max(0,anchoredIndex-264),anchoredIndex+1):[{t:anchorTime,c:anchorPrice}];
  warm[warm.length-1]={...warm.at(-1),t:anchorTime,c:anchorPrice};
  const combined=warm.concat(reference.bars);
- let scenario=patternReplaySeries(combined,warm.length-1,warm.length,state.forecastBars,tf);
+ let scenario=patternReplaySeries(combined,warm.length-1,warm.length,state.forecastBars,tf,false,blend);
  if((scenario?.available||0)<1)return null;
  if(blend)scenario=patternCompareFiftyFiftyScenario(warm,warm.length-1,tf,scenario);
  if(!fixed)return scenario;
@@ -9258,6 +9272,7 @@ function setPatternComparisonRank(rank){
  const selected=state.matches[rank-1];
  if(!selected||!state.bars[selected.index])return;
  state.rank=rank;state.match={...selected};state.applySharedSelection=true;
+ useRawPatternPreview(state);
  updatePatternCompareHistorySnapshot();
  // A newly selected match can have fewer available subsequent candles.
  // Preserve the user's current-chart zoom, but avoid a blank future viewport.
@@ -9377,6 +9392,7 @@ function openPatternComparison(tf,bars,matches,rank,searchWindow=60){
   document.body.style.overflow='hidden';
  }
  $('patternCompare').hidden=false;
+ if(!restoringLastView)useRawPatternPreview(patternComparison);
  const automatic=readAutomaticComparison()?.comparison;
  if(restoringLastView&&automatic?.manualReference)attachManualReference(patternComparison,automatic.manualReference);
  saveLastVisibleScreen(true);
@@ -9905,7 +9921,6 @@ async function loadPatternManualReference(tf,time,keepStart=false,viewport=null,
   // and timeframe conversions may retain an elapsed historical offset.
   const freshPreview=!keepStart&&!slotRecall&&!existingLock;
   const preserveStart=!freshPreview&&!slotRecall;
-  const numbered=[1,2,3].includes(state.forecastEditSlot);
   if(freshPreview){
    const view=state.views.current,wasLatest=view.index===patternDisplayBars(state)?.length-1;
    refreshPatternComparisonCandles();refreshPatternCurrentTarget();
@@ -9914,8 +9929,8 @@ async function loadPatternManualReference(tf,time,keepStart=false,viewport=null,
   }
   attachManualReference(state,{...ref,time,startedAt:slotRecall?.snapshot?.selection?.manualStart??(preserveStart?state.manualReference?.startedAt:Date.now()),forecast:preserveStart?state.manualReference?.forecast:null},viewport);
   if(freshPreview){
-   if(!numbered)keepPatternReferenceView(state);
-   resetManualForecastDateDraft(state,!numbered);
+   useRawPatternPreview(state);
+   resetManualForecastDateDraft(state,false);
   }
   if(slotRecall){
    beginForecastSlotEdit(state,slotRecall.n,slotRecall.snapshot);
@@ -10033,10 +10048,10 @@ function patternManualForecast(state,source,index,tf){
  const current={...anchor,t:candleOpenTime(ref.tf,anchor.t)};
  const combined=[current,...history];
  let forecastTf=tf,forecastTime=anchor.t;
- let scenario=patternProjectToTimeframe(combined,0,1,ref.tf,source,index,tf,state.forecastBars);
+ let scenario=patternProjectToTimeframe(combined,0,1,ref.tf,source,index,tf,state.forecastBars,patternCompareBlendEnabled);
  if((scenario?.prices?.length||0)<2&&tf!==ref.tf){
   forecastTf=ref.tf;forecastTime=current.t;
-  scenario=patternProjectToTimeframe(combined,0,1,ref.tf,[current],0,ref.tf,state.forecastBars);
+  scenario=patternProjectToTimeframe(combined,0,1,ref.tf,[current],0,ref.tf,state.forecastBars,patternCompareBlendEnabled);
  }
  if((scenario?.prices?.length||0)<2)return null;
  if(patternCompareBlendEnabled&&forecastTf===tf)
