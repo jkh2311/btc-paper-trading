@@ -1962,6 +1962,27 @@ function pcHeldStartMode(rows,orders,direction,opposite){
   throw Error('예약진입 주문과 진입 허용 방향이 다릅니다. 방향 설정을 확인하세요.');
  return true;
 }
+// One-shot, same-browsing-context handoff; never a persistent auto-start preference.
+const pcAutoReloadKey='hanine.pc.auto.reload-handoff.v1';
+function takePcAutoReload(){
+ let row;
+ try{row=JSON.parse(sessionStorage.getItem(pcAutoReloadKey));sessionStorage.removeItem(pcAutoReloadKey);}catch{return null;}
+ const nav=performance.getEntriesByType('navigation')[0];
+ if(!row||row.v!==1||typeof row.at!=='number'||!Number.isFinite(row.at)||
+    typeof row.account!=='string'||! /^[a-f0-9]{64}$/.test(row.account)||
+    typeof row.prefs!=='string'||typeof row.heldOnly!=='boolean'||
+    typeof row.interrupted!=='boolean'||typeof row.uncertain!=='boolean')return null;
+ const age=performance.timeOrigin-row.at;
+ if(!nav||!Number.isFinite(age)||age< -10000||age>60000)return null;
+ const marker=new URL(location.href).searchParams.get('app_refresh');
+ if(nav.type!=='reload'&&!(nav.type==='navigate'&&typeof row.update==='string'&&row.update&&marker===row.update))return null;
+ return row;
+}
+async function pcAutoAccountFingerprint(credentials){
+ if(!credentials?.apiKey||!credentials?.apiSecret)throw Error('API 자동 연결 필요');
+ const bytes=new TextEncoder().encode(JSON.stringify([credentials.apiKey,credentials.apiSecret]));
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+}
 function initPcSignalExecution(){
  if(document.documentElement.id!=='hanine-windows')return;
  const toggle=$('pcSignalArm'),info=$('pcSignalExecutionStatus');
@@ -1972,7 +1993,25 @@ function initPcSignalExecution(){
   ['aligned','base'].includes($('pcSignalAlignmentMode').value)&&['strong','all'].includes($('pcSignalStrength').value)&&
   ['off','on'].includes($('pcSignalMinuteException').value)&&['GTX','GTC','MARKET'].includes($('pcSignalOrderType').value);
  let armed=false,starting=false,heldOnly=false,armedApi=null,epoch=0,active=false;
- const stop=()=>{clearInterval(clock);clock=null;armed=false;starting=false;heldOnly=false;armedApi=null;epoch++;toggle.dataset.armed='false';info.textContent='실전 자동매매 꺼짐';toggle.textContent='실전 자동매매 시작';};
+ let accountFingerprint=null,updateMarker=null,mutationPending=0,mutationUncertain=false,departing=false;
+ const policyIds=['pcSignalTimeframe','pcSignalDirection','pcSignalOpposite','pcSignalAlignmentMode','pcSignalStrength','pcSignalMinuteException','pcSignalOrderType'];
+ const prefsSnapshot=()=>JSON.stringify([...policyIds,'rmiSignalStrategy','sizeMode','lev','marginPct','pyramidEntryCount','stop','rr'].map(id=>$(id)?.value??null));
+ const clearHandoff=()=>{try{sessionStorage.removeItem(pcAutoReloadKey);}catch{}};
+ const stop=(preserveHandoff=false)=>{
+  if(preserveHandoff!==true)clearHandoff();
+  clearInterval(clock);clock=null;armed=false;starting=false;heldOnly=false;armedApi=null;accountFingerprint=null;updateMarker=null;epoch++;
+  toggle.dataset.armed='false';info.textContent='실전 자동매매 꺼짐';toggle.textContent='실전 자동매매 시작';
+ };
+ // Do not navigate during an active signal, an exchange write, or restoration.
+ window.btcPcAutoPrepareUpdate=marker=>{
+  if(departing||starting||active||scanning||mutationPending)return false;
+  updateMarker=armed?String(marker):null;return true;
+ };
+ const exchangeMutation=async fn=>{
+  mutationPending++;try{return await fn();}
+  catch(e){if(e?.postOnlyRejected!==true)mutationUncertain=true;throw e;}
+  finally{mutationPending--;}
+ };
  const updateButton=()=>{toggle.disabled=!armed&&!starting&&!configured();};
  const strategy=$('rmiSignalStrategy');
  let strategyRevision=0,selectedStrategy=strategy.value;
@@ -1985,14 +2024,21 @@ function initPcSignalExecution(){
   strategyRevision++;
   if(armed){armedAt=Date.now();info.textContent=waiting();}
  });
- for(const id of ['pcSignalTimeframe','pcSignalDirection','pcSignalOpposite','pcSignalAlignmentMode','pcSignalStrength','pcSignalMinuteException','pcSignalOrderType']){
+ for(const id of policyIds){
   $(id).addEventListener('change',()=>{if(armed||starting){stop();info.textContent='설정 변경 · 실전 자동매매 꺼짐';}updateButton();});
  }
  updateButton();
+ const arm=(api,fingerprint,closeOnly)=>{
+  armedApi=api;accountFingerprint=fingerprint;heldOnly=closeOnly;starting=false;mutationUncertain=false;
+  armedAt=Date.now();lastEvaluated=0;clock=setInterval(evaluateClose,500);
+  armed=true;toggle.dataset.armed='true';toggle.textContent='실전 자동매매 중지';info.textContent=waiting();updateButton();
+ };
  toggle.onclick=async()=>{
   if(armed||starting){stop();updateButton();info.textContent='자동 주문 중지';return;}
+  if(departing||active||mutationPending)return;
+  clearHandoff();
   if(!configured()||!credentialsSafe())return;
-  const api=cred()?.apiKey,direction=$('pcSignalDirection').value,opposite=$('pcSignalOpposite').value;
+  const credentials=cred(),api=credentials?.apiKey,direction=$('pcSignalDirection').value,opposite=$('pcSignalOpposite').value;
   if(!api)return;
   const stamp=++epoch;
   starting=true;toggle.textContent='시작 확인 취소';info.textContent='실보유 포지션 및 예약진입 주문 확인 중 · 아직 주문 감시 시작 전';
@@ -2006,21 +2052,68 @@ function initPcSignalExecution(){
    const rows=closeOnlyMode?await currentManualPositions(true):[];
    if(epoch!==stamp||!starting)return;
    if(cred()?.apiKey!==api||!configured())throw Error('계좌 또는 설정 변경');
-   heldOnly=pcHeldStartMode(rows,orders,direction,opposite);
-   armedApi=api;starting=false;
-   armedAt=Date.now();lastEvaluated=0;clock=setInterval(evaluateClose,500);
-   armed=true;toggle.dataset.armed='true';toggle.textContent='실전 자동매매 중지';info.textContent=waiting();
+   const closeOnly=pcHeldStartMode(rows,orders,direction,opposite);
+   const fingerprint=await pcAutoAccountFingerprint(credentials);
+   if(epoch!==stamp||!starting)return;
+   if(cred()?.apiKey!==api||cred()?.apiSecret!==credentials.apiSecret||!configured())throw Error('계좌 또는 설정 변경');
+   arm(api,fingerprint,closeOnly);
   }catch(e){
    if(epoch===stamp){stop();updateButton();info.textContent='자동매매 시작 실패 · '+e.message;}
   }
  };
- document.addEventListener('btc:real-account-cleared',stop);
- window.addEventListener('pagehide',stop);
+ document.addEventListener('btc:real-account-cleared',()=>{stop();updateButton();});
+ window.addEventListener('pagehide',event=>{
+  departing=true;clearHandoff();
+  if(armed&&accountFingerprint&&!event.persisted){
+   try{sessionStorage.setItem(pcAutoReloadKey,JSON.stringify({v:1,at:Date.now(),account:accountFingerprint,
+    prefs:prefsSnapshot(),heldOnly,update:updateMarker,interrupted:active,uncertain:mutationPending>0||mutationUncertain}));}catch{}
+  }
+  stop(true);
+ });
+ window.addEventListener('pageshow',event=>{
+  if(event.persisted){departing=false;stop();updateButton();}
+ });
+ async function restoreAfterReload(){
+  const handoff=takePcAutoReload();
+  if(!handoff)return;
+  const fail=reason=>{stop();updateButton();info.textContent='자동매매 복구 중지 · '+reason;};
+  if(handoff.uncertain){fail('새로고침 중 주문 접수/취소 결과 미확인 · 바이낸스 주문 확인 후 직접 시작');return;}
+  if(!configured()||prefsSnapshot()!==handoff.prefs){fail('이전 설정과 달라짐 · 직접 시작 필요');return;}
+  const stamp=++epoch;
+  starting=true;toggle.textContent='자동매매 복구 취소';info.textContent='자동매매 ON 복구 중 · API 및 기존 주문 확인';
+  updateButton();
+  try{
+   const until=Date.now()+20000;
+   while(!credentialsSafeSilent()&&Date.now()<until){
+    await new Promise(r=>setTimeout(r,200));
+    if(epoch!==stamp||!starting||departing)return;
+   }
+   if(!credentialsSafeSilent())throw Error('API 자동 연결 실패 · 직접 시작 필요');
+   const credentials=cred(),fingerprint=await pcAutoAccountFingerprint(credentials);
+   if(epoch!==stamp||!starting||departing)return;
+   if(fingerprint!==handoff.account)throw Error('API 계좌 변경 · 직접 시작 필요');
+   const orders=await fetchOpenOrders();
+   if(epoch!==stamp||!starting||departing)return;
+   await currentManualPositions(true);
+   if(epoch!==stamp||!starting||departing)return;
+   if(!Array.isArray(orders)||orders.some(o=>o.clientOrderId?.startsWith('hnAutoC')))
+    throw Error('이전 자동 청산 주문 확인 필요 · 직접 시작 필요');
+   if(cred()?.apiKey!==credentials.apiKey||cred()?.apiSecret!==credentials.apiSecret||
+      !configured()||prefsSnapshot()!==handoff.prefs)
+    throw Error('계좌 또는 설정 변경 · 직접 시작 필요');
+   if(handoff.heldOnly&&($('pcSignalOpposite').value!=='close'||!['LONG','SHORT'].includes($('pcSignalDirection').value)))
+    throw Error('기존 청산 전용 설정 확인 필요');
+   // Retain the original close-only latch, not a fresh arming classification.
+   arm(credentials.apiKey,fingerprint,handoff.heldOnly);
+   info.textContent='새로고침 후 자동매매 ON 복구 · '+waiting()+
+    (handoff.interrupted?' · 이전 주문은 유지, 이전 신호 재주문 없음':'');
+  }catch(e){if(epoch===stamp&&!departing)fail(e.message);}
+ }
  const execute=createPcSignalExecutor({
   mode,open:fetchOpenOrders,positions:currentManualPositions,filters,
   lookup:orderId=>signed('GET','/fapi/v1/order',{symbol,orderId}),
-  cancel:orderId=>signed('DELETE','/fapi/v1/order',{symbol,orderId}),
-  async place(params){
+  cancel:orderId=>exchangeMutation(()=>signed('DELETE','/fapi/v1/order',{symbol,orderId})),
+  place:params=>exchangeMutation(async()=>{
    let result;
    try{result=await signed('POST','/fapi/v1/order',params);}
    catch(e){
@@ -2035,7 +2128,7 @@ function initPcSignalExecution(){
    if(!result?.orderId||result.clientOrderId!==params.newClientOrderId||!statuses.includes(result.status))
     throw Error('실제 주문 접수 확인 필요');
    return result;
-  },
+  }),
   async price(step){
    const quote=await publicJson('/fapi/v2/ticker/price?symbol='+symbol);
    if(quote?.symbol!==symbol||!(Number(quote.price)>0))throw Error('현재가 조회 실패');
@@ -2099,7 +2192,7 @@ function initPcSignalExecution(){
   const check=()=>{if(!armed||epoch!==stamp||!api||cred()?.apiKey!==api)throw Error('자동 주문 중지 또는 계좌 변경');};
   const key='hanine.pc.auto.signal.'+stageAccountId(),id=d.closeTime.toString(36)+(d.side==='LONG'?'L':'S');
   const options={orderType:$('pcSignalOrderType').value,retryUntil:d.closeTime+interval,strong:d.strong||d.minuteStage,allowNormal:$('pcSignalStrength').value==='all',entryOnly:d.entryOnly===true,closeOnly:heldOnly||d.closeOnly===true,direction:$('pcSignalDirection').value,opposite:$('pcSignalOpposite').value};
-  active=true;
+  active=true;mutationUncertain=false;
   try{
    await navigator.locks.request(key,{ifAvailable:true},async lock=>{
     if(!lock||!isCurrentStrategy()||Number(localStorage.getItem(key))>=d.closeTime)return;
@@ -2108,12 +2201,14 @@ function initPcSignalExecution(){
     if(!options.closeOnly&&![val('stop'),val('rr')].every(x=>x>=.1&&x<=100))throw Error('익절·손절 설정 확인 필요');
     check();localStorage.setItem(key,String(d.closeTime));
     const result=await execute(d.side,id,options,check,isCurrentStrategy);
+    mutationUncertain=false;
     if(!isCurrentStrategy()||!armed||epoch!==stamp)return;
     info.textContent=result?.entryMessage||(heldOnly?'기준봉 반대 신호 청산 처리 · 청산 전용 유지 · 신규/추가 진입 금지 (일반 자동매매는 중지 후 재시작)':d.closeOnly?'기준봉 반대 신호 청산 처리 · '+(d.side==='LONG'?'숏':'롱')+' · 반대 신규 진입 없음':options.opposite==='hold'?'유지 모드 · '+rmiMarkerLabel(d)+' 신호 확인 · 반대 신호 청산 없음':d.minuteStage?'1분봉 모의 롱 2단계 처리 완료':d.strong?'신호 처리 완료 · '+rmiMarkerLabel(d):'일반 신호 처리 · '+d.side+ (options.allowNormal?' · 일반 신호 진입 허용':' · 신규 진입 제외'));
    });
   }catch(err){if(epoch===stamp){stop();info.textContent='자동매매 중지 · '+err.message;}}
   finally{active=false;}
  }
+ void restoreAfterReload();
 }
 window.addEventListener('load',initPcSignalExecution,{once:true});
 
