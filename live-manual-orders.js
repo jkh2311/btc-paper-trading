@@ -180,14 +180,22 @@ function stageRecords(){
  try{const all=JSON.parse(localStorage.getItem(stageLedgerKey)||'{}');return all[stageAccountId()]||{LONG:[],SHORT:[]};}
  catch(_){return {LONG:[],SHORT:[]};}
 }
-function saveStageRecord(side,order,protection=null){
+function saveStageRecord(side,order,protection=null,autoStage=null){
  const all=stageRecords(),entries=Array.isArray(all[side])?all[side]:[];
  const roi=protection?.protectionMode==='roi';
  entries.push({id:String(order.orderId),time:Date.now(),stop:Number(roi?protection.slRoi:protection?.slPercent||$('stop').value),
   rr:Number(roi?protection.tpRoi:$('rr').value),roiMode:roi||!protection,leverage:Number(roi?protection.leverage:$('lev').value),
-  ...(protection?{reservationPrice:Number(order.price),...(roi?{}:{tpPrice:Number(protection.tpPrice),slPrice:Number(protection.slPrice),tpPercent:Number(protection.tpPercent),slPercent:Number(protection.slPercent)})}:{})});all[side]=entries.slice(-20);
+  ...(protection?{reservationPrice:Number(order.price),...(roi?{}:{tpPrice:Number(protection.tpPrice),slPrice:Number(protection.slPrice),tpPercent:Number(protection.tpPercent),slPercent:Number(protection.slPercent)})}:{}),...(autoStage?{autoStage}:{})});
+ // Keep actual fill IDs but count replacement orders as one logical entry stage.
+ const groups=[...new Set(entries.map(x=>x.autoStage||x.id))].slice(-20);
+ all[side]=entries.filter(x=>groups.includes(x.autoStage||x.id));
  try{const base=JSON.parse(localStorage.getItem(stageLedgerKey)||'{}');base[stageAccountId()]=all;localStorage.setItem(stageLedgerKey,JSON.stringify(base));}
  catch(_){}
+}
+function forgetUnfilledAutoStageOrder(side,orderId,autoStage){
+ const data=stageRecords(),entries=data[side]||[];
+ data[side]=entries.filter(x=>!(String(x.id)===String(orderId)&&x.autoStage===autoStage));
+ try{const all=JSON.parse(localStorage.getItem(stageLedgerKey)||'{}');all[stageAccountId()]=data;localStorage.setItem(stageLedgerKey,JSON.stringify(all));}catch(_){}
 }
 async function usedManualStages(side,dual){
  const live=await currentManualPositions(),open=await fetchOpenOrders();
@@ -211,7 +219,7 @@ async function usedManualStages(side,dual){
   const data=stageRecords();data[side]=retained;
   try{const all=JSON.parse(localStorage.getItem(stageLedgerKey)||'{}');all[stageAccountId()]=data;localStorage.setItem(stageLedgerKey,JSON.stringify(all));}catch(_){}
  }
- return {used:Math.max(position?1:0,retained.length)+external,live,open};
+ return {used:Math.max(position?1:0,new Set(retained.map(x=>x.autoStage||x.id)).size)+external,live,open};
 }
 async function currentManualPositions(strict=false){
  const data=await signed('GET','/fapi/v3/positionRisk',{symbol});
@@ -1759,9 +1767,93 @@ function createPcSignalExecutor(io){
       latestOrders.some(o=>o.clientOrderId?.startsWith('hnAutoC')))return;
    check();if(!isCurrentStrategy())return;
   }
-  const order=await io.place({symbol:'BTCUSDT',side:direction,positionSide:dual?side:'BOTH',type:'LIMIT',
-   timeInForce:'GTC',price,quantity:String(allocation.quantity),newClientOrderId:'hnAutoE'+signalId,newOrderRespType:'RESULT'});
-  io.record(side,order);
+  // Reprice only the unfilled portion of one logical entry, never another stage.
+  const step=Number(rules.lot.stepSize);
+  const units=q=>{
+   const n=Number(q)/step,u=Math.round(n);
+   if(q==null||q===''||!Number.isSafeInteger(u)||u<0||Math.abs(n-u)>1e-7)
+    throw Error('진입 체결 수량 확인 필요 · 재주문 중단');
+   return u;
+  };
+  let left=units(allocation.quantity),attemptNo=0,filledUnits=0,filledMargin=0,nextPrice=price;
+  if(!left)throw Error('진입 수량 확인 필요');
+  const stageKey='hnAutoE'+signalId;
+  const qtyAt=rows=>rows.filter(p=>dual?p.positionSide===side:
+   p.positionSide==='BOTH'&&(side==='LONG'?Number(p.positionAmt)>0:Number(p.positionAmt)<0))
+   .reduce((sum,p)=>sum+units(String(p.positionAmt).replace(/^-/ ,'')),0);
+  const startQty=qtyAt(stages.live),pct=io.value('marginPct');
+  const deadline=Number(options.retryUntil);
+  const incomplete=msg=>({entryMessage:'자동 진입 · '+msg+' · 추가 재주문 없음'});
+  const expired=()=>Number.isFinite(deadline)&&io.now()>=deadline;
+  while(left>0){
+   check();if(!isCurrentStrategy())return;
+   const quantity=roundDown(left*step,rules.lot.stepSize);
+   if(units(quantity)!==left)throw Error('진입 잔량 정밀도 확인 필요');
+   const clientId=stageKey+(attemptNo?'-'+attemptNo:'');
+   const order=await io.place({symbol:'BTCUSDT',side:direction,positionSide:dual?side:'BOTH',type:'LIMIT',
+    timeInForce:'GTC',price:nextPrice,quantity,newClientOrderId:clientId,newOrderRespType:'RESULT'});
+   io.record(side,order,stageKey);
+   const confirmed=state=>{
+    if(String(state?.orderId)!==String(order.orderId)||state.clientOrderId!==clientId||
+       !['NEW','PARTIALLY_FILLED',...terminal].includes(state.status)||units(state.origQty)!==left)
+     throw Error('진입 주문 상태 확인 필요 · 재주문 중단');
+    const filled=units(state.executedQty);
+    if(filled>left||(state.status==='FILLED'&&filled!==left)||
+       (state.status==='NEW'&&filled!==0)||(state.status==='PARTIALLY_FILLED'&&!(filled>0&&filled<left)))
+     throw Error('진입 체결 수량 불일치 · 재주문 중단');
+    return filled;
+   };
+   if(confirmed(order)===left)return;
+   if(terminal.has(order.status))return incomplete('거래소 주문 종료');
+   // A stale signal must not block or interfere with the next candle.
+   const waitMs=Number.isFinite(deadline)?Math.max(0,Math.min(5000,deadline-io.now())):5000;
+   await io.wait(waitMs);
+   check();if(!isCurrentStrategy())return;
+   const latest=await io.lookup(order.orderId);
+   const observed=confirmed(latest);
+   if(observed===left)return;
+   if(terminal.has(latest.status))return incomplete('주문 취소 또는 종료 확인');
+   check();if(!isCurrentStrategy())return;
+   const final=await cancelConfirmed(order);
+   const filled=confirmed(final);
+   if(filled<observed)throw Error('진입 체결 누적량 불일치 · 재주문 중단');
+   if(filled===left)return;
+   if(final.status!=='CANCELED')return incomplete('거래소 주문 종료');
+   check();
+   if(!filled)io.forget(side,order.orderId,stageKey);
+   if(filled){
+    const avg=Number(final.avgPrice),quote=Number(final.cumQuote);
+    const cost=quote>0?quote:avg>0?avg*filled*step:NaN;
+    if(!Number.isFinite(cost))throw Error('부분 체결 금액 확인 필요 · 재주문 중단');
+    filledMargin+=cost/lev;
+   }
+   left-=filled;filledUnits+=filled;
+   if(!isCurrentStrategy())return;
+   if(expired())return incomplete('다음 확정봉 도달 · 미체결 잔량 취소');
+   if(!io.marginMode()||io.value('lev')!==lev||io.value('marginPct')!==pct||io.value('pyramidEntryCount')!==count)
+    return incomplete('진입 설정 변경');
+   const [latestOrders,latestPositions,latestMode,newPrice,newAvailable]=await Promise.all([
+    io.open(),io.positions(true),io.mode(),io.price(rules.price.tickSize),io.available(),io.verifyLeverage(lev)
+   ]);
+   check();if(!isCurrentStrategy())return;
+   if(expired())return incomplete('다음 확정봉 도달');
+   if(latestMode!==dual||oppositeOpening(latestOrders)||oppositeHeld(latestPositions)||
+      latestOrders.some(o=>o.clientOrderId?.startsWith('hnAutoC')||o.clientOrderId?.startsWith(stageKey))||
+      qtyAt(latestPositions)!==startQty+filledUnits)
+    return incomplete('계좌 포지션 또는 주문 변경 감지');
+   if(!io.marginMode()||io.value('lev')!==lev||io.value('marginPct')!==pct||io.value('pyramidEntryCount')!==count)
+    return incomplete('진입 설정 변경');
+   const residual=left*step,p=Number(newPrice);
+   if(!(residual>=Number(rules.lot.minQty)&&residual<=Number(rules.lot.maxQty)&&
+        p>0&&residual*p>=Number(rules.minNotional)))
+    return incomplete('잔량이 거래소 최소 주문 조건 미달');
+   const futureReserve=(count-stages.used-1)*Number(allocation.minQty)*p/lev;
+   if(!(Number.isFinite(newAvailable)&&residual*p/lev<=newAvailable*.95+1e-8&&
+        filledMargin+residual*p/lev+futureReserve<=allocation.remaining+1e-8))
+    return incomplete('기존 증거금 한도 또는 사용 가능 잔고 부족');
+   nextPrice=newPrice;attemptNo++;
+   io.progress?.(side,attemptNo);
+  }
  }
  return execute;
 }
@@ -1916,10 +2008,12 @@ function initPcSignalExecution(){
    const rows=await signed('GET','/fapi/v3/balance');
    return Number(rows.find(x=>x.asset==='USDT')?.availableBalance);
   },
-  wait:ms=>new Promise(r=>setTimeout(r,ms)),stages:usedManualStages,value:val,
+  wait:ms=>new Promise(r=>setTimeout(r,ms)),now:()=>Date.now(),stages:usedManualStages,value:val,
   marginMode:()=>$('sizeMode').value==='margin',verifyLeverage,allocate:marginPyramidAllocation,
-  record(side,order){
-   saveStageRecord(side,order);
+  forget:forgetUnfilledAutoStageOrder,
+  progress(side,attempt){info.textContent='자동 '+(side==='LONG'?'롱':'숏')+' 진입 · 미체결 잔량 재주문 '+attempt+'회';},
+  record(side,order,stageKey){
+   saveStageRecord(side,order,null,stageKey);
    document.dispatchEvent(new CustomEvent('btc:manual-entry-placed',{detail:{side,orderId:String(order.orderId),
     status:order.status,filled:Number(order.executedQty||0),limitPrice:order.price}}));
   }
@@ -1952,16 +2046,16 @@ function initPcSignalExecution(){
    }
    if(!armed||epoch!==version||strategyRevision!==revision)return;
    lastEvaluated=end;
-   if(signal&&Date.now()-end<=15000)await executeSignal(signal,revision);
+   if(signal&&Date.now()-end<=15000)await executeSignal(signal,revision,interval);
   }catch(e){if(armed&&epoch===version&&strategyRevision===revision){lastEvaluated=end;info.textContent='이번 기준봉 조회 실패 · '+e.message;}}
   finally{scanning=false;}
  }
- async function executeSignal(d,revision){
+ async function executeSignal(d,revision,interval){
   const isCurrentStrategy=()=>strategyRevision===revision;
   const stamp=epoch,api=armedApi;
   const check=()=>{if(!armed||epoch!==stamp||!api||cred()?.apiKey!==api)throw Error('자동 주문 중지 또는 계좌 변경');};
   const key='hanine.pc.auto.signal.'+stageAccountId(),id=d.closeTime.toString(36)+(d.side==='LONG'?'L':'S');
-  const options={strong:d.strong||d.minuteStage,allowNormal:$('pcSignalStrength').value==='all',entryOnly:d.entryOnly===true,closeOnly:heldOnly||d.closeOnly===true,direction:$('pcSignalDirection').value,opposite:$('pcSignalOpposite').value};
+  const options={retryUntil:d.closeTime+interval,strong:d.strong||d.minuteStage,allowNormal:$('pcSignalStrength').value==='all',entryOnly:d.entryOnly===true,closeOnly:heldOnly||d.closeOnly===true,direction:$('pcSignalDirection').value,opposite:$('pcSignalOpposite').value};
   active=true;
   try{
    await navigator.locks.request(key,{ifAvailable:true},async lock=>{
@@ -1970,11 +2064,11 @@ function initPcSignalExecution(){
     if(!configured()||!['SHORT','LONG','BOTH'].includes(options.direction)||!['close','switch','hold'].includes(options.opposite))throw Error('자동 주문 진입 설정 확인 필요');
     if(!options.closeOnly&&![val('stop'),val('rr')].every(x=>x>=.1&&x<=100))throw Error('익절·손절 설정 확인 필요');
     check();localStorage.setItem(key,String(d.closeTime));
-    await execute(d.side,id,options,check,isCurrentStrategy);
+    const result=await execute(d.side,id,options,check,isCurrentStrategy);
     if(!isCurrentStrategy()||!armed||epoch!==stamp)return;
-    info.textContent=heldOnly?'기준봉 반대 신호 청산 처리 · 청산 전용 유지 · 신규/추가 진입 금지 (일반 자동매매는 중지 후 재시작)':d.closeOnly?'기준봉 반대 신호 청산 처리 · '+(d.side==='LONG'?'숏':'롱')+' · 반대 신규 진입 없음':options.opposite==='hold'?'유지 모드 · '+rmiMarkerLabel(d)+' 신호 확인 · 반대 신호 청산 없음':d.minuteStage?'1분봉 모의 롱 2단계 처리 완료':d.strong?'신호 처리 완료 · '+rmiMarkerLabel(d):'일반 신호 처리 · '+d.side+ (options.allowNormal?' · 일반 신호 진입 허용':' · 신규 진입 제외');
+    info.textContent=result?.entryMessage||(heldOnly?'기준봉 반대 신호 청산 처리 · 청산 전용 유지 · 신규/추가 진입 금지 (일반 자동매매는 중지 후 재시작)':d.closeOnly?'기준봉 반대 신호 청산 처리 · '+(d.side==='LONG'?'숏':'롱')+' · 반대 신규 진입 없음':options.opposite==='hold'?'유지 모드 · '+rmiMarkerLabel(d)+' 신호 확인 · 반대 신호 청산 없음':d.minuteStage?'1분봉 모의 롱 2단계 처리 완료':d.strong?'신호 처리 완료 · '+rmiMarkerLabel(d):'일반 신호 처리 · '+d.side+ (options.allowNormal?' · 일반 신호 진입 허용':' · 신규 진입 제외'));
    });
-  }catch(err){stop();info.textContent='자동매매 중지 · '+err.message;}
+  }catch(err){if(epoch===stamp){stop();info.textContent='자동매매 중지 · '+err.message;}}
   finally{active=false;}
  }
 }
