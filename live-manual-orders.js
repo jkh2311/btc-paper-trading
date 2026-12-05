@@ -364,14 +364,20 @@ function displayLiveQuote(){
  if(fresh||chartCurrentLimitMode)followQuote();
 }
 let activeCloseEditor=null;
-document.addEventListener('btc:live-trade-price',e=>{
- const d=e.detail;
- if(d?.symbol!==symbol||!(Number(d.price)>0)||!Number.isFinite(Number(d.at)))return;
- liveQuote={price:Number(d.price),at:Number(d.at)};
- activeCloseEditor?.paint();
- if(!isSheetOpen()||Date.now()-lastQuotePaint<90)return;
- lastQuotePaint=Date.now();displayLiveQuote();
-});
+function receiveOrderTradeQuote(e,comparisonOnly=false){
+ const d=e.detail,price=Number(d?.price),at=Number(d?.at),now=Date.now();
+ if(d?.symbol!==symbol||!Number.isFinite(price)||!(price>0)||!Number.isFinite(at)||
+    now-at<0||now-at>3500||at<liveQuote.at)return;
+ if(comparisonOnly&&!isSheetOpen())return;
+ liveQuote={price,at};
+ if(!comparisonOnly)activeCloseEditor?.paint();
+ if(!isSheetOpen()||now-lastQuotePaint<90)return;
+ // The comparison opener can be hidden and its timer throttled.
+ // Paint on receipt without depending on the main window's UI clock.
+ lastQuotePaint=now;displayLiveQuote();
+}
+document.addEventListener('btc:live-trade-price',e=>receiveOrderTradeQuote(e));
+document.addEventListener('btc:comparison-order-trade-price',e=>receiveOrderTradeQuote(e,true));
 async function ensureSheetTick(){
  if(sheetTick>0)return;
  const f=await filters(),tick=Number(f.price.tickSize);
@@ -399,6 +405,10 @@ async function updateLimitQuote(force=false){
     (stamp>0&&Math.abs(Date.now()-stamp)>30000))
    throw Error('최신 BTCUSDT 시세를 확인할 수 없습니다');
   if(force)sheetPriceEdited=false;
+  // A trade may have arrived while the REST request was in flight.
+  if(liveQuote.price>0&&Date.now()-liveQuote.at<=3500){
+   displayLiveQuote();followQuote();return;
+  }
   // REST fallback shows a reference price, not a live WebSocket tick.
   limitInput.value=(Math.round(price/sheetTick)*sheetTick).toFixed(sheetTickDigits);
   sheetQuoteLastAt=Date.now();
