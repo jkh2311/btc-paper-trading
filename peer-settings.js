@@ -10,7 +10,7 @@
   const slotKeys=['chartSlot1','chartSlot2','chartSlot3','chartSlot4'];
   const framedKeys=['chartForecast',...slotKeys];
   const chartKeys=['chartPrefs',...framedKeys];
-  const optional=['pcSignalDirection','pcSignalOpposite','pcSignalTimeframe',...entryPolicyFields,...chartKeys];
+  const optional=['pcSignalDirection','pcSignalOpposite','pcSignalTimeframe',...entryPolicyFields,'pcSignalOrderType',...chartKeys];
   const keys = [...fields,...optional,'quickSwitch','signalAlerts','priceAlerts'];
   const quickKey = 'hanine.quick-switch.preferences.v265';
   const status = message => { byId('peerStatus').textContent = message; };
@@ -242,7 +242,7 @@
     });
   }
   function entryPolicyMatches(m){
-    return entryPolicyFields.every(id=>typeof m[id]==='string'&&m[id]===byId(id)?.value);
+    return [...entryPolicyFields,'pcSignalOrderType'].every(id=>typeof m[id]==='string'&&m[id]===byId(id)?.value);
   }
   async function control(s,m){
     if(!pair?.paired||!m||typeof m.id!=='string'||m.id.length>64)return;
@@ -262,7 +262,7 @@
       if(m.kind==='changed'){if(byId('signalPrefsCard')?.open)askPc();return;}
       if(m.kind!=='state'||m.id!==requestId||typeof m.on!=='boolean'||typeof m.token!=='string')return;
       clearTimeout(remoteTimer);requestId=null;remote=m;
-      button.disabled=m.enabled!==true||(!m.on&&!s.entryPolicies);button.textContent=m.on?'실전자동매매 끄기':s.entryPolicies?'실전자동매매 시작':'PC 업데이트 필요';
+      button.disabled=m.enabled!==true||(!m.on&&!(s.entryPolicies&&s.entryOrderTypes));button.textContent=m.on?'실전자동매매 끄기':s.entryPolicies&&s.entryOrderTypes?'실전자동매매 시작':'PC 업데이트 필요';
       info.textContent='PC 확인 '+new Date().toLocaleTimeString('ko-KR')+' · '+(m.on?'ON':'OFF')+' · '+m.text;
       remoteTimer=setTimeout(()=>{
         if(viewingControl()&&session?.open){askPc();return;}
@@ -293,10 +293,10 @@
     });
     visibility.observe(button);
     button.onclick=()=>{
-      if(!remote||button.disabled||(!remote.on&&!session?.entryPolicies))return;
+      if(!remote||button.disabled||(!remote.on&&!(session?.entryPolicies&&session?.entryOrderTypes)))return;
       const command={kind:'set',token:remote.token,on:!remote.on,id:crypto.randomUUID(),
         direction:byId('pcSignalDirection').value,opposite:byId('pcSignalOpposite').value,timeframe:byId('pcSignalTimeframe').value,
-        ...Object.fromEntries(entryPolicyFields.map(id=>[id,byId(id).value]))};
+        ...Object.fromEntries([...entryPolicyFields,'pcSignalOrderType'].map(id=>[id,byId(id).value]))};
       remoteIdle('PC에 요청 중…');requestId=command.id;
       remoteTimer=setTimeout(()=>remoteIdle('실행 상태 미확인 · PC 상태를 다시 확인하세요.'),12000);
       sendControl(session,command).catch(()=>{if(requestId===command.id)remoteIdle('PC 전송 실패 · 상태 다시 확인');});
@@ -423,8 +423,8 @@
     let delay=250,retryAfter=0,reason='네트워크 전송 실패';
     try{
       const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>!framedKeys.includes(key)&&
-        (!chartKeys.includes(key)||s.chartSync)&&(!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes)&&(!entryPolicyFields.includes(key)||s.entryPolicies)))));
-      const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true,entryPolicies:true,
+        (!chartKeys.includes(key)||s.chartSync)&&(key!=='pcSignalOrderType'||s.entryOrderTypes)&&(!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes)&&(!entryPolicyFields.includes(key)||s.entryPolicies)))));
+      const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true,entryPolicies:true,entryOrderTypes:true,
         chartSync:true,chartSlots:true,chartSlotCount:4,latestSlotEdits:true,chartGzip:typeof DecompressionStream==='function'});
       if(session!==s)return;
       const {response}=await requestRelay(s,'POST','',message);
@@ -480,7 +480,8 @@
     if(msg.chartPart){try{await receiveChartPart(s,msg.chartPart);}catch{status('설정 연결 유지 · 차트 자료 수신 실패');}return;}
     const chartSlotCount=msg.chartSlots===true?(msg.chartSlotCount===4?4:msg.chartSlotCount===3?3:2):0;
     const newChartPeer=(!s.chartSync&&msg.chartSync===true)||(!s.chartSlots&&msg.chartSlots===true)||chartSlotCount>(s.chartSlotCount||0)||(!s.latestSlotEdits&&msg.latestSlotEdits===true);
-    s.controlVersion=msg.controlVersion===1;s.timeframes=msg.timeframes===true;s.entryPolicies=msg.entryPolicies===true;
+    const newOrderTypePeer=!s.entryOrderTypes&&msg.entryOrderTypes===true;
+    s.controlVersion=msg.controlVersion===1;s.timeframes=msg.timeframes===true;s.entryPolicies=msg.entryPolicies===true;s.entryOrderTypes=msg.entryOrderTypes===true;
     s.chartSync=msg.chartSync===true;s.chartSlots=msg.chartSlots===true;s.chartSlotCount=chartSlotCount;s.chartGzip=msg.chartGzip===true;s.latestSlotEdits=msg.latestSlotEdits===true;
     // A newly opened peer may have missed earlier broadcasts; replay the
     // last chart on its hello, even if our own socket never disconnected.
@@ -495,10 +496,10 @@
       clearTimeout(s.handshakeTimer);s.handshakeTimer=null;
       s.lastSeen=Date.now();
       pair.paired=true;saved();controls();status(s.latestSlotEdits?'동기화 연결됨 · 최근 수정값 우선 반영':'설정 연결됨 · 미래예측 보호 중 · 상대 기기 새로고침 필요');
-      if(msg.hello||changed||!s.confirmed||newChartPeer){
+      if(msg.hello||changed||!s.confirmed||newChartPeer||newOrderTypePeer){
         const reconnect=msg.hello||!s.confirmed;
         s.confirmed=true;queueSend(s);
-        if(reconnect&&viewingControl())askPc();
+        if((reconnect||newOrderTypePeer)&&viewingControl())askPc();
       }
     }catch{status('기기 연결 유지 중 · 적용하지 못한 설정이 있습니다.');}
   }
@@ -515,7 +516,7 @@
       if(session!==s)return;
       if(!response.ok||!validPoll(data)||data.messages.length)throw Error('initial poll');
       let {epoch,cursor}=data;
-      s.open=true;s.reconnect=1000;s.lastPoll=Date.now();s.lastSeen=0;s.chartSent=null;s.chartIncoming=null;s.latestSlotEdits=false;
+      s.open=true;s.reconnect=1000;s.lastPoll=Date.now();s.lastSeen=0;s.chartSent=null;s.chartIncoming=null;s.latestSlotEdits=false;s.entryOrderTypes=false;
       s.nextHeartbeat=s.lastPoll+HEARTBEAT_MS;s.backoff=1000;
       if(!s.sending){clearTimeout(s.sendTimer);s.sendTimer=null;}
       status('PC 직접통신 연결됨 · 상대 기기 응답 대기');
