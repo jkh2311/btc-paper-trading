@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-comparison-strategy-sync"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261206-ipad-desktop-layout"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -4622,7 +4622,22 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])
 })();
 // The RMI/disparity separator is a full-width, fixed boundary.
 // Individual right-hand numeric axes zoom their own series independently.
+// Desktop presentation is independent from the Windows execution role.
+function hanineIpadDevice(){
+ const ua=navigator.userAgent||'',platform=navigator.userAgentData?.platform||navigator.platform||'';
+ if(/iPad/i.test(ua)||/iPad/i.test(platform))return true;
+ if(/iPhone|iPod|Android/i.test(ua+' '+platform))return false;
+ // iPadOS Safari's desktop-site UA reports MacIntel. A touchscreen
+ // and tablet-sized screen distinguish it from a Mac or small phone.
+ return /Mac/i.test(platform)&&Number(navigator.maxTouchPoints)>1&&
+  Math.min(Number(screen.width)||0,Number(screen.height)||0)>=600;
+}
+function hanineWindowsHost(){
+ const platform=navigator.userAgentData?.platform||navigator.platform||'';
+ return /^win/i.test(platform)&&!hanineIpadDevice();
+}
 function mobileForecastDevice(){
+ if(hanineIpadDevice())return false;
  const ua=navigator.userAgent||'',platform=navigator.userAgentData?.platform||navigator.platform||'';
  return navigator.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||
   (/Mac/i.test(platform)&&navigator.maxTouchPoints>1);
@@ -7473,7 +7488,7 @@ async function loadIndicatorPatternHistory(tf){
 }
 // Read-only dual chart view for a selected similarity match.
 let patternComparison=null,patternCompareBodyOverflow='',patternPopupTimers=[];
-function desktopPatternWindow(){return document.documentElement.id==='hanine-windows';}
+function desktopPatternWindow(){return hanineWindowsHost()&&document.documentElement.id==='hanine-windows';}
 function patternWindowVisible(){
  return patternPopup&&!patternPopup.closed?patternPopup.document.visibilityState!=='hidden':document.visibilityState!=='hidden';
 }
@@ -11932,7 +11947,7 @@ function applyForecastSlot(n,value,remoteRevision=null){
  const same=old&&JSON.stringify(old)===JSON.stringify(clone);
  if(same&&remoteRevision===null)return;
  const revision=remoteRevision||window.haninePeerNextSlotRevision?.(n)||
-  [Math.max(Date.now(),(prior?.[0]||0)+1),document.documentElement.id==='hanine-windows'?0:1];
+  [Math.max(Date.now(),(prior?.[0]||0)+1),hanineWindowsHost()&&document.documentElement.id==='hanine-windows'?0:1];
  // Preserve one previous distinct saved prediction, including on peer
  // replacement. Storage pressure must not prevent the actual save.
  localStorage.setItem(FORECAST_SLOT_KEY+n,JSON.stringify({...clone,_syncRevision:revision}));
@@ -13332,7 +13347,7 @@ chart.addEventListener('touchend',function(e){e.preventDefault();clearHold();if(
   return
 }if(wasPinch||!wasTouch||wasTouch.moved||wasTouch.inspecting)return;if(crosshairIndex!==null||futureCrosshairSlot!==null)hideCrosshair()},{passive:false});
 chart.addEventListener('touchcancel',()=>{clearHold();levelDragPreview=null;gesture=null;touchStart=null;suppressTapUntil=Date.now()+1200;draw()});
-chart.addEventListener('click',e=>{if(document.documentElement.id==='hanine-windows' && !e.sourceCapabilities?.firesTouchEvents)return;if(Date.now()<suppressTapUntil)return;if(crosshairIndex!==null||futureCrosshairSlot!==null)hideCrosshair()});
+chart.addEventListener('click',e=>{if(hanineWindowsHost()&&document.documentElement.id==='hanine-windows' && !e.sourceCapabilities?.firesTouchEvents)return;if(Date.now()<suppressTapUntil)return;if(crosshairIndex!==null||futureCrosshairSlot!==null)hideCrosshair()});
 $('zoomIn').onclick=()=>zoomChartKeepingAnchor(viewCount*.75);$('zoomOut').onclick=()=>zoomChartKeepingAnchor(viewCount*1.35);$('latest').onclick=()=>{resetChartTimeJump()};
 const PAPER_SAVE_KEY='btc-paper-trading-state-v1';
 let closedPaperTrades=[],paperStatsBaseBalance=null;
@@ -15437,7 +15452,7 @@ setInterval(()=>{
 },5000);
 timer=setInterval(()=>{if(demo){for(let tf of tfs){let a=candles[tf],v=a.at(-1),p=Math.max(1000,v.c*(1+(Math.random()-.5)*.001));a.push({t:Date.now(),o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:Math.round(30+Math.random()*200)});a.shift()}last=candles['1m'].at(-1).c;process();render()}else refresh()},45000);
 
-</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=profit-loss-settings-20261204"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=auto-reload-resume-20261205"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=reservation-edit-417"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
+</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=profit-loss-settings-20261204"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=ipad-desktop-role-20261206"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=reservation-edit-417"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
 <script>
 /* v200: Opt-in foreground-only live switch. Standalone single TP trigger or
  * manual price. No 3-part TP integration. Never auto-arm after reload.
@@ -16756,7 +16771,34 @@ resumeState();renderState();
  if(enabled)void acquire();
  else report('화면 유지 OFF · 아이폰 자동 잠금 설정 적용');
 })();
-</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=auto-entry-types-20261205"></script><style>
+</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=ipad-desktop-role-20261206"></script><style>
+/* iPad uses the same desktop CSS and toolbar, with touch-friendly
+   adaptation only when its window is too narrow for two panels. */
+#hanine-windows.hanine-ipad-desktop .pc-chart-actions{max-width:100%;flex-wrap:wrap;white-space:normal}
+#hanine-windows.hanine-ipad-desktop #page-chart .pc-strategy-tools{flex-wrap:wrap}
+#hanine-windows.hanine-ipad-desktop #patternCompareCurrentCanvas,
+#hanine-windows.hanine-ipad-desktop #patternCompareHistoricalCanvas{touch-action:none}
+@media(max-width:800px){
+ #hanine-windows.hanine-ipad-desktop main{max-width:none;width:100%}
+ #hanine-windows.hanine-ipad-desktop body:not(.chart-focus-mode):not(.non-chart-tab) main{
+  height:var(--hanine-ipad-main-height,calc(100dvh - 220px))!important;padding-bottom:0!important
+ }
+ #hanine-windows.hanine-ipad-desktop #patternCompare:not([hidden])>div{
+  display:flex!important;flex-direction:column!important;gap:4px!important
+ }
+ #hanine-windows.hanine-ipad-desktop #patternCompare section>div:first-child{
+  flex-basis:28px!important;height:28px!important;min-height:28px!important;max-height:28px!important;padding:0 4px!important
+ }
+ #hanine-windows.hanine-ipad-desktop #page-chart .pc-strategy-tools{flex:0 0 auto}
+ #hanine-windows.hanine-ipad-desktop body:not(.chart-focus-mode):not(.non-chart-tab) #tradeBar{
+  width:100%!important;left:0!important;right:0!important;
+  bottom:calc(62px + env(safe-area-inset-bottom))!important;overflow:visible!important
+ }
+ #hanine-windows.hanine-ipad-desktop body:not(.chart-focus-mode) .bottom-nav{
+  width:100%!important;left:0!important;right:0!important;bottom:0!important;
+  height:calc(62px + env(safe-area-inset-bottom))!important
+ }
+}
 /* The Windows launcher opens this page using Edge or Chrome. */
 #hanine-windows #disparityStageInspectorText {font-size:16px;font-weight:700;line-height:1.25}
 
@@ -16901,12 +16943,13 @@ resumeState();renderState();
   $('rmiSignalStrategy').addEventListener('change',updateSignalPolicy);
   $('pyramidEntryCount').addEventListener('change',updateSignalPolicy);
   updateSignalPolicy();
-  const platform = navigator.userAgentData?.platform || navigator.platform;
-  if (!/^win/i.test(platform)) return;
+  const tablet=hanineIpadDevice();
+  if (!hanineWindowsHost()&&!tablet) return;
   const balance = document.getElementById('balanceSummary')?.parentElement;
   const bar = document.getElementById('tradeBar');
   if (!balance || !bar) return;
   document.documentElement.id = 'hanine-windows';
+  document.documentElement.classList.toggle('hanine-ipad-desktop',tablet);
   balance.classList.add('pc-available');
   bar.appendChild(balance);
   const pnl = document.getElementById('pnlSummary').parentElement;
@@ -16931,8 +16974,19 @@ resumeState();renderState();
   const plot = $('combinedChart');
   const page = $('page-chart');
   function fitDesktopPlot() {
-    if (innerWidth <= 800 || !page.classList.contains('active') || !page.contains(plot)) return;
+    if (!page.classList.contains('active') || !page.contains(plot)) return;
     const barTop = bar.getBoundingClientRect().top;
+    if(innerWidth<=800){
+      if(tablet){
+        const main=page.parentElement;
+        const value=Math.max(150,Math.floor(barTop-main.getBoundingClientRect().top-1))+'px';
+        if(main.style.getPropertyValue('--hanine-ipad-main-height')!==value){
+          main.style.setProperty('--hanine-ipad-main-height',value);
+          requestAnimationFrame(()=>{draw();drawRmi()});
+        }
+      }
+      return;
+    }
     const plotTop = plot.getBoundingClientRect().top + window.scrollY;
     const height = Math.max(150,Math.floor(barTop - plotTop - 1));
     const value = height+'px';

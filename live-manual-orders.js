@@ -1984,7 +1984,8 @@ async function pcAutoAccountFingerprint(credentials){
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
 }
 function initPcSignalExecution(){
- if(document.documentElement.id!=='hanine-windows')return;
+ // Presentation alone never grants the Windows live automatic engine.
+ if(typeof hanineWindowsHost!=='function'||!hanineWindowsHost()||document.documentElement.id!=='hanine-windows')return;
  const toggle=$('pcSignalArm'),info=$('pcSignalExecutionStatus');
  if(!toggle||!info)return;
  let armedAt=0,lastEvaluated=0,scanning=false,clock=null;

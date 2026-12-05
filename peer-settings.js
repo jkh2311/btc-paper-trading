@@ -121,7 +121,13 @@
     output.hidden=byId('peerCopy').hidden=output.labels[0].hidden=!inviting;
     input.hidden=byId('peerAccept').hidden=input.labels[0].hidden=!waitingForCode;
     output.value=inviting?pair.secret:'';
-    byId('peerPhone').disabled=byId('peerPc').disabled=!relayOrigin||!!pair||waitingForCode;
+    const ipad=typeof hanineIpadDevice==='function'&&hanineIpadDevice();
+    byId('peerPhone').disabled=!relayOrigin||!!pair||waitingForCode;
+    byId('peerPc').disabled=ipad||byId('peerPhone').disabled;
+    if(ipad){
+      byId('peerPhone').textContent='아이패드에서 시작';
+      byId('peerPc').textContent='PC에서 연결 (Windows 전용)';
+    }
     byId('peerStop').hidden=!pair&&!waitingForCode;
     byId('peerStop').textContent=pair?'기기 연결 해제':'취소';
   }
@@ -202,7 +208,7 @@
   // Commands are transient and bound to one fresh PC status response.
   // Never restore an ON command from the persistent settings snapshot.
   let grant=null,remote=null,requestId=null,remoteTimer;
-  const desktop=()=>document.documentElement.id==='hanine-windows';
+  const desktop=()=>typeof hanineWindowsHost==='function'&&hanineWindowsHost()&&document.documentElement.id==='hanine-windows';
   const viewingControl=()=>!desktop()&&!document.hidden&&byId('signalPrefsCard')?.open&&byId('pcSignalArm')?.getClientRects().length>0;
   function remoteIdle(text){
     clearTimeout(remoteTimer);remote=null;requestId=null;
