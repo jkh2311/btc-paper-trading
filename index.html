@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-auto-reload-resume"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-comparison-full-12h-daily"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -7857,6 +7857,7 @@ function patternCompareFiftyFiftyScenario(bars,index,tf,analogue){
 }
 function patternDisplayBars(state){
  const view=state.views.current;
+ if(view.browseTf===(view.displayTf||state.tf)&&view.browseBars?.length)return view.browseBars;
  return view.displayTf&&view.displayTf!==state.tf?
   (view.displayBars||[]):state.bars;
 }
@@ -8047,7 +8048,7 @@ function drawPatternCompareSignals(ctx,bars,tf,start,end,X,Y,left,right,top,bott
 // Compact, display-only historical annotation source, shared by the two
 // charts. Retain actual candle offsets AND elapsed time for other grids.
 function patternForecastSignalSource(state,tf,origin,horizon){
- const bars=patternHistoricalData(state),sourceTf=patternHistoricalTf(state);
+ const bars=patternHistoricalReferenceData(state),sourceTf=patternHistoricalTf(state);
  const match=patternHistoricalMatchTime(state);
  if(!bars?.length||!Number.isFinite(match)||!Number.isFinite(origin)||!Number.isFinite(horizon))return null;
  const anchor=patternHistoricalAnchorIndex(bars,sourceTf,match);
@@ -8202,7 +8203,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  const ctx=canvas.getContext('2d');if(!ctx)return;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#080f19';ctx.fillRect(0,0,width,height);
  // The old-view gesture exchanges empty forecast slots for real historical bars.
- const pastReveal=priceView?.futureEnabled||priceView?.manualViewport?Math.max(0,Math.floor(priceView?.pastReveal||0)):0;
+ const pastReveal=patternFullBrowseTf(tf)?0:priceView?.futureEnabled||priceView?.manualViewport?Math.max(0,Math.floor(priceView?.pastReveal||0)):0;
  const row=patternCompareRows(bars,tf,index,pastReveal?
   {...config,window:config.window+pastReveal}:config);
  if(!row){ctx.fillStyle='#e8efff';ctx.fillText('차트 데이터 부족',12,22);return}
@@ -8475,7 +8476,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   ctx.fillStyle='#281b28';ctx.fillRect(left+3,rt,labelWidth,19);
   ctx.fillStyle='#ffadb9';ctx.fillText(label,left+10,rt+14);ctx.restore();
  }else ctx.fillText('RMI',left+3,rt+10);ctx.fillText('이격도',left+3,dt+9);
- const formatter=new Intl.DateTimeFormat('ko-KR',id==='patternCompareHistoricalCanvas'&&tf==='1w'?{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}:{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+ const formatter=new Intl.DateTimeFormat('ko-KR',(id==='patternCompareHistoricalCanvas'&&tf==='1w'||patternFullBrowseTf(tf))?{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}:{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
  ctx.fillStyle='#afc1d2';ctx.textAlign='center';ctx.font='10px -apple-system,sans-serif';
  for(const i of [0,Math.floor((n-1)/2),n-1])
   if(X(i)>=left+18&&X(i)<=left+pw-18)
@@ -8647,11 +8648,105 @@ function patternHistoricalMatchTime(state){
 function patternHistoricalTf(state){
  return state?.views?.historical?.displayTf||state?.tf;
 }
-function patternHistoricalData(state){
+function patternHistoricalReferenceData(state){
  const view=state?.views?.historical;
  if(state?.manualReference)return state.manualReference.bars;
  if(view?.displayBars&&(document.documentElement.id==='hanine-windows'||view.displayTf==='1w'))return view.displayBars;
  return view?.displayTf&&view.displayTf!==state.tf?(view.displayBars||[]):state.bars;
+}
+function patternHistoricalData(state){
+ const view=state?.views?.historical;
+ if(view?.browseTf===patternHistoricalTf(state)&&view?.browseBars?.length)return view.browseBars;
+ return patternHistoricalReferenceData(state);
+}
+// Display archives do not modify ranked snapshots, selected replay paths or trading candles.
+function patternFullBrowseTf(tf){return tf==='12h'||tf==='1d';}
+const patternFullBrowseCache=new Map(),patternFullBrowseTasks=new Map(),patternFullBrowseRetry=new Map();
+function patternFullBrowseStart(tf){return candleOpenTime(tf,MANUAL_SPOT_START);}
+function patternFullBrowseMarket(t){return t<FUTURES_DAILY_START?'spot':'futures';}
+function patternFullBrowseMerge(tf,rows,extra){
+ const start=patternFullBrowseStart(tf);
+ const valid=b=>b&&b.t>=start&&b.t===candleOpenTime(tf,b.t)&&
+  (b.t<FUTURES_DAILY_START?b.source==='spot':b.source!=='spot')&&
+  Number.isFinite(b.o)&&Number.isFinite(b.h)&&Number.isFinite(b.l)&&Number.isFinite(b.c)&&
+  b.l>0&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c)&&Number.isFinite(b.v)&&b.v>=0;
+ return mergeDailyCandles(rows.filter(valid),extra.filter(valid))
+  .map(b=>b.source===patternFullBrowseMarket(b.t)?b:{...b,source:patternFullBrowseMarket(b.t)});
+}
+function patternFullBrowseMissing(tf,bars,lastClosed,from=patternFullBrowseStart(tf)){
+ const known=new Set(bars.map(b=>b.t)),pages=[],step=candleDuration[tf];
+ for(let t=from;t<=lastClosed;){
+  if(known.has(t)){t+=step;continue;}
+  const start=t,market=patternFullBrowseMarket(t);
+  while(t<=lastClosed&&!known.has(t)&&patternFullBrowseMarket(t)===market&&t-start<1000*step)t+=step;
+  pages.push({market,start,end:t-1});
+ }
+ return pages;
+}
+async function loadPatternFullBrowse(tf){
+ if(!patternFullBrowseTf(tf)||demo)throw Error('실제 과거 캔들 조회 필요');
+ if(patternFullBrowseTasks.has(tf))return patternFullBrowseTasks.get(tf);
+ if(Date.now()<Math.max(patternFullBrowseRetry.get(tf)||0,patternManualRetry))throw Error('과거 조회 재시도 대기 중');
+ const task=(async()=>{
+  const lastClosed=nextCandleTime(tf,candleOpenTime(tf,Date.now()),-1);
+  const cached=patternFullBrowseCache.get(tf);
+  let bars=patternFullBrowseMerge(tf,cached?.bars||[],candles[tf]||[]);
+  const from=cached?.completeTo?nextCandleTime(tf,cached.completeTo,1):patternFullBrowseStart(tf);
+  for(const page of patternFullBrowseMissing(tf,bars,lastClosed,from)){
+   const part=await fetchPatternManualCandles(page.market,tf,page.start,page.end);
+   bars=patternFullBrowseMerge(tf,bars,part.filter(b=>b.t>=page.start&&b.t<=page.end));
+   patternFullBrowseCache.set(tf,{bars,completeTo:cached?.completeTo||0});
+   await new Promise(r=>setTimeout(r,0));
+  }
+  // Real exchange gaps stay missing, never filled with fabricated candles.
+  if(!bars.length||bars[0].t>patternFullBrowseStart(tf)||bars.at(-1).t<lastClosed)
+   throw Error('전체 과거 시작 또는 최신 캔들 확인 실패');
+  bars=patternFullBrowseMerge(tf,bars,candles[tf]||[]);
+  patternFullBrowseCache.set(tf,{bars,completeTo:lastClosed});
+  return bars;
+ })();
+ patternFullBrowseTasks.set(tf,task);
+ try{return await task;}
+ catch(e){patternFullBrowseRetry.set(tf,Date.now()+15000);throw e;}
+ finally{if(patternFullBrowseTasks.get(tf)===task)patternFullBrowseTasks.delete(tf);}
+}
+function attachPatternFullBrowse(state,which,tf,bars){
+ const view=state.views[which],old=(which==='current'?patternDisplayBars(state):patternHistoricalData(state))||[];
+ const atEnd=which==='current'&&view.index===old.length-1;
+ const time=old[view.index]?.t,base=old[view.baseIndex]?.t,inspect=old[view.inspectIndex]?.t;
+ view.browseTf=tf;view.browseBars=bars;
+ view.index=atEnd?bars.length-1:Number.isFinite(time)?patternCompareNearestIndex(bars,time):bars.length-1;
+ view.baseIndex=which==='current'?bars.length-1:Number.isFinite(base)?patternCompareNearestIndex(bars,base):view.index;
+ if(Number.isFinite(inspect))view.inspectIndex=patternCompareNearestIndex(bars,inspect);
+ view.count=Math.max(1,Math.min(view.count,view.index+1));
+ if(which==='current'){view.replayKey=null;view.replaySource=null;}
+}
+function clearPatternFullBrowse(view){delete view.browseTf;delete view.browseBars;delete view.browseRequest;}
+function ensurePatternFullBrowse(state,which,tf){
+ const view=state.views[which];
+ if(!patternFullBrowseTf(tf)||demo||view.browseTf===tf&&view.browseBars?.length||view.browseRequest||
+  Date.now()<Math.max(patternFullBrowseRetry.get(tf)||0,patternManualRetry))return;
+ const request={};view.browseRequest=request;
+ const valid=()=>patternComparison===state&&state.views[which]===view&&view.browseRequest===request&&
+  (which==='current'?patternDisplayTf(state):patternHistoricalTf(state))===tf&&!$('patternCompare')?.hidden;
+ const status=$(which==='current'?'patternCompareDisplayTfStatus':'patternCompareHistoricalStatus');
+ if(status)status.textContent='2017년부터 전체 실제 캔들 조회 중…';
+ void loadPatternFullBrowse(tf).then(bars=>{
+  if(!valid())return;
+  attachPatternFullBrowse(state,which,tf,bars);
+  if(status)status.textContent='2017년부터 전체 과거 조회 완료 · 현물 / 선물';
+  renderPatternComparison();saveLastVisibleScreen(true);
+ }).catch(e=>{if(valid()&&status)status.textContent='전체 과거 조회 실패 · '+String(e?.message||e);})
+ .finally(()=>{if(view.browseRequest===request)delete view.browseRequest;});
+}
+function refreshPatternFullBrowseCurrent(state,tf){
+ const view=state.views.current,old=view.browseBars,live=candles[tf];
+ if(view.browseTf!==tf||!old?.length||!live?.length)return;
+ const a=old.at(-1),b=live.at(-1);
+ if(b.t<a.t||b.t===a.t&&a.o===b.o&&a.h===b.h&&a.l===b.l&&a.c===b.c&&a.v===b.v)return;
+ if(b.t===a.t){view.browseBars=[...old.slice(0,-1),{...b,source:patternFullBrowseMarket(b.t)}];view.replayKey=null;return;}
+ const merged=patternFullBrowseMerge(tf,old,live.filter(x=>x.t>=a.t));
+ attachPatternFullBrowse(state,'current',tf,merged);
 }
 // Comparison-only request for an OLD 1-minute historical match.
 // The main live signal/order feed and two-month 1m archive stay unchanged.
@@ -8741,8 +8836,9 @@ async function choosePatternHistoricalDisplay(tf){
   const warmup=Math.max(config.bb,...config.ma,
    config.rmiLength+config.rmiMomentum)+2;
   let i=patternHistoricalAnchorIndex(bars,tf,matchTime);
-  const minimum=tf==='1w'?0:warmup+10;
-  if(!Array.isArray(bars)||i<minimum||tf==='1w'&&!fullWeekMonthLoaded[tf]){
+  const wide=patternFullBrowseTf(tf),minimum=tf==='1w'||wide?0:warmup+10;
+  if(wide){bars=await loadPatternFullBrowse(tf);i=patternHistoricalAnchorIndex(bars,tf,matchTime);}
+  else if(!Array.isArray(bars)||i<minimum||tf==='1w'&&!fullWeekMonthLoaded[tf]){
    // Download the selected 1-minute DATE only, not two months starting
    // from today. Other timeframes retain the existing history loaders.
    bars=tf==='1m'?await loadPatternHistoricalMinuteWindow(matchTime):
@@ -8756,9 +8852,11 @@ async function choosePatternHistoricalDisplay(tf){
    return;
   }
   if(i<minimum)throw Error('해당 날짜의 '+SIMILAR_PATTERN_LABELS[tf]+' 실제 캔들 부족');
+  clearPatternFullBrowse(view);
   view.displayTf=tf;view.displayBars=tf===state.tf&&(tf!=='1w'||bars===state.bars)?null:bars;
+  if(wide){view.browseTf=tf;view.browseBars=bars;}
   view.index=i;view.baseIndex=i;
-  view.count=tf==='1w'?Math.min(config.window,i+1):Math.max(10,Math.min(config.window,i-warmup));
+  view.count=tf==='1w'||wide?Math.min(config.window,i+1):Math.max(10,Math.min(config.window,i-warmup));
   view.futureEnabled=false;view.futureShift=0;view.inspectIndex=null;
   view.inspectPrice=null;view.inspectFutureOffset=null;
   view.priceZoom=1;view.pricePan=0;
@@ -8796,17 +8894,21 @@ function patternCompareSetIndex(which,index,extendHistory=true){
  const warmup=Math.max(config.bb,...config.ma,
    config.rmiLength+config.rmiMomentum)+2;
  // Long indicator warmup is not a prerequisite for browsing real weekly candles.
+ const wide=patternFullBrowseTf(which==='current'?patternDisplayTf(state):patternHistoricalTf(state));
  const weeklyHistory=which==='historical'&&patternHistoricalTf(state)==='1w';
- const firstAllowed=Math.min(source.length-1,(weeklyHistory?0:warmup)+view.count-1);
+ const firstAllowed=Math.min(source.length-1,(weeklyHistory||wide?0:warmup)+view.count-1);
  if(which==='historical'){
   // Historical pane is a normal, unprojected market chart: scroll freely
   // across EVERY genuine candle available for the chosen timeframe.
   view.index=Math.max(firstAllowed,Math.min(source.length-1,i));
   view.futureShift=0;
-  if(state.manualReference&&extendHistory){
+  if(state.manualReference&&extendHistory&&!wide){
    const direction=i<view.index||view.index-firstAllowed<80?-1:i>view.index||source.length-1-view.index<80?1:0;
    if(direction)void extendPatternManualHistory(state,direction);
   }
+ }else if(wide){
+  const anchor=source.length-1,capped=Math.max(firstAllowed,Math.min(anchor+PATTERN_COMPARE_MAX_FUTURE,i));
+  view.baseIndex=anchor;view.index=Math.min(anchor,capped);view.pastReveal=0;view.futureShift=Math.max(0,capped-anchor);
  }else{
   // Keep the active candle as the last genuine candle in the main plot.
   // Reveal older bars by shrinking empty future space, never overlaying
@@ -8892,6 +8994,15 @@ function patternCompareSetCount(which,count){
   patternDisplayTf(patternComparison):patternHistoricalTf(patternComparison));
  const source=which==='current'?patternDisplayBars(patternComparison):
   patternHistoricalData(patternComparison);
+ const wide=patternFullBrowseTf(which==='current'?patternDisplayTf(patternComparison):patternHistoricalTf(patternComparison));
+ if(wide){
+  if(which==='current'){view.manualViewport=null;delete view.referencePriceScale;}
+  if(!source?.length||!Number.isFinite(count))return;
+  view.count=Math.max(1,Math.min(source.length,view.index+1,Math.round(count)));
+  patternCompareSetIndex(which,view.index+(view.futureShift||0),false);
+  if(which==='current')pinPatternCurrentView(view);
+  return;
+ }
  const weeklyHistory=which==='historical'&&patternHistoricalTf(patternComparison)==='1w';
  const minWarmup=weeklyHistory?0:Math.max(config.bb,...config.ma,
    config.rmiLength+config.rmiMomentum)+2;
@@ -8943,6 +9054,7 @@ function refreshPatternCurrentTarget(){
  const state=patternComparison;if(!state)return;
  const view=state.views.current,tf=view.displayTf||state.tf;
  if(tf==='45m')syncFortyFiveMinuteCandles();
+ if(patternFullBrowseTf(tf))refreshPatternFullBrowseCurrent(state,tf);
  if(tf===state.tf)return;
  let updated=candles[tf]||[];
  if(tf==='1m'&&minuteChartArchive?.length){
@@ -8987,15 +9099,17 @@ async function choosePatternCurrentDisplay(tf){
    minuteChartArchive:candles[tf]||[];
   const config=indicatorPatternConfig(tf);
   const required=Math.max(...config.ma,config.bb)+config.window+2;
-  if(!Array.isArray(bars)||bars.length<required){
+  if(patternFullBrowseTf(tf))bars=await loadPatternFullBrowse(tf);
+  else if(!Array.isArray(bars)||bars.length<required){
    bars=await loadIndicatorPatternHistory(tf);
   }
   if(requestId!==state.displayRequestId||patternComparison!==state)return;
   if(!Array.isArray(bars)||bars.length<config.window+2)
    throw Error('해당 봉의 실제 캔들 데이터가 부족해');
-  view.manualViewport=null;delete view.referencePriceScale;
+  view.manualViewport=null;delete view.referencePriceScale;clearPatternFullBrowse(view);
   view.displayTf=tf;
   view.displayBars=tf===state.tf?null:bars;
+  if(patternFullBrowseTf(tf)){view.browseTf=tf;view.browseBars=bars;}
   view.index=bars.length-1;view.baseIndex=view.index;
   view.count=Math.min(config.window,bars.length-1);
   view.futureShift=0;view.pastReveal=0;view.priceZoom=1;view.pricePan=0;
@@ -9070,6 +9184,7 @@ function refreshPatternComparisonCandles(){
  updatePatternCompareHistorySnapshot();
  for(const which of ['current','historical']){
   const view=state.views[which],saved=anchorTimes[which];
+  if(view.browseTf===(view.displayTf||state.tf)&&view.browseBars?.length)continue;
   if(which==='historical'&&(state.manualReference||view.displayTf==='1w'&&view.displayBars))continue;
   if(which==='current'&&view.displayTf&&view.displayTf!==state.tf)continue;
   if(which==='current'&&saved.index===oldLast.t)
@@ -9091,7 +9206,7 @@ function nativePatternReference(state,tf){
  // Same-timeframe manual replay must begin at the exact candle in the
  // historical pane, rather than at a previously cached replay slice.
  const localIndex=ref?.tf===tf?patternHistoricalAnchorIndex(ref.bars,tf,anchor):-1;
- const local=ref?.tf===tf?(localIndex>=0&&ref.bars[localIndex]?.t===anchor?ref.bars.slice(localIndex,localIndex+state.forecastBars+1):null):
+ const local=ref?.tf===tf?(patternFullBrowseTf(tf)&&ref.replayBars?.[0]?.t===anchor?ref.replayBars.slice(0,state.forecastBars+1):localIndex>=0&&ref.bars[localIndex]?.t===anchor?ref.bars.slice(localIndex,localIndex+state.forecastBars+1):null):
   !ref&&state.tf===tf?state.bars.slice(state.match.index,state.match.index+state.forecastBars+1):null;
  if(local?.[0]?.t===anchor&&local[1]?.t===nextCandleTime(tf,anchor,1))return {key,bars:local};
  let record=cache.get(key);
@@ -9194,13 +9309,14 @@ function renderPatternComparison(){
   const view=state.views[which],displayTf=which==='current'?
    patternDisplayTf(state):patternHistoricalTf(state);
   const config={...indicatorPatternConfig(displayTf),window:view.count};
+  ensurePatternFullBrowse(state,which,displayTf);
   const source=which==='current'?patternDisplayBars(state):patternHistoricalData(state);
   if(which==='historical')view.historicalMatchTime=patternHistoricalMatchTime(state);
   if(!source?.length)continue;
   if(which==='current'&&view.manualViewport)restorePatternCurrentWindow(view,source);
   const index=patternCompareLimit(view),bar=source[index];
   if(!bar)continue;
-  if(which==='historical'&&displayTf==='1w')config.window=Math.max(1,Math.min(config.window,index+1));
+  if(which==='historical'&&displayTf==='1w'||patternFullBrowseTf(displayTf))config.window=Math.max(1,Math.min(config.window,index+1));
   let replay=null;
   if(which==='current'){
    if(!restoringLastView)publishSharedPatternSelection(state,source.at(-1));
@@ -9249,6 +9365,7 @@ function renderPatternComparison(){
    '원본 '+SIMILAR_PATTERN_LABELS[state.tf]+' → 표시 '+SIMILAR_PATTERN_LABELS[displayTf]:
    SIMILAR_PATTERN_LABELS[displayTf])+' · '+
    fmt.format(new Date(bar.t))+' KST · '+view.count+'봉'+
+   (patternFullBrowseTf(displayTf)?' · '+(bar.t<FUTURES_DAILY_START?'현물':'선물')+' · '+(view.browseBars?.length?'전체 과거':'과거 조회 대기'):'')+
    (view.futureShift?' · 이후 +'+view.futureShift+'봉':'')+
    (which==='historical'?
     (state.manualReference?(state.forecastEditSlot===RANK_FORECAST_SLOT&&state.slotRankReference?.time===patternHistoricalMatchTime(state)?' · 저장 순위 '+state.slotRankReference.rank+'위':' · 직접 선택 날짜')+' · 실제 과거 전체 차트':
@@ -9326,14 +9443,14 @@ function setPatternComparisonRank(rank){
  const selectedTime=patternHistoricalMatchTime(state);
  // A former manual reference may still be in the historical view. Use
  // original ranked bars whenever the interval is the original interval.
- if(historicalTf===state.tf)historicalBars=state.bars;
+ if(historicalTf===state.tf&&!(previous.browseTf===historicalTf&&previous.browseBars?.length))historicalBars=state.bars;
  if(historicalTf==='1m'&&historicalTf!==state.tf)
   historicalBars=cachedSegmentFor('1m',selectedTime)?.bars||historicalBars;
  let chosenIndex=patternHistoricalAnchorIndex(historicalBars,historicalTf,selectedTime);
  const configCheck=indicatorPatternConfig(historicalTf);
  const warmup=Math.max(configCheck.bb,...configCheck.ma,
   configCheck.rmiLength+configCheck.rmiMomentum)+2;
- if(chosenIndex<(historicalTf==='1w'?0:warmup+10)){
+ if(chosenIndex<(historicalTf==='1w'||patternFullBrowseTf(historicalTf)?0:warmup+10)){
   // Cached alternate timeframe cannot contain this rank: fall back to
   // the ORIGINAL genuine match timeframe rather than a false date marker.
   historicalTf=state.tf;historicalBars=state.bars;
@@ -9344,10 +9461,11 @@ function setPatternComparisonRank(rank){
  const targetWarmup=Math.max(targetConfig.bb,...targetConfig.ma,
   targetConfig.rmiLength+targetConfig.rmiMomentum)+2;
  state.views.historical={
-  ...previous,displayTf:historicalTf,
+  ...previous,displayTf:historicalTf,browseRequest:null,
+  browseTf:previous.browseTf===historicalTf?previous.browseTf:null,browseBars:previous.browseTf===historicalTf?previous.browseBars:null,
   displayBars:historicalBars===state.bars?null:historicalBars,
   index:chosenIndex,baseIndex:chosenIndex,
-  count:historicalTf==='1w'?Math.min(targetConfig.window,chosenIndex+1):Math.max(10,Math.min(targetConfig.window,
+  count:historicalTf==='1w'||patternFullBrowseTf(historicalTf)?Math.min(targetConfig.window,chosenIndex+1):Math.max(10,Math.min(targetConfig.window,
    chosenIndex-targetWarmup)),
   inspectIndex:null,inspectPrice:null,inspectFutureOffset:null,
   priceZoom:1,pricePan:0,futureShift:0,futureEnabled:false
@@ -9885,7 +10003,7 @@ async function fetchPatternManualCandles(market,interval,start,end){
 // the entire source archive. The forecast still uses the new reference.
 function preservePatternHistoricalViewport(ref,viewport){
  if(!viewport||viewport.tf!==ref.tf)return null;
- const bars=ref.tf==='1w'?mergeDailyCandles(viewport.bars,ref.bars):mergeDailyCandles(ref.bars,viewport.bars);
+ const bars=ref.tf==='1w'||patternFullBrowseTf(ref.tf)?mergeDailyCandles(viewport.bars,ref.bars):mergeDailyCandles(ref.bars,viewport.bars);
  const index=patternHistoricalAnchorIndex(bars,ref.tf,ref.time);
  const end=patternHistoricalAnchorIndex(bars,ref.tf,viewport.endTime);
  const start=end-viewport.count+1;
@@ -9896,7 +10014,7 @@ function preservePatternHistoricalViewport(ref,viewport){
  // compress a gap or replace the user's zoom with a default candle count.
  for(let i=0;i<viewport.count;i++)if(bars[start+i].t!==viewport.visible[i].t)
   throw Error('기존 차트 범위의 캔들 불일치 · 다시 시도해 주세요.');
- return {ref:{...ref,bars,index,replayBars:bars.slice(index,index+1+PATTERN_COMPARE_MAX_FUTURE)},end,count:viewport.count,priceZoom:viewport.priceZoom,pricePan:viewport.pricePan};
+ return {ref:{...ref,bars,index,replayBars:patternFullBrowseTf(ref.tf)?ref.replayBars:bars.slice(index,index+1+PATTERN_COMPARE_MAX_FUTURE)},end,count:viewport.count,priceZoom:viewport.priceZoom,pricePan:viewport.pricePan};
 }
 function keepPatternReferenceView(state){
  const view=state.views.current,axis=view.priceAxisRange,range=view.priceBaselineRange;
@@ -9931,6 +10049,7 @@ function attachManualReference(state,ref,viewport=null){
  const market=ref.market||'futures';
  state.manualReference=Number.isFinite(ref.startedAt)?ref:{...ref,startedAt:Date.now()};
  const historical=state.views.historical;
+ clearPatternFullBrowse(historical);
  historicalZoomRequests.delete(historical);
  Object.assign(historical,{displayTf:tf,displayBars:bars,index:preserved?.end??Math.min(bars.length-1,Math.max(index+Math.floor(config.window/2),config.window-1)),baseIndex:index,count:preserved?.count??Math.min(config.window,bars.length),inspectIndex:null,inspectPrice:null,inspectFutureOffset:null,priceZoom:preserved?.priceZoom??1,pricePan:preserved?.pricePan??0,futureShift:0,pastReveal:0});
  state.views.current.replayKey=null;state.views.current.replaySource=null;
@@ -10533,7 +10652,10 @@ function initPatternComparison(){
     const [a,b]=[...pointers.values()];
     const dist=Math.hypot(a.x-b.x,a.y-b.y);
     if(pinchStart&&dist>0){
-     const count=Math.max(10,Math.min(300,Math.round(pinchStart.count*pinchStart.distance/dist)));
+     const tf=which==='current'?patternDisplayTf(patternComparison):patternHistoricalTf(patternComparison);
+     const source=which==='current'?patternDisplayBars(patternComparison):patternHistoricalData(patternComparison);
+     const wide=patternFullBrowseTf(tf),cap=wide?source.length:300;
+     const count=Math.max(wide?1:10,Math.min(cap,Math.round(pinchStart.count*pinchStart.distance/dist)));
      if(count!==patternCompareView(which).count)patternCompareSetCount(which,count);
     }
    }else if(pointers.size===1&&dragMode!=='pinch'){
@@ -10736,7 +10858,7 @@ async function restoreLastVisibleScreen(reopen=false){
      const conf=indicatorPatternConfig(snap.historicalTf),
       required=Math.max(conf.bb,...conf.ma,
        conf.rmiLength+conf.rmiMomentum)+12;
-     if(candidate>=(snap.historicalTf==='1w'?0:required)){
+     if(candidate>=(snap.historicalTf==='1w'||patternFullBrowseTf(snap.historicalTf)?0:required)){
       historical.displayTf=snap.historicalTf;
       historical.displayBars=historic;
       historical.index=candidate;historical.baseIndex=candidate;
@@ -10760,7 +10882,9 @@ async function restoreLastVisibleScreen(reopen=false){
      view.baseIndex=toIndex(row.base,view.baseIndex);
      view.inspectIndex=Number.isFinite(row.inspect)?
       toIndex(row.inspect,null):null;
-     view.count=Math.max(10,Math.min(pcChartZoomLimit(series,300),Number(row.count)||view.count));
+     const display=name==='current'?patternDisplayTf(patternComparison):patternHistoricalTf(patternComparison);
+     const wide=patternFullBrowseTf(display);
+     view.count=wide?Math.max(1,Math.round(Number(row.count)||view.count)):Math.max(10,Math.min(pcChartZoomLimit(series,300),Number(row.count)||view.count));
      view.futureShift=name==='current'?
       Math.max(0,Math.min(PATTERN_COMPARE_MAX_FUTURE,Number(row.futureShift)||0)):0;
      view.pastReveal=name==='current'?
@@ -13846,8 +13970,8 @@ function persistLockedComparison(force=false,automatic=false){
   }
   let manual=null;
   if(ref){
-   const v=state.views.historical,bars=ref.bars;
-   const subset=mergeDailyCandles(bars.slice(Math.max(0,ref.index-700),ref.index+1101),bars.slice(Math.max(0,v.index-700),v.index+351));
+   const v=state.views.historical,bars=ref.bars,browse=patternHistoricalData(state);
+   const subset=mergeDailyCandles(browse.slice(Math.max(0,v.index-700),v.index+351),bars.slice(Math.max(0,ref.index-700),ref.index+1101));
    manual={tf:ref.tf,market:ref.market,time:ref.time,startedAt:ref.startedAt,forecast:ref.forecast,bars:subset,replayBars:ref.replayBars,index:patternHistoricalAnchorIndex(subset,ref.tf,ref.time)};
   }
   const value={version:1,tab:'chart',mode:'compare',savedAt:Date.now(),comparison:{...snap,forecastLock:state.forecastLock,manualReference:manual,backupSources:sources}};
