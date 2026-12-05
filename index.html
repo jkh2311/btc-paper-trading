@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-comparison-main-entry-buttons"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261205-comparison-local-entry-sheet"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2500,7 +2500,9 @@ window.addEventListener('error',event=>{
 });
 
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault()});let patternPopup=null,patternPopupRoots=[];
-const $=id=>document.getElementById(id)||(
+// Keep the original entry form addressable even while adopted by the PC popup.
+const mainEntrySheetNode=document.getElementById('entrySheet');
+const $=id=>document.getElementById(id)||(mainEntrySheetNode?.id===id?mainEntrySheetNode:mainEntrySheetNode?.querySelector('#'+CSS.escape(id)))||(
  typeof id==='string'&&id.startsWith('pattern')?
  patternPopupRoots.reduce((found,root)=>found||(root.id===id?root:root.querySelector('#'+CSS.escape(id))),null):null),tfs=['1M','1w','1d','12h','6h','4h','2h','1h','30m','15m','5m','3m','1m'];const futureSlots=20;let verticalZoom=1;let viewCount=65,viewOffset=0,gesture=null,suppressTapUntil=0,crosshairIndex=null,futureCrosshairSlot=null,crosshairPrice=null,chartPriceScale=null;let candles={},last=0,selected=null,position=null,hedgePositions={LONG:[],SHORT:[]},selectedHedgeSide="LONG",selectedPaperPositionId=null,pendingOrders=[],logs=[],demo=false,timer=null,axis=null,working=false,lastTickAt=0,priceBusy=false,ws=null,wsRetry=null,wsConnected=false;function paperMode(){return $('paperPositionMode')?.value||'hedge'}
 function allPaperPositions(){return [...hedgePositions.LONG,...hedgePositions.SHORT]}
@@ -7459,6 +7461,7 @@ function patternWindowVisible(){
 function releasePatternWindow(closeNative=true){
  closeForecastSlotMenu();
  const win=patternPopup;if(!win)return;
+ releasePatternMainEntryPresentation();
  for(const timer of patternPopupTimers)win.clearInterval(timer);
  patternPopupTimers=[];
  for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])
@@ -7494,7 +7497,7 @@ function openDesktopPatternWindow(){
   @media(max-height:620px) and (min-width:801px){body.hanine-pattern-popup #patternCompare:not([hidden]){min-height:450px!important}}`;
   doc.head.appendChild(style);
   patternPopup=win;
-  patternPopupRoots=[$('patternCompare'),$('patternCompareEntryModal')].filter(Boolean);
+  patternPopupRoots=[$('patternCompare'),$('patternCompareEntryModal'),$('patternMainEntryBackdrop')].filter(Boolean);
   for(const root of patternPopupRoots)doc.body.appendChild(root);
   for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])
    $(id)?.dispatchEvent(new Event('pattern-window-reset'));
@@ -7515,6 +7518,7 @@ function openDesktopPatternWindow(){
     $(id)?.dispatchEvent(new Event('pattern-window-blur'));
   });
   doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&patternPopup===win){
+   if(patternMainEntryPresentation){e.preventDefault();return;}
    if(!$('patternCompareEntryModal').hidden)closePatternEntry();else if(compareDrawingActive())compareDrawingReset(true);else closePatternComparison();
   }});
   win.addEventListener('pagehide',()=>{if(patternPopup===win)closePatternComparison(true);});
@@ -9253,6 +9257,7 @@ function closePatternComparison(nativeClosing=false){
  if(patternComparison&&!patternComparison.forecastLock&&!patternComparison.forecastEditSlot)persistLockedComparison(true,true);
  invalidatePatternManualRequest();
  if(patternEntrySession)closePatternEntry();
+ releasePatternMainEntryPresentation();
  compareDrawingReset();$('patternCompare').hidden=true;patternComparison=null;
  if(detached)releasePatternWindow(!nativeClosing);
  else document.body.style.overflow=patternCompareBodyOverflow;
@@ -10165,36 +10170,44 @@ let patternMainEntryPresentation=null;
 function releasePatternMainEntryPresentation(){
  const p=patternMainEntryPresentation;if(!p)return;
  patternMainEntryPresentation=null;p.observer.disconnect();
- $('patternMainEntryBackdrop').hidden=true;
- document.body.classList.remove('pattern-main-entry-open');
+ p.backdrop.hidden=true;
+ p.hostBody.classList.remove('pattern-main-entry-open');
  if(p.parent?.isConnected)p.parent.insertBefore(p.sheet,p.next?.parentNode===p.parent?p.next:null);
+ else document.body.appendChild(p.sheet);
 }
 function openPatternMainEntry(side){
  if(!['LONG','SHORT'].includes(side)||!patternComparison||$('patternCompare')?.hidden||
     !$('patternCompareEntryModal')?.hidden||patternEntrySession?.realPending)return;
- const main=$(side==='LONG'?'long':'short'),sheet=$('entrySheet');
- if(!main||!sheet||main.disabled)return;
- // If an entry sheet is already open, do not replace a pending form.
- if(sheet.style.display!=='none'){if(patternPopup&&!patternPopup.closed)window.focus();return;}
- if(patternPopup&&!patternPopup.closed){
-  // The existing order code belongs to the opener. Keep its DOM and
-  // confirmation dialog there, rather than copying the signed handler.
-  window.focus();main.click();return;
+ const main=$(side==='LONG'?'long':'short'),sheet=$('entrySheet'),backdrop=$('patternMainEntryBackdrop');
+ if(!main||!sheet||!backdrop||main.disabled)return;
+ const owner=$('patternCompare').ownerDocument,hostBody=owner?.body;
+ if(!hostBody||owner.defaultView?.closed)return;
+ // Reuse the same DOM node, listeners, live quote and in-flight guard.
+ // An already open main order form is not replaced by another direction.
+ if(sheet.style.display!=='none'){
+  if(patternMainEntryPresentation)patternMainEntryPresentation.hostBody.ownerDocument.defaultView?.focus();
+  else window.focus();
+  return;
  }
- // Mobile comparison is a fullscreen layer in the same document.
- // Lift only the existing sheet, without changing its order type,
- // settings, price source, account checks or confirmation handler.
  main.click();
  if(sheet.style.display==='none')return;
  const parent=sheet.parentNode,next=sheet.nextSibling;
  const observer=new MutationObserver(()=>{
   if(sheet.style.display==='none')releasePatternMainEntryPresentation();
  });
- patternMainEntryPresentation={sheet,parent,next,observer};
- document.body.appendChild(sheet);
- document.body.classList.add('pattern-main-entry-open');
- $('patternMainEntryBackdrop').hidden=false;
- observer.observe(sheet,{attributes:true,attributeFilter:['style']});
+ patternMainEntryPresentation={sheet,parent,next,observer,backdrop,hostBody};
+ try{
+  hostBody.appendChild(sheet);
+  hostBody.classList.add('pattern-main-entry-open');
+  backdrop.hidden=false;
+  observer.observe(sheet,{attributes:true,attributeFilter:['style']});
+  if(owner!==document)owner.defaultView?.focus();
+ }catch(e){
+  releasePatternMainEntryPresentation();
+  // The existing order form remains available in the main window if
+  // the comparison window closed during adoption. No order is submitted.
+  window.focus();
+ }
 }
 function initPatternComparison(){
  initPatternEntry();
@@ -11032,7 +11045,7 @@ function initChartPriceOrderChoice(){
   if(demo){
    showOrderSheet(side);
    if($('entrySheet').style.display==='block'){
-    document.querySelector('input[name="orderType"][value="limit"]').checked=true;
+    $('entrySheet').querySelector('input[name="orderType"][value="limit"]').checked=true;
     $('limitPrice').value=price.toFixed(1);
     $('orderHelp').textContent='가상 지정가 예약 · 익절 '+protection.tpPrice.toFixed(1)+
      ' / 손절 '+protection.slPrice.toFixed(1)+' USDT · 실제 주문 아님';
@@ -13252,7 +13265,7 @@ function openTrade(side,entry,reserved=null){
   const tp=reserved?.tpPrice>0?Number(reserved.tpPrice):
    side==='LONG'?entry*(1+(reserved&&!reserved.roiMode?rr*(d+2*paperTradeCost())+2*paperTradeCost():rr/(100*lev))):
     entry*(1-(reserved&&!reserved.roiMode?rr*(d+2*paperTradeCost())+2*paperTradeCost():rr/(100*lev)));
-  const entryType=reserved?'limit':pendingFillType||document.querySelector('input[name="orderType"]:checked')?.value||'market';
+  const entryType=reserved?'limit':pendingFillType||$('entrySheet').querySelector('input[name="orderType"]:checked')?.value||'market';
   const entryFeeRate=entryType==='limit'?paperFeeRates().maker:paperFeeRates().taker;
   const p={id:paperPositionId(),side,entry,stop,tp,qty,notional,entryFeeRate,entryType,leverage:lev,
     opened:Date.now(),entryPattern:reserved?.entryPattern||capturePaperEntryPattern()};
@@ -13270,7 +13283,7 @@ function request(side){
   if(paperFreeMargin()<=.001){alert('가상 잔고의 사용 가능한 증거금이 부족해요.');return}
   const reverse=side==='LONG'?'SHORT':'LONG';
   const action=paperMode()==='oneway'&&hedgePositions[reverse].length?'반대 방향 전환':'독립 포지션 신규 진입';
-  const type=document.querySelector('input[name="orderType"]:checked').value;
+  const type=$('entrySheet').querySelector('input[name="orderType"]:checked').value;
   if(type==='market'){
     if(!confirm('가상 '+side+' '+action+' 시장가 · 현재가 '+fmt(last)+' USDT\n'+(paperMode()==='oneway'&&hedgePositions[reverse].length?'기존 반대 방향 포지션은 청산됩니다.\n':'')+'모의 주문입니다.'))return;
     openTrade(side,last*(side==='LONG'?1+slip:1-slip));
@@ -13305,13 +13318,13 @@ function showOrderSheet(side){
   if(!last||(!demo&&Date.now()-lastTickAt>10000)){
     alert('최신 시세 연결이 필요합니다.');return;
   }
-  document.querySelector('input[name="orderType"][value="limit"]').checked=true;
+  $('entrySheet').querySelector('input[name="orderType"][value="limit"]').checked=true;
   $('limitPrice').value=last.toFixed(1);$('entrySheet').style.display='block';
   const reverse=side==='LONG'?'SHORT':'LONG';
   $('sheetPrice').textContent='가상 '+(side==='LONG'?'롱':'숏')+' '+(paperMode()==='oneway'&&hedgePositions[reverse].length?'방향 전환':'독립 신규 포지션')+' · 남은 증거금 '+fmt(paperFreeMargin())+' USDT';
   $('sheetLong').style.display=side==='LONG'?'':'none';$('sheetShort').style.display=side==='SHORT'?'':'none';updateOrderType();
 }
-function updateOrderType(){const limit=document.querySelector('input[name="orderType"]:checked').value==='limit';$('limitLabel').style.display=limit?'':'none';$('limitPrice').style.display=limit?'':'none';$('orderHelp').textContent=(limit?'지정가는 가격 도달 시 모의 체결':'시장가는 현재가 기준으로 즉시 모의 체결')+
+function updateOrderType(){const limit=$('entrySheet').querySelector('input[name="orderType"]:checked').value==='limit';$('limitLabel').style.display=limit?'':'none';$('limitPrice').style.display=limit?'':'none';$('orderHelp').textContent=(limit?'지정가는 가격 도달 시 모의 체결':'시장가는 현재가 기준으로 즉시 모의 체결')+
   ' · 자동매매 전략과 무관하게 수동 진입 가능'}
 function renderPendingHistory(){
   if(window.liveHistoryViewActive)return;
@@ -14387,7 +14400,7 @@ $('myApiClear').onclick=()=>{
    '입력칸만 지웠어요 · 저장된 API 키 없음');
 };
 
-$('sheetLong').onclick=()=>request('LONG');$('sheetShort').onclick=()=>request('SHORT');for(const radio of document.querySelectorAll('input[name="orderType"]'))radio.addEventListener('change',updateOrderType);$('sheetCancel').onclick=()=>{$('entrySheet').style.display='none'};$('retry').onclick=()=>{if(patternComparison?.forecastLock&&!persistLockedComparison(true)){alert('저장된 비교창 보관 실패 · 새로고침 중단');return;}saveLastVisibleScreen(true);savePaperState();const url=new URL(window.location.href);url.searchParams.set('app_refresh',String(Date.now()));window.location.replace(url.toString())};$('demo').onclick=startDemo;
+$('sheetLong').onclick=()=>request('LONG');$('sheetShort').onclick=()=>request('SHORT');for(const radio of $('entrySheet').querySelectorAll('input[name="orderType"]'))radio.addEventListener('change',updateOrderType);$('sheetCancel').onclick=()=>{$('entrySheet').style.display='none'};$('retry').onclick=()=>{if(patternComparison?.forecastLock&&!persistLockedComparison(true)){alert('저장된 비교창 보관 실패 · 새로고침 중단');return;}saveLastVisibleScreen(true);savePaperState();const url=new URL(window.location.href);url.searchParams.set('app_refresh',String(Date.now()));window.location.replace(url.toString())};$('demo').onclick=startDemo;
 $('tf').onchange=()=>{viewOffset=0;resetStableChartScale();crosshairIndex=null;futureCrosshairSlot=null;crosshairPrice=null;$('candleTime').textContent='';chartJumpSegment=null;if($('tf').value==='1d')void loadDailyHistory();if(isSpotSecondsTf())void refreshSpotSecondChart();syncFuturesThirtyChart();render();
  requestAnimationFrame(()=>{draw();drawRmi()});
 };$('long').onclick=()=>showOrderSheet('LONG');$('short').onclick=()=>showOrderSheet('SHORT');$('close').onclick=()=>{const p=allPaperPositions().find(x=>x.id===selectedPaperPositionId);if(!p)return;const number=hedgePositions[p.side].findIndex(x=>x.id===p.id)+1;if(confirm('가상 '+(p.side==='LONG'?'롱':'숏')+' #'+number+' 포지션 한 개만 현재가로 청산할까요?'))closePositionById(p.id,'선택 포지션 수동 청산')};$('cancel').onclick=()=>{if(!pendingOrders.length)return;if(!confirm('수동 미체결 주문 '+pendingOrders.length+'건을 모두 취소할까요?'))return;const count=pendingOrders.length;pendingOrders=[];add('가상 지정가 미체결 '+count+'건 모두 취소 · 예약 증거금 반환');savePaperState();render()};$('clear').onclick=()=>{logs=[];renderLogs();savePaperState()};
@@ -15096,7 +15109,7 @@ setInterval(()=>{
 },5000);
 timer=setInterval(()=>{if(demo){for(let tf of tfs){let a=candles[tf],v=a.at(-1),p=Math.max(1000,v.c*(1+(Math.random()-.5)*.001));a.push({t:Date.now(),o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:Math.round(30+Math.random()*200)});a.shift()}last=candles['1m'].at(-1).c;process();render()}else refresh()},45000);
 
-</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=profit-loss-settings-20261204"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=reservation-edit-417"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=reservation-edit-417"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
+</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=profit-loss-settings-20261204"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=comparison-local-entry-20261205"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=reservation-edit-417"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
 <script>
 /* v200: Opt-in foreground-only live switch. Standalone single TP trigger or
  * manual price. No 3-part TP integration. Never auto-arm after reload.

@@ -3,7 +3,8 @@
    Browser/API connectivity and live fills must be verified by the account owner. */
 (()=>{
 'use strict';
-const $=id=>document.getElementById(id),symbol='BTCUSDT',base='https://fapi.binance.com';
+const entryForm=document.getElementById('entrySheet');
+const $=id=>document.getElementById(id)||(entryForm?.id===id?entryForm:entryForm?.querySelector('#'+CSS.escape(id))),symbol='BTCUSDT',base='https://fapi.binance.com';
 let account=null,selected=null,busy=false,lastRequest=null,lastOrderIssue=false,refreshBusy=false;
 let confirmedLeverage=null,leverageBusy=false;
 const cred=()=>typeof getApiCredentials==='function'?getApiCredentials():null;
@@ -241,7 +242,7 @@ function restoreChartLimitSheet(){
   entrySheetOriginalPosition=null;
  }
  chartLimitPriceMode=false;chartCurrentLimitMode=false;chartProtectionPlan=null;chartRequestedStageCount=null;reservationProtectionLabel.style.display='none';
- for(const radio of document.querySelectorAll('input[name="orderType"]'))radio.disabled=false;
+ for(const radio of entryForm.querySelectorAll('input[name="orderType"]'))radio.disabled=false;
  if(typeof quoteReset!=='undefined'&&quoteReset)quoteReset.style.display='';
  if(typeof limitInput!=='undefined'&&limitInput)limitInput.readOnly=false;
 }
@@ -311,7 +312,7 @@ if(limitInput){
   if(chartProtectionPlan?.protectionMode==='roi')paintChartReservationProtection(Number(limitInput.value));
  });
 }
-const limitOrderSelected=()=>document.querySelector('input[name="orderType"]:checked')?.value!=='market';
+const limitOrderSelected=()=>entryForm.querySelector('input[name="orderType"]:checked')?.value!=='market';
 const isSheetOpen=()=>{const e=$('entrySheet');return !!e&&e.style.display!=='none'&&e.dataset.realSide;};
 function chartReservationTargets(plan,price){
  if(!plan||!Number.isFinite(price)||!(price>0))return null;
@@ -422,9 +423,9 @@ function showSheet(side,chartPrice=null){
   document.body.appendChild(sh);
   sh.classList.add('chart-price-entry-sheet');
   chartLimitPriceMode=true;
-  const limit=document.querySelector('input[name="orderType"][value="limit"]');
+  const limit=entryForm.querySelector('input[name="orderType"][value="limit"]');
   if(limit)limit.checked=true;
-  const market=document.querySelector('input[name="orderType"][value="market"]');
+  const market=entryForm.querySelector('input[name="orderType"][value="market"]');
   if(market)market.disabled=true;
   quoteReset.style.display='none';
  }
@@ -449,11 +450,11 @@ quoteReset.onclick=()=>{
  displayLiveQuote();
  void updateLimitQuote(true);
 };
-for(const radio of document.querySelectorAll('input[name="orderType"]')){
+for(const radio of entryForm.querySelectorAll('input[name="orderType"]')){
  radio.addEventListener('change',()=>{
   if(!isSheetOpen())return;
   syncEntryPostOnly();
-  if(chartLimitPriceMode){document.querySelector('input[name="orderType"][value="limit"]').checked=true;return;}
+  if(chartLimitPriceMode){entryForm.querySelector('input[name="orderType"][value="limit"]').checked=true;return;}
   displayLiveQuote();
   if(!limitOrderSelected())return;
   sheetQuoteGeneration++;sheetPriceEdited=false;sheetQuoteLastAt=0;
@@ -476,7 +477,7 @@ async function enter(side){
   const postOnly=entryPostOnly.checked;
   if(currentFollow&&freshChartCurrentLimit(liveQuote,.1,1,Date.now())===null)throw Error('실시간 현재가 연결 확인 필요 · 주문 미전송');
   const dual=await mode(),f=await filters();
-  const type=document.querySelector('input[name="orderType"]:checked')?.value==='market'?'MARKET':'LIMIT';
+  const type=entryForm.querySelector('input[name="orderType"]:checked')?.value==='market'?'MARKET':'LIMIT';
   const quote=Number(String($('price')?.textContent||'').replace(/[^0-9.]/g,''));
   const currentTick=Number(f.price.tickSize),currentDigits=Math.min(8,(String(f.price.tickSize).split('.')[1]||'').length);
   if(currentFollow&&(!chartCurrentLimitMode||entryGeneration!==sheetQuoteGeneration||!isSheetOpen()))throw Error('주문 확인창 변경 · 주문 미전송');
