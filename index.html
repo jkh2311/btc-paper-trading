@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261207-ipad-top-spacing-revert-v16"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261207-quick-switch-retry-v17"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -16450,7 +16450,7 @@ async function limitSwitchRules(target){
   Math.abs(target-steps*tick)<Math.max(1e-8,tick*.00001)))
   throw Error('스위칭 가격은 바이낸스 지정가 호가 단위에 맞게 입력하세요.');
  const digits=Math.min(8,(String(symbol.filters.find(x=>x.filterType==='PRICE_FILTER').tickSize).split('.')[1]||'').length);
- return {lot,price:(steps*tick).toFixed(digits)};
+ return {lot,tick,price:(steps*tick).toFixed(digits)};
 }
 // Reversal protection is a separate, verified exchange-write phase.
 // Never report DONE until both STOP_MARKET and TAKE_PROFIT_MARKET are active.
@@ -16463,7 +16463,7 @@ async function installSwitchProtection(plan,opposite,actualPosition){
  if(plan.quickSwitch===true){
   // Only the fast-switch mode uses leveraged collateral ROI. The manual
   // switch's absolute user-entered prices remain completely unchanged.
-  const lev=Number(actualPosition?.leverage);
+  const lev=await confirmedSymbolLeverage();
   const tpRoi=Number(plan.quickTpRoiPercent),slRoi=Number(plan.quickSlRoiPercent);
   if(!(Number.isFinite(lev)&&lev>0&&entry>0&&
     Number.isFinite(tpRoi)&&tpRoi>=.1&&tpRoi<=100&&
@@ -16548,18 +16548,74 @@ async function finalizeSwitchProtection(plan,opposite){
  renderState();$('realAccountRefresh')?.click();
  return result;
 }
-async function limitSwitchFillPending(plan){
+// Quick switch only: bounded marketable LIMIT retries, never retry uncertain writes.
+const QUICK_RETRY_MS=5000,QUICK_RETRY_MAX=3;
+async function quickFreshRules(side,reference){
+ const rules=await limitSwitchRules(Number(reference));
+ const res=await fetch(BASE+'/fapi/v1/ticker/bookTicker?symbol='+SYM,{cache:'no-store'});
+ if(!res.ok)throw Error('최신 호가 조회 실패');
+ const book=await res.json(),bid=Number(book.bidPrice),ask=Number(book.askPrice);
+ if(!(bid>0&&ask>=bid))throw Error('최신 호가 오류');
+ const raw=side==='BUY'?ask*1.0015:bid*.9985;
+ const steps=side==='BUY'?Math.ceil(raw/rules.tick):Math.floor(raw/rules.tick);
+ return limitSwitchRules(Number((steps*rules.tick).toFixed(8)));
+}
+async function quickRetryPending(plan,order){
+ const closing=plan.state==='CLOSE_PENDING',key=closing?'closeId':'openId';
+ const id=plan[key],opposite=plan.side==='LONG'?'SHORT':'LONG',side=plan.side==='LONG'?'SELL':'BUY';
+ const retries=Number(plan.quickRetries||0);
+ if(!plan.quickSentAt||Date.now()-plan.quickSentAt<QUICK_RETRY_MS)return false;
+ if(document.hidden||!accountId()||accountId()!==sessionId)throw Error('계좌 또는 화면 상태 변경');
+ // Persist uncertainty before cancel; a reload cannot blindly replay.
+ store({...armed,state:'EXECUTING',message:'미체결 취소 및 실제 잔량 확인 중'});renderState();
+ await signed('DELETE','/fapi/v1/order',{symbol:SYM,origClientOrderId:id});
+ const end=await orderResult(id);
+ if(!['CANCELED','FILLED','EXPIRED','EXPIRED_IN_MATCH'].includes(end.status))throw Error('기존 주문 종료 확인 실패');
+ const orig=Number(end.origQty),filled=Number(end.executedQty);
+ if(!(orig>0&&filled>=0&&filled<=orig))throw Error('체결 수량 확인 실패');
+ const total=Number(plan.quickFilledBefore||0)+filled;
+ const target=closing?Number(plan.oldQty):Number(plan.newQty);
+ const remaining=Math.max(0,target-total);
+ const live=await risk(),pos=findPosition(live,{side:closing?plan.side:opposite});
+ const actual=pos?Math.abs(Number(pos.positionAmt)):0;
+ if(live.dual!==(plan.positionSide!=='BOTH')||live.rows.some(x=>x!==pos&&Math.abs(Number(x.positionAmt))>1e-8)||
+ Math.abs(actual-(closing?remaining:total))>1e-8)throw Error('실제 포지션과 누적 체결 수량 불일치');
+ if((await normals()).length||(await algos()).length)throw Error('다른 주문 감지 · 재주문 중단');
+ if(remaining<=1e-8){
+  store({...armed,state:plan.state,quickFilledBefore:plan.quickFilledBefore||0});
+  await limitSwitchFillPending(armed,true);return true;
+ }
+ if(retries>=QUICK_RETRY_MAX){
+  if(!closing&&actual>0){await finalizeSwitchProtection(plan,opposite);return true;}
+  throw Error('청산/진입 재시도 한도 도달 · 남은 포지션 및 보호주문 즉시 확인');
+ }
+ const rules=await quickFreshRules(side,plan.price);
+ const qty=exactQty(remaining,rules.lot);
+ const check=await risk(),checkPos=findPosition(check,{side:closing?plan.side:opposite});
+ if(check.dual!==live.dual||Math.abs((checkPos?Math.abs(Number(checkPos.positionAmt)):0)-actual)>1e-8||
+ check.rows.some(x=>x!==checkPos&&Math.abs(Number(x.positionAmt))>1e-8)||document.hidden||accountId()!==sessionId)
+ throw Error('재주문 직전 상태 변경');
+ const nextId=(closing?'btcswclose':'btcswopen')+Date.now().toString(36);
+ store({...armed,[key]:nextId,quickFilledBefore:total,quickRetries:retries+1,quickSentAt:Date.now(),message:'최신 호가 재주문 전송 중'});
+ const req={symbol:SYM,side,positionSide:closing?plan.positionSide:(live.dual?opposite:'BOTH'),type:'LIMIT',timeInForce:'GTC',price:rules.price,quantity:qty,newClientOrderId:nextId};
+ if(closing&&plan.positionSide==='BOTH')req.reduceOnly='true';
+ await signed('POST','/fapi/v1/order',req);
+ store({...armed,state:plan.state,message:'최신 호가 재주문 '+(retries+1)+'회 · '+qty+' BTC'});renderState();
+ return true;
+}
+async function limitSwitchFillPending(plan,confirmedTerminal=false){
  const phase=plan.state;
  if(!['CLOSE_PENDING','OPEN_PENDING'].includes(phase))return;
  const id=phase==='CLOSE_PENDING'?plan.closeId:plan.openId;
  if(!id)throw Error('지정가 주문 ID 누락 · 바이낸스 주문 상태 직접 확인 필요');
  const order=await orderResult(id);
- if(['CANCELED','EXPIRED','REJECTED','EXPIRED_IN_MATCH'].includes(order.status))
+ if(!confirmedTerminal&&['CANCELED','EXPIRED','REJECTED','EXPIRED_IN_MATCH'].includes(order.status))
   throw Error((phase==='CLOSE_PENDING'?'기존 포지션 청산':'반대 포지션 진입')+
    ' 지정가 주문 '+order.status+' · 부분체결 가능. 수동 확인 필요');
- if(!['NEW','PARTIALLY_FILLED','FILLED'].includes(order.status))
+ if(!confirmedTerminal&&!['NEW','PARTIALLY_FILLED','FILLED'].includes(order.status))
   throw Error('지정가 주문 상태 '+String(order.status)+' 확인 필요');
- if(order.status!=='FILLED'){
+ if(!confirmedTerminal&&order.status!=='FILLED'){
+  if(plan.quickSwitch&&await quickRetryPending(plan,order))return;
   // A limit order remains on Binance even when the phone suspends this page.
   // Never submit an opposite order while the close is partly/unfilled.
   store({...armed,state:phase,message:(phase==='CLOSE_PENDING'?'기존 청산':'반대 진입')+
@@ -16580,7 +16636,7 @@ async function limitSwitchFillPending(plan){
  // A crash or timeout requires manual review instead of duplicate reentry.
  store({...armed,state:'EXECUTING',message:'지정가 전량 청산 확인 · 반대 지정가 준비 중'});
  renderState();
- const rules=await limitSwitchRules(Number(plan.price));
+ const rules=plan.quickSwitch?await quickFreshRules(plan.side==='LONG'?'SELL':'BUY',plan.price):await limitSwitchRules(Number(plan.price));
  let balanceSizing=null;
  if(plan.qtyMode==='balance'){
   balanceSizing=await afterCloseSize(balanceSwitchPercent(plan.balancePct),rules.lot,Number(rules.price));
@@ -16599,7 +16655,7 @@ async function limitSwitchFillPending(plan){
  const req={symbol:SYM,side,positionSide:flat.dual?opposite:'BOTH',type:'LIMIT',
   timeInForce:'GTC',price:rules.price,quantity:next,newClientOrderId:openId};
  await signed('POST','/fapi/v1/order',req);
- store({...armed,state:'OPEN_PENDING',message:'반대 '+opposite+' 지정가 '+rules.price+' USDT 체결 대기'});
+ store({...armed,state:'OPEN_PENDING',quickSentAt:Date.now(),quickRetries:0,quickFilledBefore:0,message:'반대 '+opposite+' 지정가 '+rules.price+' USDT 체결 대기'});
  renderState();
  const last=await orderResult(openId);
  if(last.status==='FILLED')await limitSwitchFillPending({...armed,state:'OPEN_PENDING'});
@@ -16640,7 +16696,7 @@ async function execute(plan){
     timeInForce:'GTC',price:rules.price,quantity:limitCloseQty,newClientOrderId:closeId};
    if(plan.positionSide==='BOTH')closing.reduceOnly='true';
    await signed('POST','/fapi/v1/order',closing);
-   store({...armed,state:'CLOSE_PENDING',message:'기존 포지션 지정가 청산 '+rules.price+' USDT 체결 대기'});
+   store({...armed,state:'CLOSE_PENDING',quickSentAt:Date.now(),quickRetries:0,quickFilledBefore:0,message:'기존 포지션 지정가 청산 '+rules.price+' USDT 체결 대기'});
    renderState();
    await limitSwitchFillPending({...armed,state:'CLOSE_PENDING'});
    return;
@@ -16790,7 +16846,7 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)$('realAccountRefresh')?.click();
  }
 });
-setInterval(()=>{if(['ARMED','CLOSE_PENDING','OPEN_PENDING'].includes(armed?.state))void probe()},3000);
+setInterval(()=>{if(['ARMED','CLOSE_PENDING','OPEN_PENDING'].includes(armed?.state))void probe()},1000);
 setInterval(()=>{if(['ARMED','PAUSED','REVIEW'].includes(armed?.state))void verifyFlatSwitchWatcher()},9000);
 resumeState();renderState();
 })();
