@@ -116,22 +116,22 @@
     if(pair)void connect();else status('직접통신 주소 저장됨 · 휴대폰 연결 코드를 사용하세요.');
   };
   function controls(){
-    const inviting=pair?.role==='phone'&&!pair.paired;
+    const inviting=pair?.role==='phone';
     exchange.hidden=!inviting&&!waitingForCode;
     output.hidden=byId('peerCopy').hidden=output.labels[0].hidden=!inviting;
     input.hidden=byId('peerAccept').hidden=input.labels[0].hidden=!waitingForCode;
     output.value=inviting?pair.secret:'';
     const ipad=typeof hanineIpadDevice==='function'&&hanineIpadDevice();
     byId('peerPhone').disabled=!relayOrigin||!!pair||waitingForCode;
-    byId('peerPc').disabled=ipad||byId('peerPhone').disabled;
+    byId('peerPc').disabled=byId('peerPhone').disabled;
     if(ipad){
       byId('peerPhone').textContent='아이패드에서 시작';
-      byId('peerPc').textContent='PC에서 연결 (Windows 전용)';
+      byId('peerPc').textContent='기존 연결 코드 입력';
     }
     byId('peerStop').hidden=!pair&&!waitingForCode;
     byId('peerStop').textContent=pair?'기기 연결 해제':'취소';
   }
-  const actor=()=>pair?.role==='phone'?1:pair?.role==='pc'?0:desktop()?0:1;
+  const actor=()=>pair?.role==='pc'||desktop()?0:1;
   const nextEditRevision=(...rows)=>Math.max(Date.now(),...rows.map(r=>(r?.[0]||0)+1));
   const validSlotRow=row=>Array.isArray(row)&&row.length===3&&validForecastSlotRevision(row.slice(0,2))&&validateForecastSlot(row[2]);
   // Existing v1 slot payloads keep their old revision on migration.
@@ -264,7 +264,7 @@
       }else if(m.kind!=='query')return;
       grant={token:crypto.randomUUID(),until:Date.now()+30000,armed:armed()};
       await sendControl(s,{kind:'state',id:m.id,token:grant.token,on:armed(),enabled:!button.disabled,text:(m.kind==='set'&&m.on&&!armed()?'시작되지 않음 · PC의 API 잠금 해제와 진입 설정을 확인하세요.':info.textContent.slice(0,140))});
-    }else if(!desktop()&&pair.role==='phone'){
+    }else if(!desktop()&&pair.role!=='pc'){
       if(m.kind==='changed'){if(byId('signalPrefsCard')?.open)askPc();return;}
       if(m.kind!=='state'||m.id!==requestId||typeof m.on!=='boolean'||typeof m.token!=='string')return;
       clearTimeout(remoteTimer);requestId=null;remote=m;
@@ -481,7 +481,7 @@
       const bytes=Uint8Array.from(atob(message),c=>c.charCodeAt(0));
       msg=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},s.key,bytes.slice(12))));
     }catch{return;}
-    if(session!==s||!msg||msg.role!==(pair.role==='phone'?'pc':'phone'))return;
+    if(session!==s||!msg||!['phone','pc','ipad'].includes(msg.role)||msg.role===pair.role)return;
     if(msg.control){try{await control(s,msg.control);}catch{}return;}
     if(msg.chartPart){try{await receiveChartPart(s,msg.chartPart);}catch{status('설정 연결 유지 · 차트 자료 수신 실패');}return;}
     const chartSlotCount=msg.chartSlots===true?(msg.chartSlotCount===4?4:msg.chartSlotCount===3?3:2):0;
@@ -496,7 +496,7 @@
     try{
       const changed=scan();
       if(!merge(msg.state))return;
-      if(pair.role==='phone'&&!pair.paired&&!Object.keys(msg.state).length){
+      if(pair.role!=='pc'&&!pair.paired&&!Object.keys(msg.state).length){
         queueSend(s);return;
       }
       clearTimeout(s.handshakeTimer);s.handshakeTimer=null;
@@ -585,10 +585,10 @@
   byId('peerAccept').onclick=()=>{
     const secret=input.value.trim().toLowerCase();
     if(!/^[a-f0-9]{64}$/.test(secret)){status('휴대폰의 연결 코드 전체를 붙여넣으세요.');return;}
-    input.value='';start('pc',secret);
+    input.value='';start(desktop()?'pc':hanineIpadDevice()?'ipad':'phone',secret);
   };
   byId('peerCopy').onclick=async()=>{
-    try{await navigator.clipboard.writeText(output.value);status('복사됨 · 본인의 PC에 한 번 입력하세요.');}
+    try{await navigator.clipboard.writeText(output.value);status('복사됨 · 연결할 다른 기기에 입력하세요.');}
     catch{output.focus();output.select();status('선택한 코드를 복사하세요.');}
   };
   byId('peerStop').onclick=async()=>{
