@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261207-ipad-chart-fullscreen-v2"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261207-ipad-chart-fullscreen-v3"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -14282,6 +14282,13 @@ async function deviceVaultRecord(operation,value){
   tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(tx.error||Error('IndexedDB transaction aborted'));tx.onerror=()=>reject(tx.error||Error('IndexedDB transaction failed'));
  });}finally{db.close();}
 }
+async function requestApiStoragePersistence(){
+ try{
+  if(navigator.storage&&typeof navigator.storage.persist==="function")
+   return await navigator.storage.persist();
+ }catch(e){console.warn("API 저장소 영구 보존 요청 실패:",e?.name||"error")}
+ return false;
+}
 async function rememberDeviceUnlock(credentials){
  const vault=localStorage.getItem(apiVaultStorageKey);
  if(!vault||!credentials?.apiKey||!credentials?.apiSecret)throw Error('저장된 API 키 없음');
@@ -14361,6 +14368,7 @@ $('myVaultSave').onclick=async()=>{
     const payload=new TextEncoder().encode(JSON.stringify({apiKey,apiSecret}));
     const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},derived,payload);
     localStorage.setItem(apiVaultStorageKey,JSON.stringify({v:1,salt:toBase64(salt),iv:toBase64(iv),data:toBase64(new Uint8Array(ciphertext))}));
+    await requestApiStoragePersistence();
     authGeneration++;
     unlockedApiCredentials={apiKey,apiSecret};
     let deviceRemembered=false;
@@ -14451,6 +14459,7 @@ $('myVaultDelete').onclick=async()=>{
   showVaultStatus('저장된 API 키 삭제 완료');
 };
 showVaultStatus();
+void requestApiStoragePersistence();
 void restoreDeviceUnlock();
 // A foreground retry can recover a temporarily unavailable iOS IndexedDB
 // key without clearing or replacing the password-encrypted vault.
@@ -17302,35 +17311,6 @@ resumeState();renderState();
 </script>
 <script src="./market-premium-header.js?v=20261204-1"></script>
 <style id="hanine-ipad-chart-fit-v2">/* iPad landscape desktop layout: compact the control rails and give the plot the saved height. */
-@media (orientation:landscape) and (min-width:801px) and (max-width:1400px) and (min-height:600px){
- html.hanine-ipad-desktop main:has(>#page-chart.active){max-width:none!important;width:100%!important;padding:3px 10px 0!important}
- html.hanine-ipad-desktop #page-chart.active{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;align-content:stretch!important;gap:3px!important;min-height:0!important}
- html.hanine-ipad-desktop #page-chart>.price-panel{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:8px!important;padding:1px 3px 3px!important;margin:0!important;min-height:0!important}
- html.hanine-ipad-desktop #page-chart .quote-wrap{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:7px!important;min-width:0!important}
- html.hanine-ipad-desktop #page-chart .quote-wrap .price{font-size:clamp(18px,2.2vw,25px)!important;line-height:1.05!important;letter-spacing:-.5px!important;white-space:nowrap!important}
- html.hanine-ipad-desktop #page-chart .funding{font-size:10px!important;line-height:1.1!important;white-space:nowrap!important}
- html.hanine-ipad-desktop #page-chart .tf-tabs{margin:0!important;flex:0 0 auto!important}
- html.hanine-ipad-desktop #page-chart #tf{width:78px!important;height:29px!important;padding:3px 6px!important;font-size:11px!important}
- html.hanine-ipad-desktop #page-chart .daily-volume{padding:4px 8px!important;margin:0!important;max-width:250px!important;flex:0 1 250px!important}
- html.hanine-ipad-desktop #page-chart .daily-volume-top{font-size:10px!important}
- html.hanine-ipad-desktop #page-chart .daily-volume-top strong{font-size:11px!important}
- html.hanine-ipad-desktop #page-chart .daily-volume-note{display:none!important}
- html.hanine-ipad-desktop #page-chart .pc-strategy-tools{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:5px!important;min-height:0!important}
- html.hanine-ipad-desktop #page-chart .pc-strategy-tools>.auto-panel{flex:1 1 0!important;min-width:0!important;margin:0!important;padding:4px 7px!important;max-height:56px!important;overflow:hidden!important}
- html.hanine-ipad-desktop #page-chart .pc-strategy-tools .pc-chart-actions{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:4px!important;white-space:nowrap!important}
- html.hanine-ipad-desktop #page-chart .pc-chart-actions>button{height:29px!important;min-height:29px!important;width:auto!important;min-width:29px!important;padding:0 7px!important;font-size:11px!important}
- html.hanine-ipad-desktop #page-chart .pc-chart-actions select{height:29px!important;max-width:100px!important;padding:2px 5px!important;font-size:11px!important}
- html.hanine-ipad-desktop #page-chart>.oi-toolbar{padding:0!important;margin:0!important;min-height:25px!important}
- html.hanine-ipad-desktop #page-chart>.chart-panel{flex:1 1 0!important;width:100%!important;min-height:180px!important;margin:0!important;display:flex!important;flex-direction:column!important}
- html.hanine-ipad-desktop #page-chart #combinedChart{flex:1 1 0!important;min-height:0!important;display:flex!important;flex-direction:column!important}
- html.hanine-ipad-desktop #page-chart #chart{height:auto!important;flex:1 1 0!important;min-height:90px!important}
- html.hanine-ipad-desktop #page-chart #rmiChart{height:clamp(45px,8dvh,72px)!important;flex:0 0 clamp(45px,8dvh,72px)!important}
- html.hanine-ipad-desktop #page-chart .chart-tools{display:flex!important;gap:5px!important;margin:0!important;flex:0 0 28px!important}
- html.hanine-ipad-desktop #page-chart .chart-tools button{height:27px!important;min-height:27px!important;padding:2px 7px!important;font-size:11px!important}
- html.hanine-ipad-desktop #page-chart .account-strip{margin:0!important;padding:4px 8px!important;min-height:30px!important;flex:0 0 auto!important}
- html.hanine-ipad-desktop #page-chart .account-strip small{font-size:10px!important}
- html.hanine-ipad-desktop #page-chart .account-strip strong{font-size:11px!important}
-}
 #expandedChartFullscreen,#patternCompareFullscreen{white-space:nowrap;min-height:28px!important;height:28px!important;padding:3px 7px!important;font-size:11px!important;flex:0 0 auto!important}
 #expandedChartHeader #expandedChartFullscreen{background:#1c4a62;border-color:#5d9db7}
 #patternCompareFullscreen{background:#1c4a62!important;border:1px solid #5d9db7!important;border-radius:7px!important;color:#eefaff!important}
@@ -17339,5 +17319,46 @@ resumeState();renderState();
  #expandedChartHeader #expandedChartFullscreen{font-size:10px!important;padding-inline:5px!important}
  #patternCompare .patternCompareCompactToolbar{gap:3px!important}
  #patternCompareFullscreen{font-size:9px!important;padding-inline:4px!important}
-}</style><script>(function(){const root=document.getElementById("patternCompare"),btn=document.getElementById("patternCompareFullscreen");if(!root||!btn)return;function enter(){if(document.fullscreenElement===root)return;const fn=root.requestFullscreen||root.webkitRequestFullscreen;if(typeof fn!=="function")return;try{const p=fn.call(root,{navigationUI:"hide"});if(p&&p.catch)p.catch(()=>{});}catch(_){}}function leave(){if(document.fullscreenElement!==root)return;const fn=document.exitFullscreen||document.webkitExitFullscreen;try{const p=fn?.call(document);if(p&&p.catch)p.catch(()=>{});}catch(_){}}btn.addEventListener("click",()=>document.fullscreenElement===root?leave():enter());document.addEventListener("fullscreenchange",()=>{btn.textContent=document.fullscreenElement===root?"⛶ 전체화면 해제":"⛶ 전체화면";});})();</script>
+}
+/* iPad-only comparison fullscreen fallback. Safari tab chrome is controlled by iPadOS;
+   the app still fills the available viewport when element fullscreen is unavailable. */
+html.hanine-ipad-desktop.ipad-pattern-fullscreen,
+html.hanine-ipad-desktop.ipad-pattern-fullscreen body{overflow:hidden!important;overscroll-behavior:none!important}
+html.hanine-ipad-desktop.ipad-pattern-fullscreen #patternCompare:not([hidden]){
+ position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+ max-width:none!important;max-height:none!important;margin:0!important;padding:env(safe-area-inset-top) 4px env(safe-area-inset-bottom)!important;
+ z-index:2147483000!important;overflow:auto!important;background:#07101d!important;
+}
+html.hanine-ipad-desktop.ipad-pattern-fullscreen #patternCompare>div{width:100%!important;height:100%!important;max-width:none!important;margin:0!important}
+html.hanine-ipad-desktop.ipad-pattern-fullscreen header.app-header,
+html.hanine-ipad-desktop.ipad-pattern-fullscreen .bottom-nav,
+html.hanine-ipad-desktop.ipad-pattern-fullscreen .trade-bar{visibility:hidden!important;pointer-events:none!important}
+html.hanine-ipad-desktop.ipad-pattern-fullscreen #patternCompareFullscreen{position:sticky!important;top:env(safe-area-inset-top)!important;z-index:2147483001!important}
+</style><script>(function(){
+ const root=document.getElementById("patternCompare"),btn=document.getElementById("patternCompareFullscreen"),html=document.documentElement;
+ if(!root||!btn)return;
+ function sync(){
+  const active=document.fullscreenElement===root||html.classList.contains("ipad-pattern-fullscreen");
+  html.classList.toggle("ipad-pattern-fullscreen",active&&html.classList.contains("hanine-ipad-desktop"));
+  btn.textContent=active?"⛶ 전체화면 해제":"⛶ 전체화면";
+ }
+ function enter(){
+  html.classList.add("ipad-pattern-fullscreen");
+  if(document.fullscreenElement===root)return;
+  const fn=root.requestFullscreen||root.webkitRequestFullscreen;
+  if(typeof fn!=="function"){sync();return;}
+  try{const p=fn.call(root,{navigationUI:"hide"});if(p&&p.catch)p.catch(()=>sync());}catch(_){sync();}
+ }
+ function leave(){
+  html.classList.remove("ipad-pattern-fullscreen");
+  if(document.fullscreenElement!==root){sync();return;}
+  const fn=document.exitFullscreen||document.webkitExitFullscreen;
+  try{const p=fn?.call(document);if(p&&p.catch)p.catch(()=>{});}catch(_){}
+  sync();
+ }
+ btn.addEventListener("click",()=>html.classList.contains("ipad-pattern-fullscreen")||document.fullscreenElement===root?leave():enter());
+ document.addEventListener("fullscreenchange",sync);
+ const observer=new MutationObserver(()=>{if(root.hidden){html.classList.remove("ipad-pattern-fullscreen");if(document.fullscreenElement===root){const fn=document.exitFullscreen||document.webkitExitFullscreen;try{fn?.call(document)}catch(_){}}sync();}});
+ observer.observe(root,{attributes:true,attributeFilter:["hidden"]});
+})();</script>
 </body></html>
