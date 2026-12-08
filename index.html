@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261209-ipad-compare-controls-v23"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261209-compare-indicators-v24"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -7041,6 +7041,7 @@ function initChartIndicatorControls(){
     }
     try{localStorage.setItem(chartIndicatorStorageKey,JSON.stringify(chartIndicators))}catch(_){}
     apply();
+    if(patternComparison&&!$('patternCompare')?.hidden)renderPatternComparison();
   });
   document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!$('chartIndicatorsDock').contains(e.target))setMenu(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
@@ -8230,7 +8231,8 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   {...config,window:config.window+pastReveal}:config);
  if(!row){ctx.fillStyle='#e8efff';ctx.fillText('차트 데이터 부족',12,22);return}
  const {visible,ma,maPeriods,bb,rmi,disp,working,offset}=row,n=visible.length;
- const show=visibleIndicators||{};
+ const show={...(visibleIndicators||{}),bb:chartIndicators.bb!==false,rmi:chartIndicators.rmi!==false,disparity:chartIndicators.disparity!==false};
+ const maVisible=period=>chartIndicators['ma'+period]!==false;
  const left=6,right=70,pw=width-right-left,pt=7,pb=Math.round(height*.61),volB=Math.round(height*.70),rt=volB+12,rb=Math.round(height*.84),dt=rb+12,db=height-19;
  // Historical candles use a frozen past-only snapshot. The separate
  // continuation is actual post-match history, never today's candles.
@@ -8261,8 +8263,8 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  // Legacy saved scenarios, interval conversion and 5:5 may still contain
  // MA5/10. Exclude them from both rendering and future autoscale here,
  // without changing real candles, shared forecast data or the main chart.
- const projectedMa=(scenario?.ma||[]).filter(line=>line&&MA_FORECAST_PERIODS.some(([period])=>period===Number(line.period)));
- const projectedBb=scenario?.bb?.length?{values:scenario.bb}:null;
+ const projectedMa=(scenario?.ma||[]).filter(line=>line&&chartIndicators.maForecast&&maVisible(Number(line.period))&&MA_FORECAST_PERIODS.some(([period])=>period===Number(line.period)));
+ const projectedBb=show.bb&&chartIndicators.bbForecast&&scenario?.bb?.length?{values:scenario.bb}:null;
  const projectedFib=chartIndicators.fib&&scenario?.prices?.length?
   (scenario.locked?scenario.frozenFib:patternCompareProjectedFibLevels(bars.slice(Math.max(0,index-264),index+1),scenario.prices)):null;
  let low=Infinity,high=-Infinity;
@@ -8271,8 +8273,8 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   // only zoomed view when the user swipes hundreds of candles to the right.
   if(X(i)<left-pw/slots||X(i)>left+pw+pw/slots)continue;
   const bar=visible[i];low=Math.min(low,bar.l);high=Math.max(high,bar.h);
-  if(bb[i]){low=Math.min(low,bb[i].lower);high=Math.max(high,bb[i].upper)}
-  for(const arr of ma)if(Number.isFinite(arr[i])){low=Math.min(low,arr[i]);high=Math.max(high,arr[i])}
+  if(show.bb&&bb[i]){low=Math.min(low,bb[i].lower);high=Math.max(high,bb[i].upper)}
+  for(let j=0;j<ma.length;j++)if(maVisible(maPeriods[j])&&Number.isFinite(ma[j][i])){low=Math.min(low,ma[j][i]);high=Math.max(high,ma[j][i])}
  }
  if(scenario){
   // Include visible forecast lines in the price scale, just as the real
@@ -8350,9 +8352,9 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  }
  const colorByPeriod={5:'#ffd65e',10:'#ffffff',20:'#b6f266',40:'#ffffff',
   60:'#2166ff',90:'#69d2ff',120:'#ff4f50',160:'#bf79ff',200:'#ff9d43'};
- if(show.ma!==false)ma.forEach((arr,i)=>trace(arr,
+ ma.forEach((arr,i)=>{if(maVisible(maPeriods[i]))trace(arr,
   colorByPeriod[maPeriods[i]]||['#ffd65e','#ffffff','#b6f266','#2166ff','#ff4f50','#bf79ff'][i%6],
-  Y,pt,pb,1.3));
+  Y,pt,pb,1.3);});
  if(futureEnabled){
   // Future area is visible at any historical rank as well as now.
   const boundary=left+(n-futureShift)*pw/slots;
@@ -8435,7 +8437,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
     // close; its direction agrees with the real historical continuation.
     forecastLine(scenario.prices,patternComparison?.forecastEditSlot===2?forecastSlotColor(2):'rgba(255,215,128,.94)',2.1);
    }
-   if(show.ma!==false)for(const line of projectedMa)
+   for(const line of projectedMa)
     forecastLine(line.values,line.color,1.7);
    if(show.bb!==false&&projectedBb?.values)
     for(const key of ['upper','mid','lower'])
@@ -8483,11 +8485,11 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  for(const y of [pb,rt-9,dt-6]){ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(width-3,y);ctx.stroke()}
  const yr=v=>rt+(100-v)/100*(rb-rt);
  ctx.setLineDash([3,4]);ctx.strokeStyle='#4b5a77';
- for(const threshold of [15,20,50,85,90]){const y=yr(threshold);ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(left+pw,y);ctx.stroke()}ctx.setLineDash([]);
+ for(const threshold of (show.rmi?[15,20,50,85,90]:[])){const y=yr(threshold);ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(left+pw,y);ctx.stroke()}ctx.setLineDash([]);
  if(show.rmi!==false)trace(rmi,'#ff6069',yr,rt,rb,1.7);
  const dv=disp.flat().filter(Number.isFinite),range=Math.max(1,...dv.map(x=>Math.abs(x)))*1.2;
  const yd=v=>(dt+db)/2-v/range*(db-dt)/2;
- ctx.strokeStyle='#4a6275';ctx.beginPath();ctx.moveTo(left,yd(0));ctx.lineTo(left+pw,yd(0));ctx.stroke();
+ if(show.disparity){ctx.strokeStyle='#4a6275';ctx.beginPath();ctx.moveTo(left,yd(0));ctx.lineTo(left+pw,yd(0));ctx.stroke();}
  if(show.disparity!==false)['#35dd87','#3f75fa','#fd4e65'].forEach((color,i)=>trace(disp[i],color,yd,dt,db));
  ctx.fillStyle='#d5e0ee';ctx.textAlign='left';ctx.fillText('Vol',left+3,pb+12);if(document.documentElement.id==='hanine-windows'&&show.rmi!==false&&
     (Number.isInteger(inspectIndex)||Number.isInteger(priceView?.inspectFutureOffset))){
@@ -8497,7 +8499,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   const labelWidth=ctx.measureText(label).width+14;
   ctx.fillStyle='#281b28';ctx.fillRect(left+3,rt,labelWidth,19);
   ctx.fillStyle='#ffadb9';ctx.fillText(label,left+10,rt+14);ctx.restore();
- }else ctx.fillText('RMI',left+3,rt+10);ctx.fillText('이격도',left+3,dt+9);
+ }else if(show.rmi)ctx.fillText('RMI',left+3,rt+10);if(show.disparity)ctx.fillText('이격도',left+3,dt+9);
  const formatter=new Intl.DateTimeFormat('ko-KR',(id==='patternCompareHistoricalCanvas'&&tf==='1w'||patternFullBrowseTf(tf))?{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}:{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
  ctx.fillStyle='#afc1d2';ctx.textAlign='center';ctx.font='10px -apple-system,sans-serif';
  for(const i of [0,Math.floor((n-1)/2),n-1])
