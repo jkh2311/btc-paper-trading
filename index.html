@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261211-remove-mfi-v31"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261211-multiday-chart-v32"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2099,7 +2099,7 @@ header.app-header .hanine-premium[data-kind="error"]{color:#b7c3d2;border-color:
 </div><div class="header-actions"><span class="pill" id="mode">연결 중</span><button id="autoPaperQuickToggle" type="button" aria-pressed="false" aria-label="자동 모의매매 켜기">AUTO OFF</button><button id="retry" class="icon-btn" aria-label="앱 새로고침" title="앱 전체 새로고침">↻</button><button id="settingsTop" class="icon-btn" aria-label="설정" title="설정">⚙</button></div></header>
 <main>
 <section class="tab-page active" id="page-chart">
- <div class="price-panel"><div class="quote-wrap"><div class="price" id="price">-- USDT</div><div id="funding" class="funding" aria-live="polite">펀딩 조회 중</div></div><div class="tf-tabs"><select id="tf" aria-label="차트 시간봉"><option value="1m">1분</option><option value="1s">1초 · 현물</option><option value="30s">30초 · 선물</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select></div><div id="convergenceBanner" class="convergence-banner" hidden role="status"></div><div id="status" style="display:none" aria-live="polite"></div><button id="demo" style="display:none" tabindex="-1" aria-hidden="true">데모 가격 사용</button></div>
+ <div class="price-panel"><div class="quote-wrap"><div class="price" id="price">-- USDT</div><div id="funding" class="funding" aria-live="polite">펀딩 조회 중</div></div><div class="tf-tabs"><select id="tf" aria-label="차트 시간봉"><option value="1m">1분</option><option value="1s">1초 · 현물</option><option value="30s">30초 · 선물</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="2d">2일봉</option><option value="3d">3일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select></div><div id="convergenceBanner" class="convergence-banner" hidden role="status"></div><div id="status" style="display:none" aria-live="polite"></div><button id="demo" style="display:none" tabindex="-1" aria-hidden="true">데모 가격 사용</button></div>
  <div class="daily-volume" onclick="openVolume30()" id="dailyVolumeTrigger" role="button" tabindex="0" aria-label="최근 30일 일별 BTC 거래량 보기" aria-expanded="false" aria-controls="volume30Overlay">
  <div class="daily-volume-half">
   <div class="daily-volume-top"><span>오늘 거래량</span><strong id="dayVol">조회 중…</strong></div>
@@ -2422,7 +2422,7 @@ header.app-header .hanine-premium[data-kind="error"]{color:#b7c3d2;border-color:
 </div>
 <div id="patternMainEntryBackdrop" hidden aria-hidden="true"></div>
 <div id="expandedChartOverlay" hidden role="dialog" aria-modal="true" aria-label="BTC 차트 확대 화면">
-  <div id="expandedChartHeader"><label class="focus-strategy-control" for="expandedRmiStrategy"><select id="expandedRmiStrategy" aria-label="확대 차트 RMI 신호 전략"><option value="range">1. 모의매매</option><option value="bear">2. 하락추세</option><option value="bull">3. 상승추세</option></select></label><button type="button" id="expandedChartLatest" aria-label="최신 캔들로 이동" title="최신 차트로 이동">최신</button><button type="button" id="expandedChartFullscreen" aria-label="전체 화면 전환" title="전체 화면 전환">⛶ 전체화면</button><button type="button" id="expandedForecastToggle" hidden aria-expanded="false" aria-controls="expandedForecastMenu">미래예측 ▾</button><select id="expandedChartTf" class="expanded-tf-select" aria-label="확대 차트 분봉 선택"><option value="1m">1분</option><option value="1s">1초 · 현물</option><option value="30s">30초 · 선물</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><button type="button" id="expandedChartClose" aria-label="확대 차트 닫기">✕ 닫기</button></div>
+  <div id="expandedChartHeader"><label class="focus-strategy-control" for="expandedRmiStrategy"><select id="expandedRmiStrategy" aria-label="확대 차트 RMI 신호 전략"><option value="range">1. 모의매매</option><option value="bear">2. 하락추세</option><option value="bull">3. 상승추세</option></select></label><button type="button" id="expandedChartLatest" aria-label="최신 캔들로 이동" title="최신 차트로 이동">최신</button><button type="button" id="expandedChartFullscreen" aria-label="전체 화면 전환" title="전체 화면 전환">⛶ 전체화면</button><button type="button" id="expandedForecastToggle" hidden aria-expanded="false" aria-controls="expandedForecastMenu">미래예측 ▾</button><select id="expandedChartTf" class="expanded-tf-select" aria-label="확대 차트 분봉 선택"><option value="1m">1분</option><option value="1s">1초 · 현물</option><option value="30s">30초 · 선물</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="2d">2일봉</option><option value="3d">3일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><button type="button" id="expandedChartClose" aria-label="확대 차트 닫기">✕ 닫기</button></div>
   <div id="expandedForecastMenu" hidden role="group" aria-label="확대 차트 미래예측 선택"><label data-slot="1"><input type="checkbox" id="expandedForecastCheck1"><span>미래예측 1</span></label><label data-slot="2"><input type="checkbox" id="expandedForecastCheck2"><span>미래예측 2</span></label><label data-slot="3"><input type="checkbox" id="expandedForecastCheck3"><span>미래예측 3</span></label><label data-slot="4"><input type="checkbox" id="expandedForecastCheck4"><span>순위예측</span></label><button type="button" id="expandedForecastDone">닫기</button></div>
 </div>
 <div id="signalAlertToast" hidden role="status" aria-live="assertive" style="position:fixed;left:12px;right:12px;top:56px;z-index:9998;padding:13px 16px;border:1px solid #8bc5b6;border-radius:12px;color:white;font-size:15px;font-weight:750;box-shadow:0 9px 30px #0009;text-align:center;pointer-events:none"></div>
@@ -3098,7 +3098,7 @@ async function loadDailyHistory(){
     candles['1d']=combined;
     dailyHistoryReady=true;
     void saveChartHistorySnapshot('1d',Date.UTC(2017,7,17));
-    if($('tf').value==='1d'){resetStableChartScale();draw();drawRmi();}
+    if($('tf').value==='1d'||isMultiDayChart($('tf').value)){resetStableChartScale();draw();drawRmi();}
   }catch(e){
     // Even if the spot endpoint is temporarily unavailable, retain any
     // fetched futures pages and let the user retry after a minute.
@@ -3896,13 +3896,13 @@ async function refresh(){if(working||demo)return;working=true;$('status').textCo
   old?.length?mergeDailyCandles(old,incoming):incoming;ok++}else errors.push(tfs[i]+': '+String(r.reason.message||r.reason))});syncTenMinuteCandles();syncFortyFiveMinuteCandles(true);syncMinuteChartArchive();if(candles['1m']&&(!lastTickAt||Date.now()-lastTickAt>12000)){last=candles['1m'].at(-1).c;lastTickAt=Date.now()}$('status').textContent='캔들 연결 '+ok+'/'+tfs.length+(errors.length?' · 오류: '+errors.join(' | '):' · 캔들 보정 15초');if(!ok){$('mode').textContent='연결 실패';if(!wsConnected)showMarketConnectionError('캔들 조회 실패 · 연결 상태를 확인하고 다시 시도해 주세요.')}else if(wsConnected)hideMarketConnectionError();working=false;detectDailyConvergence();renderMarketRegimeBadge();process();if(out[tfs.indexOf('1m')]?.status==='fulfilled')maybeEvaluateAutoPaperSignals();
 if(!wsConnected)render();else scheduleLivePaint();
 if(ok>0){scheduleChartCacheFlush();requestChartGapRepairs();}
-if(candles['1m']?.length)void loadFiveDayMinuteHistory();if($('tf').value==='1d'&&!dailyHistoryReady)void loadDailyHistory();}
+if(candles['1m']?.length)void loadFiveDayMinuteHistory();if(($('tf').value==='1d'||isMultiDayChart($('tf').value))&&!dailyHistoryReady)void loadDailyHistory();}
 async function tick(){if(demo||priceBusy||(wsConnected&&Date.now()-lastTickAt<3000))return;priceBusy=true;try{let r=await fetch('https://fapi.binance.com/fapi/v1/ticker/price?symbol=BTCUSDT',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('HTTP '+r.status);let d=await r.json(),p=Number(d.price);if(!(p>0))throw Error('가격 형식 오류');if(!wsConnected||Date.now()-lastTickAt>3000){last=p;lastTickAt=Date.now();advanceLiveCandles(p,Date.now());syncMinuteChartArchive(true);process();scheduleLivePaint()}}catch(e){$('status').textContent='가격 갱신 오류: '+e.message+' · 마지막 수신가를 표시 중';if(!wsConnected&&!last)showMarketConnectionError('BTC 시세 조회 실패 · 실시간 연결 재시도 중')}finally{priceBusy=false}}// Binance USD-M Futures raw trade stream; browser receives trades immediately.
 // DOM/Canvas drawing is throttled separately to avoid blocking iPhone WebSocket processing.
 let pricePaintTimer=null,chartPaintTimer=null,pricePaintQueued=false,chartPaintQueued=false,latestTradeEventAt=0;
 let lastChartPaintAt=0,lastPricePaintAt=0,connectionWatchdog=null;
 // 10m candles from Binance 5m bars; do not change the 1m signal feed.
-const candleDuration={'1s':1000,'30s':30000,'1m':60000,'3m':180000,'5m':300000,'10m':600000,'15m':900000,'30m':1800000,'45m':2700000,'1h':3600000,'2h':7200000,'4h':14400000,'6h':21600000,'12h':43200000,'1d':86400000,'1w':604800000,'1M':2592000000};
+const candleDuration={'1s':1000,'30s':30000,'1m':60000,'3m':180000,'5m':300000,'10m':600000,'15m':900000,'30m':1800000,'45m':2700000,'1h':3600000,'2h':7200000,'4h':14400000,'6h':21600000,'12h':43200000,'1d':86400000,'2d':172800000,'3d':259200000,'1w':604800000,'1M':2592000000};
 function buildTenMinuteCandles(fiveBars,completeOnly=false){
   if(!Array.isArray(fiveBars)||!fiveBars.length)return [];
   const result=[],fiveCount=[],fiveFirst=[],fiveLast=[];
@@ -6231,7 +6231,7 @@ function renderChartTimeAxis(bars,left,count,plotW){
   // 4h candles start at 01:00/05:00/etc KST, not midnight.
   // Detect the FIRST candle of each KST date instead of aligning to
   // midnight modulo; that makes the 4h and 1d axis always show dates.
-  const dateAxis=['4h','6h','12h','1d','1w','1M'].includes($('tf').value);
+  const dateAxis=['4h','6h','12h','1d','2d','3d','1w','1M'].includes($('tf').value);
   let previousX=-100,previousDateKey=null;
   for(let i=start;i<end;i++){
     // Blank future slots have timestamps only; never synthesize OHLCV.
@@ -6249,7 +6249,7 @@ function renderChartTimeAxis(bars,left,count,plotW){
     if(x<32||x>plotW-32||x-previousX<75)continue;
     const hh=String(date.getUTCHours()).padStart(2,'0');
     const mm=String(date.getUTCMinutes()).padStart(2,'0');
-    const label=['1d','1w','1M'].includes($('tf').value)?
+    const label=['1d','2d','3d','1w','1M'].includes($('tf').value)?
       String(date.getUTCFullYear()).slice(-2)+'.'+String(date.getUTCMonth()+1).padStart(2,'0')+'.'+String(date.getUTCDate()).padStart(2,'0'):
       dateAxis||step>=86400000?
       String(date.getUTCMonth()+1).padStart(2,'0')+'.'+String(date.getUTCDate()).padStart(2,'0'):
@@ -6266,7 +6266,7 @@ function renderChartTimeAxis(bars,left,count,plotW){
     const tickTime=b?.t??nextCandleTime($('tf').value,bars.at(-1).t,i-bars.length+1);
     if(Number.isFinite(tickTime)){
       const date=new Date(tickTime+kstOffset),x=(i-left+.5)*px;
-      const label=['1d','1w','1M'].includes($('tf').value)?
+      const label=['1d','2d','3d','1w','1M'].includes($('tf').value)?
         String(date.getUTCFullYear()).slice(-2)+'.'+String(date.getUTCMonth()+1).padStart(2,'0')+'.'+String(date.getUTCDate()).padStart(2,'0'):
         dateAxis?String(date.getUTCMonth()+1).padStart(2,'0')+'.'+String(date.getUTCDate()).padStart(2,'0'):
         String(date.getUTCHours()).padStart(2,'0')+':'+String(date.getUTCMinutes()).padStart(2,'0');
@@ -7168,10 +7168,17 @@ async function extendJumpHistory(direction,segment){
   if(status)status.textContent='주변 과거 조회 지연 · 다시 좌우로 이동하면 재시도: '+String(e.message||e);
  }finally{jumpExtendBusy=false;jumpExtendRetryAt=Date.now();}
 }
+function isMultiDayChart(tf){return tf==='2d'||tf==='3d';}
+function buildMultiDayChart(rows,tf,now=Date.now()){
+ const day=86400000,n=tf==='2d'?2:3,span=n*day,current=Math.floor(now/span)*span,groups=new Map(),out=[];
+ for(const b of rows||[]){if(!Number.isFinite(b.t)||b.t%day!==0||b.t>now||![b.o,b.h,b.l,b.c,b.v].every(Number.isFinite))continue;const t=Math.floor(b.t/span)*span;if(!groups.has(t))groups.set(t,new Map());groups.get(t).set(b.t,b);}
+ for(const [t,g] of groups){const a=[...g.values()].sort((x,y)=>x.t-y.t);if(a.some((b,i)=>b.t!==t+i*day||b.source!==a[0].source)|| (t<current&&a.length!==n))continue;out.push({t,o:a[0].o,h:Math.max(...a.map(b=>b.h)),l:Math.min(...a.map(b=>b.l)),c:a.at(-1).c,v:a.reduce((sum,b)=>sum+b.v,0),...(a[0].source==='spot'?{source:'spot'}:{})});}
+ return out.sort((a,b)=>a.t-b.t);
+}
 function chartViewBars(){
  const tf=$('tf').value;
  return chartJumpSegment?.tf===tf?chartJumpSegment.bars:
-  tf==='30s'?futuresThirtyBars:tf==='1s'?spotSecondBars:
+  isMultiDayChart(tf)?buildMultiDayChart(candles['1d'],tf):tf==='30s'?futuresThirtyBars:tf==='1s'?spotSecondBars:
   tf==='1m'&&minuteChartArchive?.length?minuteChartArchive:candles[tf];
 }
 function dateJumpKstMillis(dateText,timeText){
@@ -7204,6 +7211,13 @@ async function jumpChartToUtc(requestedTime){
  if(chartJumpBusy||demo)return;
  if(!Number.isFinite(requestedTime)||requestedTime>Date.now()+60000){
    if(status)status.textContent='유효한 과거 날짜·시간을 선택해 줘.';return;
+ }
+ if(isMultiDayChart(tf)){
+  await loadDailyHistory();if($('tf').value!==tf)return;
+  const bars=chartViewBars(),target=candleOpenTime(tf,requestedTime);
+  if(bars?.length&&target>=bars[0].t&&target<=bars.at(-1).t&&centerChartOnTimestamp(bars,target)){if(status)status.textContent='날짜 이동 완료';}
+  else if(status)status.textContent='해당 날짜의 일봉 원본 데이터가 부족합니다.';
+  return;
  }
  const full=['1w','1M'].includes(tf);
  const minimum=isSecondsChartTf(tf)?spotSecondCutoff():tf==='1d'||full?Date.UTC(2017,7,17):
@@ -7315,7 +7329,7 @@ function initChartTimeJump(){
 let indicatorPatternSearchBusy=false;
 const SIMILAR_PATTERN_LABELS={'1m':'1분','3m':'3분','5m':'5분',
  '10m':'10분','15m':'15분','30m':'30분','45m':'45분','1h':'1시간','2h':'2시간','4h':'4시간',
- '6h':'6시간','12h':'12시간','1d':'일봉','1w':'주봉','1M':'월봉'};
+ '6h':'6시간','12h':'12시간','1d':'일봉','2d':'2일봉','3d':'3일봉','1w':'주봉','1M':'월봉'};
 // Search window is an explicit per-search parameter, never a global
 // indicator or trading setting. Weekly/monthly keep their original limits.
 function indicatorPatternConfig(tf,searchWindow=60){
@@ -12361,7 +12375,7 @@ drawChartDateRange(ctx,a,left,count,plotW,top,priceBottom);
 drawSavedChartShapes(ctx,a,left,count,plotW,top,priceBottom);
 // The pre-launch candles have different exchange provenance. Mark the
 // visible spot/futures combination without modifying any trading signals.
-if(isSecondsChartTf()||['1d','1w','1M'].includes($('tf').value)&&data.some(b=>b.source==='spot')){
+if(isSecondsChartTf()||['1d','2d','3d','1w','1M'].includes($('tf').value)&&data.some(b=>b.source==='spot')){
  const hasFutures=data.some(b=>b.source!=='spot');
  const sourceText=$('tf').value==='30s'?'BTCUSDT 선물 · 30초봉':isSpotSecondsTf()?'BTCUSDT 현물 · 1초봉':hasFutures?'BTCUSDT · 2019-09-09 이전 현물 / 이후 선물':'BTCUSDT 현물 · 선물 상장 이전';
  ctx.save();ctx.font='bold 10px sans-serif';
@@ -14814,7 +14828,7 @@ $('myApiClear').onclick=()=>{
 };
 
 $('sheetLong').onclick=()=>request('LONG');$('sheetShort').onclick=()=>request('SHORT');for(const radio of $('entrySheet').querySelectorAll('input[name="orderType"]'))radio.addEventListener('change',updateOrderType);$('sheetCancel').onclick=()=>{$('entrySheet').style.display='none'};$('retry').onclick=()=>{if(patternComparison?.forecastLock&&!persistLockedComparison(true)){alert('저장된 비교창 보관 실패 · 새로고침 중단');return;}saveLastVisibleScreen(true);savePaperState();const url=new URL(window.location.href);url.searchParams.set('app_refresh',String(Date.now()));window.location.replace(url.toString())};$('demo').onclick=startDemo;
-$('tf').onchange=()=>{viewOffset=0;resetStableChartScale();crosshairIndex=null;futureCrosshairSlot=null;crosshairPrice=null;$('candleTime').textContent='';chartJumpSegment=null;if($('tf').value==='1d')void loadDailyHistory();if(isSpotSecondsTf())void refreshSpotSecondChart();syncFuturesThirtyChart();render();
+$('tf').onchange=()=>{viewOffset=0;resetStableChartScale();crosshairIndex=null;futureCrosshairSlot=null;crosshairPrice=null;$('candleTime').textContent='';chartJumpSegment=null;if($('tf').value==='1d'||isMultiDayChart($('tf').value))void loadDailyHistory();if(isSpotSecondsTf())void refreshSpotSecondChart();syncFuturesThirtyChart();render();
  requestAnimationFrame(()=>{draw();drawRmi()});
 };$('long').onclick=()=>showOrderSheet('LONG');$('short').onclick=()=>showOrderSheet('SHORT');$('close').onclick=()=>{const p=allPaperPositions().find(x=>x.id===selectedPaperPositionId);if(!p)return;const number=hedgePositions[p.side].findIndex(x=>x.id===p.id)+1;if(confirm('가상 '+(p.side==='LONG'?'롱':'숏')+' #'+number+' 포지션 한 개만 현재가로 청산할까요?'))closePositionById(p.id,'선택 포지션 수동 청산')};$('cancel').onclick=()=>{if(!pendingOrders.length)return;if(!confirm('수동 미체결 주문 '+pendingOrders.length+'건을 모두 취소할까요?'))return;const count=pendingOrders.length;pendingOrders=[];add('가상 지정가 미체결 '+count+'건 모두 취소 · 예약 증거금 반환');savePaperState();render()};$('clear').onclick=()=>{logs=[];renderLogs();savePaperState()};
 $('paperStatsReset').onclick=()=>{
