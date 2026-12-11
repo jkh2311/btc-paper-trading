@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261211-forecast-storage-v35"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261211-fx-calculator-v36"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2217,7 +2217,7 @@ header.app-header .hanine-premium[data-kind="error"]{color:#b7c3d2;border-color:
 <div id="indicatorPatternMatches" style="display:grid;gap:6px;margin-top:7px"></div>
 </div></div></div></div></div><div id="focusRmiDivider" role="separator" aria-label="거래량과 RMI 사이 높이 조절" aria-orientation="horizontal" tabindex="0"></div><div class="indicator-label"><span id="rmiSignalReadyLabel" style="color:#ffc857;font-weight:700;margin-left:6px" hidden>🟡 LONG 신호준비</span></div><canvas id="rmiChart" style="height:130px"></canvas><div id="disparityStageInspector" hidden style="position:absolute;z-index:9;display:none;left:7px;align-items:center;gap:5px;max-width:calc(100% - 98px);font-size:10px;pointer-events:auto"><span id="disparityStageInspectorText" style="background:#091729ec;border:1px solid #6787a2;border-radius:5px;padding:4px 5px;color:#dce8f6;white-space:nowrap"></span><button id="disparityStageSave" type="button" style="font-size:10px;min-width:35px;padding:3px 6px;background:#173c38;color:#8df3ba;border:1px solid #408876;border-radius:5px">저장</button><button id="disparityStageDelete" type="button" hidden style="font-size:10px;min-width:35px;padding:3px 6px;background:#43212d;color:#ff9eb3;border:1px solid #ad5c72;border-radius:5px">삭제</button></div></div></div>
  <div id="candleTime" class="muted candle-info"></div>
- <div class="chart-tools"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="latest">최신 차트</button><button id="expandChartBtn" type="button" aria-label="차트 크게 보기">⛶ 확대</button><button id="positionCalcOpen" type="button" aria-haspopup="dialog" aria-controls="positionCalcDialog">계산기</button></div>
+ <div class="chart-tools"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="latest">최신 차트</button><button id="expandChartBtn" type="button" aria-label="차트 크게 보기">⛶ 확대</button><button id="positionCalcOpen" type="button" aria-haspopup="dialog" aria-controls="positionCalcDialog">계산기</button><button id="fxCalcOpen" type="button" aria-haspopup="dialog" aria-controls="fxCalcDialog">환율계산기</button></div>
  <div id="range" style="display:none"></div><div id="chartHint" style="display:none"></div><p id="selected" style="display:none"></p>
  <div id="entrySheet" class="card" style="display:none"><b id="sheetPrice">실제 BTCUSDT 주문</b><div class="order-types"><label><input type="radio" name="orderType" value="limit" checked> 지정가</label><label><input type="radio" name="orderType" value="market"> 시장가</label><label id="entryPostOnlyLabel"><input type="checkbox" id="entryPostOnly" checked> Post Only</label></div><label id="limitLabel" for="limitPrice">지정가 (USDT)</label><input id="limitPrice" type="number" min="0.01" step="0.1" inputmode="decimal" placeholder="원하는 진입 가격"><p id="orderHelp" class="muted" style="font-size:11px">지정가 주문은 바이낸스에 실제 전송됩니다.</p><div class="row"><button class="buy" id="sheetLong">롱 진입</button><button class="sell" id="sheetShort">숏 진입</button><button id="sheetCancel">닫기</button></div></div>
  <div class="account-strip"><div><small id="balanceSummaryLabel">실제 사용 가능 잔고</small><strong id="balanceSummary">—</strong></div><div><small id="pnlSummaryLabel">미실현 손익 (원화 추정)</small><strong id="pnlSummary">—</strong></div></div>
@@ -14878,7 +14878,7 @@ $('sizeMode').addEventListener('change',()=>{syncSizeMode();calc();savePaperStat
  const choice=$('chartPriceOrderChoice'),sheet=$('entrySheet');
  return !!(choice&&!choice.hidden||sheet&&sheet.classList.contains('chart-price-entry-sheet')&&sheet.style.display!=='none'||window.btcReservationEditorOpen?.());
 }
-async function checkAppUpdate(){if(document.visibilityState==='hidden')return;try{const url=new URL(window.location.href);url.searchParams.set('update_check',String(Date.now()));const response=await fetch(url.toString(),{cache:'no-store'});if(!response.ok)return;const html=await response.text();const match=html.match(/<meta name="btc-app-build" content="([^"]+)"/);const current=document.querySelector('meta[name="btc-app-build"]')?.content;if(match&&current&&match[1]!==current){if(patternComparison&&!$('patternCompare')?.hidden)return;if(chartOrderDraftOpen()||$('positionCalcDialog')?.open)return;saveLastVisibleScreen(true);savePaperState();const next=new URL(window.location.href);next.searchParams.delete('update_check');next.searchParams.set('app_refresh',String(Date.now()));if(window.btcPcAutoPrepareUpdate?.(next.searchParams.get('app_refresh'))===false)return;window.location.replace(next.toString())}}catch(e){console.warn('앱 업데이트 확인 실패',e)}}
+async function checkAppUpdate(){if(document.visibilityState==='hidden')return;try{const url=new URL(window.location.href);url.searchParams.set('update_check',String(Date.now()));const response=await fetch(url.toString(),{cache:'no-store'});if(!response.ok)return;const html=await response.text();const match=html.match(/<meta name="btc-app-build" content="([^"]+)"/);const current=document.querySelector('meta[name="btc-app-build"]')?.content;if(match&&current&&match[1]!==current){if(patternComparison&&!$('patternCompare')?.hidden)return;if(chartOrderDraftOpen()||$('positionCalcDialog')?.open||$('fxCalcDialog')?.open)return;saveLastVisibleScreen(true);savePaperState();const next=new URL(window.location.href);next.searchParams.delete('update_check');next.searchParams.set('app_refresh',String(Date.now()));if(window.btcPcAutoPrepareUpdate?.(next.searchParams.get('app_refresh'))===false)return;window.location.replace(next.toString())}}catch(e){console.warn('앱 업데이트 확인 실패',e)}}
 
 // Local-only RMI alert. A system notification can be shown while the PWA's
 // JavaScript is running; iOS may suspend it when the screen is locked.
@@ -17234,7 +17234,7 @@ resumeState();renderState();
   const mainStrategy=$('expandedRmiStrategy').cloneNode(true);
   mainStrategy.id='pcMainRmiStrategy';
   mainStrategy.setAttribute('aria-label','메인 차트 RMI 신호 전략');
-  actions.append(mainStrategy, $('positionCalcOpen'));
+  actions.append(mainStrategy, $('positionCalcOpen'), $('fxCalcOpen'));
   bindChartRmiStrategy(mainStrategy);
   toolbar.append(strategy, actions);
 
@@ -17736,4 +17736,47 @@ html.hanine-ipad-desktop.ipad-main-fullscreen body:not(.chart-focus-mode):not(.n
 html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #patternMainEntryBackdrop{position:fixed!important;inset:0!important;z-index:2147483002!important}
 html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entrySheet{position:fixed!important;z-index:2147483003!important;height:auto!important;max-height:calc(100dvh - 30px)!important;visibility:visible!important;pointer-events:auto!important;touch-action:auto!important}
 </style>
-</body></html>
+<style>
+#fxCalcOpen{white-space:nowrap;touch-action:manipulation;width:auto!important;min-width:0!important;padding-inline:6px!important}
+#fxCalcDialog{color-scheme:dark;width:min(390px,calc(100% - 24px));box-sizing:border-box;margin:auto;padding:16px;border:1px solid #597591;border-radius:14px;background:#14243a;color:#e6efff;max-height:90dvh;overflow:auto}
+#fxCalcDialog::backdrop{background:#030913c9}
+#fxCalcDialog label{display:block;margin:12px 0;color:#b8c9dd;font-size:13px}
+#fxCalcDialog input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;font-size:20px;background:#203952;color:#eff6ff;border:1px solid #57728e;border-radius:7px}
+#fxCalcDialog button{width:auto;min-height:32px;padding:5px 10px;background:#294863;border:1px solid #6284a3;border-radius:7px;color:#eff6ff}
+#fxCalcDialog .fx-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#fxCalcStatus{font-size:12px;line-height:1.5;color:#b8c9dd}
+</style>
+<dialog id="fxCalcDialog" aria-labelledby="fxCalcTitle">
+<div class="fx-head"><strong id="fxCalcTitle">USD ↔ KRW 환율계산기</strong><button id="fxCalcClose" type="button">✕ 닫기</button></div>
+<p id="fxCalcRate" aria-live="polite">환율 조회 중</p>
+<label>미국 달러 (USD)<input id="fxCalcUsd" type="number" min="0" step="any" inputmode="decimal" value="100"></label>
+<label>대한민국 원 (KRW)<input id="fxCalcKrw" type="number" min="0" step="any" inputmode="decimal" placeholder="환산 금액"></label>
+<output id="fxCalcResult" aria-live="polite"></output>
+<p id="fxCalcStatus" role="status"></p><button id="fxCalcRefresh" type="button">환율 새로고침</button>
+<p style="font-size:11px;color:#b8c9dd">Coinbase USD/KRW 참고 환율 · 은행 환전 수수료 미포함 · USDT 시세와 다를 수 있음</p>
+</dialog>
+<script>
+(function(){
+ const el=id=>document.getElementById(id),d=el('fxCalcDialog'),usd=el('fxCalcUsd'),krw=el('fxCalcKrw'),status=el('fxCalcStatus');
+ let rate=0,at=0,source='usd',busy=false,timer=null,failed=false;
+ const fmt=(v,digits)=>v.toLocaleString('ko-KR',{maximumFractionDigits:digits});
+ function convert(){
+  const input=source==='usd'?usd:krw,other=source==='usd'?krw:usd,n=Number(input.value);
+  if(!rate||input.value===''||!Number.isFinite(n)||n<0){other.value='';el('fxCalcResult').textContent='';return;}
+  const value=source==='usd'?n*rate:n/rate;if(!Number.isFinite(value)){other.value='';return;}
+  other.value=String(Number(value.toFixed(source==='usd'?0:2)));
+  el('fxCalcResult').textContent=source==='usd'?'₩ '+fmt(value,0):'$ '+fmt(value,2);
+ }
+ async function refresh(){
+  if(busy||!d.open)return;busy=true;el('fxCalcRefresh').disabled=true;
+  try{const res=await fetch('https://api.coinbase.com/v2/exchange-rates?currency=USD',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!res.ok)throw Error('HTTP '+res.status);
+   const json=await res.json(),v=Number(json?.data?.rates?.KRW);if(json?.data?.currency!=='USD'||!Number.isFinite(v)||v<=0)throw Error('환율 응답 오류');
+   rate=v;at=Date.now();failed=false;el('fxCalcRate').textContent='1 USD = '+fmt(rate,2)+' KRW';convert();
+  }catch(_){failed=true;}
+  finally{busy=false;el('fxCalcRefresh').disabled=false;status.textContent=(failed?'조회 실패 · ':'')+(at?(failed?'마지막 수신값 사용 · ':'마지막 수신 ')+new Date(at).toLocaleString('ko-KR'):'환율을 가져오지 못했습니다. 다시 시도하세요.');}
+ }
+ usd.addEventListener('input',()=>{source='usd';convert()});krw.addEventListener('input',()=>{source='krw';convert()});
+ el('fxCalcOpen').addEventListener('click',()=>{if(!d.open){d.showModal();refresh();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)refresh()},60000);}});
+ el('fxCalcClose').addEventListener('click',()=>d.close());el('fxCalcRefresh').addEventListener('click',refresh);d.addEventListener('close',()=>{clearInterval(timer);timer=null;});
+})();
+</script></body></html>
