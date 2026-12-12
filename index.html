@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261213-price-simulation-live-ranking-v53"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261213-price-simulation-shared-v54"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -9245,7 +9245,7 @@ function refreshPatternComparisonCandles(){
   if(Number.isFinite(saved.inspect))view.inspectIndex=patternCompareNearestIndex(merged,saved.inspect);
  }
 }
-let patternSimulationEnabled=false;
+let patternSimulationEnabled=false,mainSimulationLock=null;
 function patternPriceSimulation(bars,index,tf,count,state){
  const warm=bars.slice(Math.max(0,index-264),index+1),n=warm.length;
  if(n<221||warm.some((b,i)=>!(b.c>0&&b.o>0&&b.h>=Math.max(b.o,b.c)&&b.l>0&&b.l<=Math.min(b.o,b.c))||(i&&b.t!==nextCandleTime(tf,warm[i-1].t,1))))return null;
@@ -9457,11 +9457,12 @@ function renderPatternComparison(){
       signalOrigin=state.forecastLock.time;
       }else if(simulation){
       const frozen=state.simulationFrozen;
-      if(frozen&&frozen.tf===displayTf){
-       scenario=patternLockedReplay(frozen,bar.t,displayTf);
+      if(frozen){
+       scenario=simulationReplayForBars(frozen,source.slice(0,index+1),displayTf);
        signalOrigin=frozen.time;
       }else if(!frozen){
-       scenario=patternPriceSimulation(source,index,displayTf,state.forecastBars,state);
+       if(!state.simulationList)scenario=patternPriceSimulation(source,index,displayTf,state.forecastBars,state);
+       else {const batch=state.simulationList,z=patternSimulationScenario(batch.warm,batch.tf,batch.list[state.simulationChoice||0]);scenario=simulationReplayForBars({tf:batch.tf,time:batch.time,scenario:z,fib:patternCompareProjectedFibLevels(batch.warm,z.prices)},source.slice(0,index+1),displayTf);signalOrigin=batch.time;}
       }
       if(!scenario)$('patternCompareDisplayTfStatus').textContent=frozen?'고정 예측 범위 또는 시간봉 불일치 · 고정 해제 후 재계산':'가격 시뮬레이션: 연속 221봉 이상 필요';
      }else if(reference||recalled){
@@ -10368,6 +10369,18 @@ function patternResampleLockedReplay(lock,time,tf){
  const frozenFib=lock.fib?target.map(t=>{const row=Array.from({length:7},(_,i)=>sample(lock.fib.map(v=>v?.[i]),t));return row.every(Number.isFinite)?row:null;}):null;
  return {...z,locked:true,prices,ma,bb,ohlc:[],frozenFib,available:prices.length-1,interpolated:true};
 }
+function simulationReplayForBars(lock,bars,tf){
+ if(!lock||!bars?.length)return null;
+ const tail=bars.at(-1).t;
+ if(lock.tf===tf)return patternLockedReplay(lock,tail,tf);
+ const z=lock.scenario,times=z.prices.map((_,k)=>nextCandleTime(lock.tf,lock.time,k));
+ const sample=t=>{if(t<times[0]||t>times.at(-1))return null;let i=0;while(i+1<times.length&&times[i+1]<=t)i++;return i===times.length-1?z.prices[i]:z.prices[i]+(z.prices[i+1]-z.prices[i])*(t-times[i])/(times[i+1]-times[i]);};
+ const prices=[sample(tail)??bars.at(-1).c];
+ for(let k=1;k<=PATTERN_COMPARE_MAX_FUTURE;k++){const p=sample(nextCandleTime(tf,tail,k));if(p===null)break;prices.push(p);}
+ if(prices.length<2)return null;
+ const history=bars.slice(-500),scenario=patternCompareScenarioFromPrices(history,history.length-1,tf,{},prices);
+ return {...scenario,priceSimulation:true,blend50:false,locked:true,interpolated:true,frozenFib:patternCompareProjectedFibLevels(history,prices)};
+}
 function patternSimulationAccuracy(lock,bars,tf,now=Date.now()){
  if(!lock||lock.tf!==tf)return null;
  const predicted=lock.scenario.ohlc||[],actual=new Map(bars.map(b=>[b.t,b]));
@@ -10589,27 +10602,27 @@ function initPatternComparison(){
    if(!batch||!batch.list[choice]||batch.tf!==state.simulationFrozen.tf||batch.time!==state.simulationFrozen.time){e.target.value=String(state.simulationChoice||0);return;}
    const z=patternSimulationScenario(batch.warm,batch.tf,batch.list[choice]);
    state.simulationFrozen={tf:batch.tf,time:batch.time,scenario:z,validationScale:patternSimulationValidationScale(batch.warm),fib:patternCompareProjectedFibLevels(batch.warm,z.prices)};
-  }else if(batch?.list[choice]){
-   const z=patternSimulationScenario(batch.warm,batch.tf,batch.list[choice]);
-   state.simulationFrozen={tf:batch.tf,time:batch.time,scenario:z,validationScale:patternSimulationValidationScale(batch.warm),fib:patternCompareProjectedFibLevels(batch.warm,z.prices)};
   }
-  state.simulationChoice=choice;state.views.current.replayKey=null;renderPatternComparison();
+  mainSimulationLock=state.simulationFrozen||null;
+  state.simulationChoice=choice;state.views.current.replayKey=null;renderPatternComparison();draw();
  });
  $('patternSimulationFreeze')?.addEventListener('click',()=>{
   const state=patternComparison;if(!state||!patternSimulationEnabled||state.forecastLock||patternManualBusy)return;
   const view=state.views.current;
   if(state.simulationFrozen){state.simulationFrozen=null;}
   else{
-   const z=view.replayScenario,tf=patternDisplayTf(state),bar=patternDisplayBars(state)[patternCompareLimit(view)];
+   const batch=state.simulationList;if(!batch?.list[state.simulationChoice||0])return;
+   const z=patternSimulationScenario(batch.warm,batch.tf,batch.list[state.simulationChoice||0]),tf=batch.tf,bar=batch.warm.at(-1);
    if(!z?.priceSimulation||!bar||!z.available)return;
    const source=patternDisplayBars(state),index=patternCompareLimit(view);
-   state.simulationFrozen={tf,time:bar.t,scenario:JSON.parse(JSON.stringify(z)),validationScale:patternSimulationValidationScale(source.slice(0,index+1)),fib:patternCompareProjectedFibLevels(source.slice(Math.max(0,index-264),index+1),z.prices)};
+   state.simulationFrozen={tf,time:bar.t,scenario:JSON.parse(JSON.stringify(z)),validationScale:patternSimulationValidationScale(batch.warm),fib:patternCompareProjectedFibLevels(batch.warm,z.prices)};
   }
-  view.replayKey=null;renderPatternComparison();
+  mainSimulationLock=state.simulationFrozen||null;if(!mainSimulationLock)state.simulationList=null;
+  view.replayKey=null;renderPatternComparison();draw();
  });
  $('patternSimulationToggle')?.addEventListener('click',()=>{
   if(!patternComparison||patternComparison.forecastLock||patternManualBusy)return;
-  patternSimulationEnabled=!patternSimulationEnabled;
+  patternSimulationEnabled=!patternSimulationEnabled;mainSimulationLock=null;
   patternComparison.simulationFrozen=null;patternComparison.simulationList=null;patternComparison.simulationChoice=0;
   const b=$('patternSimulationToggle');b.textContent='가격 시뮬레이션 '+(patternSimulationEnabled?'ON':'OFF');b.setAttribute('aria-pressed',String(patternSimulationEnabled));
   patternComparison.slotDraftSaved=null;patternComparison.views.current.replayKey=null;renderPatternComparison();
@@ -12463,7 +12476,8 @@ const levels=[...liveLevels,...paperLevels,...(chartJumpSegment?[]:realReservati
 // be tens of thousands of dollars away. Do not compress historical candles
 // merely to keep that off-screen trading level in the fitted price range.
 const mainTf=$('tf').value;
-const requestedForecastLayers=slotMode?activeSlots.map(v=>({slot:v.n,selection:v.snapshot.selection,
+const simulationMain=mainSimulationLock&&simulationReplayForBars(mainSimulationLock,a,mainTf);
+const requestedForecastLayers=mainSimulationLock?(simulationMain?[{slot:0,selection:null,lock:{tf:mainTf,time:a.at(-1).t,scenario:simulationMain,fib:simulationMain.frozenFib},signalSource:null}]:[]):slotMode?activeSlots.map(v=>({slot:v.n,selection:v.snapshot.selection,
  original:v.snapshot.forecast,lock:savedSlotMainForecast(v,a,mainTf),signalSource:v.snapshot.selection.forecastSignals})):
  selectedForecast?[{slot:0,selection:selectedForecast,original:chartPeerCaptured?.forecast,lock:sharedSelectedForecast(a,mainTf)}]:[];
 const sharedLayers=requestedForecastLayers.filter(v=>v.lock)
