@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261213-multi-ma-horizon-v41"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261213-multi-ma-volatility-v42"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -9270,14 +9270,25 @@ function multiMaForecast(source,index,tf,requested){
  for(const m of pool){if(matches.every(x=>Math.abs(x.i-m.i)>=30))matches.push(m);if(matches.length===20)break;}
  if(matches.length<5)return null;
  const weights=matches.map(m=>1/(.1+m.d)),total=weights.reduce((a,b)=>a+b,0);
- const prices=[bars[last].c],ohlc=[];
+ const prices=[bars[last].c],ohlc=[],steps=[];
  for(let k=1;k<=horizon;k++){
   const activeWeight=matches.reduce((sum,m,j)=>sum+(m.available>=k?weights[j]:0),0);if(matches.filter(m=>m.available>=k).length<5)break;
-  let move=0,up=0,down=0;
-  for(let j=0;j<matches.length;j++){if(matches[j].available<k)continue;const i=matches[j].i+k,b=bars[i],prev=bars[i-1],w=weights[j]/activeWeight;move+=w*Math.log(b.c/prev.c);up+=w*Math.max(0,b.h/Math.max(b.o,b.c)-1);down+=w*Math.max(0,1-b.l/Math.min(b.o,b.c));}
+  let move=0,up=0,down=0,second=0;
+  for(let j=0;j<matches.length;j++){if(matches[j].available<k)continue;const i=matches[j].i+k,b=bars[i],prev=bars[i-1],w=weights[j]/activeWeight;const ret=Math.log(b.c/prev.c);move+=w*ret;second+=w*ret*ret;up+=w*Math.max(0,b.h/Math.max(b.o,b.c)-1);down+=w*Math.max(0,1-b.l/Math.min(b.o,b.c));}
   const o=prices.at(-1),c=o*Math.exp(move);if(!(c>0&&Number.isFinite(c)&&Number.isFinite(up)&&Number.isFinite(down)))return null;
-  prices.push(c);ohlc.push({t:nextCandleTime(tf,bars[last].t,k),o,c,h:Math.max(o,c)*(1+up),l:Math.min(o,c)*Math.max(.0001,1-down),projected:true});
+  prices.push(c);steps.push({up,down,spread:Math.sqrt(Math.max(0,second-move*move))});
  }
+ if(prices.length<2)return null;
+ const recent=bars.slice(-121),returns=recent.slice(1).map((b,i)=>Math.log(b.c/recent[i].c));
+ const rms=Math.sqrt(returns.reduce((s,v)=>s+v*v,0)/Math.max(1,returns.length));
+ // Bounded deterministic excursions around the ensemble center, not a copied candle path.
+ for(let start=1;start<prices.length;start+=8){
+  const len=Math.min(8,prices.length-start),offsets=[];
+  for(let j=0;j<len;j++){const k=start+j,step=steps[k-1],amp=Math.min(.12,Math.max(rms,step.spread)*1.4);offsets.push(amp*Math.sin(2*Math.PI*(j+1)/(len+1)));}
+  const mean=offsets.reduce((a,b)=>a+b,0)/len;
+  for(let j=0;j<len;j++)prices[start+j]*=Math.exp(offsets[j]-mean);
+ }
+ for(let k=1;k<prices.length;k++){const o=prices[k-1],c=prices[k],step=steps[k-1],wick=Math.min(.08,Math.max(rms,step.spread)*.45);ohlc.push({t:nextCandleTime(tf,bars[last].t,k),o,c,h:Math.max(o,c)*(1+Math.max(step.up,wick)),l:Math.min(o,c)*Math.max(.0001,1-Math.max(step.down,wick)),projected:true});}
  return {...patternCompareScenarioFromPrices(bars,last,tf,{},prices),ohlc,ma200Inverse:true,multiMa:true,blend50:false,matchCount:matches.length};
 }
 function nativePatternReference(state,tf){
