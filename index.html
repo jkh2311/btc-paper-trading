@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261213-price-simulation-list-v46"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261213-price-simulation-independent-v47"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -8017,9 +8017,8 @@ function drawPatternCompareProjectedFib(ctx,levels,X,Y,first,last,left,right,top
 }
 // Read-only signal annotations. Always compute on genuine historical or
 // current closed candles, never on generated forecast prices.
-function patternCompareSignalEvents(bars,tf,start,end){
+function patternCompareSignalEvents(bars,tf,start,end,asOf=Date.now()-1800){
  if(!Array.isArray(bars)||end<=start||bars.length<23)return [];
- const asOf=Date.now()-1800;
  const events=[];
  const rmi=chartRmiZoneMarkers(bars,start,end,asOf,tf);
  for(const mark of rmi){
@@ -8133,6 +8132,7 @@ function projectPatternSignalSource(source,scenario,tf,tail,origin){
 }
 function patternForecastSignalPoints(state,scenario,tf,tail,origin){
  if(!scenario?.prices||scenario.prices.length<2||!Number.isFinite(origin)||!Number.isFinite(tail))return [];
+ if(scenario.priceSimulation)return projectPatternSignalSource({tf,marks:scenario.simulationMarks||[]},scenario,tf,tail,origin);
  const horizon=nextCandleTime(tf,tail,scenario.prices.length-1);
  const recalled=matchingSlotDraftSnapshot(state,tf);
  const source=recalled?recalled.selection.forecastSignals:patternForecastSignalSource(state,tf,origin,horizon);
@@ -9283,7 +9283,12 @@ function patternPriceSimulation(bars,index,tf,count,state){
  return patternSimulationScenario(warm,tf,list[Math.min(list.length-1,state?.simulationChoice||0)]);
 }
 function patternSimulationScenario(warm,tf,item){
- return {...patternCompareScenarioFromPrices(warm,warm.length-1,tf,{},item.prices),ohlc:item.ohlc,priceSimulation:true,blend50:false};
+ const volume=warm.slice(-60).reduce((a,b)=>a+(Number(b.v)||0),0)/60;
+ const future=item.ohlc.map(b=>({...b,v:volume>0?volume:1}));
+ const combined=warm.concat(future),origin=warm.at(-1).t;
+ const events=patternCompareSignalEvents(combined,tf,warm.length,combined.length,nextCandleTime(tf,combined.at(-1).t,2));
+ const simulationMarks=events.map(m=>({...m,step:m.i-warm.length+1,elapsed:combined[m.i].t-origin}));
+ return {...patternCompareScenarioFromPrices(warm,warm.length-1,tf,{},item.prices),ohlc:item.ohlc,simulationMarks,priceSimulation:true,blend50:false};
 }
 function nativePatternReference(state,tf){
  const time=patternHistoricalMatchTime(state);
@@ -9415,9 +9420,9 @@ function renderPatternComparison(){
    const browsePast=index<source.length-1;
    const unlocked=state.forecastLock?.tf!==displayTf;
    const recalled=matchingSlotDraftSnapshot(state,displayTf);
-   const simulation=patternSimulationEnabled&&unlocked&&!recalled;
+   const simulation=patternSimulationEnabled&&unlocked;
    const reference=!simulation&&!browsePast&&unlocked&&!recalled?nativePatternReference(state,displayTf):null;
-   const replayKey=[simulation,state.simulationChoice,state.simulationFrozen?.time,index,displayTf,reference?.key,state.rank,state.manualReference?.time,state.manualReference?.startedAt,
+   const replayKey=[simulation,state.simulationChoice,state.simulationFrozen?.time,index,displayTf,reference?.key,simulation?null:state.rank,simulation?null:state.manualReference?.time,simulation?null:state.manualReference?.startedAt,
     state.forecastLock?.time,state.projectionAnchor?.time,state.forecastBars,state.forecastBlend??patternCompareBlendEnabled,state.forecastEditSlot,bar.t,bar.c].join('|');
    if(view.replayKey!==replayKey||view.replaySource!==source){
     let scenario=null,signalOrigin=bar.t;
@@ -9475,7 +9480,7 @@ function renderPatternComparison(){
     (replay?.priceSimulation?' · 가격 시뮬레이션 (실험)':' · '+SIMILAR_PATTERN_LABELS[displayTf]+' 실제 과거 캔들 기준 예측'))+
    (replay?' · 이후 자료 '+replay.available+'봉'+
     (replay.interpolated?' (중간값 보간)':'')+
-    ' · 예측 신호: 과거 '+SIMILAR_PATTERN_LABELS[patternHistoricalTf(state)]+' 참고':'')+
+    (replay.priceSimulation?' · 예측 신호: 시뮬레이션 자체 계산':' · 예측 신호: 과거 '+SIMILAR_PATTERN_LABELS[patternHistoricalTf(state)]+' 참고'):'')+
    (inspected?' · 선택 종가 '+inspected.c.toLocaleString('en-US',{maximumFractionDigits:2}):'');
 
  }
