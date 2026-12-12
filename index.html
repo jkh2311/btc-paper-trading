@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261213-price-simulation-independent-v47"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261213-price-simulation-ranking-v48"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -9261,6 +9261,9 @@ function patternPriceSimulation(bars,index,tf,count,state){
  const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
  const slopes=periods.map(p=>(mean(closes.slice(-p))-mean(closes.slice(-p-10,-10)))/anchor/10);
  const candidates=[];
+ const look=Math.min(30,h),recentTrend=Math.log(anchor/closes.at(-1-look))/Math.sqrt(look)/sigma;
+ const targetTrend=clamp(.65*recentTrend+.35*lean,-2,2);
+ const initialSpread=(mean(closes.slice(-20))-mean(closes.slice(-200)))/anchor/sigma;
  for(let j=0;j<128;j++){
   const q=closes.slice(-200),sums=periods.map(p=>mean(q.slice(-p))*p),prices=[anchor],ohlc=[];let score=0,energy=0,prevMove=0;
   for(let k=1;k<=h;k++){
@@ -9274,12 +9277,21 @@ function patternPriceSimulation(bars,index,tf,count,state){
    const u=Math.min(atr*2,wickUp[Math.floor(rand()*60)]),d=Math.min(.9,atr*2,wickDown[Math.floor(rand()*60)]);
    ohlc.push({t:nextCandleTime(tf,warm.at(-1).t,k),o,c,h:Math.max(o,c)*(1+u),l:Math.min(o,c)*(1-d),projected:true});
   }
-  score=score/h+2*(Math.sqrt(energy/h)/sigma-1)**2;
-  if(prices.length===h+1&&Number.isFinite(score))candidates.push({prices,ohlc,score});
+  if(prices.length!==h+1)continue;
+  const trendError=(Math.log(prices[look]/anchor)/Math.sqrt(look)/sigma-targetTrend)**2;
+  const joined=closes.concat(prices.slice(1,look+1));
+  const spread=(mean(joined.slice(-20))-mean(joined.slice(-200)))/prices[look]/sigma;
+  const spreadError=((spread-initialSpread)/(1+Math.abs(initialSpread)))**2;
+  const range=mean(ohlc.map(b=>(b.h-b.l)/b.c));
+  const volatilityError=(Math.sqrt(energy/h)/sigma-1)**2;
+  const rangeError=(range/Math.max(atr,.00001)-1)**2;
+  const scoreParts={ma:score/h,trend:trendError,spread:spreadError,volatility:volatilityError,range:rangeError};
+  score=3*scoreParts.ma+.25*trendError+.15*spreadError+2*volatilityError+rangeError;
+  if(Number.isFinite(score))candidates.push({prices,ohlc,score,scoreParts});
  }
  if(!candidates.length)return null;
  candidates.sort((a,b)=>a.score-b.score);
- const list=candidates.slice(0,30);if(state)state.simulationList={tf,time:warm.at(-1).t,warm,list};
+ const list=candidates.slice(0,30).map((item,i)=>({...item,rank:i+1,fit:100/(1+item.score),change:(item.prices.at(-1)/anchor-1)*100}));if(state)state.simulationList={tf,time:warm.at(-1).t,warm,list};
  return patternSimulationScenario(warm,tf,list[Math.min(list.length-1,state?.simulationChoice||0)]);
 }
 function patternSimulationScenario(warm,tf,item){
@@ -10081,7 +10093,7 @@ function patternParseKst(date,time){
 function syncPatternForecastControls(state){
  refreshPatternForecastRecall(state);
  const locked=!!state.forecastLock;
- const list=$('patternSimulationList');if(list){list.disabled=locked||patternManualBusy||!patternSimulationEnabled;list.value=String(state.simulationChoice||0);}
+ const list=$('patternSimulationList');if(list){const batch=state.simulationList?.list||[];list.disabled=locked||patternManualBusy||!patternSimulationEnabled;for(let i=0;i<list.options.length;i++){const item=batch[i];list.options[i].textContent=item?`${i+1}위 · 적합도 ${item.fit.toFixed(1)}점 · ${item.change>=0?'+':''}${item.change.toFixed(2)}%`:`${i+1}위 · 계산 대기`;list.options[i].disabled=!item;}list.title='모델 적합도 점수 (실제 적중 확률 아님) · 예측 마지막 종가 변화율';list.value=String(state.simulationChoice||0);}
  const freeze=$('patternSimulationFreeze');
  if(freeze){freeze.disabled=locked||patternManualBusy||!patternSimulationEnabled;freeze.textContent=state.simulationFrozen?'고정 해제':'예측 고정';freeze.setAttribute('aria-pressed',String(!!state.simulationFrozen));}
  const edit=state.forecastEditSlot;
