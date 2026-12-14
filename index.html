@@ -8454,11 +8454,6 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
     }
     forecastLine(scenario.prices,'rgba(228,233,245,.54)',1);
    }else{
-    // Solid OHLC bodies; the forecast boundary and dashed lines identify projections.
-    for(let k=1;k<= (scenario.ohlc?.length||0)&&k<=futureCount;k++){
-     const x=F(k);if(x<left-10||x>left+pw+10)continue;
-     drawSolidForecastCandle(ctx,scenario.ohlc[k-1],x,pw/slots,Y);
-    }
     // Historical subsequent percentage change is re-anchored to today's
     // close; its direction agrees with the real historical continuation.
     forecastLine(scenario.prices,patternComparison?.forecastEditSlot===2?forecastSlotColor(2):'#ffd780',2.8);
@@ -12285,11 +12280,6 @@ function sharedForecastPoints(lock,a,tf,left,bw,plotW){
  }
  return points;
 }
-function drawSolidForecastCandle(ctx,v,x,bw,y){
- if(!v||![v.o,v.h,v.l,v.c].every(Number.isFinite))return;
- ctx.save();ctx.globalAlpha=1;ctx.setLineDash([]);ctx.strokeStyle=ctx.fillStyle=v.c>=v.o?'#26a69a':'#ef5350';ctx.lineWidth=1;
- const w=Math.max(.7,Math.min(12,bw*.66));ctx.beginPath();ctx.moveTo(x,y(v.h));ctx.lineTo(x,y(v.l));ctx.stroke();ctx.fillRect(x-w/2,Math.min(y(v.o),y(v.c)),w,Math.max(1,Math.abs(y(v.o)-y(v.c))));ctx.restore();
-}
 function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEdge,slot=0,multiple=false,labelRow=0){
  if(!lock||!points.length)return;
  const z=lock.scenario,edge=Math.max(0,Math.min(plotW,futureEdge));
@@ -12302,7 +12292,6 @@ function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEd
   const x=k=>points[k-first.k]?.x??first.x+(k-first.k)*step;
   drawPatternCompareProjectedFib(ctx,lock.fib,x,y,first.k,last.k,0,plotW,top,bottom,step);ctx.restore();
  }
- for(const p of points)if(p.k>0)drawSolidForecastCandle(ctx,z.ohlc?.[p.k-1],p.x,bw,y);
  for(const m of z.ma||[])if(chartIndicators['ma'+m.period])line(m.values,m.color,2.3);
  if(chartIndicators.bb)for(const key of ['upper','mid','lower'])line((z.bb||[]).map(v=>v?.[key]),'#63b6a8',2.0);
  const color=forecastSlotColor(slot);
@@ -12365,7 +12354,7 @@ if(!data.length&&!sharedLayers.length){
 if(sharedLayers.length&&verticalZoom===1&&Math.abs(verticalPan)<1e-9){
  for(const {lock,points} of sharedLayers)for(const {k} of points){
   const row=chartIndicators.fib?lock.fib?.[k]:null;
-  for(const price of [lock.scenario.prices[k],lock.scenario.ohlc?.[k-1]?.h,lock.scenario.ohlc?.[k-1]?.l,row?.[0],row?.[6]]){
+  for(const price of [lock.scenario.prices[k],row?.[0],row?.[6]]){
    if(!Number.isFinite(price))continue;
    base.lo=Math.min(base.lo,price);base.hi=Math.max(base.hi,price);
   }
