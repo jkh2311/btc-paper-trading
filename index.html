@@ -8454,36 +8454,21 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
     }
     forecastLine(scenario.prices,'rgba(228,233,245,.54)',1);
    }else{
-    // Scenario-only target candles use source-forecast OHLC envelopes.
-    // Render transparently with dashed edges to distinguish projections
-    // from actual Binance candles, and show the original dashed path.
-    if(scenario.ohlc?.length){
-     const candleW=Math.max(1.3,Math.min(9,pw/slots*.56));
-     for(let k=1;k<=scenario.ohlc.length&&k<=futureCount;k++){
-      const v=scenario.ohlc[k-1],x=F(k);
-      if(!v||x<left-10||x>left+pw+10)continue;
-      const up=v.c>=v.o;
-      ctx.save();ctx.strokeStyle=up?'rgba(104,226,186,.85)':
-       'rgba(255,140,158,.85)';
-      ctx.fillStyle=up?'rgba(48,178,137,.16)':'rgba(240,91,113,.16)';
-      ctx.lineWidth=1;ctx.setLineDash([2,3]);
-      ctx.beginPath();ctx.moveTo(x,Y(v.h));ctx.lineTo(x,Y(v.l));ctx.stroke();
-      const y0=Math.min(Y(v.o),Y(v.c)),bodyH=Math.max(1.3,Math.abs(Y(v.o)-Y(v.c)));
-      ctx.fillRect(x-candleW/2,y0,candleW,bodyH);
-      ctx.strokeRect(x-candleW/2,y0,candleW,bodyH);
-      ctx.restore();
-     }
+    // Solid OHLC bodies; the forecast boundary and dashed lines identify projections.
+    for(let k=1;k<= (scenario.ohlc?.length||0)&&k<=futureCount;k++){
+     const x=F(k);if(x<left-10||x>left+pw+10)continue;
+     drawSolidForecastCandle(ctx,scenario.ohlc[k-1],x,pw/slots,Y);
     }
     // Historical subsequent percentage change is re-anchored to today's
     // close; its direction agrees with the real historical continuation.
-    forecastLine(scenario.prices,patternComparison?.forecastEditSlot===2?forecastSlotColor(2):'rgba(255,215,128,.94)',2.1);
+    forecastLine(scenario.prices,patternComparison?.forecastEditSlot===2?forecastSlotColor(2):'#ffd780',2.8);
    }
    for(const line of projectedMa)
-    forecastLine(line.values,line.color,1.7);
+    forecastLine(line.values,line.color,2.3);
    if(show.bb!==false&&projectedBb?.values)
     for(const key of ['upper','mid','lower'])
      forecastLine(projectedBb.values.map(v=>v[key]),
-      key==='mid'?'rgba(146,225,202,.95)':'rgba(97,186,168,.85)',1.4);
+      key==='mid'?'#92e1ca':'#61baa8',2.0);
    if(scenario.locked)ctx.restore();
   }else{
    ctx.fillStyle='#9aacc5';
@@ -12300,6 +12285,11 @@ function sharedForecastPoints(lock,a,tf,left,bw,plotW){
  }
  return points;
 }
+function drawSolidForecastCandle(ctx,v,x,bw,y){
+ if(!v||![v.o,v.h,v.l,v.c].every(Number.isFinite))return;
+ ctx.save();ctx.globalAlpha=1;ctx.setLineDash([]);ctx.strokeStyle=ctx.fillStyle=v.c>=v.o?'#26a69a':'#ef5350';ctx.lineWidth=1;
+ const w=Math.max(.7,Math.min(12,bw*.66));ctx.beginPath();ctx.moveTo(x,y(v.h));ctx.lineTo(x,y(v.l));ctx.stroke();ctx.fillRect(x-w/2,Math.min(y(v.o),y(v.c)),w,Math.max(1,Math.abs(y(v.o)-y(v.c))));ctx.restore();
+}
 function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEdge,slot=0,multiple=false,labelRow=0){
  if(!lock||!points.length)return;
  const z=lock.scenario,edge=Math.max(0,Math.min(plotW,futureEdge));
@@ -12312,10 +12302,11 @@ function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEd
   const x=k=>points[k-first.k]?.x??first.x+(k-first.k)*step;
   drawPatternCompareProjectedFib(ctx,lock.fib,x,y,first.k,last.k,0,plotW,top,bottom,step);ctx.restore();
  }
- for(const m of z.ma||[])if(chartIndicators['ma'+m.period])line(m.values,m.color,1.4);
- if(chartIndicators.bb)for(const key of ['upper','mid','lower'])line((z.bb||[]).map(v=>v?.[key]),'#63b6a8',1.2);
+ for(const p of points)if(p.k>0)drawSolidForecastCandle(ctx,z.ohlc?.[p.k-1],p.x,bw,y);
+ for(const m of z.ma||[])if(chartIndicators['ma'+m.period])line(m.values,m.color,2.3);
+ if(chartIndicators.bb)for(const key of ['upper','mid','lower'])line((z.bb||[]).map(v=>v?.[key]),'#63b6a8',2.0);
  const color=forecastSlotColor(slot);
- line(z.prices,color,2.2);ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle=color;ctx.fillText((slot?forecastSlotName(slot)+(slot===RANK_FORECAST_SLOT&&lock.rank?' '+lock.rank+'위':''):lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12+(multiple?labelRow*13:0));ctx.restore();
+ line(z.prices,color,2.8);ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle=color;ctx.fillText((slot?forecastSlotName(slot)+(slot===RANK_FORECAST_SLOT&&lock.rank?' '+lock.rank+'위':''):lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12+(multiple?labelRow*13:0));ctx.restore();
 }
 function draw(){updateDailyHistoryJump();updateIntradayHistoryJump();if($('tf').value==='10m')syncTenMinuteCandles();if($('tf').value==='45m')syncFortyFiveMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a||a.length<($('tf').value==='30s'?1:22)){syncChartPriceOrderTap(cv,0,NaN,null);ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=mainChartClampedCount(a,viewCount);let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
 // Stored snapshots are not visibility flags. All unchecked snapshots must
@@ -12374,7 +12365,7 @@ if(!data.length&&!sharedLayers.length){
 if(sharedLayers.length&&verticalZoom===1&&Math.abs(verticalPan)<1e-9){
  for(const {lock,points} of sharedLayers)for(const {k} of points){
   const row=chartIndicators.fib?lock.fib?.[k]:null;
-  for(const price of [lock.scenario.prices[k],row?.[0],row?.[6]]){
+  for(const price of [lock.scenario.prices[k],lock.scenario.ohlc?.[k-1]?.h,lock.scenario.ohlc?.[k-1]?.l,row?.[0],row?.[6]]){
    if(!Number.isFinite(price))continue;
    base.lo=Math.min(base.lo,price);base.hi=Math.max(base.hi,price);
   }
