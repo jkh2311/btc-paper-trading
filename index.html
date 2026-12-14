@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261214-full-five-ten-minute-v65"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261214-all-relative-forecast-v66"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -7621,9 +7621,9 @@ function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical
     anchorIndex>=allBars.length||rankIndex>=allBars.length)return null;
  const anchor=allBars[anchorIndex],reference=allBars[rankIndex];
  if(!(anchor?.c>0&&reference?.c>0))return null;
- relative=relative||reference.source==='spot'||reference.t<FUTURES_DAILY_START;
+ relative=true;
  const period=Math.min(PATTERN_COMPARE_MAX_FUTURE,Math.max(0,Math.floor(horizon)));
- const prices=[anchor.c],actual=[];
+ const prices=[anchor.c],actual=[],ohlc=[];
  for(let k=1;k<=period;k++){
   const before=allBars[rankIndex+k-1],after=allBars[rankIndex+k];
   if(!after||!before||after.t!==nextCandleTime(tf,before.t,1))break;
@@ -7631,6 +7631,7 @@ function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical
   if(!(price>0&&Number.isFinite(price)))break;
   prices.push(price);
   if(historical)actual.push(after);
+  else if([after.o,after.h,after.l,after.c].every(v=>Number.isFinite(v)&&v>0)){const scale=anchor.c/reference.c;ohlc.push({t:nextCandleTime(tf,anchor.t,k),o:after.o*scale,h:after.h*scale,l:after.l*scale,c:price,projected:true});}else ohlc.push(null);
  }
  const ma=[];
  for(const [length,color] of MA_FORECAST_PERIODS){
@@ -7655,7 +7656,7 @@ function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical
    bb.push({mid:mean,upper:mean+2*sd,lower:mean-2*sd});
   }
  }
- return {prices,ma,bb,actual,rankTime:reference.t,
+ return {prices,ma,bb,actual,ohlc,rankTime:reference.t,
   available:prices.length-1,historical};
 }
 // Convert ONE fixed source-timeframe analogy into target-timeframe display.
@@ -7665,7 +7666,7 @@ function patternReplaySeries(allBars,anchorIndex,rankIndex,horizon,tf,historical
 function patternProjectToTimeframe(sourceBars,sourceIndex,sourceRank,sourceTf,
  targetBars,targetIndex,targetTf,horizon,relative=false){
  if(!sourceBars?.length||!targetBars?.length||sourceIndex<0||targetIndex<0)return null;
- relative=relative||sourceBars[sourceRank]?.source==='spot'||sourceBars[sourceRank]?.t<FUTURES_DAILY_START;
+ relative=true;
  const base=patternReplaySeries(sourceBars,sourceIndex,sourceRank,horizon,sourceTf,false,relative);
  if(!base?.prices?.length)return null;
  const sourceStart=sourceBars[sourceIndex]?.t,targetStart=targetBars[targetIndex]?.t;
@@ -7716,9 +7717,10 @@ function patternProjectToTimeframe(sourceBars,sourceIndex,sourceRank,sourceTf,
   const time=nextCandleTime(targetTf,targetStart,k),points=[prevPrice,prices[k]];
   for(let j=1;j<sourceTimes.length;j++){
    if(sourceTimes[j]>prevTime&&sourceTimes[j]<=time)
-    points.push(relative?currentClose*base.prices[j]/base.prices[0]:currentClose+(base.prices[j]-base.prices[0]));
+    {points.push(currentClose*base.prices[j]/base.prices[0]);const bar=base.ohlc?.[j-1];if(bar&&!finer)points.push(bar.h*currentClose/base.prices[0],bar.l*currentClose/base.prices[0]);}
   }
-  projectedOhlc.push({t:time,o:prevPrice,c:prices[k],
+  const exact=sourceTf===targetTf?base.ohlc?.[sourceTimes.indexOf(time)-1]:null;
+  projectedOhlc.push({t:time,o:exact?exact.o*currentClose/base.prices[0]:prevPrice,c:prices[k],
    h:Math.max(...points),l:Math.min(...points),projected:true});
   prevPrice=prices[k];prevTime=time;
  }
@@ -7780,7 +7782,7 @@ function patternCompareBlendButton(){
  toggle.textContent='5:5 '+(blend?'ON':'OFF');
  toggle.title=blend?
   '과거 유사 변동률 50% + 현재 이평·볼밴·피보·이격도·RMI 50% (참고용)':
-  '과거 종가의 실제 USDT 변동폭 그대로 재현 · 현재 가격에서 시작';
+  '과거 OHLC 가격 변동률 그대로 환산 · 현재 가격에서 시작';
 }
 // Compute a strictly forward, scenario-only price path from the selected
 // CURRENT timeframe. Each projected step uses the immediately preceding
@@ -10343,7 +10345,7 @@ function patternLockedReplay(lock,time,tf){
  let offset=0;while(offset<lock.scenario.prices.length&&nextCandleTime(tf,lock.time,offset)<time)offset++;
  if(offset>=lock.scenario.prices.length||nextCandleTime(tf,lock.time,offset)!==time)return null;
  const z=lock.scenario;
- const ohlc=z.blend50?(z.ohlc||[]).slice(offset).map(v=>v?{...v,h:Math.max(v.o,v.c),l:Math.min(v.o,v.c)}:null):[];
+ const ohlc=(z.ohlc||[]).slice(offset);
  return {...z,locked:true,prices:z.prices.slice(offset),ma:z.ma.map(m=>({...m,values:m.values.slice(offset)})),bb:z.bb.slice(offset),ohlc,frozenFib:lock.fib?.slice(offset)||null,available:z.prices.length-offset-1};
 }
 function togglePatternForecastLock(){
