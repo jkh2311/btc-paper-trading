@@ -5337,10 +5337,10 @@ function setMainChartZoom(bars,nextCount,anchor=null,ratio=.5,followLatest=false
  viewOffset=bars.length-next+visibleFutureSlots(next)-targetLeft;
  if(followLatest||latestLeft===0)viewOffset=0;
 }
-function zoomChartKeepingAnchor(nextCount){
+function zoomChartKeepingAnchor(nextCount,cursorRatio=null){
  const a=chartViewBars()||[],previous=visibleWindow(a);
- const followLatest=Math.abs(viewOffset)<.01;
- const ratio=previous.end===a.length?
+ const followLatest=cursorRatio===null&&Math.abs(viewOffset)<.01;
+ const ratio=cursorRatio!==null?cursorRatio:previous.end===a.length?
   Math.max(.1,Math.min(.9,(a.length-.5-previous.left)/previous.count)):.5;
  setMainChartZoom(a,nextCount,previous.left+ratio*previous.count,ratio,followLatest);
  draw();drawRmi();
@@ -9052,6 +9052,18 @@ async function loadHistoricalZoomWindow(state,view,tf,source,warm,request){
   if(status.textContent==='축소할 이전 캔들 조회 중…'&&patternComparison===state&&state.manualReference===ref)status.textContent=prior;
  }
 }
+function patternCompareWheelZoom(which,canvas,event){
+ const view=patternCompareView(which),g=which==='current'?canvas.patternDrawingGeometry:canvas.patternHistoricalHit;
+ if(!view||!g)return;
+ const rect=canvas.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(event.clientX-rect.left-g.left)/g.pw));
+ const anchor=g.first+(g.shift||0)+ratio*g.slots;
+ patternCompareSetCount(which,view.count*(event.deltaY<0?.85:1.18));
+ const next=which==='current'?canvas.patternDrawingGeometry:canvas.patternHistoricalHit;
+ if(!next)return;
+ const delta=Math.round(anchor-(next.first+(next.shift||0)+ratio*next.slots));
+ if(delta)patternCompareSetIndex(which,view.index+(view.futureShift||0)-(view.pastReveal||0)+delta,false);
+ if(which==='current')pinPatternCurrentView(view);
+}
 function patternCompareSetCount(which,count){
  const view=patternCompareView(which);if(!view)return;
  const config=indicatorPatternConfig(which==='current'?
@@ -10876,15 +10888,13 @@ function initPatternComparison(){
    if(!patternComparison)return;
    e.preventDefault();
    const view=patternCompareView(which);
-   if(document.documentElement.id==='hanine-windows'&&e.deltaY&&!e.ctrlKey){
-    patternCompareSetCount(which,view.count*(e.deltaY<0?.85:1.18));
-   }else if(e.offsetX>=canvas.clientWidth-71){
+   if(e.offsetX>=canvas.clientWidth-71){
     if(which==='current'&&!view.manualViewport)pinPatternCurrentView(view);
     view.priceZoom=Math.max(.12,Math.min(20,(view.priceZoom||1)*
      (e.deltaY<0?1.1:.9)));
     renderPatternComparison();
-   }else if(e.ctrlKey||e.metaKey||e.shiftKey){
-    patternCompareSetCount(which,view.count*(e.deltaY<0?.86:1.16));
+   }else if(e.deltaY){
+    patternCompareWheelZoom(which,canvas,e);
    }else{
     patternCompareSetIndex(which,view.index+
      (view.futureShift||0)-(view.pastReveal||0)+
@@ -17376,7 +17386,9 @@ resumeState();renderState();
   chart.addEventListener('wheel',event => {
     if (!event.deltaY || event.ctrlKey) return;
     event.preventDefault();
-    zoomChartKeepingAnchor(viewCount * (event.deltaY < 0 ? .85 : 1.18));
+    const rect=chart.getBoundingClientRect();
+    const ratio=Math.max(0,Math.min(1,(event.clientX-rect.left)/Math.max(1,chartPriceScale?.plotW||rect.width)));
+    zoomChartKeepingAnchor(viewCount * (event.deltaY < 0 ? .85 : 1.18),ratio);
   },{passive:false});
 
   let draggedLabel = false;
