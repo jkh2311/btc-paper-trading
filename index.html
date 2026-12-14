@@ -4069,11 +4069,11 @@ function scheduleLivePaint(){
       patternComparePaintQueued=false;
       if(patternComparison&&!$('patternCompare')?.hidden&&
          patternWindowVisible()){
+       lastPatternComparePaintAt=Date.now();
        refreshPatternComparisonCandles();
-       renderPatternComparison();
+       renderPatternComparison(true);
       }
-    },Math.max(0,260-(Date.now()-lastPatternComparePaintAt)));
-    lastPatternComparePaintAt=Date.now();
+    },Math.max(0,150-(Date.now()-lastPatternComparePaintAt)));
   }
   if($('page-chart').classList.contains('active')&&!chartPaintQueued){
     chartPaintQueued=true;
@@ -8818,7 +8818,7 @@ function refreshPatternFullBrowseCurrent(state,tf){
  if(view.browseTf!==tf||!old?.length||!live?.length)return;
  const a=old.at(-1),b=live.at(-1);
  if(b.t<a.t||b.t===a.t&&a.o===b.o&&a.h===b.h&&a.l===b.l&&a.c===b.c&&a.v===b.v)return;
- if(b.t===a.t){view.browseBars=[...old.slice(0,-1),{...b,source:patternFullBrowseMarket(b.t)}];view.replayKey=null;return;}
+ if(b.t===a.t){old[old.length-1]={...b,source:patternFullBrowseMarket(b.t)};view.replayKey=null;return;}
  const merged=patternFullBrowseMerge(tf,old,live.filter(x=>x.t>=a.t));
  attachPatternFullBrowse(state,'current',tf,merged);
 }
@@ -9382,7 +9382,7 @@ function nativePatternForecast(state,source,index,tf,reference){
  if(ref&&!ref.forecast)ref.forecast=forecast;
  return forecast;
 }
-function renderPatternComparison(){
+function renderPatternComparison(liveOnly=false){
  const state=patternComparison;if(!state||$('patternCompare')?.hidden)return;
  const strategyControl=$('patternCompareRmiStrategy'),canonicalStrategy=$('rmiSignalStrategy');
  if(strategyControl&&canonicalStrategy&&strategyControl.value!==canonicalStrategy.value)strategyControl.value=canonicalStrategy.value;
@@ -9393,6 +9393,7 @@ function renderPatternComparison(){
   ['current','patternCompareCurrentCanvas','patternCompareCurrentLabel'],
   ['historical','patternCompareHistoricalCanvas','patternCompareHistoricalLabel']
  ]){
+  if(liveOnly&&which==='historical')continue;
   const view=state.views[which],displayTf=which==='current'?
    patternDisplayTf(state):patternHistoricalTf(state);
   const config={...indicatorPatternConfig(displayTf),window:view.count};
@@ -9406,7 +9407,7 @@ function renderPatternComparison(){
   if(which==='historical'&&displayTf==='1w'||patternFullBrowseTf(displayTf))config.window=Math.max(1,Math.min(config.window,index+1));
   let replay=null;
   if(which==='current'){
-   if(!restoringLastView)publishSharedPatternSelection(state,source.at(-1));
+   if(!liveOnly&&!restoringLastView)publishSharedPatternSelection(state,source.at(-1));
    const browsePast=index<source.length-1;
    const unlocked=state.forecastLock?.tf!==displayTf;
    const recalled=matchingSlotDraftSnapshot(state,displayTf);
@@ -9464,7 +9465,7 @@ function renderPatternComparison(){
    (inspected?' · 선택 종가 '+inspected.c.toLocaleString('en-US',{maximumFractionDigits:2}):'');
 
  }
- saveLastVisibleScreen();
+ if(!liveOnly)saveLastVisibleScreen();
 }
 function closePatternComparison(nativeClosing=false){
  closeForecastSlotMenu();
@@ -9987,7 +9988,7 @@ function patternDisplayLiveTick(){
      (currentBar>lastRenderedLiveBar&&lastRenderedLiveBar>0)||fresh!==lastRenderedQuoteFresh){
    lastRenderedLiveTick=tick;lastRenderedLiveBar=currentBar;lastRenderedQuoteFresh=fresh;
    refreshPatternComparisonCandles();
-   renderPatternComparison();
+   renderPatternComparison(true);
   }else if(lastRenderedLiveBar===0)lastRenderedLiveBar=currentBar;
 }
 // Manual refresh uses only the current display/search timeframes; never reload the app,
