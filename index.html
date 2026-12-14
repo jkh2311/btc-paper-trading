@@ -8128,7 +8128,7 @@ function patternForecastSignalSource(state,tf,origin,horizon){
  return cache.data;
 }
 function projectPatternSignalSource(source,scenario,tf,tail,origin){
- if(!Array.isArray(source?.marks)||!scenario?.prices||scenario.prices.length<2||
+ if(source?.tf!==tf||!Array.isArray(source?.marks)||!scenario?.prices||scenario.prices.length<2||
     !Number.isFinite(origin)||!Number.isFinite(tail))return [];
  const times=scenario.prices.map((_,k)=>nextCandleTime(tf,tail,k)),horizon=times.at(-1);
  const points=[];
@@ -8152,7 +8152,16 @@ function patternForecastSignalPoints(state,scenario,tf,tail,origin){
  if(!scenario?.prices||scenario.prices.length<2||!Number.isFinite(origin)||!Number.isFinite(tail))return [];
  const horizon=nextCandleTime(tf,tail,scenario.prices.length-1);
  const recalled=matchingSlotDraftSnapshot(state,tf);
- const source=recalled?recalled.selection.forecastSignals:patternForecastSignalSource(state,tf,origin,horizon);
+ let source=recalled?recalled.selection.forecastSignals:null;
+ if(source?.tf!==tf)source=null;
+ if(!source&&patternHistoricalTf(state)===tf)source=patternForecastSignalSource(state,tf,origin,horizon);
+ if(!source&&patternHistoricalTf(state)!==tf){
+  const reference=nativePatternReference(state,tf);
+  if(reference?.signalBars?.length){
+   const signalState=reference.signalState||(reference.signalState={tf,manualReference:{time:candleOpenTime(tf,patternHistoricalMatchTime(state)),bars:reference.signalBars}});
+   source=patternForecastSignalSource(signalState,tf,origin,horizon);
+  }
+ }
  if(source)publishSharedForecastSignals(state,source);
  return projectPatternSignalSource(source,scenario,tf,tail,origin);
 }
@@ -9307,7 +9316,7 @@ function nativePatternReference(state,tf){
    // Main chart conversions also need real preceding candles for the
    // target interval's RMI/disparity annotations. Existing popup requests
    // retain their original range.
-   const warmup=state.mainNativeSignalWarmup?500:0;
+   const warmup=(state.mainNativeSignalWarmup||patternHistoricalTf(state)!==tf)?500:0;
    const earliest=market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START;
    const startTime=warmup?Math.max(earliest,nextCandleTime(tf,anchor,-warmup)):anchor;
    let rows=[];
@@ -9461,7 +9470,7 @@ function renderPatternComparison(liveOnly=false){
     (' · '+SIMILAR_PATTERN_LABELS[displayTf]+' 실제 과거 캔들 기준 예측'))+
    (replay?' · 이후 자료 '+replay.available+'봉'+
     (replay.interpolated?' (중간값 보간)':'')+
-    (' · 예측 신호: 과거 '+SIMILAR_PATTERN_LABELS[patternHistoricalTf(state)]+' 참고'):'')+
+    (' · 예측 신호: '+SIMILAR_PATTERN_LABELS[displayTf]+' 기준'):'')+
    (inspected?' · 선택 종가 '+inspected.c.toLocaleString('en-US',{maximumFractionDigits:2}):'');
 
  }
