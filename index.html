@@ -6115,21 +6115,34 @@ function drawDisparityStageTwoPaperSignals(ctx,bars,start,end,left,bw,y,top,bott
   const key=[tf,bars[from]?.t,last?.t,last?.c,last?.v,start,end,rmiSignalStrategy,...sources.map(a=>a?.length+':'+a?.[0]?.t+':'+a?.at(-2)?.t+':'+a?.at(-2)?.c)].join('|');
   let marks=aiExitMemo.get(key);
   if(!marks){
-   marks=[];let side=null,entry=-1;
+   marks=[];let side=null,entry=-1,peak=0,trough=0;
    const events=chartRmiZoneMarkers(bars,from,end,closedAt,tf),byTime=new Map(events.filter(e=>e.side==='LONG'||e.side==='SHORT').map(e=>[e.barTime,e.side]));
    for(let i=from;i<end;i++){
     const b=bars[i],at=b.t+candleDuration[tf];if(at>closedAt)break;
     if(side&&i>entry){
-     const scores=aiExitFrames.map((f,j)=>aiExitFrameScore(sources[j],f,at,side));
-     if(scores.every(Number.isFinite)){
-      const weights=[1,1,2,2,2,3,3],score=scores.reduce((sum,v,j)=>sum+v*weights[j],0)/14;
-      if(score>=65&&scores.filter(v=>v>=60).length>=4){
-       if(i>=start)marks.push({i,side,score:Math.round(score)});
-       side=null;
+     const p=bars[i-1],history=bars.slice(Math.max(0,i-20),i);
+     const atr=history.reduce((sum,x)=>sum+x.h-x.l,0)/Math.max(1,history.length);
+     const long=side==='LONG',base=bars[entry].c;
+     const favorable=long?peak-base:base-trough;
+     const gain=long?b.c-base:base-b.c;
+     const pullback=long?peak-b.c:b.c-trough;
+     const resistance=Math.max(...history.map(x=>x.h)),support=Math.min(...history.map(x=>x.l));
+     const tested=long?peak>=resistance-atr*.5:trough<=support+atr*.5;
+     const reversal=long?b.c<p.c&&b.c<b.o:b.c>p.c&&b.c>b.o;
+     if(i-entry>=3&&atr>0&&favorable>=atr*1.5&&gain>Math.max(base*.001,atr*.25)&&pullback>=atr*.45&&tested&&reversal){
+      const scores=aiExitFrames.map((f,j)=>aiExitFrameScore(sources[j],f,at,side));
+      if(scores.every(Number.isFinite)){
+       const fast=(scores[0]+scores[1]+scores[2]+scores[3])/4,slow=(scores[4]+scores[5]+scores[6])/3;
+       const score=fast*.65+slow*.35;
+       if(score>=58&&scores.slice(0,4).filter(v=>v>=55).length>=2){
+        if(i>=start)marks.push({i,side,score:Math.round(score)});
+        side=null;
+       }
       }
      }
+     peak=Math.max(peak,b.h);trough=Math.min(trough,b.l);
     }
-    const signal=byTime.get(b.t);if(signal&&signal!==side){side=signal;entry=i;}
+    const signal=byTime.get(b.t);if(signal&&signal!==side){side=signal;entry=i;peak=b.c;trough=b.c;}
    }
    if(aiExitMemo.size>=12)aiExitMemo.clear();aiExitMemo.set(key,marks);
   }
