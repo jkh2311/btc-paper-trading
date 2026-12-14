@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261214-candle-shape-search-v59"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261214-full-hour-history-v60"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -3329,14 +3329,16 @@ async function loadFullWeekMonthHistory(tf){
  }
 }
 
+function longHourHistory(tf){return ['4h','6h','12h'].includes(tf);}
 function historyCutoff(tf,now=Date.now()){
+  if(longHourHistory(tf))return Date.UTC(2017,7,17);
   const months=HISTORY_LOOKBACK_MONTHS[tf];if(!months)return NaN;
   const date=new Date(now),year=date.getUTCFullYear(),month=date.getUTCMonth();
   const lastDay=new Date(Date.UTC(year,month-months+1,0)).getUTCDate();
   return Date.UTC(year,month-months,Math.min(date.getUTCDate(),lastDay));
 }
 function historySourceTf(tf){return HISTORY_SOURCE_TF[tf]||tf}
-function historyPeriodLabel(tf){const m=HISTORY_LOOKBACK_MONTHS[tf];return m===72?'6년':m===60?'5년':m===36?'3년':m===12?'1년':m+'개월'}
+function historyPeriodLabel(tf){if(longHourHistory(tf))return '2017년부터 전체';const m=HISTORY_LOOKBACK_MONTHS[tf];return m===72?'6년':m===60?'5년':m===36?'3년':m===12?'1년':m+'개월'}
 const pcMinuteQueries=new Map();
 function isPcMinuteHistory(tf){
  return document.documentElement.id==='hanine-windows'&&Object.hasOwn(HISTORY_LOOKBACK_MONTHS,tf)&&tf.endsWith('m');
@@ -3448,7 +3450,7 @@ function updateIntradayHistoryJump(){
   }else button.textContent=loading?'과거 로딩 중…':chartJumpSegment?.tf===tf?'최신 ⟶':ready?
     (viewOffset>0?'최신 ⟶':'⟵ '+historyPeriodLabel(tf)):'⟵ '+historyPeriodLabel(tf)+' 조회';
   button.title=loading?'선택한 시간봉의 과거 캔들을 불러오는 중':ready?
-    '과거와 최신 차트 사이 이동':'BTCUSDT 선물 '+historyPeriodLabel(tf)+' 과거 '+tf+' 데이터 조회';
+    '과거와 최신 차트 사이 이동':'BTCUSDT '+(longHourHistory(tf)?'현물·선물 ':'선물 ')+historyPeriodLabel(tf)+' 과거 '+tf+' 데이터 조회';
 }
 // Load all Binance 1m futures bars from two months ago through the present.
 // Individual 1,000-bar pages avoid the old isolated time-jump window.
@@ -3655,6 +3657,7 @@ async function loadThreeMonthThreeMinuteChart(){
  }
 }
 async function loadIntradayHistory(tf){
+  if(longHourHistory(tf))return loadLongHourHistory(tf);
   if(demo||tf==='1m'||!Object.hasOwn(HISTORY_LOOKBACK_MONTHS,tf))return false;
   const source=historySourceTf(tf),duration=candleDuration[source];
   // Page starts align with final requested candles (particularly 10m
@@ -3801,7 +3804,7 @@ async function repairChartGapPage(tf,gap){
  for(let cursor=gap.start;cursor<=end;){
   const launchStart=['1w','1M'].includes(tf)?
    candleOpenTime(tf,FUTURES_DAILY_START):FUTURES_DAILY_START;
-  const spot=['1d','1w','1M'].includes(tf)&&cursor<launchStart;
+  const spot=(longHourHistory(tf)||['1d','1w','1M'].includes(tf))&&cursor<launchStart;
   const endpoint=spot?'https://data-api.binance.vision/api/v3/klines':
    'https://fapi.binance.com/fapi/v1/klines';
   let segmentEnd=Math.min(end,cursor+999*step);
@@ -3896,7 +3899,7 @@ async function refresh(){if(working||demo)return;working=true;$('status').textCo
   old?.length?mergeDailyCandles(old,incoming):incoming;ok++}else errors.push(tfs[i]+': '+String(r.reason.message||r.reason))});syncTenMinuteCandles();syncFortyFiveMinuteCandles(true);syncMinuteChartArchive();if(candles['1m']&&(!lastTickAt||Date.now()-lastTickAt>12000)){last=candles['1m'].at(-1).c;lastTickAt=Date.now()}$('status').textContent='캔들 연결 '+ok+'/'+tfs.length+(errors.length?' · 오류: '+errors.join(' | '):' · 캔들 보정 15초');if(!ok){$('mode').textContent='연결 실패';if(!wsConnected)showMarketConnectionError('캔들 조회 실패 · 연결 상태를 확인하고 다시 시도해 주세요.')}else if(wsConnected)hideMarketConnectionError();working=false;detectDailyConvergence();renderMarketRegimeBadge();process();if(out[tfs.indexOf('1m')]?.status==='fulfilled')maybeEvaluateAutoPaperSignals();
 if(!wsConnected)render();else scheduleLivePaint();
 if(ok>0){scheduleChartCacheFlush();requestChartGapRepairs();}
-if(candles['1m']?.length)void loadFiveDayMinuteHistory();if(($('tf').value==='1d'||isMultiDayChart($('tf').value))&&!dailyHistoryReady)void loadDailyHistory();}
+if(longHourHistory($('tf').value)&&historyReadyUntil[$('tf').value]!==historyCutoff($('tf').value))void loadLongHourHistory($('tf').value);if(candles['1m']?.length)void loadFiveDayMinuteHistory();if(($('tf').value==='1d'||isMultiDayChart($('tf').value))&&!dailyHistoryReady)void loadDailyHistory();}
 async function tick(){if(demo||priceBusy||(wsConnected&&Date.now()-lastTickAt<3000))return;priceBusy=true;try{let r=await fetch('https://fapi.binance.com/fapi/v1/ticker/price?symbol=BTCUSDT',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('HTTP '+r.status);let d=await r.json(),p=Number(d.price);if(!(p>0))throw Error('가격 형식 오류');if(!wsConnected||Date.now()-lastTickAt>3000){last=p;lastTickAt=Date.now();advanceLiveCandles(p,Date.now());syncMinuteChartArchive(true);process();scheduleLivePaint()}}catch(e){$('status').textContent='가격 갱신 오류: '+e.message+' · 마지막 수신가를 표시 중';if(!wsConnected&&!last)showMarketConnectionError('BTC 시세 조회 실패 · 실시간 연결 재시도 중')}finally{priceBusy=false}}// Binance USD-M Futures raw trade stream; browser receives trades immediately.
 // DOM/Canvas drawing is throttled separately to avoid blocking iPhone WebSocket processing.
 let pricePaintTimer=null,chartPaintTimer=null,pricePaintQueued=false,chartPaintQueued=false,latestTradeEventAt=0;
@@ -7128,7 +7131,7 @@ async function extendJumpHistory(direction,segment){
   }else{
   // Use Binance spot for daily timestamps before futures launch.
   for(let cursor=Math.floor(start/sourceStep)*sourceStep;cursor<=finish;){
-   const spot=isSpotSecondsTf(tf)||tf==='1d'&&cursor<Date.UTC(2019,8,9);
+   const spot=isSpotSecondsTf(tf)||(tf==='1d'||longHourHistory(tf))&&cursor<Date.UTC(2019,8,9);
    const endpoint=spot?'https://data-api.binance.vision/api/v3/klines':
      'https://fapi.binance.com/fapi/v1/klines';
    const boundary=spot&&!isSpotSecondsTf(tf)?Date.UTC(2019,8,9)-sourceStep:finish;
@@ -7283,7 +7286,7 @@ async function jumpChartToUtc(requestedTime){
    // Split any daily window crossing 2019-09-09. Before that day the
    // source is BTCUSDT spot; from launch onward it is USD-M futures.
    for(let cursor=Math.floor(from/sourceDuration)*sourceDuration;cursor<=until;){
-     const spot=isSpotSecondsTf(tf)||tf==='1d'&&cursor<FUTURES_DAILY_START;
+     const spot=isSpotSecondsTf(tf)||(tf==='1d'||longHourHistory(tf))&&cursor<FUTURES_DAILY_START;
      const endpoint=spot?'https://data-api.binance.vision/api/v3/klines':
        'https://fapi.binance.com/fapi/v1/klines';
      const end=Math.min(until,cursor+999*sourceDuration,
@@ -8708,7 +8711,7 @@ function patternHistoricalData(state){
  return patternHistoricalReferenceData(state);
 }
 // Display archives do not modify ranked snapshots, selected replay paths or trading candles.
-function patternFullBrowseTf(tf){return tf==='12h'||tf==='1d';}
+function patternFullBrowseTf(tf){return longHourHistory(tf)||tf==='1d';}
 const patternFullBrowseCache=new Map(),patternFullBrowseTasks=new Map(),patternFullBrowseRetry=new Map();
 function patternFullBrowseStart(tf){return candleOpenTime(tf,MANUAL_SPOT_START);}
 function patternFullBrowseMarket(t){return t<FUTURES_DAILY_START?'spot':'futures';}
@@ -8747,7 +8750,7 @@ async function loadPatternFullBrowse(tf){
    await new Promise(r=>setTimeout(r,0));
   }
   // Real exchange gaps stay missing, never filled with fabricated candles.
-  if(!bars.length||bars[0].t>patternFullBrowseStart(tf)||bars.at(-1).t<lastClosed)
+  if(!bars.length||bars[0].t>patternFullBrowseStart(tf)+(longHourHistory(tf)?86400000:0)||bars.at(-1).t<lastClosed)
    throw Error('전체 과거 시작 또는 최신 캔들 확인 실패');
   bars=patternFullBrowseMerge(tf,bars,candles[tf]||[]);
   patternFullBrowseCache.set(tf,{bars,completeTo:lastClosed});
@@ -8757,6 +8760,23 @@ async function loadPatternFullBrowse(tf){
  try{return await task;}
  catch(e){patternFullBrowseRetry.set(tf,Date.now()+15000);throw e;}
  finally{if(patternFullBrowseTasks.get(tf)===task)patternFullBrowseTasks.delete(tf);}
+}
+async function loadLongHourHistory(tf){
+ if(demo)return false;
+ if(historyLoading[tf])return historyLoading[tf] instanceof Promise?historyLoading[tf]:false;
+ const task=(async()=>{
+  try{
+   const bars=await loadPatternFullBrowse(tf);
+   if(demo)return false;
+   candles[tf]=patternFullBrowseMerge(tf,bars,candles[tf]||[]);
+   historyReadyUntil[tf]=historyCutoff(tf);
+   void saveChartHistorySnapshot(tf,historyCutoff(tf));
+   if($('tf').value===tf){draw();drawRmi();}
+   return true;
+  }catch(e){console.warn(tf+' 전체 과거 조회 실패',e);return false;}
+ })();
+ historyLoading[tf]=task;updateIntradayHistoryJump();
+ try{return await task;}finally{historyLoading[tf]=false;updateIntradayHistoryJump();}
 }
 function attachPatternFullBrowse(state,which,tf,bars){
  const view=state.views[which],old=(which==='current'?patternDisplayBars(state):patternHistoricalData(state))||[];
@@ -12418,7 +12438,7 @@ drawChartDateRange(ctx,a,left,count,plotW,top,priceBottom);
 drawSavedChartShapes(ctx,a,left,count,plotW,top,priceBottom);
 // The pre-launch candles have different exchange provenance. Mark the
 // visible spot/futures combination without modifying any trading signals.
-if(isSecondsChartTf()||['1d','2d','3d','1w','1M'].includes($('tf').value)&&data.some(b=>b.source==='spot')){
+if(isSecondsChartTf()||(longHourHistory($('tf').value)||['1d','2d','3d','1w','1M'].includes($('tf').value))&&data.some(b=>b.source==='spot')){
  const hasFutures=data.some(b=>b.source!=='spot');
  const sourceText=$('tf').value==='30s'?'BTCUSDT 선물 · 30초봉':isSpotSecondsTf()?'BTCUSDT 현물 · 1초봉':hasFutures?'BTCUSDT · 2019-09-09 이전 현물 / 이후 선물':'BTCUSDT 현물 · 선물 상장 이전';
  ctx.save();ctx.font='bold 10px sans-serif';
@@ -14871,7 +14891,7 @@ $('myApiClear').onclick=()=>{
 };
 
 $('sheetLong').onclick=()=>request('LONG');$('sheetShort').onclick=()=>request('SHORT');for(const radio of $('entrySheet').querySelectorAll('input[name="orderType"]'))radio.addEventListener('change',updateOrderType);$('sheetCancel').onclick=()=>{$('entrySheet').style.display='none'};$('retry').onclick=()=>{if(patternComparison?.forecastLock&&!persistLockedComparison(true)){alert('저장된 비교창 보관 실패 · 새로고침 중단');return;}saveLastVisibleScreen(true);savePaperState();const url=new URL(window.location.href);url.searchParams.set('app_refresh',String(Date.now()));window.location.replace(url.toString())};$('demo').onclick=startDemo;
-$('tf').onchange=()=>{viewOffset=0;resetStableChartScale();crosshairIndex=null;futureCrosshairSlot=null;crosshairPrice=null;$('candleTime').textContent='';chartJumpSegment=null;if($('tf').value==='1d'||isMultiDayChart($('tf').value))void loadDailyHistory();if(isSpotSecondsTf())void refreshSpotSecondChart();syncFuturesThirtyChart();render();
+$('tf').onchange=()=>{viewOffset=0;resetStableChartScale();crosshairIndex=null;futureCrosshairSlot=null;crosshairPrice=null;$('candleTime').textContent='';chartJumpSegment=null;if($('tf').value==='1d'||isMultiDayChart($('tf').value))void loadDailyHistory();if(longHourHistory($('tf').value))void loadLongHourHistory($('tf').value);if(isSpotSecondsTf())void refreshSpotSecondChart();syncFuturesThirtyChart();render();
  requestAnimationFrame(()=>{draw();drawRmi()});
 };$('long').onclick=()=>showOrderSheet('LONG');$('short').onclick=()=>showOrderSheet('SHORT');$('close').onclick=()=>{const p=allPaperPositions().find(x=>x.id===selectedPaperPositionId);if(!p)return;const number=hedgePositions[p.side].findIndex(x=>x.id===p.id)+1;if(confirm('가상 '+(p.side==='LONG'?'롱':'숏')+' #'+number+' 포지션 한 개만 현재가로 청산할까요?'))closePositionById(p.id,'선택 포지션 수동 청산')};$('cancel').onclick=()=>{if(!pendingOrders.length)return;if(!confirm('수동 미체결 주문 '+pendingOrders.length+'건을 모두 취소할까요?'))return;const count=pendingOrders.length;pendingOrders=[];add('가상 지정가 미체결 '+count+'건 모두 취소 · 예약 증거금 반환');savePaperState();render()};$('clear').onclick=()=>{logs=[];renderLogs();savePaperState()};
 $('paperStatsReset').onclick=()=>{
