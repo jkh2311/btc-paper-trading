@@ -30,9 +30,10 @@ const activeAccount=a=>{const b=fresh();return !!(b&&b.apiKey===a.apiKey&&b.apiS
 const fingerprint=async key=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hanine-journal-v1:'+key))),x=>x.toString(16).padStart(2,'0')).join('');
 let dbPromise,accountId=null,sampleKey=null,busy=false,processing=false,lastPoll=0,lastSample=0,epoch=0,backoffUntil=0;
 const samples=[],originalImages=[];
-const panel=el('details',null,'card');panel.id='hanineJournal';
-const heading=el('summary','자동 매매일지');heading.style.cssText='cursor:pointer;font-weight:700;padding:8px 0';
-const box=el('div'),note=el('p','실제 BTCUSDT 체결을 읽기 전용으로 추적합니다. 앱 활성 중 자동 저장 · 기기 내부 저장 · 최초 조회 최근 24시간.','muted');
+const panel=el('details',null,'card paper-history-card');panel.id='hanineJournal';
+const heading=el('summary',null,'paper-history-toggle');
+const headingText=el('span','매매일지'),headingChevron=el('span','⌄','paper-history-chevron');headingChevron.setAttribute('aria-hidden','true');heading.append(headingText,headingChevron);
+const box=el('div',null,'paper-history-content'),note=el('p','실제 BTCUSDT 체결을 읽기 전용으로 추적합니다. 앱 활성 중 자동 저장 · 기기 내부 저장 · 최초 조회 최근 24시간.','muted');
 const status=el('p','API 연결 후 자동 기록 시작','muted');status.setAttribute('role','status');
 const controls=el('div'),filter=el('select'),list=el('div');
 for(const [v,label] of [['all','전체'],['profit-LONG','수익 롱'],['profit-SHORT','수익 숏'],['loss-LONG','손실 롱'],['loss-SHORT','손실 숏'],['zero','본전'],['pending','확인 필요']]){
@@ -43,7 +44,7 @@ const refresh=button('매매일지 새로고침',()=>void tick(true));
 const retry=button('누락 이미지 재시도',()=>void retryMissing());
 controls.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0';
 controls.append(filter,refresh,retry);box.append(note,status,controls,list);panel.append(heading,box);root.append(panel);
-const style=el('style');style.textContent='#hanineJournal{margin-top:10px}#hanineJournal summary{cursor:pointer}#hanineJournal .hj-row{border:1px solid #31445f;border-radius:8px;margin:6px 0;padding:8px}#hanineJournal .hj-detail{white-space:pre-line;font-size:12px;line-height:1.6}#hanineJournal .hj-actions{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0}#hanineJournal img{max-width:100%;height:auto;display:block}#hanineJournal .hj-preview{overflow:auto;max-height:530px}#hanineJournal button{font-size:11px}';style.textContent+=`
+const style=el('style');style.textContent='#hanineJournal{margin-top:12px}#hanineJournal[open]>.paper-history-toggle>.paper-history-chevron{transform:rotate(180deg)}#hanineJournal summary{cursor:pointer}#hanineJournal .hj-row{border:1px solid #31445f;border-radius:8px;margin:6px 0;padding:8px}#hanineJournal .hj-detail{white-space:pre-line;font-size:12px;line-height:1.6}#hanineJournal .hj-actions{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0}#hanineJournal img{max-width:100%;height:auto;display:block}#hanineJournal .hj-preview{overflow:auto;max-height:530px}#hanineJournal button{font-size:11px}';style.textContent+=`
 #hanineJournal .hj-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;padding:5px 2px}
 #hanineJournal .hj-summary::-webkit-details-marker{display:none}
 #hanineJournal .hj-summary-left{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
