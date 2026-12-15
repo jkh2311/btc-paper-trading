@@ -2518,6 +2518,9 @@ document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea
 // Keep the original entry form addressable even while adopted by the PC popup.
 const mainEntrySheetNode=document.getElementById('entrySheet');
 let dualRenderScope=null;
+// A right-pane selection is a temporary left-pane visual preview only.
+let dualLeftForecastPreview=null;
+function activeDualLeftPreview(){return !dualRenderScope&&document.body.classList.contains('dual-chart-active')&&!$('dualChartPanel')?.hidden?dualLeftForecastPreview:null;}
 const $=id=>dualRenderScope?.nodes[id]||document.getElementById(id)||(mainEntrySheetNode?.id===id?mainEntrySheetNode:mainEntrySheetNode?.querySelector('#'+CSS.escape(id)))||(
  typeof id==='string'&&id.startsWith('pattern')?
  patternPopupRoots.reduce((found,root)=>found||(root.id===id?root:root.querySelector('#'+CSS.escape(id))),null):null),tfs=['1M','1w','1d','12h','6h','4h','2h','1h','30m','15m','5m','3m','1m'];const futureSlots=20;let verticalZoom=1;let viewCount=65,viewOffset=0,gesture=null,suppressTapUntil=0,crosshairIndex=null,futureCrosshairSlot=null,crosshairPrice=null,chartPriceScale=null;let candles={},last=0,selected=null,position=null,hedgePositions={LONG:[],SHORT:[]},selectedHedgeSide="LONG",selectedPaperPositionId=null,pendingOrders=[],logs=[],demo=false,timer=null,axis=null,working=false,lastTickAt=0,priceBusy=false,ws=null,wsRetry=null,wsConnected=false;function paperMode(){return $('paperPositionMode')?.value||'hedge'}
@@ -4664,6 +4667,8 @@ function chartForecastsAllowed(){
  return !mobileForecastDevice()||document.body.classList.contains('chart-focus-mode')||activeForecastSlots().length>0||(!hasForecastSlots()&&!!readSharedPatternSelection());
 }
 function visibleFutureSlots(count){
+ const preview=activeDualLeftPreview();
+ if(preview)return Math.min(preview.selection.forecastBars,Math.max(4,Math.floor(count*.32)));
  if(!chartForecastsAllowed())return Math.min(5,Math.max(2,Math.floor(count*.07)));
  const saved=activeForecastSlots();
  if(saved.length)return Math.min(Math.max(...saved.map(v=>v.snapshot.selection.forecastBars)),Math.max(4,Math.floor(count*.32)));
@@ -12394,30 +12399,31 @@ function sharedForecastPoints(lock,a,tf,left,bw,plotW){
  }
  return points;
 }
-function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEdge,slot=0,multiple=false,labelRow=0){
+function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEdge,slot=0,multiple=false,labelRow=0,forcePreview=false){
  if(!lock||!points.length)return;
  const z=lock.scenario,edge=Math.max(0,Math.min(plotW,futureEdge));
  ctx.save();ctx.beginPath();ctx.rect(edge,top,plotW-edge,bottom-top);ctx.clip();
  const line=(values,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(forecastSlotDash(slot));ctx.beginPath();let started=false;for(const p of points){const v=values?.[p.k];if(!Number.isFinite(v)){started=false;continue;}if(started)ctx.lineTo(p.x,y(v));else{ctx.moveTo(p.x,y(v));started=true;}}ctx.stroke();};
- if(chartIndicators.fib&&lock.fib){
+ if((chartIndicators.fib||forcePreview)&&lock.fib){
   ctx.save();if(multiple)ctx.globalAlpha=.42;
   const first=points[0],last=points.at(-1);
   const step=points.length>1?points[1].x-first.x:bw;
   const x=k=>points[k-first.k]?.x??first.x+(k-first.k)*step;
   drawPatternCompareProjectedFib(ctx,lock.fib,x,y,first.k,last.k,0,plotW,top,bottom,step);ctx.restore();
  }
- for(const m of z.ma||[])if(chartIndicators['ma'+m.period])line(m.values,m.color,2.3);
- if(chartIndicators.bb)for(const key of ['upper','mid','lower'])line((z.bb||[]).map(v=>v?.[key]),'#63b6a8',2.0);
+ for(const m of z.ma||[])if(forcePreview||chartIndicators['ma'+m.period])line(m.values,m.color,2.3);
+ if(forcePreview||chartIndicators.bb)for(const key of ['upper','mid','lower'])line((z.bb||[]).map(v=>v?.[key]),'#63b6a8',2.0);
  const color=forecastSlotColor(slot);
  line(z.prices,color,2.8);ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle=color;ctx.fillText((slot?forecastSlotName(slot)+(slot===RANK_FORECAST_SLOT&&lock.rank?' '+lock.rank+'위':''):lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12+(multiple?labelRow*13:0));ctx.restore();
 }
 function draw(){if(!dualRenderScope){updateDailyHistoryJump();updateIntradayHistoryJump();}if($('tf').value==='10m')syncTenMinuteCandles();if($('tf').value==='45m')syncFortyFiveMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a||a.length<($('tf').value==='30s'?1:22)){syncChartPriceOrderTap(cv,0,NaN,null);ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=mainChartClampedCount(a,viewCount);let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
 // Stored snapshots are not visibility flags. All unchecked snapshots must
 // restore the original indicator-driven forecasts without deleting a slot.
-const allowForecast=chartForecastsAllowed();
-const slotMode=allowForecast&&!chartJumpSegment&&hasForecastSlots();
+const dualPreview=activeDualLeftPreview();
+const allowForecast=!!dualPreview||chartForecastsAllowed();
+const slotMode=allowForecast&&!chartJumpSegment&&!dualPreview&&hasForecastSlots();
 const activeSlots=slotMode?activeForecastSlots():[];
-const selectedForecast=allowForecast&&!chartJumpSegment&&(slotMode?activeSlots.length>0:readSharedPatternSelection());
+const selectedForecast=allowForecast&&!chartJumpSegment&&(dualPreview?dualPreview.selection:slotMode?activeSlots.length>0:readSharedPatternSelection());
 if(!data.length&&!selectedForecast){syncChartPriceOrderTap(cv,0,NaN,null);return;}
 if(chartJumpSegment?.bars===a)scheduleJumpExtension(a,left,count);let right=72,plotW=w-right-8,top=18,priceBottom=Math.max(42,h-Math.max(31,h*(dualRenderScope?.volumeFraction??(document.body.classList.contains('chart-focus-mode')?focusVolumeFraction:normalVolumeFraction)))),volTop=priceBottom+18,volBottom=h-8;let bb=data.map((v,i)=>{let k=start+i;if(k<19)return null;let v20=a.slice(k-19,k+1).map(x=>x.c),m=v20.reduce((x,y)=>x+y,0)/20,sd=Math.sqrt(v20.reduce((x,y)=>x+(y-m)**2,0)/20);return {mid:m,upper:m+2*sd,lower:m-2*sd}});const anchor=stableChartPriceRange(a,$('tf').value),base={lo:anchor.lo,hi:anchor.hi};
 fitMainChartVisiblePriceRange(base,data,count>120);
@@ -12457,7 +12463,7 @@ const levels=[...liveLevels,...paperLevels,...(chartJumpSegment?[]:realReservati
 // be tens of thousands of dollars away. Do not compress historical candles
 // merely to keep that off-screen trading level in the fitted price range.
 const mainTf=$('tf').value;
-const requestedForecastLayers=slotMode?activeSlots.map(v=>({slot:v.n,selection:v.snapshot.selection,
+const requestedForecastLayers=dualPreview&&!chartJumpSegment?[{slot:0,selection:dualPreview.selection,original:null,lock:dualPreview.forecastFor(a,mainTf),preview:true}]:slotMode?activeSlots.map(v=>({slot:v.n,selection:v.snapshot.selection,
  original:v.snapshot.forecast,lock:savedSlotMainForecast(v,a,mainTf),signalSource:v.snapshot.selection.forecastSignals})):
  selectedForecast?[{slot:0,selection:selectedForecast,original:chartPeerCaptured?.forecast,lock:sharedSelectedForecast(a,mainTf)}]:[];
 const sharedLayers=requestedForecastLayers.filter(v=>v.lock)
@@ -12466,9 +12472,10 @@ if(!data.length&&!sharedLayers.length){
  drawMainForecastStatus(ctx,requestedForecastLayers,mainTf,a.at(-1).t,plotW,top);return;
 }
 if(sharedLayers.length&&verticalZoom===1&&Math.abs(verticalPan)<1e-9){
- for(const {lock,points} of sharedLayers)for(const {k} of points){
-  const row=chartIndicators.fib?lock.fib?.[k]:null;
-  for(const price of [lock.scenario.prices[k],row?.[0],row?.[6]]){
+ for(const {lock,points,preview} of sharedLayers)for(const {k} of points){
+  const row=chartIndicators.fib||preview?lock.fib?.[k]:null;
+  const overlays=preview?[...(lock.scenario.ma||[]).map(m=>m.values?.[k]),lock.scenario.bb?.[k]?.upper,lock.scenario.bb?.[k]?.lower]:[];
+  for(const price of [lock.scenario.prices[k],row?.[0],row?.[6],...overlays]){
    if(!Number.isFinite(price))continue;
    base.lo=Math.min(base.lo,price);base.hi=Math.max(base.hi,price);
   }
@@ -12541,9 +12548,9 @@ if(allowForecast&&!selectedForecast&&chartIndicators.bbForecast)drawProjectedBol
 // Auto-Fibonacci shares the same hypothetical future close series and is
 // visible in both normal and expanded charts (the same canvas draw path).
 if(allowForecast&&!selectedForecast&&chartIndicators.fib)drawProjectedAutoFib(ctx,a,left,count,plotW,top,priceBottom,y,bw);
-for(const [labelRow,{lock,points,slot,signalSource}] of sharedLayers.entries()){
- paintSharedSavedForecast(ctx,lock,points,y,top,priceBottom,plotW,bw,(a.length-left)*bw,slot,sharedLayers.length>1,labelRow);
- const signals=Object.hasOwn(lock,'nativeSignalSource')||slot?
+for(const [labelRow,{lock,points,slot,signalSource,preview}] of sharedLayers.entries()){
+ paintSharedSavedForecast(ctx,lock,points,y,top,priceBottom,plotW,bw,(a.length-left)*bw,slot,sharedLayers.length>1,labelRow,!!preview);
+ const signals=preview||Object.hasOwn(lock,'nativeSignalSource')||slot?
   projectPatternSignalSource(Object.hasOwn(lock,'nativeSignalSource')?lock.nativeSignalSource:signalSource,lock.scenario,lock.tf,lock.time,lock.time).filter(mark=>mark.t>a.at(-1).t):
   sharedForecastSignalPoints(lock,a),tf=$('tf').value;
  const F=k=>{
@@ -18120,6 +18127,8 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  let volumeFraction=normalVolumeFraction,hoverPrice=null,rangeAnchor=null,volumeAnchor=null,tool=null,points=[],measurement=null;
  let pinTime=null,pinCenter=false,pinRows=null,pinRequest=0,pinPending=false,pinRetryAt=0,pinError='',pinLast=null,pinTap=null;
  const pinCache=new Map();
+ let dualSaveMenu=null;
+ const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent='예측 저장';saveButton.disabled=true;saveButton.style.cssText='position:absolute;top:4px;left:5px;z-index:70;font-size:11px;padding:4px 7px;min-height:24px;background:#203953;color:#dcecff;border:1px solid #6787a2;border-radius:5px;width:auto';panel.append(saveButton);
  const pinLabel=document.createElement('span');pinLabel.style.cssText='position:absolute;z-index:3;bottom:0;transform:translateX(-50%);background:#e5c477;color:#101113;padding:1px 5px;border-radius:3px;font:600 10px sans-serif;white-space:nowrap;pointer-events:none';
  const selected=new Set(forecastSlotNumbers.filter(n=>$('forecastSlotCheck'+n)?.checked));
  const group=$('dualChartSlots');panel.append(group);group.hidden=false;group.removeAttribute('style');group.setAttribute('role','group');group.setAttribute('aria-label','저장한 미래예측 표시');
@@ -18165,7 +18174,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   return null;
  }
  function cancelPinRequest(){pinRequest++;pinPending=false;pinRetryAt=0;pinError='';pinRows=null;pinLast=null;pinTap=null}
- function clearPin(){cancelPinRequest();pinTime=null;pinCenter=false;pinLabel.remove();}
+ function clearPin(){cancelPinRequest();pinTime=null;pinCenter=false;pinLabel.remove();dualLeftForecastPreview=null;saveButton.disabled=true;closeDualSaveMenu();draw();drawRmi();}
  async function loadPinData(){
   if(pinTime===null||pinPending||Date.now()<pinRetryAt||demo||panel.hidden)return;
   const tf=select.value,at=pinTime,request=++pinRequest,target=candleOpenTime(tf,at);
@@ -18207,6 +18216,101 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    if(request===pinRequest){pinError=String(err.message||err);pinRetryAt=Math.max(pinRetryAt,Date.now()+60000)}
   }finally{if(request===pinRequest){pinPending=false;paint();}}
  }
+ function leftSource(tf){
+  return isMultiDayChart(tf)?buildMultiDayChart(candles['1d'],tf):tf==='30s'?futuresThirtyBars:tf==='1s'?spotSecondBars:tf==='1m'&&minuteChartArchive?.length?minuteChartArchive:candles[tf]||[];
+ }
+ function previewSnapshot(preview,bars,tf){
+  if(!preview||!bars?.length)return null;
+  const f=preview.forecastFor(bars,tf);
+  if(!f?.scenario?.prices||f.scenario.prices.length<2)return null;
+  const z=f.scenario,selection={...preview.selection};
+  const snapshot={version:1,selection,forecast:{tf:f.tf,time:f.time,rank:selection.rank,automatic:!!f.automatic,scenario:{prices:z.prices,ma:z.ma||[],bb:z.bb||[],available:z.prices.length-1},fib:f.fib||null}};
+  return validateChartPeerForecast(snapshot)?JSON.parse(JSON.stringify(snapshot)):null;
+ }
+ function refreshDualPreview(){
+  const p=dualLeftForecastPreview;if(!p||panel.hidden)return;
+  // No render or slot mutation while the shared renderer is scoped to the right pane.
+  if(dualRenderScope){requestAnimationFrame(refreshDualPreview);return}
+  if(chartJumpSegment){chartJumpSegment=null;viewOffset=0;resetStableChartScale();}
+  draw();drawRmi();
+  saveButton.disabled=!previewSnapshot(p,leftSource(mainTf.value),mainTf.value);
+  saveButton.title=saveButton.disabled?'실제 과거 캔들로 예측 준비 중':'미래예측 1·2·3 또는 순위예측 슬롯에 저장';
+ }
+ function beginDualPreview(bar,tf,bars,index){
+  if(demo||!bar||!Number.isFinite(bar.t))return false;
+  if(nextCandleTime(tf,bar.t,2)>Date.now()){
+   saveButton.title='이후 완료 캔들이 있는 과거 시점을 선택하세요';dualLeftForecastPreview=null;saveButton.disabled=true;draw();drawRmi();return false;
+  }
+  const target=leftSource(mainTf.value),latest=target?.at(-1);
+  if(!(latest?.c>0))return false;
+  const time=bar.t,now=Date.now(),horizon=patternCompareFutureBars;
+  const market=bar.source==='spot'?'spot':patternManualMarket(tf,time);
+  const selection={version:1,time,market,rank:null,manualStart:now,forecastBars:horizon,blend:!!patternCompareBlendEnabled,anchor:{time:now,price:latest.c},forecastSignals:null};
+  const replay=bars.slice(index,index+horizon+1);
+  // Use only genuine consecutive completed historical candles. If the
+  // visible data is too short, the existing native loader supplies it.
+  let available=0;
+  for(let k=0;k<replay.length;k++){
+   if(replay[k].t!==nextCandleTime(tf,time,k)||nextCandleTime(tf,replay[k].t,1)>now)break;
+   available++;
+  }
+  const local=available>=horizon+1?bars.slice(Math.max(0,index-500),index+horizon+1):null;
+  const state={tf,manualReference:{time,market,tf,startedAt:now,...(local?{bars:local}:{})},projectionAnchor:{...selection.anchor},forecastBars:horizon,forecastBlend:selection.blend,mainNativeSignalWarmup:true,views:{current:{}},onNativeReferenceReady:()=>{if(dualLeftForecastPreview===p)refreshDualPreview();}};
+  const p={selection,state,forecastFor(source,interval){
+   if(!source?.length||!Object.hasOwn(SIMILAR_PATTERN_LABELS,interval))return null;
+   const ref=nativePatternReference(state,interval);
+   if(!ref)return null;
+   const f=nativePatternForecast(state,source,source.length-1,interval,ref);
+   if(!f?.scenario?.prices?.length)return null;
+   const signalBars=ref.signalBars||(state.manualReference.tf===interval?state.manualReference.bars:null);
+   let marks=null;
+   if(signalBars?.length){
+    const signalState=ref.signalState||(ref.signalState={tf:interval,manualReference:{time,bars:signalBars}});
+    marks=patternForecastSignalSource(signalState,interval,f.time,nextCandleTime(interval,f.time,f.scenario.prices.length-1));
+   }
+   // The preview keeps its original anchor and reuses the native algorithm.
+   selection.forecastSignals=marks;
+   return {...f,rank:null,nativeSignalSource:marks};
+  }};
+  dualLeftForecastPreview=p;saveButton.disabled=true;
+  chartJumpSegment=null;viewOffset=0;resetStableChartScale();
+  // Same horizontal future-space policy as the existing comparison forecast.
+  refreshDualPreview();return true;
+ }
+ function closeDualSaveMenu(){
+  if(!dualSaveMenu)return;
+  const {node,outside,key}=dualSaveMenu;dualSaveMenu=null;
+  document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key,true);node.remove();
+ }
+ function openDualSaveMenu(){
+  closeDualSaveMenu();
+  const p=dualLeftForecastPreview;if(!p||pinTime===null||p.selection.time!==pinTime)return;
+  const node=document.createElement('div');node.className='pattern-slot-menu';node.style.cssText='position:fixed!important;z-index:2147483647!important;display:grid!important;gap:5px;pointer-events:auto!important;visibility:visible!important;background:#102033;border:1px solid #6787a2;border-radius:6px;padding:8px;max-height:80vh;overflow:auto';
+  const head=document.createElement('strong');head.textContent=new Date(pinTime).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST';node.append(head);
+  for(const n of forecastSlotNumbers){
+   const b=document.createElement('button');b.type='button';b.textContent=forecastSlotName(n)+(readForecastSlot(n)?.snapshot?' 다시 저장':' 저장');
+   b.onclick=()=>{
+    if(p!==dualLeftForecastPreview||pinTime!==p.selection.time){closeDualSaveMenu();return}
+    const snap=previewSnapshot(p,leftSource(mainTf.value),mainTf.value);
+    if(!snap){head.textContent='예측 자료 준비 중 · 다시 시도';return}
+    try{
+     const old=readForecastSlot(n);
+     if(old?.snapshot&&JSON.stringify(old.snapshot)!==JSON.stringify(snap)&&!window.confirm(forecastSlotName(n)+'을 새 기준으로 덮어쓸까요?'))return;
+     // Exactly the same durable record, peer sync and comparison recall path.
+     applyForecastSlot(n,{version:1,snapshot:snap,enabled:true});
+     saveButton.textContent=forecastSlotName(n)+' 저장 완료';saveButton.title='저장 완료 · 유사비교창에서 같은 슬롯을 불러올 수 있습니다';
+     closeDualSaveMenu();
+    }catch(err){head.textContent='저장 실패 · '+String(err.message||err)}
+   };node.append(b);
+  }
+  const close=document.createElement('button');close.type='button';close.textContent='닫기';close.onclick=closeDualSaveMenu;node.append(close);
+  document.body.append(node);const rect=saveButton.getBoundingClientRect();
+  node.style.left=Math.max(4,Math.min(rect.left,window.innerWidth-node.offsetWidth-4))+'px';node.style.top=Math.max(4,Math.min(rect.bottom+5,window.innerHeight-node.offsetHeight-4))+'px';
+  const outside=e=>{if(!node.contains(e.target)&&e.target!==saveButton)closeDualSaveMenu();},key=e=>{if(e.key==='Escape')closeDualSaveMenu();};
+  dualSaveMenu={node,outside,key};document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',key,true);
+ }
+ saveButton.onclick=openDualSaveMenu;
+ mainTf.addEventListener('change',()=>{if(dualLeftForecastPreview)requestAnimationFrame(refreshDualPreview);});
  function drawPinLine(canvas,x){
   const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
   const ctx=canvas.getContext('2d');ctx.save();ctx.setTransform(canvas.width/rect.width,0,0,canvas.height/rect.height,0,0);
@@ -18234,13 +18338,14 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    panel.style.setProperty('--dual-indicator-height',rmi.style.height);
    dualRenderScope={nodes,selected,volumeFraction,...(pinTime!==null||pinRows?.tf===tf?{rightPinnedBars:a}:{})};viewCount=count;viewOffset=offset;verticalZoom=zoom;verticalPan=pan;chartRangeAnchor=rangeAnchor;chartVolumeAnchor=volumeAnchor;chartJumpSegment=null;crosshairIndex=inspect!==null&&inspect<a.length?inspect:null;crosshairPrice=hoverPrice;futureCrosshairSlot=inspect!==null&&inspect>=a.length?inspect-a.length:null;
    const pinnedIndex=pinTime===null?-1:dualPinIndex(a,tf,pinTime);
+   viewCount=mainChartClampedCount(a,count);count=viewCount;
    if(pinnedIndex>=0){
-    viewCount=mainChartClampedCount(a,count);count=viewCount;
     if(pinCenter){offset=dualPinOffset(a.length,pinnedIndex,count,visibleFutureSlots(count));pinCenter=false;}
     else if(pinLast?.tf===tf)offset+=a.length-pinLast.length-(pinnedIndex-pinLast.index);
     viewOffset=offset;pinLast={tf,length:a.length,index:pinnedIndex};
    }
    draw();drawRmi();
+   count=viewCount;offset=viewOffset;
    const w=visibleWindow(a);rangeAnchor=chartRangeAnchor;volumeAnchor=chartVolumeAnchor;cv.dualGeometry={first:w.left,slots:w.count,left:0,pw:chartPriceScale?.plotW||cv.clientWidth-80,scale:{...chartPriceScale}};
    if(measurement){const ctx=cv.getContext('2d'),p=measurement[0],q=measurement[1],u=drawCanvasCoords(p,a,w.left,w.count,chartPriceScale,tf,true),v=drawCanvasCoords(q,a,w.left,w.count,chartPriceScale,tf,true);if(u&&v){ctx.save();ctx.fillStyle='#68b8ff33';ctx.fillRect(u.x,u.y,v.x-u.x,v.y-u.y);ctx.fillStyle='#bce2ff';ctx.font='12px sans-serif';ctx.fillText(((q.p/p.p-1)*100).toFixed(2)+'% · '+Math.round((q.t-p.t)/(candleDuration[tf]||60000))+'봉',Math.min(u.x,v.x),Math.min(u.y,v.y)-5);ctx.restore();}}
    if(pinnedIndex>=0){
@@ -18268,7 +18373,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   document.body.classList.toggle('dual-chart-active',enabled);
   target.classList.toggle('dual-live-open',enabled);
   button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'2분할 해제':'2분할 차트';
-  clearInterval(timer);requestAnimationFrame(()=>{draw();drawRmi();if(!panel.hidden)paint();});
+  clearInterval(timer);if(!enabled){closeDualSaveMenu();dualLeftForecastPreview=null;saveButton.disabled=true;}requestAnimationFrame(()=>{draw();drawRmi();if(!panel.hidden)paint();});
   if(enabled)timer=setInterval(paint,500);
  }
  button.onclick=()=>{const mode=document.body.classList.contains('chart-focus-mode')?'expanded':'main';splitState[mode]=!splitState[mode];syncSplitMode();};
@@ -18280,11 +18385,20 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  $('dualChartLatest').onclick=()=>{clearPin();offset=0;zoom=1;pan=0;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
  divider.addEventListener('pointerdown',e=>{e.preventDefault();divider.setPointerCapture(e.pointerId);const y=e.clientY,h=rmi.clientHeight;divider.onpointermove=v=>{indicatorHeight=Math.max(52,Math.min(panel.clientHeight-100,h+y-v.clientY));paint();};divider.onpointerup=divider.onpointercancel=()=>{divider.onpointermove=null;};});
  rmi.addEventListener('pointerdown',e=>{const rect=rmi.getBoundingClientRect(),y=e.clientY-rect.top,axisHit=e.clientX-rect.left>rect.width-80;if(!axisHit&&Math.abs(y-rect.height*ratio)>12)return;e.preventDefault();rmi.setPointerCapture(e.pointerId);const base=y<rect.height*ratio?rz:dz;rmi.onpointermove=v=>{if(axisHit){const z=Math.max(.35,Math.min(8,base*Math.exp((e.clientY-v.clientY)/110)));if(y<rect.height*ratio)rz=z;else dz=z;}else ratio=Math.max(.2,Math.min(.85,(v.clientY-rect.top)/rect.height));paint();};rmi.onpointerup=rmi.onpointercancel=()=>{rmi.onpointermove=null;};});
- cv.addEventListener('wheel',e=>{e.preventDefault();const g=cv.dualGeometry;if(!g)return;
-  if(e.offsetX>g.left+g.pw){zoom=Math.max(.12,Math.min(20,zoom*(e.deltaY<0?1.1:.9)));paint();return;}
-  const ratio=Math.max(0,Math.min(1,(e.offsetX-g.left)/g.pw)),anchor=g.first+ratio*g.slots;
-  count=Math.max(10,Math.min(1000,Math.round(count*(e.deltaY<0?.85:1.18))));paint();
-  const next=cv.dualGeometry;if(next){offset-=Math.round(anchor-next.first-ratio*next.slots);paint();}
+ cv.addEventListener('wheel',e=>{
+  if(!e.deltaY||e.ctrlKey)return;e.preventDefault();
+  const g=cv.dualGeometry,a=pinData();if(!g||!a?.length||dualRenderScope)return;
+  const rect=cv.getBoundingClientRect(),x=e.clientX-rect.left;
+  const ratio=Math.max(0,Math.min(1,(x-g.left)/g.pw)),anchor=g.first+ratio*g.slots;
+  // Reuse precisely the left chart's zoom bounds and cursor anchoring.
+  const savedCount=viewCount,savedOffset=viewOffset;
+  try{
+   dualRenderScope={nodes,selected,volumeFraction,rightPinnedBars:a};
+   viewCount=g.slots;viewOffset=offset;
+   setMainChartZoom(a,g.slots*(e.deltaY<0?.85:1.18),anchor,ratio,false);
+   count=viewCount;offset=viewOffset;
+  }finally{dualRenderScope=null;viewCount=savedCount;viewOffset=savedOffset;}
+  paint();
  },{passive:false});
  const menu=document.createElement('div');menu.className='dual-drawing-menu';menu.hidden=true;panel.append(menu);function openMenu(){menu.replaceChildren();for(const [kind,label] of [['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['abcde','🔷 A·B·C·D·E 패턴 그리기'],['range','범위 측정'],['close','닫기']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;menu.hidden=true;paint();};menu.append(b);}menu.hidden=false;}
  cv.addEventListener('contextmenu',e=>{
@@ -18294,7 +18408,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   if(!g||!a||x<g.left||x>=g.left+g.pw||y<g.scale.top||y>g.scale.priceBottom)return;
   const i=Math.floor(g.first+(x-g.left)*g.slots/g.pw),bar=a[i];if(!bar)return;
   e.stopPropagation();const existingRows=pinRows;cancelPinRequest();pinRows=existingRows;
-  pinTime=bar.t;pinCenter=false;pinLast={tf:select.value,length:a.length,index:i};inspect=null;hoverPrice=null;paint();
+  pinTime=bar.t;pinCenter=false;pinLast={tf:select.value,length:a.length,index:i};inspect=null;hoverPrice=null;saveButton.textContent='예측 저장';closeDualSaveMenu();beginDualPreview(bar,select.value,a,i);paint();
  });
  function pinHit(e){
   if(pinTime===null)return false;
@@ -18306,7 +18420,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  }
  cv.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();openMenu();});
  cv.style.touchAction='none';cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;const g=cv.dualGeometry;if(!g)return;pinTap=!tool&&pinHit(e)?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;const rect=cv.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,sc=g.scale;if(tool&&x<g.pw&&y>=sc.top&&y<=sc.priceBottom){const a=pinData()||rows(),i=Math.max(0,Math.floor(g.first+x/g.pw*g.slots)),t=i<a.length?a[i].t:nextCandleTime(select.value,a.at(-1).t,i-a.length+1),p=sc.hi-(y-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);points.push({t,p});const n=tool==='range'?2:drawingPointCount(tool);if(points.length>=n){if(tool==='range')measurement=points.slice();else{drawings.push({id:'shape-dual-'+Date.now(),tf:select.value,kind:tool,color:drawingNextColor(tool),points:points.slice()});drawSave();}tool=null;points=[];paint();draw();}return;}e.preventDefault();drag={x:e.clientX,y:e.clientY,offset,zoom,pan,scale:{...sc},slots:g.slots,pw:g.pw,mode:x>g.pw?'price':Math.abs(y-sc.priceBottom)<14?'volume':'pan'};cv.setPointerCapture(e.pointerId);});
- cv.addEventListener('pointermove',e=>{const g=cv.dualGeometry;if(!g)return;if(drag){if(pinTap&&Math.hypot(e.clientX-pinTap.x,e.clientY-pinTap.y)<5)return;pinTap=null;if(drag.mode==='price')zoom=Math.max(.12,Math.min(20,drag.zoom*Math.exp((drag.y-e.clientY)/110)));else if(drag.mode==='volume')volumeFraction=Math.max(.07,Math.min(.4,(cv.getBoundingClientRect().bottom-e.clientY)/cv.clientHeight));else {offset=Math.max(-1000,Math.min(Math.max(0,(pinData()||rows()).length-count),drag.offset+(e.clientX-drag.x)*drag.slots/Math.max(1,drag.pw)));const sc=drag.scale;if(Number.isFinite(sc.hi-sc.lo))pan=drag.pan+(e.clientY-drag.y)*(sc.hi-sc.lo)/Math.max(1,sc.priceBottom-sc.top);}}else{inspect=Math.floor(g.first+(e.offsetX-g.left)*g.slots/g.pw);if(inspect<0||e.offsetX>g.pw)inspect=null;const sc=g.scale;hoverPrice=sc.hi-(Math.max(sc.top,Math.min(sc.priceBottom,e.offsetY))-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);}paint();});
+ cv.addEventListener('pointermove',e=>{const g=cv.dualGeometry;if(!g)return;if(drag){if(pinTap&&Math.hypot(e.clientX-pinTap.x,e.clientY-pinTap.y)<5)return;pinTap=null;if(drag.mode==='price')zoom=Math.max(.12,Math.min(20,drag.zoom*Math.exp((drag.y-e.clientY)/110)));else if(drag.mode==='volume')volumeFraction=Math.max(.07,Math.min(.4,(cv.getBoundingClientRect().bottom-e.clientY)/cv.clientHeight));else {offset=Math.max(-Math.max(count,1000),Math.min(Math.max(0,(pinData()||rows()).length-count+Math.ceil(count*.32)),drag.offset+(e.clientX-drag.x)*drag.slots/Math.max(1,drag.pw)));const sc=drag.scale;if(Number.isFinite(sc.hi-sc.lo))pan=drag.pan+(e.clientY-drag.y)*(sc.hi-sc.lo)/Math.max(1,sc.priceBottom-sc.top);}}else{inspect=Math.floor(g.first+(e.offsetX-g.left)*g.slots/g.pw);if(inspect<0||e.offsetX>g.pw)inspect=null;const sc=g.scale;hoverPrice=sc.hi-(Math.max(sc.top,Math.min(sc.priceBottom,e.offsetY))-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);}paint();});
  cv.addEventListener('pointerup',e=>{
   if(pinTap&&e.pointerId===pinTap.id&&Math.hypot(e.clientX-pinTap.x,e.clientY-pinTap.y)<5&&pinHit(e)){
    // Keep historical data/view when unpinning: do not jump to live price.
