@@ -17982,9 +17982,9 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  let rec=miniHistory.get(key);if(rec)return rec;
  rec={bars:null,error:false};miniHistory.set(key,rec);
  const cached=patternManualCache.get(key);if(cached?.bars?.length){rec.bars=cached.bars;return rec;}
- const native=historySourceTf(tf),start=Math.max(market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START,nextCandleTime(tf,anchor,-180)),end=Math.min(Date.now(),nextCandleTime(tf,anchor,181)-1);
+ const native=historySourceTf(tf),start=Math.max(market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START,nextCandleTime(tf,anchor,-500)),end=Math.min(Date.now(),nextCandleTime(tf,anchor,181)-1);
  if(demo||Date.now()<patternManualRetry){rec.error=true;return rec;}
- void fetchPatternManualCandles(market,native,start,end).then(rows=>{rec.bars=aggregateChartSource(tf,rows);}).catch(()=>{rec.error=true;});return rec;
+ void (async()=>{try{let rows=[];for(let cursor=start;cursor<=end;){const part=await fetchPatternManualCandles(market,native,cursor,end);if(!part.length)break;rows=rows.concat(part);const next=nextCandleTime(native,part.at(-1).t,1);if(next<=cursor)break;cursor=next;}rec.bars=aggregateChartSource(tf,rows);}catch(_){rec.error=true;}})();return rec;
  }
  function createPane(win,root,initialTf,index){
  const doc=win.document,make=(tag,cls)=>{const e=doc.createElement(tag);if(cls)e.className=cls;return e;};
@@ -18001,22 +18001,58 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  miniCanvas.onpointerup=miniCanvas.onpointercancel=()=>{miniDrag=null;};
  miniCanvas.onpointerleave=()=>{miniHover=null;paintMini();};
  miniCanvas.oncontextmenu=e=>{e.preventDefault();if(!miniGeom)return;const x=e.clientX-miniCanvas.getBoundingClientRect().left;miniPick=miniGeom.rows[Math.max(0,Math.min(miniGeom.rows.length-1,Math.floor((x-6)/miniGeom.step)))]?.t;paintMini();};
- miniCanvas.ondblclick=()=>{if(miniPick==null)return;miniCenter=miniPick;miniOffset=0;miniPick=null;paintMini();};
+ let miniSaving=false,miniMessage='';
+ miniCanvas.ondblclick=async()=>{
+  if(miniPick==null||miniSaving)return;
+  const n=selected.has(index+1)?index+1:[...selected][0],old=readForecastSlot(n),tf=miniTf,time=miniPick;
+  if(!old?.snapshot)return;
+  const revision=JSON.stringify(readForecastSlotRevision(n));
+  miniSaving=true;miniMessage='예측 변경 중…';paintMini();
+  try{
+   const market=patternManualMarket(tf,time),anchor=candleOpenTime(tf,time),native=historySourceTf(tf);
+   const horizon=old.snapshot.selection.forecastBars,start=Math.max(market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START,nextCandleTime(tf,anchor,-500)),end=Math.min(candleOpenTime(tf,Date.now())-1,nextCandleTime(tf,anchor,horizon+1)-1);
+   let raw=[];for(let cursor=start;cursor<=end;){const part=await fetchPatternManualCandles(market,native,cursor,end);if(!part.length)break;raw=raw.concat(part);const next=nextCandleTime(native,part.at(-1).t,1);if(next<=cursor)break;cursor=next;}
+   const history=aggregateChartSource(tf,raw),i=history.findIndex(v=>v.t===anchor);
+   if(i<0||history[i+1]?.t!==nextCandleTime(tf,anchor,1))throw Error('이후 실제 캔들 부족');
+   const current=rowsForMini(tf),tail=current.at(-1);if(!tail||current.length<21)throw Error('현재 시간봉 자료 부족');
+   const selection={...old.snapshot.selection,time,market,rank:null,manualStart:Date.now(),anchor:{time:tail.t,price:tail.c},forecastSignals:null};
+   const state={tf,manualReference:{tf,time,market,bars:history},projectionAnchor:selection.anchor,forecastBars:horizon,forecastBlend:selection.blend,views:{current:{}}};
+   const forecast=nativePatternForecast(state,current,current.length-1,tf,{key:'mini:'+tf+':'+time,bars:history.slice(i)});
+   if(!forecast)throw Error('예측 계산 실패');
+   selection.forecastSignals=patternForecastSignalSource(state,tf,forecast.time,nextCandleTime(tf,forecast.time,forecast.scenario.prices.length-1));
+   const snapshot={version:1,selection,forecast:{...forecast,rank:null}};
+   if(JSON.stringify(readForecastSlotRevision(n))!==revision)throw Error('다른 창에서 변경됨 · 다시 선택하세요');
+   applyForecastSlot(n,{version:1,snapshot,enabled:old.enabled});
+   if(patternComparison?.forecastEditSlot===n&&!$('patternCompare')?.hidden){patternComparison.forecastLock=null;await recallPatternForecastSlot(n);}
+   miniCenter=time;miniOffset=0;miniPick=null;miniMessage='변경 완료';
+  }catch(e){miniMessage=String(e.message||e);}
+  finally{miniSaving=false;paint();}
+ };
+ function rowsForMini(tf){if(tf==='10m')syncTenMinuteCandles();if(tf==='45m')syncFortyFiveMinuteCandles();return isMultiDayChart(tf)?buildMultiDayChart(candles['1d'],tf):tf==='1m'&&minuteChartArchive?.length?minuteChartArchive:candles[tf]||[];}
  function paintMini(){
  const n=selected.has(index+1)?index+1:[...selected][0],snap=n?readForecastSlot(n)?.snapshot:null;mini.hidden=!snap;if(!snap)return;
  const key=n+':'+snap.selection.time+':'+snap.forecast.tf;
  if(key!==miniKey){miniKey=key;miniTf=snap.forecast.tf;miniCenter=snap.selection.time;miniOffset=0;miniPick=null;miniSelect.value=miniTf;}
  const tf=miniTf,time=miniCenter,rec=miniReference({...snap,forecast:{...snap.forecast,tf},selection:{...snap.selection,time}}),stamp=new Date(time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
- miniTitle.textContent=forecastSlotName(n)+' 과거 · '+stamp;
+ miniTitle.textContent=miniMessage||forecastSlotName(n)+' 과거 · '+stamp;
  const w=miniCanvas.clientWidth,h=miniCanvas.clientHeight;if(!w||!h)return;const d=win.devicePixelRatio||1;miniCanvas.width=w*d;miniCanvas.height=h*d;const c=miniCanvas.getContext('2d');c.scale(d,d);c.fillStyle='#0b1420';c.fillRect(0,0,w,h);
  const center=nextCandleTime(tf,candleOpenTime(tf,time),miniOffset),start=nextCandleTime(tf,center,-Math.floor(miniCount*.4)),end=nextCandleTime(tf,start,miniCount);
  const rows=rec.bars?.filter(v=>v.t>=start&&v.t<end)||[];
  miniGeom=null;
  if(!rows.length){c.fillStyle='#aab8cd';c.font='11px sans-serif';c.fillText(rec.error?'과거 자료 조회 실패':'과거 캔들 조회 중…',8,20);return;}
- const lo=Math.min(...rows.map(v=>v.l)),hi=Math.max(...rows.map(v=>v.h)),step=(w-12)/rows.length,Y=p=>6+(hi-p)/Math.max(hi-lo,1e-9)*(h-12);
+ const first=rec.bars.indexOf(rows[0]),last=first+rows.length,config={...indicatorPatternConfig(tf),window:rows.length};
+ const data=patternCompareRows(rec.bars,tf,last-1,config),ph=h*.76;
+ const values=rows.flatMap(v=>[v.l,v.h]);
+ if(data){for(const line of data.ma)for(const v of line)if(Number.isFinite(v)&&v>0)values.push(v);for(const b of data.bb)if(b)values.push(b.upper,b.lower);}
+ const lo=Math.min(...values),hi=Math.max(...values),step=(w-12)/rows.length,Y=p=>4+(hi-p)/Math.max(hi-lo,1e-9)*(ph-8),X=i=>6+(i+.5)*step;
+ c.save();c.beginPath();c.rect(0,0,w,ph);c.clip();drawAutoFibChannel(c,rec.bars,first,last,first,step,Y,0,ph,w);c.restore();
+ const line=(arr,color,map=Y)=>{c.strokeStyle=color;c.lineWidth=.8;c.beginPath();let started=false;arr.forEach((v,i)=>{if(!Number.isFinite(v)){started=false;return;}if(started)c.lineTo(X(i),map(v));else{c.moveTo(X(i),map(v));started=true;}});c.stroke();};
+ if(data){c.save();c.beginPath();c.rect(0,0,w,ph);c.clip();data.ma.forEach((v,i)=>line(v,MA_FORECAST_PERIODS.find(m=>m[0]===data.maPeriods[i])?.[1]||'#aaa'));for(const k of ['upper','mid','lower'])line(data.bb.map(b=>b?.[k]),'#63b6a8');c.restore();line(data.rmi,'#ed6577',v=>ph+2+(100-v)/100*(h-ph-4));c.fillStyle='#aab8cd';c.font='9px sans-serif';c.fillText('RMI',2,ph+9);}
+
  miniGeom={rows,step};
  rows.forEach((v,i)=>{const x=6+(i+.5)*step;c.strokeStyle=c.fillStyle=v.c>=v.o?'#35cba1':'#ed6577';c.beginPath();c.moveTo(x,Y(v.h));c.lineTo(x,Y(v.l));c.stroke();c.fillRect(x-step*.32,Math.min(Y(v.o),Y(v.c)),Math.max(1,step*.64),Math.max(1,Math.abs(Y(v.o)-Y(v.c))));if(v.t===candleOpenTime(tf,time)||v.t===miniPick){c.strokeStyle='#ffd780';c.setLineDash([3,3]);c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();c.setLineDash([]);}});
- if(miniHover){const {x,y}=miniHover,i=Math.max(0,Math.min(rows.length-1,Math.floor((x-6)/step))),v=rows[i],xx=6+(i+.5)*step;c.strokeStyle='#c3cfdd';c.setLineDash([3,3]);c.beginPath();c.moveTo(xx,0);c.lineTo(xx,h);c.moveTo(0,y);c.lineTo(w,y);c.stroke();c.setLineDash([]);c.font='10px sans-serif';c.fillStyle='#20364e';c.fillRect(0,h-13,w,13);c.fillStyle='#fff';c.fillText(new Date(v.t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})+' · '+(hi-(y-6)/(h-12)*(hi-lo)).toFixed(2),3,h-3);}
+ if(data){for(const mark of patternCompareSignalEvents(rec.bars,tf,first,last)){const v=rec.bars[mark.i],up=mark.side==='LONG',x=X(mark.i-first),y=Math.max(8,Math.min(ph-3,Y(up?v.l:v.h)+(up?8:-4)));c.fillStyle=up?'#56e9a4':'#ff829a';c.font='bold 8px sans-serif';c.fillText(up?'▲L':'▼S',x-4,y);}}
+ if(miniHover){const {x,y}=miniHover,i=Math.max(0,Math.min(rows.length-1,Math.floor((x-6)/step))),v=rows[i],xx=6+(i+.5)*step;c.strokeStyle='#c3cfdd';c.setLineDash([3,3]);c.beginPath();c.moveTo(xx,0);c.lineTo(xx,h);c.moveTo(0,y);c.lineTo(w,y);c.stroke();c.setLineDash([]);c.font='10px sans-serif';c.fillStyle='#20364e';c.fillRect(0,h-13,w,13);c.fillStyle='#fff';c.fillText(new Date(v.t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})+' · '+(hi-(y-4)/(ph-8)*(hi-lo)).toFixed(2),3,h-3);}
  }
  const maximize=make('button');maximize.textContent='개별 보기';maximize.onclick=()=>{const single=panel.classList.toggle('quad-single');for(const p of root.children)if(p!==panel)p.hidden=single;root.classList.toggle('quad-max',single);maximize.textContent=single?'4분할 복귀':'개별 보기';};
  latest.textContent='최신 →';dock.append(latest,select,maximize);panel.append(cv,axis,dock,divider,rmi,statusNode);root.append(panel);
