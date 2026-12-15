@@ -14284,6 +14284,108 @@ window.btcUpdateDailyVolumeFromStream=(quoteVolume,dayStart)=>{
  volumeUsdt=quoteVolume;volumeLastAt=Date.now();renderDailyVolume();
 };
 let oiHistory=[],oiCurrent=null,oiUpdated=0,oiPeriod='5m',oiLoading=false,oiError='',oiPriceBars=[],oiPriceError='';
+const OI_CACHE_KEY='hanine-btcusdt-oi-cache-v1',OI_STEP=300000;
+let oiSource='',oiCurrentAt=0,oiHistoryAttempt=0,oiCurrentAttempt=0,oiPriceAttempt=0,oiArchiveAttempt=0,oiRetryAt=0,oiCurrentError='',oiArchiveError='',oiFailures=0,oiCacheLoaded=false;
+function cleanOiRows(rows,now=Date.now()){
+ if(!Array.isArray(rows))return [];
+ const byTime=new Map();
+ for(const d of rows){
+  const t=Number(d.timestamp),v=Number(d.value);
+  if(Number.isFinite(t)&&t>now-31*86400000&&t<=now+1000&&Number.isFinite(v)&&v>0)byTime.set(t,{timestamp:t,value:v});
+ }
+ return [...byTime.values()].sort((a,b)=>a.timestamp-b.timestamp).slice(-90);
+}
+function oiCacheRead(){
+ try{
+  const v=JSON.parse(localStorage.getItem(OI_CACHE_KEY)||'null'),now=Date.now();
+  if(!v||v.symbol!=='BTCUSDT'||v.period!=='5m')return;
+  const rows=cleanOiRows(v.history,now),updated=Number(v.updated)||0;
+  if(rows.length&&(!oiHistory.length||v.source==='api'&&oiSource!=='api'||v.source===oiSource&&updated>oiUpdated)){
+   oiHistory=rows;oiUpdated=Math.min(now,updated);oiSource=v.source==='api'?'api':'archive';
+  }
+  if(Number.isFinite(v.current)&&v.current>0&&v.currentAt>oiCurrentAt&&v.currentAt<=now){
+   oiCurrent=v.current;oiCurrentAt=v.currentAt;
+  }
+  if(Array.isArray(v.prices))oiPriceBars=mergeOiPrices(oiPriceBars,v.prices);
+  for(const [name,set] of [['historyAttempt',n=>oiHistoryAttempt=Math.max(oiHistoryAttempt,n)],['currentAttempt',n=>oiCurrentAttempt=Math.max(oiCurrentAttempt,n)],['priceAttempt',n=>oiPriceAttempt=Math.max(oiPriceAttempt,n)],['archiveAttempt',n=>oiArchiveAttempt=Math.max(oiArchiveAttempt,n)],['retryAt',n=>oiRetryAt=Math.max(oiRetryAt,n)]]){
+   if(Number.isFinite(v[name])&&v[name]>=0&&v[name]<=now+7*86400000)set(v[name]);
+  }
+  if(Number.isFinite(v.failures))oiFailures=Math.max(oiFailures,Math.min(8,Math.max(0,v.failures)));
+ }catch(_){}
+}
+function oiCacheWrite(){
+ try{localStorage.setItem(OI_CACHE_KEY,JSON.stringify({symbol:'BTCUSDT',period:'5m',history:oiHistory,source:oiSource,updated:oiUpdated,current:oiCurrent,currentAt:oiCurrentAt,prices:oiPriceBars,historyAttempt:oiHistoryAttempt,currentAttempt:oiCurrentAttempt,priceAttempt:oiPriceAttempt,archiveAttempt:oiArchiveAttempt,retryAt:oiRetryAt,failures:oiFailures}))}catch(_){}
+}
+function mergeOiPrices(...sets){
+ const now=Date.now(),m=new Map();
+ for(const rows of sets)for(const k of rows||[]){
+  const closeTime=Number(k.closeTime),close=Number(k.close);
+  if(Number.isFinite(closeTime)&&closeTime<now&&closeTime>now-31*86400000&&Number.isFinite(close)&&close>0)m.set(closeTime,{closeTime,close});
+ }
+ return [...m.values()].sort((a,b)=>a.closeTime-b.closeTime).slice(-120);
+}
+function oiLocalPrices(){
+ if(demo)return [];
+ return (candles['5m']||[]).filter(k=>k.source!=='spot'&&Number.isFinite(k.t)&&k.t+OI_STEP<=Date.now()&&Number.isFinite(k.c)&&k.c>0).slice(-120).map(k=>({closeTime:k.t+OI_STEP-1,close:k.c}));
+}
+function oiRetryDelay(status,retryHeader,now=Date.now(),failures=1){
+ const n=Number(retryHeader),date=Date.parse(retryHeader||'');
+ const indicated=retryHeader&&Number.isFinite(n)&&n>0?n*1000:Number.isFinite(date)?Math.max(0,date-now):0;
+ const minimum=status===418?900000:300000;
+ return Math.max(indicated,Math.min(1800000,minimum*Math.pow(2,Math.max(0,Math.min(4,failures-1)))));
+}
+async function oiApiGet(url){
+ if(Date.now()<oiRetryAt)throw Error('요청 제한 대기');
+ const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+ if(!response.ok){
+  if(response.status===429||response.status===418){
+   oiFailures=Math.min(8,oiFailures+1);
+   oiRetryAt=Math.max(oiRetryAt,Date.now()+oiRetryDelay(response.status,response.headers.get('Retry-After'),Date.now(),oiFailures));
+   oiCacheWrite();
+  }
+  throw Error('HTTP '+response.status);
+ }
+ return response.json();
+}
+// Official historical public archive, only when live history has never
+// loaded. Archive observations are not used for live direction analysis.
+function parseOiArchive(csv,day){
+ const lines=csv.replace(/^\uFEFF/,'').trim().split(/\r?\n/),columns=lines.shift()?.split(',').map(s=>s.trim().replace(/^"|"$/g,''))||[];
+ const ti=columns.indexOf('create_time'),si=columns.indexOf('symbol'),vi=columns.indexOf('sum_open_interest');
+ if(ti<0||si<0||vi<0)throw Error('OI 공개자료 열 형식 오류');
+ const rows=[];
+ for(const line of lines){
+  const a=line.split(',');if(a[si]?.trim()!=='BTCUSDT')continue;
+  const stamp=a[ti]?.trim(),timestamp=Date.parse(stamp?.replace(' ','T')+(stamp?.endsWith('Z')?'':'Z')),value=Number(a[vi]);
+  if(timestamp>=day&&timestamp<=day+86400000&&Number.isFinite(value)&&value>0)rows.push({timestamp,value});
+ }
+ return cleanOiRows(rows);
+}
+async function oiArchiveRows(day){
+ const date=new Date(day).toISOString().slice(0,10),url='https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-'+date+'.zip';
+ const response=await fetch(url,{cache:'default',signal:AbortSignal.timeout(10000)});
+ if(response.status===404)return [];
+ if(!response.ok)throw Error('공개자료 HTTP '+response.status);
+ const zip=await response.arrayBuffer(),v=new DataView(zip);
+ if(v.byteLength<30||v.byteLength>2000000||v.getUint32(0,true)!==0x04034b50||(v.getUint16(6,true)&9))throw Error('공개자료 압축 형식 오류');
+ const offset=30+v.getUint16(26,true)+v.getUint16(28,true),size=v.getUint32(18,true),method=v.getUint16(8,true),uncompressed=v.getUint32(22,true);
+ if(!size||offset+size>v.byteLength||uncompressed>2000000||![0,8].includes(method))throw Error('공개자료 압축 범위 오류');
+ const stream=new Blob([zip.slice(offset,offset+size)]).stream();
+ const csv=await new Response(method===8?stream.pipeThrough(new DecompressionStream('deflate-raw')):stream).text();
+ if(csv.length>2000000)throw Error('공개자료 크기 초과');
+ return parseOiArchive(csv,day);
+}
+async function oiLoadArchive(){
+ if(oiHistory.length||Date.now()-oiArchiveAttempt<1800000)return;
+ oiArchiveAttempt=Date.now();oiCacheWrite();
+ const day=Math.floor(Date.now()/86400000)*86400000;
+ for(const d of [day-86400000,day-2*86400000]){
+  try{
+   const rows=await oiArchiveRows(d);
+   if(rows.length){oiHistory=rows;oiSource='archive';oiUpdated=Date.now();oiArchiveError='';oiCacheWrite();return}
+  }catch(e){oiArchiveError=e.message||'공개자료 조회 실패'}
+ }
+}
 function oiContext(history,priceBars,now){
  const last=history.at(-1),step=300000;
  if(!last||!Number.isFinite(last.timestamp)||now-last.timestamp>2*step+60000||last.timestamp>now||last.value<=0)return null;
@@ -14308,32 +14410,86 @@ function oiContext(history,priceBars,now){
 }
 function renderOiContext(){
  const panel=$('oiAnalysis'),bias=$('oiBias'),metrics=$('oiMetrics'),detail=$('oiExplanation');
- const data=!demo&&!oiError&&!oiPriceError&&Date.now()-oiUpdated<=180000?oiContext(oiHistory,oiPriceBars,Date.now()):null;
+ const data=!demo&&oiSource==='api'&&Date.now()-oiUpdated<=720000?oiContext(oiHistory,oiPriceBars,Date.now()):null;
  panel.dataset.bias=data?.bias||'neutral';
  bias.textContent=data?.title||'방향 판단 보류';
  metrics.textContent=data?'30분 OI '+(data.oi>=0?'+':'')+data.oi.toFixed(2)+'% · 가격 '+(data.price>=0?'+':'')+data.price.toFixed(2)+'% · '+new Date(data.end).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'}):'';
- detail.textContent=data?data.detail+' OI만으로 롱·숏 비중이나 다음 가격은 확정할 수 없음.':(oiLoading?'가격·OI 조회 중…':'최신 시각이 일치하는 가격·OI 데이터 부족 또는 조회 실패.');
+ detail.textContent=data?data.detail+' OI만으로 롱·숏 비중이나 다음 가격은 확정할 수 없음.':(oiLoading?'가격·OI 조회 중…':oiSource==='archive'?'공개 과거 OI 표시 중 · 실시간 방향 분석은 보류합니다.':'최신 시각이 일치하는 가격·OI 데이터 부족 또는 조회 실패.');
 }
 function formatOi(v){if(!Number.isFinite(v))return '--';return v>=1000000?(v/1000000).toFixed(2)+'M':v>=1000?(v/1000).toFixed(2)+'K':v.toLocaleString('en-US',{maximumFractionDigits:1})}
 function drawOi(){const cv=$('oiChart');if($('oiPanel').hidden)return;const rect=cv.getBoundingClientRect(),w=Math.max(200,rect.width),h=Math.max(60,rect.height),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const data=oiHistory;if(!data.length){c.fillStyle='#94a9c5';c.font='12px sans-serif';c.fillText(oiLoading?'OI 데이터 조회 중…':'OI 데이터 없음',12,26);return}const padL=9,padR=67,padT=12,padB=21,ww=w-padL-padR,hh=h-padT-padB,vals=data.map(d=>d.value),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(1,hi-lo),y=v=>padT+hh-(v-lo)/span*hh,x=i=>padL+i/Math.max(1,data.length-1)*ww;c.strokeStyle='#273b55';c.lineWidth=1;for(let i=0;i<3;i++){const yy=padT+i*hh/2;c.beginPath();c.moveTo(padL,yy);c.lineTo(w-padR,yy);c.stroke();c.fillStyle='#93a9c4';c.font='10px sans-serif';c.fillText(formatOi(hi-span*i/2),w-padR+5,yy+3)}c.beginPath();c.strokeStyle='#f2b84c';c.lineWidth=1.6;data.forEach((d,i)=>{if(i)c.lineTo(x(i),y(d.value));else c.moveTo(x(i),y(d.value))});c.stroke();const end=data[data.length-1];c.fillStyle='#f2b84c';c.beginPath();c.arc(x(data.length-1),y(end.value),2.7,0,Math.PI*2);c.fill();c.font='10px sans-serif';c.fillStyle='#9aacc4';const time=d=>new Date(d.timestamp).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'});c.fillText(time(data[0]),padL,h-4);c.fillText(time(end),Math.max(padL,ww-25),h-4)}
-function renderOi(){const status=$('oiStatus'),value=$('oiValue');value.textContent=oiCurrent!==null?'현재 '+formatOi(oiCurrent)+' BTC':'BTCUSDT · OI --';status.textContent=oiError?'OI 조회 실패 · '+oiError:oiHistory.length?'바이낸스 BTCUSDT 선물 · '+oiPeriod+' 간격 · 최근 '+oiHistory.length+'개 · 과거 최대 약 30일':oiLoading?'OI 조회 중…':'OI 데이터 대기';renderOiContext();drawOi()}
-async function updateOi(){
- if(oiLoading)return;oiLoading=true;oiError='';oiPriceError='';renderOi();
- try{
-  const get=async url=>{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();};
-  const [current,rows,prices]=await Promise.all([
-   get('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT'),
-   get('https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period='+oiPeriod+'&limit=90'),
-   get('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&limit=100').catch(e=>{oiPriceError=e.message||'가격 조회 실패';return null;})
-  ]);
-  const v=Number(current.openInterest);
-  if(!(v>0)||!Array.isArray(rows))throw Error('응답 형식 오류');
-  oiCurrent=v;oiHistory=rows.map(d=>({timestamp:Number(d.timestamp),value:Number(d.sumOpenInterest)})).filter(d=>Number.isFinite(d.timestamp)&&Number.isFinite(d.value)&&d.value>0).sort((a,b)=>a.timestamp-b.timestamp);
-  oiPriceBars=Array.isArray(prices)?prices.map(k=>({closeTime:Number(k[6]),close:Number(k[4])})).filter(k=>Number.isFinite(k.closeTime)&&k.closeTime<Date.now()&&Number.isFinite(k.close)&&k.close>0):[];
-  oiUpdated=Date.now();
- }catch(e){oiError=e.message||'네트워크 오류'}finally{oiLoading=false;renderOi()}
+function renderOi(){
+ const status=$('oiStatus'),value=$('oiValue'),now=Date.now(),last=oiHistory.at(-1);
+ const stamp=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+ if(oiCurrent!==null)value.textContent=(now-oiCurrentAt<=180000?'현재 ':'최근 확인 ')+formatOi(oiCurrent)+' BTC';
+ else if(last)value.textContent=(oiSource==='archive'?'과거 OI ':'최근 OI ')+formatOi(last.value)+' BTC';
+ else value.textContent='BTCUSDT · OI --';
+ const parts=[];
+ if(last)parts.push(oiSource==='archive'?'바이낸스 공개 과거자료 (기록 시각)':'바이낸스 BTCUSDT 선물 · 5분 간격',stamp(last.timestamp)+' KST · '+oiHistory.length+'개');
+ if(oiSource==='api'&&last&&now-last.timestamp>660000)parts.push('이전 데이터 유지 · 최신 아님');
+ if(oiRetryAt>now)parts.push('요청 제한 · '+stamp(oiRetryAt)+' KST 이후 자동 재조회');
+ else if(oiError)parts.push('OI 이력 조회 실패 · '+oiError);
+ if(oiCurrentError&&oiRetryAt<=now)parts.push('현재 OI '+oiCurrentError);
+ if(oiLoading)parts.push('조회 중…');
+ if(!last&&!oiLoading&&!oiError&&oiRetryAt<=now)parts.push('OI 데이터 대기');
+ if(!last&&oiArchiveError)parts.push(oiArchiveError);
+ status.textContent=parts.join(' · ');renderOiContext();drawOi();
 }
-$('oiToggle').addEventListener('click',()=>{const p=$('oiPanel'),show=p.hidden;p.hidden=!show;$('oiToggle').textContent=show?'OI 미결제약정 닫기 ▴':'OI 미결제약정 보기 ▾';$('oiToggle').setAttribute('aria-expanded',String(show));if(show){if(!oiHistory.length||Date.now()-oiUpdated>60000)updateOi();else renderOi()}requestAnimationFrame(()=>{draw();drawRmi();drawOi()})});
+async function updateOi(){
+ if(oiLoading||document.hidden||$('oiPanel').hidden)return;
+ if(!oiCacheLoaded){oiCacheRead();oiCacheLoaded=true}
+ oiLoading=true;renderOi();
+ const run=async()=>{
+  oiCacheRead();
+  const now=Date.now();
+  oiPriceBars=mergeOiPrices(oiPriceBars,oiLocalPrices());
+  if(now>=oiRetryAt){
+   // Fetch history first, then independently retain each valid response.
+   // Requests are sequential so a rate-limit response stops further API calls.
+   if(now-oiHistoryAttempt>=OI_STEP){
+    oiHistoryAttempt=Date.now();oiCacheWrite();
+    try{
+     const rows=await oiApiGet('https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=5m&limit=90');
+     const mapped=cleanOiRows(Array.isArray(rows)?rows.filter(d=>d.symbol==='BTCUSDT').map(d=>({timestamp:d.timestamp,value:d.sumOpenInterest})):[]);
+     if(!mapped.length)throw Error('유효한 OI 이력 없음');
+     oiHistory=cleanOiRows([...(oiSource==='api'?oiHistory:[]),...mapped]);oiSource='api';oiUpdated=Date.now();oiError='';oiFailures=0;oiCacheWrite();renderOi();
+    }catch(e){oiError=e.message||'이력 조회 실패'}
+   }
+   if(Date.now()>=oiRetryAt&&Date.now()-oiCurrentAttempt>=60000){
+    oiCurrentAttempt=Date.now();oiCacheWrite();
+    try{
+     const current=await oiApiGet('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT'),v=Number(current.openInterest),t=Number(current.time);
+     if(current.symbol!=='BTCUSDT'||!Number.isFinite(v)||v<=0||!Number.isFinite(t)||t<=0||t>Date.now()+1000)throw Error('현재 OI 응답 형식 오류');
+     if(t>=oiCurrentAt){oiCurrent=v;oiCurrentAt=t}oiCurrentError='';oiCacheWrite();renderOi();
+    }catch(e){oiCurrentError=e.message||'조회 실패'}
+   }
+   // The live chart already maintains real 5m futures bars. Only request
+   // prices if the two exact closing timestamps for OI analysis are missing.
+   const last=oiSource==='api'?oiHistory.at(-1):null;
+   const aligned=last&&[last.timestamp-1,last.timestamp-6*OI_STEP-1].every(t=>oiPriceBars.some(k=>k.closeTime===t));
+   if(last&&!aligned&&Date.now()-last.timestamp<=660000&&Date.now()>=oiRetryAt&&Date.now()-oiPriceAttempt>=OI_STEP){
+    oiPriceAttempt=Date.now();oiCacheWrite();
+    try{
+     const prices=await oiApiGet('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&limit=100');
+     if(!Array.isArray(prices))throw Error('가격 응답 형식 오류');
+     oiPriceBars=mergeOiPrices(oiPriceBars,prices.map(k=>({closeTime:Number(k[6]),close:Number(k[4])})));oiPriceError='';oiCacheWrite();
+    }catch(e){oiPriceError=e.message||'가격 조회 실패'}
+   }
+  }
+  // No current API requests are sent during a 429/418 cooldown.
+  // A separate public historical file can provide a clearly dated graph
+  // on a cold start; it never substitutes for a current reading.
+  if(!oiHistory.length)await oiLoadArchive();
+ };
+ try{
+  if(navigator.locks?.request)await navigator.locks.request('hanine-btcusdt-oi-v1',{ifAvailable:true},async lock=>{if(lock)await run();else oiCacheRead()});
+  else await run();
+ }catch(e){oiError=e.message||'OI 네트워크 오류'}
+ finally{oiLoading=false;renderOi()}
+}
+window.addEventListener('storage',e=>{if(e.key===OI_CACHE_KEY){oiCacheRead();if(!$('oiPanel').hidden)renderOi()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('oiPanel').hidden)void updateOi()});
+$('oiToggle').addEventListener('click',()=>{const p=$('oiPanel'),show=p.hidden;p.hidden=!show;$('oiToggle').textContent=show?'OI 미결제약정 닫기 ▴':'OI 미결제약정 보기 ▾';$('oiToggle').setAttribute('aria-expanded',String(show));if(show){oiCacheRead();renderOi();void updateOi()}requestAnimationFrame(()=>{draw();drawRmi();drawOi()})});
 // v345. Remember the LAST visible screen; no API keys or private positions
 // are stored here. iOS can suspend or discard a PWA while the screen is off.
 const HANINE_LAST_VIEW_KEY='hanine-last-screen-v345';
