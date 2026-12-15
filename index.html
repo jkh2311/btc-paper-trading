@@ -2081,7 +2081,12 @@ header.app-header .hanine-premium[data-kind="error"]{color:#b7c3d2;border-color:
  header.app-header .hanine-premium{min-width:58px;padding:3px 4px}
 }
 </style>
-<style>#expandedChartOverlay #combinedChart:not(.rmi-indicator-hidden)>#rmiChart{height:var(--focus-rmi-height,80px)!important;min-height:40px!important;max-height:none!important;flex:0 0 var(--focus-rmi-height,80px)!important}#expandedChartOverlay #combinedChart>#focusRmiDivider{touch-action:none!important;flex-shrink:0!important}</style></head><body><header class="app-header"><div class="hanine-header-market">
+<style>#expandedChartOverlay #combinedChart:not(.rmi-indicator-hidden)>#rmiChart{height:var(--focus-rmi-height,80px)!important;min-height:40px!important;max-height:none!important;flex:0 0 var(--focus-rmi-height,80px)!important}#expandedChartOverlay #combinedChart>#focusRmiDivider{touch-action:none!important;flex-shrink:0!important}</style><style>
+body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden)>#rmiChart{height:clamp(52px,var(--rmi-height,130px),max(52px,calc(100% - 100px)))!important;flex:0 0 clamp(52px,var(--rmi-height,130px),max(52px,calc(100% - 100px)))!important;min-height:52px!important;max-height:max(52px,calc(100% - 100px))!important}
+#expandedChartOverlay #combinedChart:not(.rmi-indicator-hidden)>#rmiChart{height:clamp(52px,var(--focus-rmi-height,80px),max(52px,calc(100% - 100px)))!important;flex:0 0 clamp(52px,var(--focus-rmi-height,80px),max(52px,calc(100% - 100px)))!important;min-height:52px!important;max-height:max(52px,calc(100% - 100px))!important}
+body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden)>#focusRmiDivider,#expandedChartOverlay #combinedChart:not(.rmi-indicator-hidden)>#focusRmiDivider{display:flex!important;position:relative!important;align-items:center;justify-content:center;height:6px!important;min-height:6px!important;flex:0 0 6px!important;background:#40536a!important;cursor:ns-resize;touch-action:none!important;border:0!important}
+#combinedChart>#focusRmiDivider:after{content:''!important}
+</style></head><body><header class="app-header"><div class="hanine-header-market">
  <div class="brand hanine-brand" aria-label="한이네프로그램 BTCUSDT 거래 터미널"><span class="hanine-brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" width="28" height="28" fill="none"><path d="M18 2 33 10.5v15L18 34 3 25.5v-15L18 2Z" fill="#0c2539" stroke="#517f9a" stroke-width="1.2"/><path d="M10 10v16m16-16v16M10 18h16" stroke="#a4e8ff" stroke-width="2.7" stroke-linecap="round"/><path d="m10 18 5-5m6 10 5-5" stroke="#55e2ca" stroke-width="1.9" stroke-linecap="round"/></svg></span><div class="hanine-brand-type"><b>HANINE</b><small>BTCUSDT <span>· TERMINAL</span></small></div></div>
  <div class="hanine-premium-wrap">
   <button id="haninePremiumToggle" class="hanine-premium" type="button" data-kind="waiting" aria-expanded="false" aria-controls="haninePremiumDetails" title="국내·해외 비트코인 현물 가격 차이 (추정)"><span class="hanine-premium-heading"><i aria-hidden="true"></i><span id="haninePremiumKind">김프·역프</span></span><strong id="haninePremiumValue">—%</strong></button>
@@ -4538,13 +4543,13 @@ const rmiRatioKey='btc-rmi-disparity-ratio-v150';
 let rmiDisparityRatio=.55;
 try{
  const savedHeight=Number(localStorage.getItem(normalRmiHeightKey));
- if(Number.isFinite(savedHeight)&&savedHeight>=52&&savedHeight<=330)rmiHeightPx=savedHeight;
+ if(Number.isFinite(savedHeight)&&savedHeight>=52&&savedHeight<=3000)rmiHeightPx=savedHeight;
  const savedRatio=Number(localStorage.getItem(rmiRatioKey));
  if(Number.isFinite(savedRatio)&&savedRatio>=.35&&savedRatio<=.74)rmiDisparityRatio=savedRatio;
 }catch(_){};
 const rmiCanvas=$('rmiChart');
 if(Number.isFinite(rmiHeightPx)&&rmiHeightPx>=52)rmiCanvas.style.setProperty('--rmi-height',rmiHeightPx+'px');
-function resizeRmiPanel(height){const panel=$('combinedChart');const available=Math.max(40,panel.getBoundingClientRect().height-90);const max=Math.min(340,available);rmiHeightPx=Math.max(40,Math.min(max,height));rmiCanvas.style.setProperty('--rmi-height',rmiHeightPx+'px');
+function resizeRmiPanel(height){const panel=$('combinedChart');const available=Math.max(40,panel.getBoundingClientRect().height-90);const max=Math.max(52,Math.min(available-10,panel.clientHeight-100));rmiHeightPx=Math.max(52,Math.min(max,height));rmiCanvas.style.setProperty('--rmi-height',rmiHeightPx+'px');
  if(!document.body.classList.contains('chart-focus-mode')){
   try{localStorage.setItem(normalRmiHeightKey,String(rmiHeightPx))}catch(_){}
  }
@@ -15556,7 +15561,7 @@ function initSignalAlerts(){
     const available=combined.clientHeight;
     const current=rmi.getBoundingClientRect().height;
     const priceHeight=price.getBoundingClientRect().height;
-    const max=available>0?Math.max(40,Math.floor(Math.min(available-110,current+Math.max(0,priceHeight-90)))):Math.max(40,window.innerHeight-160);
+    const max=available>0?Math.max(52,available-100):Math.max(52,window.innerHeight-160);
     focusRmiHeight=Math.min(max,Math.max(40,Math.round(px)));
     panel.style.setProperty('--focus-rmi-height',focusRmiHeight+'px');
     if(save)saveFocusHeights();
@@ -17875,7 +17880,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  const allowed=['1m','3m','5m','10m','15m','30m','45m','1h','2h','4h','6h','12h','1d','2d','3d','1w','1M'];
  for(const opt of $('tf').options)if(allowed.includes(opt.value))select.append(opt.cloneNode(true));
  select.value='1h';
- let count=65,offset=0,zoom=1,drag=null,timer=0,inspect=null,indicatorHeight=null,ratio=rmiDisparityRatio,rz=rmiValueZoom,dz=disparityValueZoom;
+ let count=65,offset=0,zoom=1,drag=null,timer=0,inspect=null,indicatorHeight=Math.max(52,$('rmiChart').getBoundingClientRect().height||130),ratio=rmiDisparityRatio,rz=rmiValueZoom,dz=disparityValueZoom;
  let volumeFraction=normalVolumeFraction,hoverPrice=null,rangeAnchor=null,volumeAnchor=null,tool=null,points=[],measurement=null;
  const selected=new Set(forecastSlotNumbers.filter(n=>$('forecastSlotCheck'+n)?.checked));
  const group=$('dualChartSlots');panel.append(group);group.hidden=false;group.removeAttribute('style');group.setAttribute('role','group');group.setAttribute('aria-label','저장한 미래예측 표시');
