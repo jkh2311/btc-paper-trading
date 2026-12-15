@@ -130,18 +130,59 @@ async function pollWallet(now){
  finally{pollBusy=false}
 }
 function isFresh(s,now=Date.now()){return active&&s.socket?.readyState===1&&s.seenAt>0&&now-s.seenAt<30000}
-const toolbar=document.getElementById('oiToggle')?.parentElement;
-if(!toolbar)return;
-const root=el('details',null,'hw-root');root.id='hanineWhales';
-const title=el('summary','고래 추적 · 실시간 자금 흐름');root.append(title);
-const body=el('div',null,'hw-body');root.append(body);toolbar.parentElement.insertBefore(root,toolbar.nextSibling);
+// The dashboard is detached from the main chart. Its single collector
+// remains owned by the main app, regardless of whether the dashboard is open.
+const menu=document.getElementById('page-liquidation');
+if(!menu)return;
+const launchCard=el('div',null,'card liquidation-card'),launchTitle=el('h2','고래 추적 · 실시간 자금 흐름'),launch=el('button','고래 추적 독립창 열기 ↗'),launchStatus=el('p','', 'muted');
+launch.type='button';launch.style.cssText='width:100%;margin-top:5px;padding:10px';
+launchStatus.style.cssText='font-size:11px;margin:8px 0 0;line-height:1.5';
+launchCard.append(launchTitle,launch,launchStatus);menu.append(launchCard);
+const root=el('section',null,'hw-root');root.id='hanineWhales';
+const title=el('h1','고래 추적 · 실시간 자금 흐름');root.append(title);
+const body=el('div',null,'hw-body');root.append(body);
+let popup=null,launchError='';
+function popupAlive(){try{return !!popup&&!popup.closed&&root.ownerDocument===popup.document&&root.isConnected}catch(_){return false}}
+function popupVisible(){try{return popupAlive()&&!popup.document.hidden}catch(_){return false}}
+function releaseDashboard(win=popup){
+ if(win!==popup)return;
+ popup=null;
+ try{root.remove();document.adoptNode(root)}catch(_){}
+ sync();renderLauncher();
+}
+function renderLauncher(){
+ const n=Object.values(streams).filter(s=>isFresh(s)).length;
+ launchStatus.textContent=(prefs.enabled?(active?'추적 켜짐 · '+n+'/2 거래소 수신':'추적 켜짐 · 화면 숨김으로 일시 중지'):'추적 꺼짐')+' · 차트 표시 설정 유지'+(launchError?' · '+launchError:'');
+ launch.textContent=popupAlive()?'고래 추적 독립창 보기 ↗':'고래 추적 독립창 열기 ↗';
+}
+function openDashboard(){
+ if(popupAlive()){try{popup.focus()}catch(_){}return}
+ if(popup)releaseDashboard(popup);
+ launchError='';
+ let win;
+ try{win=window.open('about:blank','_blank','popup=yes,resizable=yes,scrollbars=yes,width=1100,height=820')}catch(_){}
+ if(!win||win.closed){launchError='팝업이 차단되었습니다. 이 사이트의 팝업을 허용하고 다시 열어 주세요.';renderLauncher();return}
+ try{
+  const doc=win.document;doc.title='한이네 프로그램 · 고래 추적';doc.documentElement.lang='ko';
+  const meta=doc.createElement('meta');meta.name='viewport';meta.content='width=device-width, initial-scale=1';doc.head.append(meta);
+  const css=doc.createElement('style');css.textContent='*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;padding:12px;background:#09111f;color:#dce8f7;font:14px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}button,input{font:inherit;background:#21364d;color:#eaf2ff;border:1px solid #4b6480;border-radius:6px;padding:7px}button{cursor:pointer}input[type=checkbox]{accent-color:#269b83}#hanineWhales>h1{font-size:20px;margin:0;padding:13px 12px}#hanineWhales .hw-scroll{scrollbar-width:thin}'+style.textContent+'#hanineWhales{margin:0;font-size:13px}#hanineWhales .hw-scroll{max-height:340px}#hanineWhales table{font-size:12px}';doc.head.append(css);
+  popup=win;doc.body.replaceChildren(root);
+  const close=doc.createElement('button');close.type='button';close.textContent='창 닫기';close.style.cssText='position:fixed;right:19px;top:19px;z-index:2';close.onclick=()=>win.close();doc.body.append(close);
+  doc.addEventListener('visibilitychange',()=>{if(popup===win){sync();render();renderLauncher()}});
+  win.addEventListener('pagehide',()=>releaseDashboard(win),{once:true});
+  // On desktop, dismiss the navigation side panel so the whole main chart is visible.
+  if(document.documentElement.id==='hanine-windows'&&typeof switchTab==='function')switchTab('chart');
+  sync();render();renderLauncher();try{win.focus()}catch(_){}
+ }catch(e){try{win.close()}catch(_){}if(popup===win)releaseDashboard(win);launchError='독립창 열기 실패 · '+String(e.message||e);renderLauncher()}
+}
+launch.onclick=openDashboard;
 const style=el('style');style.textContent=
 '#hanineWhales{margin:7px 0;border:1px solid #40546e;border-radius:8px;background:#101d2e;color:#dce8f7;font-size:12px}#hanineWhales>summary{cursor:pointer;padding:9px 10px;font-weight:750}#hanineWhales .hw-body{padding:0 9px 9px}#hanineWhales .hw-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:5px 0}#hanineWhales .hw-controls label{display:inline-flex;align-items:center;gap:4px;margin:0}#hanineWhales input[type=checkbox]{width:auto;margin:0}#hanineWhales input[type=number]{width:100px}#hanineWhales .hw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;margin:6px 0}#hanineWhales .hw-card{border:1px solid #344862;border-radius:6px;padding:8px;min-width:0}#hanineWhales .hw-scroll{overflow:auto;max-height:230px}#hanineWhales table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:11px}#hanineWhales td,#hanineWhales th{padding:5px 6px;border-bottom:1px solid #293b52;text-align:left}#hanineWhales .hw-muted{color:#aabbd0;font-size:11px;line-height:1.5}#hanineWhales .hw-buy{color:#4ed6a6}#hanineWhales .hw-sell{color:#ff7288}#hanineWhales .hw-neutral{color:#dce8f7}#hanineWhales button{font-size:11px;padding:5px 8px}';
-document.head.append(style);
+// The style is installed only in the independent window.
 const controls=el('div',null,'hw-controls');body.append(controls);
 for(const [k,label] of [['enabled','실시간 추적 켜기'],['markers','대량 체결 원형'],['lines','고래 평단가'],['liq','예상 강제청산가']]){
  const l=el('label'),i=el('input');i.type='checkbox';i.checked=prefs[k];l.append(i,document.createTextNode(label));controls.append(l);
- i.onchange=()=>{prefs[k]=i.checked;save();sync();render();repaint()}
+ i.onchange=()=>{prefs[k]=i.checked;save();sync();render();renderLauncher();repaint()}
 }
 const minLabel=el('label','대량 체결 기준 (USD 상당액) '),min=el('input');min.type='number';min.min='1000';min.max='100000000';min.step='1000';min.value=String(prefs.minUsd);minLabel.append(min);controls.append(minLabel);
 min.onchange=()=>{const n=num(min.value);if(n>=1000&&n<=1e8){prefs.minUsd=n;save();render();repaint()}else min.value=String(prefs.minUsd)};
@@ -153,7 +194,7 @@ const feedCard=el('div',null,'hw-card'),feed=el('div',null,'hw-scroll');feedCard
 add.onclick=()=>{try{addManual(address.value.trim());address.value='';render()}catch(e){walletStatus.textContent=e.message}};
 function table(parent,headers,rows){const t=el('table'),head=el('tr');for(const h of headers)head.append(el('th',h));t.append(head);for(const cells of rows){const tr=el('tr');for(const v of cells){const td=el('td');if(v&&typeof v==='object'&&v.nodeType)td.append(v);else if(Array.isArray(v)){td.textContent=v[0];td.className=v[1]}else td.textContent=String(v??'—');tr.append(td)}t.append(tr)}parent.replaceChildren(t)}
 function render(){
- if(!root.open)return;
+ if(!popupVisible())return;
  const now=Date.now();state.textContent=!prefs.enabled?'추적 꺼짐':!active?'화면 숨김 · 수집 일시 중지':Object.values(streams).map(s=>s.name+' '+(isFresh(s,now)?'수신 중 '+stamp(s.seenAt):s.status==='수신 대기'?'데이터 대기/지연':s.status)).join(' · ');
  for(const [k,s] of Object.entries(streams)){
   const node=flows[k],f=flow(s.buckets,60,now),g=flow(s.buckets,300,now),fresh=isFresh(s,now);
@@ -180,20 +221,22 @@ function render(){
 }
 function repaint(){try{if(!document.hidden&&typeof draw==='function')draw()}catch(_){}}
 function sync(){
- const want=prefs.enabled&&!document.hidden;
+ const want=prefs.enabled&&(!document.hidden||popupVisible());
  if(want===active)return;active=want;epoch++;
  if(!active){for(const s of Object.values(streams))disconnect(s);return}
  for(const s of Object.values(streams)){s.next=0;s.fail=0}
  for(const w of wallets.values())w.dirty=true;
 }
-root.open=prefs.enabled;
-root.addEventListener('toggle',()=>{render()});
-document.addEventListener('visibilitychange',()=>{sync();render()});
-window.addEventListener('pagehide',()=>{active=false;epoch++;for(const s of Object.values(streams))disconnect(s)});
-window.addEventListener('pageshow',()=>{sync();render()});
+document.addEventListener('visibilitychange',()=>{sync();render();renderLauncher()});
+window.addEventListener('pagehide',()=>{
+ const win=popup;if(win){releaseDashboard(win);try{win.close()}catch(_){}}
+ active=false;epoch++;for(const s of Object.values(streams))disconnect(s);
+});
+window.addEventListener('pageshow',()=>{sync();render();renderLauncher()});
 let lastPing=0;
 setInterval(()=>{
- sync();if(!active)return;const now=Date.now();
+ if(popup&&!popupAlive())releaseDashboard(popup);
+ sync();renderLauncher();if(!active)return;const now=Date.now();
  for(const [k,s] of Object.entries(streams)){
   if(s.socket&&now-Math.max(s.opened,s.seenAt)>45000){disconnect(s);s.next=now+5000}
   connect(k);
@@ -201,7 +244,7 @@ setInterval(()=>{
  if(now-lastPing>=25000){send({method:'ping'});lastPing=now}
  trim(now);void pollWallet(now);render();
 },1000);
-sync();render();
+sync();renderLauncher();
 // Main-chart rendering only. No scale changes, no pointer or trading handlers.
 window.btcDrawWhaleOverlay=function(ctx,g){
  if(!prefs.enabled||!active||!g.bars?.length||g.plotW<100||g.priceBottom-g.top<50)return;
