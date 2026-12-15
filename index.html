@@ -9309,7 +9309,7 @@ function refreshPatternComparisonCandles(){
 function nativePatternReference(state,tf){
  const time=patternHistoricalMatchTime(state);
  if(!Number.isFinite(time))return null;
- const market=tf==='1s'?'spot':tf==='30s'?'futures':state.manualReference?.market||patternManualMarket(tf,time);
+ const market=tf==='1s'?'spot':tf==='30s'?'futures':patternManualMarket(tf,time);
  const anchor=candleOpenTime(tf,time);
  const key=[market,tf,anchor,state.forecastBars].join('|');
  const cache=state.nativeReferences||(state.nativeReferences=new Map());
@@ -9351,14 +9351,14 @@ function nativePatternReference(state,tf){
     if(!part.length)break;
     rows=rows.concat(part);
     const next=nextCandleTime(native,part.at(-1).t,1);
-    if(next<=cursor||part.length<1000)break;
+    if(next<=cursor)break;
     cursor=next;
    }
    const bars=aggregateChartSource(tf,rows);
-   const i=warmup?bars.findIndex(b=>b.t===anchor):0;
+   const i=bars.findIndex(b=>b.t===anchor);
    if(i<0||bars[i]?.t!==anchor||bars[i+1]?.t!==nextCandleTime(tf,anchor,1))
     throw Error('기준 시각 이후 실제 캔들이 부족합니다');
-   record.bars=warmup?bars.slice(i):bars;
+   record.bars=bars.slice(i,i+state.forecastBars+1);
    if(warmup){
     // Drop preceding data on the far side of a gap, not the valid price
     // continuation. Never fill missing historical signals synthetically.
@@ -9391,10 +9391,11 @@ function nativePatternForecast(state,source,index,tf,reference){
  const anchorTime=fixed?candleOpenTime(tf,baseline?.time??original?.time??source[index].t):source[index].t;
  const anchoredIndex=patternHistoricalAnchorIndex(source,tf,anchorTime);
  const anchorPrice=fixed?(baseline?.price??original?.scenario?.prices?.[0]??source[index].c):source[index].c;
- const settings=[reference.key,anchorTime,anchorPrice,blend,ref?.startedAt].join('|');
+ const settings=[tf,reference.key,anchorTime,anchorPrice,blend,ref?.startedAt,source[anchoredIndex]?.t,source[Math.max(0,anchoredIndex-264)]?.t].join('|');
  const fixedCache=state.nativeForecasts||(state.nativeForecasts=new Map());
  if(fixed&&fixedCache.has(settings))return fixedCache.get(settings);
- const warm=anchoredIndex>=0?source.slice(Math.max(0,anchoredIndex-264),anchoredIndex+1):[{t:anchorTime,c:anchorPrice}];
+ if(anchoredIndex<0||source[anchoredIndex]?.t!==anchorTime)return null;
+ const warm=source.slice(Math.max(0,anchoredIndex-264),anchoredIndex+1);
  warm[warm.length-1]={...warm.at(-1),t:anchorTime,c:anchorPrice};
  const combined=warm.concat(reference.bars);
  let scenario=patternReplaySeries(combined,warm.length-1,warm.length,state.forecastBars,tf,false,blend);
@@ -9438,7 +9439,7 @@ function renderPatternComparison(liveOnly=false){
    const unlocked=state.forecastLock?.tf!==displayTf;
    const recalled=matchingSlotDraftSnapshot(state,displayTf);
    const reference=!browsePast&&unlocked&&!recalled?nativePatternReference(state,displayTf):null;
-   const replayKey=[index,displayTf,reference?.key,state.rank,state.manualReference?.time,state.manualReference?.startedAt,
+   const replayKey=[index,displayTf,reference?.key,reference?.bars?.length,recalled?.forecast?.tf,state.rank,state.manualReference?.time,state.manualReference?.startedAt,
     state.forecastLock?.time,state.projectionAnchor?.time,state.forecastBars,state.forecastBlend??patternCompareBlendEnabled,state.forecastEditSlot,bar.t,bar.c].join('|');
    if(view.replayKey!==replayKey||view.replaySource!==source){
     let scenario=null,signalOrigin=bar.t;
@@ -11984,7 +11985,7 @@ function refreshForecastSlotChecks(){
 // One local editing target at a time, independent from main visibility.
 function matchingSlotDraftSnapshot(state,tf){
  const snap=state?.forecastEditSlot&&state.slotDraftSaved;
- return snap&&snap.selection.time===patternHistoricalMatchTime(state)&&
+ return snap&&snap.forecast.tf===tf&&snap.selection.time===patternHistoricalMatchTime(state)&&
   snap.selection.anchor.time===state.projectionAnchor?.time&&snap.selection.anchor.price===state.projectionAnchor?.price&&
   snap.selection.forecastBars===state.forecastBars&&snap.selection.blend===(state.forecastBlend??patternCompareBlendEnabled)?snap:null;
 }
@@ -12286,7 +12287,7 @@ function mainForecastStatus(selection,original,lock,tf,tail){
  if(original?.tf===tf)return '';
  if(demo)return '모의 시세 · 예측 조회 안 함';
  const state=mainNativeForecastState(selection,original);
- const market=tf==='1s'?'spot':tf==='30s'?'futures':state.manualReference.market||patternManualMarket(tf,selection.time);
+ const market=tf==='1s'?'spot':tf==='30s'?'futures':patternManualMarket(tf,selection.time);
  const key=[market,tf,candleOpenTime(tf,selection.time),state.forecastBars].join('|');
  const record=state.nativeReferences?.get(key);
  return record?.error?'과거 자료 조회 실패':record?.bars?'과거 자료 부족':'과거 '+(SIMILAR_PATTERN_LABELS[tf]||spotSecondsLabel(tf))+' 조회 중';
