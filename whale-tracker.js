@@ -1,7 +1,7 @@
 /* Hanine read-only BTC perpetual market observer. No account credentials or orders. */
 (function(){
 'use strict';
-const KEY='hanine.whale.local.v1', MARKER_TTL=6000, MARKER_BATCH=2000, MAX_WALLETS=8, MAX_CANDIDATES=40, POSITION_USD=1000000, DISCOVER_USD=50000;
+const KEY='hanine.whale.local.v1', MARKER_TTL=3000, MARKER_BATCH=2000, MAX_WALLETS=8, MAX_CANDIDATES=40, POSITION_USD=1000000, DISCOVER_USD=50000;
 const validAddr=a=>typeof a==='string'&&/^0x[0-9a-f]{40}$/i.test(a);
 const num=v=>v===null||v===undefined||v===''?NaN:Number(v);
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:1}):'—';
@@ -293,7 +293,7 @@ const style=el('style');style.textContent=
 '#hanineWhales{margin:7px 0;border:1px solid #40546e;border-radius:8px;background:#101d2e;color:#dce8f7;font-size:12px}#hanineWhales>summary{cursor:pointer;padding:9px 10px;font-weight:750}#hanineWhales .hw-body{padding:0 9px 9px}#hanineWhales .hw-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:5px 0}#hanineWhales .hw-controls label{display:inline-flex;align-items:center;gap:4px;margin:0}#hanineWhales input[type=checkbox]{width:auto;margin:0}#hanineWhales input[type=number]{width:100px}#hanineWhales .hw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;margin:6px 0}#hanineWhales .hw-card{border:1px solid #344862;border-radius:6px;padding:8px;min-width:0}#hanineWhales .hw-scroll{overflow:auto;max-height:230px}#hanineWhales table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:11px}#hanineWhales td,#hanineWhales th{padding:5px 6px;border-bottom:1px solid #293b52;text-align:left}#hanineWhales .hw-muted{color:#aabbd0;font-size:11px;line-height:1.5}#hanineWhales .hw-buy{color:#4ed6a6}#hanineWhales .hw-sell{color:#ff7288}#hanineWhales .hw-neutral{color:#dce8f7}#hanineWhales button{font-size:11px;padding:5px 8px}';
 // The style is installed only in the independent window.
 const controls=el('div',null,'hw-controls');body.append(controls);
-for(const [k,label] of [['enabled','실시간 추적 켜기'],['markers','실시간 체결 화살표 (6초)'],['lines','고래 평단가'],['liq','예상 강제청산가']]){
+for(const [k,label] of [['enabled','실시간 추적 켜기'],['markers','실시간 체결 화살표 (3초)'],['lines','고래 평단가'],['liq','예상 강제청산가']]){
  const l=el('label'),i=el('input');i.type='checkbox';i.checked=prefs[k];l.append(i,document.createTextNode(label));controls.append(l);
  i.onchange=()=>{prefs[k]=i.checked;save();sync();render();renderLauncher();repaint()}
 }
