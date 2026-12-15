@@ -388,11 +388,11 @@ function displayLiveQuote(){
  const fresh=liveQuote.price>0&&Date.now()-liveQuote.at<=3500;
  liveQuoteValue.textContent=fresh?
   liveQuote.price.toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:2})+' USDT':
-  '실시간 연결 확인 중…';
+  (quadRestQuote.price>0&&Date.now()-quadRestQuote.at<10000?quadRestQuote.price.toLocaleString('ko-KR',{maximumFractionDigits:2})+' USDT (최근 조회)':'실시간 연결 확인 중…');
  liveQuoteValue.style.color=fresh?'#6de5bf':'#f5bb75';
  if(fresh||chartCurrentLimitMode)followQuote();
 }
-let activeCloseEditor=null;
+let activeCloseEditor=null,quadRestQuote={price:0,at:0};
 function receiveOrderTradeQuote(e,comparisonOnly=false){
  const d=e.detail,price=Number(d?.price),at=Number(d?.at),now=Date.now();
  if(d?.symbol!==symbol||!Number.isFinite(price)||!(price>0)||!Number.isFinite(at)||
@@ -440,7 +440,7 @@ async function updateLimitQuote(force=false){
   }
   // REST fallback shows a reference price, not a live WebSocket tick.
   limitInput.value=(Math.round(price/sheetTick)*sheetTick).toFixed(sheetTickDigits);
-  sheetQuoteLastAt=Date.now();
+  sheetQuoteLastAt=Date.now();quadRestQuote={price,at:sheetQuoteLastAt};
   quoteState.textContent='최근 조회가 반영 · 실시간 스트림 재연결 중';
   displayLiveQuote();
  }catch(e){
