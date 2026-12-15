@@ -8309,7 +8309,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  // This comparison's price path is based on the selected rank's ACTUAL
  // subsequent market closes, rather than the main chart's independent
  // forward model (which remains untouched).
- const scenario=futureEnabled?priceView?.replayScenario:null;
+ const scenario=futureEnabled&&!(id==='patternCompareCurrentCanvas'&&patternComparison?.forecastDisplayHidden)?priceView?.replayScenario:null;
  const dualLayers=priceView?.dualLayers||[];
  const dualPoints=dualLayers.map(({lock,slot})=>({lock,slot,points:sharedForecastPoints(lock,bars,tf,index-n+1+futureShift,pw/slots,pw)}));
  // Comparison future overlay uses the original seven forecast averages.
@@ -9468,7 +9468,7 @@ function renderPatternComparison(liveOnly=false){
   view.historical=which==='historical';
   view.futureEnabled=which==='current'&&index===source.length-1;
   paintPatternCompareCanvas(canvasId,source,displayTf,index,config,
-   view.inspectIndex,view.show,view);
+   view.inspectIndex,view.show,which==='current'&&state.forecastDisplayHidden?{...view,replayScenario:null,forecastSignalPoints:[],dualLayers:[]}:view);
   const fmt=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',
    year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',
    minute:'2-digit',hour12:false});
@@ -9521,6 +9521,7 @@ function selectRankForecast(rank){
  if(!Number.isFinite(time))return;
  closeForecastSlotMenu();
  if(state.forecastEditSlot!==RANK_FORECAST_SLOT)beginForecastSlotEdit(state,RANK_FORECAST_SLOT);
+ state.forecastDisplayHidden=false;
  state.slotRankReference={rank,time};
  setPatternComparisonRank(rank);
  $('patternManualStatus').textContent='순위예측 '+rank+'위 편집 · 저장 전까지 기존 예측 유지';
@@ -10487,7 +10488,9 @@ function initPatternComparison(){
  $('patternMainLong')?.addEventListener('click',()=>openPatternMainEntry('LONG'));
  $('patternMainShort')?.addEventListener('click',()=>openPatternMainEntry('SHORT'));
  for(const n of forecastSlotNumbers)$('patternForecastRecall'+n)?.addEventListener('click',()=>{
-  void recallPatternForecastSlot(n);
+  const state=patternComparison;if(!state||patternManualBusy)return;
+  if(state.forecastEditSlot===n){state.forecastDisplayHidden=!state.forecastDisplayHidden;renderPatternComparison();return;}
+  state.forecastDisplayHidden=false;void recallPatternForecastSlot(n);
  });
  $('patternForecastSlots')?.addEventListener('click',()=>{
   const button=$('patternForecastSlots'),r=button.getBoundingClientRect();
@@ -11990,6 +11993,7 @@ function beginForecastSlotEdit(state,n,snapshot=null){
   state.forecastBlend=patternCompareBlendEnabled;
  }
  delete state.referenceEditAnchor;delete state.views.current.referencePriceScale;
+ state.forecastDisplayHidden=false;
  state.forecastEditSlot=n;
  state.slotRankReference=n===RANK_FORECAST_SLOT&&snapshot?.selection.rank?{rank:snapshot.selection.rank,time:snapshot.selection.time}:null;
  state.slotDraftSaved=snapshot?JSON.parse(JSON.stringify(snapshot)):null;
@@ -12008,6 +12012,7 @@ function beginForecastSlotEdit(state,n,snapshot=null){
 }
 function leaveForecastSlotEdit(state){
  if(!state||patternManualBusy)return;
+ state.forecastDisplayHidden=true;
  state.forecastEditSlot=null;state.slotDraftSaved=null;state.slotRankReference=null;delete state.forecastBlend;
  delete state.referenceEditAnchor;delete state.views.current.referencePriceScale;
  state.forecastBars=patternCompareFutureBars;
@@ -12023,7 +12028,7 @@ function refreshPatternForecastRecall(state){
   const button=$('patternForecastRecall'+n),slot=readForecastSlot(n);
   if(!button)continue;
   const time=slot?.snapshot?.selection?.time;
-  const active=state?.forecastEditSlot===n;
+  const active=state?.forecastEditSlot===n&&!state?.forecastDisplayHidden;
   const label=(active?'☑':'☐')+' '+forecastSlotName(n);
   if(button.textContent!==label)button.textContent=label;
   button.setAttribute('aria-pressed',String(active));
