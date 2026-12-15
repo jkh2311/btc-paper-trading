@@ -12059,7 +12059,7 @@ async function recallPatternForecastSlot(n){
  // Numbered saved dates must be loaded in the CURRENT pane's interval.
  // The previous historical selector may belong to a different slot or rank.
  // Keep the stored date, anchor, scenario and the independent rank workflow.
- const tf=snapshot.forecast.tf,date=$('patternManualDate'),clock=$('patternManualTime');
+ const tf=state.views.historical.displayTf||state.views.current.displayTf||state.tf,date=$('patternManualDate'),clock=$('patternManualTime');
  if(!Object.hasOwn(SIMILAR_PATTERN_LABELS,tf)||!date||!clock)return;
  const active=date.ownerDocument.activeElement;
  if(active===date||active===clock)active.blur();
@@ -17977,15 +17977,15 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  pair.id='chartSplitButtons';dualButton.before(pair);pair.append(dualButton,button);
  const splitCss=document.createElement('style');splitCss.textContent=`#chartSplitButtons{position:absolute!important;right:0!important;bottom:28px!important;display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:4px;white-space:nowrap;pointer-events:auto!important} #chartSplitButtons>button{position:static!important;inset:auto!important;transform:none!important;margin:0!important;width:auto!important;min-width:94px!important;min-height:27px!important;padding:3px 8px!important;font-size:13px!important;white-space:nowrap!important;flex:0 0 auto!important} #dualChartAxis .chart-time-tick{position:absolute;top:4px;transform:translateX(-50%);white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;font-size:10px}`;document.head.append(splitCss);
  let popup=null,refresh=0;
- const miniHistory=new Map();
+ const miniHistory=new Map();let miniGeneration=0;
  function miniReference(snapshot){
  const tf=snapshot.forecast.tf,time=snapshot.selection.time,market=patternManualMarket(tf,time),anchor=candleOpenTime(tf,time),key=[market,tf,anchor].join(':');
  let rec=miniHistory.get(key);if(rec)return rec;
- rec={bars:null,error:false};miniHistory.set(key,rec);
+ rec={bars:null,error:false};miniHistory.set(key,rec);while(miniHistory.size>12)miniHistory.delete(miniHistory.keys().next().value);const generation=miniGeneration;
  const cached=patternManualCache.get(key);if(cached?.bars?.length){rec.bars=cached.bars;return rec;}
  const native=historySourceTf(tf),start=Math.max(market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START,nextCandleTime(tf,anchor,-500)),end=Math.min(Date.now(),nextCandleTime(tf,anchor,181)-1);
  if(demo||Date.now()<patternManualRetry){rec.error=true;return rec;}
- void (async()=>{try{let rows=[];for(let cursor=start;cursor<=end;){const part=await fetchPatternManualCandles(market,native,cursor,end);if(!part.length)break;rows=rows.concat(part);const next=nextCandleTime(native,part.at(-1).t,1);if(next<=cursor)break;cursor=next;}rec.bars=aggregateChartSource(tf,rows);}catch(_){rec.error=true;}})();return rec;
+ void (async()=>{try{let rows=[];for(let cursor=start;cursor<=end&&generation===miniGeneration;){const part=await fetchPatternManualCandles(market,native,cursor,end);if(generation!==miniGeneration||!part.length)break;rows=rows.concat(part);const next=nextCandleTime(native,part.at(-1).t,1);if(next<=cursor)break;cursor=next;}rec.bars=aggregateChartSource(tf,rows);}catch(_){rec.error=true;}})();return rec;
  }
  function createPane(win,root,initialTf,index){
  const storageKey='hanine.quad.pane.v1.'+index;
@@ -18019,7 +18019,8 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  let miniSaving=false,miniMessage='';
  miniCanvas.ondblclick=async()=>{
   if(miniPick==null||miniSaving)return;
-  const n=selected.has(index+1)?index+1:[...selected][0],old=readForecastSlot(n),tf=miniTf,time=miniPick;
+  const n=selected.has(index+1)?index+1:[...selected][0],old=readForecastSlot(n),time=miniPick;
+  const tf=old?.snapshot?.forecast?.tf;
   if(!old?.snapshot)return;
   const revision=JSON.stringify(readForecastSlotRevision(n));
   miniSaving=true;miniMessage='예측 변경 중…';paintMini();
@@ -18050,7 +18051,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  if(key!==miniKey){miniKey=key;miniTf=snap.forecast.tf;miniCenter=snap.selection.time;miniOffset=0;miniPick=null;if(restoreMini&&prefs.miniKey===key){if([...miniSelect.options].some(o=>o.value===prefs.miniTf))miniTf=prefs.miniTf;miniCenter=num('miniCenter',miniCenter,1,Date.now());miniCount=num('miniCount',61,12,300);miniOffset=num('miniOffset',0,-150,150);}restoreMini=false;miniSelect.value=miniTf;}
  const tf=miniTf,time=miniCenter,rec=miniReference({...snap,forecast:{...snap.forecast,tf},selection:{...snap.selection,time}}),stamp=new Date(time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
  miniTitle.textContent=miniMessage||forecastSlotName(n)+' 과거 · '+stamp;
- const w=miniCanvas.clientWidth,h=miniCanvas.clientHeight;if(!w||!h)return;const d=win.devicePixelRatio||1;miniCanvas.width=w*d;miniCanvas.height=h*d;const c=miniCanvas.getContext('2d');c.scale(d,d);c.fillStyle='#0b1420';c.fillRect(0,0,w,h);
+ const w=miniCanvas.clientWidth,h=miniCanvas.clientHeight;if(!w||!h)return;const d=Math.min(2,win.devicePixelRatio||1),bw=Math.round(w*d),bh=Math.round(h*d);if(miniCanvas.width!==bw)miniCanvas.width=bw;if(miniCanvas.height!==bh)miniCanvas.height=bh;const c=miniCanvas.getContext('2d');c.setTransform(d,0,0,d,0,0);c.fillStyle='#0b1420';c.fillRect(0,0,w,h);
  const center=nextCandleTime(tf,candleOpenTime(tf,time),miniOffset),start=nextCandleTime(tf,center,-Math.floor(miniCount*.4)),end=nextCandleTime(tf,start,miniCount);
  const rows=rec.bars?.filter(v=>v.t>=start&&v.t<end)||[];
  miniGeom=null;
@@ -18165,7 +18166,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  function saveLayout(){try{localStorage.setItem(layoutKey,JSON.stringify({single:[...root.children].findIndex(p=>p.classList.contains('quad-single'))}));}catch(_){}}
  root.addEventListener('click',saveLayout);win.addEventListener('pagehide',saveLayout);
  const redraw=()=>{if(win.closed){clearInterval(refresh);popup=null;return;}if(!doc.hidden){for(const p of paints)p();syncTrade();}};
- win.addEventListener('resize',redraw);win.addEventListener('pagehide',()=>clearInterval(refresh));refresh=setInterval(redraw,500);redraw();
+ win.addEventListener('resize',redraw);win.addEventListener('pagehide',()=>{clearInterval(refresh);miniGeneration++;miniHistory.clear();for(const canvas of root.querySelectorAll('canvas')){canvas.width=1;canvas.height=1;}if(popup===win)popup=null;});refresh=setInterval(redraw,1000);redraw();
  };
 })();
 </script></body></html>
