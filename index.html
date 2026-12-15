@@ -17304,7 +17304,7 @@ resumeState();renderState();
   strategy.before(toolbar);
   const actions = document.createElement('div');
   actions.className = 'pc-chart-actions';
-  actions.append($('zoomIn'), $('zoomOut'), $('latest'), $('expandChartBtn'));
+  actions.append($('zoomIn'), $('zoomOut'), $('latest'), $('dualChartToggle'), $('expandChartBtn'));
   const mainStrategy=$('expandedRmiStrategy').cloneNode(true);
   mainStrategy.id='pcMainRmiStrategy';
   mainStrategy.setAttribute('aria-label','메인 차트 RMI 신호 전략');
