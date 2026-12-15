@@ -5344,15 +5344,14 @@ function setMainChartZoom(bars,nextCount,anchor=null,ratio=.5,followLatest=false
  const latestLeft=Math.max(0,bars.length-next+visibleFutureSlots(next));
  // During zoom-out, do not let an old anchor push every real candle
  // offscreen. At the live edge keep the latest candle in view.
- const targetLeft=followLatest?latestLeft:Math.max(0,Math.min(latestLeft,anchor-ratio*next));
+ const targetLeft=Math.max(0,Math.min(bars.length-1,anchor-ratio*next));
  viewOffset=bars.length-next+visibleFutureSlots(next)-targetLeft;
- if(followLatest||latestLeft===0)viewOffset=0;
 }
 function zoomChartKeepingAnchor(nextCount,cursorRatio=null){
  const a=chartViewBars()||[],previous=visibleWindow(a);
  const followLatest=cursorRatio===null&&Math.abs(viewOffset)<.01;
  const ratio=cursorRatio!==null?cursorRatio:previous.end===a.length?
-  Math.max(.1,Math.min(.9,(a.length-.5-previous.left)/previous.count)):.5;
+  Math.max(0,Math.min(1,(a.length-.5-previous.left)/previous.count)):.5;
  setMainChartZoom(a,nextCount,previous.left+ratio*previous.count,ratio,followLatest);
  draw();drawRmi();
 }
