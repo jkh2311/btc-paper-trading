@@ -17922,7 +17922,26 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   finally{dualRenderScope=null;({viewCount,viewOffset,verticalZoom,verticalPan,chartRangeAnchor,chartVolumeAnchor,chartJumpSegment,crosshairIndex,crosshairPrice,futureCrosshairSlot,chartPriceScale,disparityStageHitboxes,rmiDisparityRatio,rmiValueZoom,disparityValueZoom}=saved);}
 
  }
- button.onclick=()=>{panel.hidden=!panel.hidden;leftTf.hidden=panel.hidden;leftTf.value=mainTf.value;document.body.classList.toggle('dual-chart-active',!panel.hidden);host.classList.toggle('dual-live-open',!panel.hidden);button.setAttribute('aria-pressed',String(!panel.hidden));button.textContent=panel.hidden?'2분할 차트':'2분할 해제';clearInterval(timer);requestAnimationFrame(()=>{draw();drawRmi();if(!panel.hidden)paint();});if(!panel.hidden)timer=setInterval(paint,500);};
+ const splitState={main:false,expanded:false};
+ let activeMode=null,activeHost=null;
+ function syncSplitMode(){
+  const mode=document.body.classList.contains('chart-focus-mode')?'expanded':'main',target=plot.parentElement;
+  if(activeHost&&activeHost!==target)activeHost.classList.remove('dual-live-open');
+  if(panel.parentElement!==target)target.appendChild(panel);
+  activeHost=target;activeMode=mode;
+  const enabled=splitState[mode];
+  panel.hidden=!enabled;leftTf.hidden=!enabled;leftTf.value=mainTf.value;
+  document.body.classList.toggle('dual-chart-active',enabled);
+  target.classList.toggle('dual-live-open',enabled);
+  button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'2분할 해제':'2분할 차트';
+  clearInterval(timer);requestAnimationFrame(()=>{draw();drawRmi();if(!panel.hidden)paint();});
+  if(enabled)timer=setInterval(paint,500);
+ }
+ button.onclick=()=>{const mode=document.body.classList.contains('chart-focus-mode')?'expanded':'main';splitState[mode]=!splitState[mode];syncSplitMode();};
+ const splitObserver=new MutationObserver(()=>{const mode=document.body.classList.contains('chart-focus-mode')?'expanded':'main';if(mode!==activeMode||plot.parentElement!==activeHost)syncSplitMode();});
+ splitObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+ style.textContent+=`#expandedChartOverlay .chart-panel.dual-live-open{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important} #expandedChartOverlay .chart-panel.dual-live-open>#combinedChart{grid-column:1!important;grid-row:1!important} #expandedChartOverlay .chart-panel.dual-live-open>#dualChartPanel:not([hidden]){grid-column:2!important;grid-row:1!important}`;
+ syncSplitMode();
  select.onchange=()=>{offset=0;zoom=1;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
  $('dualChartLatest').onclick=()=>{offset=0;zoom=1;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
  divider.addEventListener('pointerdown',e=>{e.preventDefault();divider.setPointerCapture(e.pointerId);const y=e.clientY,h=rmi.clientHeight;divider.onpointermove=v=>{indicatorHeight=Math.max(52,Math.min(panel.clientHeight-100,h+y-v.clientY));paint();};divider.onpointerup=divider.onpointercancel=()=>{divider.onpointermove=null;};});
