@@ -7,11 +7,28 @@ const num=v=>v===null||v===undefined||v===''?NaN:Number(v);
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:1}):'—';
 const usd=n=>Number.isFinite(n)?'$'+fmt(n):'—';
 const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;if(cls)n.className=cls;return n};
+const exchangeNames={BN:'바이낸스',HL:'하이퍼리퀴드',BY:'바이비트',OK:'OKX',DY:'dYdX'};
 function normalizeTrade(d,exchange,now=Date.now()){
- if(exchange==='BN'?(d?.s!=='BTCUSDT'||d.e!=='aggTrade'||typeof d.m!=='boolean'):(d?.coin!=='BTC'||!['B','A'].includes(d.side)))return null;
- const p=num(exchange==='BN'?d.p:d.px),q=num(exchange==='BN'?d.q:d.sz),t=num(exchange==='BN'?d.T:d.time),id=exchange==='BN'?d.a:d.tid;
+ let p,q,t,id,buy;
+ if(exchange==='BN'){
+  if(d?.s!=='BTCUSDT'||d.e!=='aggTrade'||typeof d.m!=='boolean')return null;
+  p=num(d.p);q=num(d.q);t=num(d.T);id=d.a;buy=!d.m;
+ }else if(exchange==='HL'){
+  if(d?.coin!=='BTC'||!['B','A'].includes(d.side))return null;
+  p=num(d.px);q=num(d.sz);t=num(d.time);id=d.tid;buy=d.side==='B';
+ }else if(exchange==='BY'){
+  if(d?.s!=='BTCUSDT'||!['Buy','Sell'].includes(d.S))return null;
+  p=num(d.p);q=num(d.v);t=num(d.T);id=d.i;buy=d.S==='Buy';
+ }else if(exchange==='OK'){
+  if(d?.instId!=='BTC-USDT-SWAP'||!['buy','sell'].includes(d.side))return null;
+  // Official linear BTC-USDT-SWAP contract size is 0.01 BTC.
+  p=num(d.px);q=num(d.sz)*0.01;t=num(d.ts);id=d.tradeId;buy=d.side==='buy';
+ }else if(exchange==='DY'){
+  if(!['BUY','SELL'].includes(d?.side))return null;
+  p=num(d.price);q=num(d.size);t=Date.parse(d.createdAt);id=d.id;buy=d.side==='BUY';
+ }else return null;
  if(id==null||!(p>0&&q>0&&Number.isFinite(p*q)&&t>now-300000&&t<=now+5000))return null;
- return {exchange,p,q,t,n:p*q,buy:exchange==='BN'?!d.m:d.side==='B',id:exchange+':'+t+':'+id,tid:String(id),users:exchange==='HL'&&Array.isArray(d.users)?d.users.slice(0,2).map(x=>validAddr(x)?x.toLowerCase():null):[]};
+ return {exchange,p,q,t,n:p*q,buy,id:exchange+':'+id,tid:String(id),users:exchange==='HL'&&Array.isArray(d.users)?d.users.slice(0,2).map(x=>validAddr(x)?x.toLowerCase():null):[]};
 }
 function normalizePosition(raw){
  if(!Array.isArray(raw?.assetPositions))throw Error('포지션 응답 오류');
@@ -46,24 +63,29 @@ function flow(map,seconds,now=Date.now()){
  }
  return {buy,sell,levels:[...levels].map(([p,v])=>({p,...v})).sort((a,b)=>(b.buy+b.sell)-(a.buy+a.sell)).slice(0,5)};
 }
-let prefs={enabled:false,markers:true,lines:true,liq:false,minUsd:75000,manual:[]};
+let prefs={enabled:false,markers:true,lines:true,liq:false,minUsd:75000,manual:[],dyManual:[]};
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v){for(const k of ['enabled','markers','lines','liq'])if(typeof v[k]==='boolean')prefs[k]=v[k];if(Number.isFinite(v.minUsd)&&v.minUsd>=1000&&v.minUsd<=1e8)prefs.minUsd=v.minUsd;if(Array.isArray(v.manual))prefs.manual=[...new Set(v.manual.filter(validAddr).map(a=>a.toLowerCase()))].slice(0,MAX_WALLETS)}}catch(_){}
+const validDy=a=>typeof a==='string'&&/^dydx1[023456789acdefghjklmnpqrstuvwxyz]{38,70}$/.test(a);
+try{const v=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(v?.dyManual))prefs.dyManual=v.dyManual.filter(x=>validDy(x?.a)&&Number.isInteger(x.n)&&x.n>=0&&x.n<=127).slice(0,8)}catch(_){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(_){}};
 const rates=()=>{const n=num(document.getElementById('fx')?.value);return n>0&&Number.isFinite(n)?n:null};
 function money(n,compact=false){const fx=rates();if(!Number.isFinite(n))return '—';if(!fx)return usd(n);const w=n*fx;return compact&&Math.abs(w)>=1e8?fmt(w/1e8)+'억 원':Math.round(w).toLocaleString('ko-KR')+'원'}
 const short=a=>a.slice(0,6)+'…'+a.slice(-4);
 const stamp=t=>new Date(t).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
-const streams={BN:{name:'바이낸스 BTCUSDT',url:'wss://fstream.binance.com/market/ws/btcusdt@aggTrade'},HL:{name:'하이퍼리퀴드 BTC',url:'wss://api.hyperliquid.xyz/ws'}};
+const streams={BN:{name:'바이낸스 BTCUSDT',url:'wss://fstream.binance.com/market/ws/btcusdt@aggTrade'},HL:{name:'하이퍼리퀴드 BTC',url:'wss://api.hyperliquid.xyz/ws'},BY:{name:'바이비트 BTCUSDT',url:'wss://stream.bybit.com/v5/public/linear'},OK:{name:'OKX BTC-USDT-SWAP',url:'wss://ws.okx.com:8443/ws/v5/public'},DY:{name:'dYdX BTC-USD',url:'wss://indexer.dydx.trade/v4/ws'}};
 for(const s of Object.values(streams))Object.assign(s,{socket:null,next:0,fail:0,seenAt:0,since:0,opened:0,buckets:new Map(),status:'대기'});
 let detailBusy=false,detailNext=0,detailWin=null;
 let active=false,epoch=0,pollBusy=false,pollNext=0,pollBackoff=0,pollError='',big=[],walletEvents=[];
 const wallets=new Map(),candidates=new Map(),seen=new Map();
+const dyWallets=new Map(prefs.dyManual.map(x=>[x.a+'/'+x.n,{...x,at:0,position:null}]));
+let dyBusy=false,dyNext=0,dyError='',dyChanges=[];
 function remember(id,t){if(seen.has(id))return false;seen.set(id,t);if(seen.size>16000)seen.delete(seen.keys().next().value);return true}
 function trim(now){
  for(const s of Object.values(streams))for(const k of s.buckets.keys())if(k<Math.floor(now/1000)-300)s.buckets.delete(k);
  for(const [id,t] of seen)if(t<now-300000)seen.delete(id);
- big=big.filter(x=>x.t>=now-3600000).slice(-500);
+ big=big.filter(x=>x.t>=now-3600000).slice(-1000);
  walletEvents=walletEvents.filter(x=>x.t>=now-3600000).slice(-300);
+ dyChanges=dyChanges.filter(x=>x.t>=now-3600000).slice(-150);
  for(const [a,v] of candidates)if(v.last<now-600000)candidates.delete(a);
 }
 function discover(a,n,t){
@@ -76,7 +98,7 @@ function trade(d,exchange){
  const s=streams[exchange];if(e.t<s.since-2000)return;
  s.seenAt=Date.now();s.fail=0;s.lastTrade=e;
  addBucket(s.buckets,e);
- if(e.n>=Math.min(prefs.minUsd,10000)){big.push(e);if(big.length>500)big.shift()}
+ if(e.n>=Math.min(prefs.minUsd,10000)){big.push(e);if(big.length>1000)big.shift()}
  if(exchange==='HL'&&e.n>=DISCOVER_USD)for(const a of e.users)if(validAddr(a))discover(a,e.n,e.t);
 }
 function send(msg){const ws=streams.HL.socket;if(ws?.readyState===1)try{ws.send(JSON.stringify(msg))}catch(_){}}
@@ -96,8 +118,8 @@ function connect(key){
  const fail=()=>{s.fail=Math.min(7,s.fail+1);s.next=Date.now()+Math.min(120000,2000*Math.pow(2,s.fail-1));s.status='재연결 대기'};
  try{
   const ws=new WebSocket(s.url);s.socket=ws;s.opened=now;s.seenAt=0;s.since=0;s.lastTrade=null;s.buckets.clear();s.status='연결 중';
-  ws.onopen=()=>{if(s.socket!==ws)return;s.since=Date.now();s.status='수신 대기';if(key==='HL'){send({method:'subscribe',subscription:{type:'trades',coin:'BTC'}});for(const a of wallets.keys())subscribe(a)}};
-  ws.onmessage=e=>{if(!active||s.socket!==ws)return;try{const d=JSON.parse(e.data);if(key==='BN')trade(d,'BN');else if(d.channel==='trades'&&Array.isArray(d.data)){for(const x of d.data)trade(x,'HL')}else if(d.channel==='userFills')observeFill(d.data)}catch(_){}};
+  ws.onopen=()=>{if(s.socket!==ws)return;s.since=Date.now();s.status='수신 대기';if(key==='HL'){send({method:'subscribe',subscription:{type:'trades',coin:'BTC'}});for(const a of wallets.keys())subscribe(a)}else if(key==='BY')ws.send(JSON.stringify({op:'subscribe',args:['publicTrade.BTCUSDT']}));else if(key==='OK')ws.send(JSON.stringify({op:'subscribe',args:[{channel:'trades',instId:'BTC-USDT-SWAP'}]}));else if(key==='DY')ws.send(JSON.stringify({type:'subscribe',channel:'v4_trades',id:'BTC-USD'}));};
+  ws.onmessage=e=>{if(!active||s.socket!==ws)return;try{const d=JSON.parse(e.data);if(key==='BN')trade(d,'BN');else if(key==='HL'){if(d.channel==='trades'&&Array.isArray(d.data))for(const x of d.data)trade(x,'HL');else if(d.channel==='userFills')observeFill(d.data)}else if(key==='BY'&&d.topic==='publicTrade.BTCUSDT'&&Array.isArray(d.data)){for(const x of d.data)trade(x,'BY')}else if(key==='OK'&&d.arg?.channel==='trades'&&d.arg.instId==='BTC-USDT-SWAP'&&Array.isArray(d.data)){for(const x of d.data)trade(x,'OK')}else if(key==='DY'&&d.channel==='v4_trades'&&d.id==='BTC-USD'&&d.type==='channel_data'&&Array.isArray(d.contents?.trades)){for(const x of d.contents.trades)trade(x,'DY')}}catch(_){}};
   ws.onclose=()=>{if(s.socket===ws){s.socket=null;fail()}};
   ws.onerror=()=>{try{ws.close()}catch(_){}};
  }catch(_){fail()}
@@ -115,7 +137,8 @@ for(const a of prefs.manual)wallets.set(a,{at:0,dirty:true,position:null});
 async function pollWallet(now){
  if(!active||pollBusy||detailBusy||now<pollNext||now<pollBackoff)return;
  const tracked=[...wallets].sort((a,b)=>a[1].at-b[1].at),due=tracked.find(([,w])=>now-w.at>=30000||(w.dirty&&now-w.at>=8000));
- const candidate=wallets.size<MAX_WALLETS?[...candidates].sort((a,b)=>b[1].n-a[1].n)[0]:null;
+ const weakest=[...wallets].filter(([a,w])=>!prefs.manual.includes(a)&&w.position&&now-w.at<90000).sort((a,b)=>a[1].position.value-b[1].position.value)[0];
+ const candidate=wallets.size<MAX_WALLETS||weakest?[...candidates].sort((a,b)=>b[1].n-a[1].n)[0]:null;
  // Give pending discovery a turn without starving known accounts.
  const chosen=candidate&&(!due||tracked.every(([,w])=>w.at>0)&&Math.floor(now/3000)%2===0)?candidate:due;
  if(!chosen)return;
@@ -126,9 +149,43 @@ async function pollWallet(now){
   const p=normalizePosition(await res.json());if(!active||token!==epoch)return;
   candidates.delete(a);pollError='';
   if(wallets.has(a)){const w=wallets.get(a);w.position=p;w.at=Date.now();w.dirty=false;w.failAt=0;if(!prefs.manual.includes(a)&&p.value<POSITION_USD){if(!w.smallAt)w.smallAt=Date.now();if(Date.now()-w.smallAt>120000)drop(a)}else w.smallAt=0}
-  else if(p.value>=POSITION_USD&&wallets.size<MAX_WALLETS){wallets.set(a,{at:Date.now(),position:p,dirty:false});subscribe(a)}
+  else if(p.value>=POSITION_USD){
+   if(wallets.size>=MAX_WALLETS&&weakest&&p.value>Math.max(POSITION_USD,weakest[1].position.value*1.5)&&!prefs.manual.includes(weakest[0]))drop(weakest[0]);
+   if(wallets.size<MAX_WALLETS){wallets.set(a,{at:Date.now(),position:p,dirty:false});subscribe(a)}
+  }
  }catch(e){if(token===epoch){pollError=String(e.message||e);pollBackoff=Math.max(pollBackoff,Date.now()+15000)}}
  finally{pollBusy=false}
+}
+// dYdX public subaccount snapshots, separate from confirmed individual fills.
+function normalizeDyPosition(raw){
+ const sub=raw?.subaccount;
+ if(!sub||!sub.openPerpetualPositions||typeof sub.openPerpetualPositions!=='object'||Array.isArray(sub.openPerpetualPositions))throw Error('공개 서브계좌 응답 형식 오류');
+ const p=sub.openPerpetualPositions['BTC-USD'];
+ if(!p)return {size:0,entry:null,pnl:null};
+ const size=num(p.size),entry=num(p.entryPrice);
+ if(!Number.isFinite(size)||!['LONG','SHORT'].includes(p.side)||!(entry>0))throw Error('BTC 포지션 형식 오류');
+ return {size:p.side==='LONG'?Math.abs(size):-Math.abs(size),entry,pnl:num(p.unrealizedPnl)};
+}
+function dyChange(before,after){
+ const a=before.size,b=after.size;if(Math.abs(a-b)<1e-10)return null;
+ if(a===0)return b>0?'롱 신규 관측':'숏 신규 관측';
+ if(b===0)return a>0?'롱 종료 관측':'숏 종료 관측';
+ if(Math.sign(a)!==Math.sign(b))return b>0?'숏→롱 전환 관측':'롱→숏 전환 관측';
+ return Math.abs(b)>Math.abs(a)?(b>0?'롱 증가 관측':'숏 증가 관측'):(b>0?'롱 감소 관측':'숏 감소 관측');
+}
+async function pollDy(now){
+ if(!active||dyBusy||now<dyNext||!dyWallets.size)return;
+ const w=[...dyWallets.values()].sort((a,b)=>a.at-b.at)[0];if(now-w.at<10000)return;
+ const token=epoch,key=w.a+'/'+w.n;dyBusy=true;dyNext=now+5000;
+ try{
+  const res=await fetch('https://indexer.dydx.trade/v4/addresses/'+encodeURIComponent(w.a)+'/subaccountNumber/'+w.n,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});
+  if(!res.ok){dyNext=Date.now()+Math.max(res.status===429?60000:15000,(num(res.headers.get('Retry-After'))||0)*1000);throw Error('HTTP '+res.status)}
+  const p=normalizeDyPosition(await res.json());if(!active||epoch!==token||dyWallets.get(key)!==w)return;
+  const action=w.position&&dyChange(w.position,p);
+  if(action)dyChanges.push({t:Date.now(),a:w.a,n:w.n,action,before:w.position.size,after:p.size,entry:p.entry});
+  if(dyChanges.length>150)dyChanges.shift();
+  w.position=p;w.at=Date.now();dyError='';
+ }catch(e){if(epoch===token){dyError=String(e.message||e);dyNext=Math.max(dyNext,Date.now()+15000)}}finally{dyBusy=false}
 }
 function isFresh(s,now=Date.now()){return active&&s.socket?.readyState===1&&s.seenAt>0&&now-s.seenAt<30000}
 // The dashboard is detached from the main chart. Its single collector
@@ -153,7 +210,7 @@ function releaseDashboard(win=popup){
 }
 function renderLauncher(){
  const n=Object.values(streams).filter(s=>isFresh(s)).length;
- launchStatus.textContent=(prefs.enabled?(active?'추적 켜짐 · '+n+'/2 거래소 수신':'추적 켜짐 · 화면 숨김으로 일시 중지'):'추적 꺼짐')+' · 차트 표시 설정 유지'+(launchError?' · '+launchError:'');
+ launchStatus.textContent=(prefs.enabled?(active?'추적 켜짐 · '+n+'/'+Object.keys(streams).length+' 거래소 수신':'추적 켜짐 · 화면 숨김으로 일시 중지'):'추적 꺼짐')+' · 차트 표시 설정 유지'+(launchError?' · '+launchError:'');
  launch.textContent=popupAlive()?'고래 추적 독립창 보기 ↗':'고래 추적 독립창 열기 ↗';
 }
 function openDashboard(){
@@ -181,7 +238,7 @@ const style=el('style');style.textContent=
 '#hanineWhales{margin:7px 0;border:1px solid #40546e;border-radius:8px;background:#101d2e;color:#dce8f7;font-size:12px}#hanineWhales>summary{cursor:pointer;padding:9px 10px;font-weight:750}#hanineWhales .hw-body{padding:0 9px 9px}#hanineWhales .hw-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:5px 0}#hanineWhales .hw-controls label{display:inline-flex;align-items:center;gap:4px;margin:0}#hanineWhales input[type=checkbox]{width:auto;margin:0}#hanineWhales input[type=number]{width:100px}#hanineWhales .hw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;margin:6px 0}#hanineWhales .hw-card{border:1px solid #344862;border-radius:6px;padding:8px;min-width:0}#hanineWhales .hw-scroll{overflow:auto;max-height:230px}#hanineWhales table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:11px}#hanineWhales td,#hanineWhales th{padding:5px 6px;border-bottom:1px solid #293b52;text-align:left}#hanineWhales .hw-muted{color:#aabbd0;font-size:11px;line-height:1.5}#hanineWhales .hw-buy{color:#4ed6a6}#hanineWhales .hw-sell{color:#ff7288}#hanineWhales .hw-neutral{color:#dce8f7}#hanineWhales button{font-size:11px;padding:5px 8px}';
 // The style is installed only in the independent window.
 const controls=el('div',null,'hw-controls');body.append(controls);
-for(const [k,label] of [['enabled','실시간 추적 켜기'],['markers','대량 체결 원형'],['lines','고래 평단가'],['liq','예상 강제청산가']]){
+for(const [k,label] of [['enabled','실시간 추적 켜기'],['markers','대량 체결 화살표'],['lines','고래 평단가'],['liq','예상 강제청산가']]){
  const l=el('label'),i=el('input');i.type='checkbox';i.checked=prefs[k];l.append(i,document.createTextNode(label));controls.append(l);
  i.onchange=()=>{prefs[k]=i.checked;save();sync();render();renderLauncher();repaint()}
 }
@@ -189,9 +246,12 @@ const minLabel=el('label','대량 체결 기준 (USD 상당액) '),min=el('input
 min.onchange=()=>{const n=num(min.value);if(n>=1000&&n<=1e8){prefs.minUsd=n;save();render();repaint()}else min.value=String(prefs.minUsd)};
 const state=el('div','추적을 켜면 공개 데이터를 수신합니다.','hw-muted'),grid=el('div',null,'hw-grid'),notes=el('div','체결 명목액 = 체결가 × BTC 수량. 매수·매도는 공격 주문 방향이며 신규 자금 유입이나 롱·숏 개시와 동일하지 않습니다. 하이퍼리퀴드 USD 계열 가격을 바이낸스 USDT 축에 참고 표시합니다. 원화는 현재 설정 환율 기준.','hw-muted');body.append(state,grid,notes);
 const flows={};for(const [k,s] of Object.entries(streams)){const card=el('div',null,'hw-card'),h=el('strong',s.name),content=el('div');card.append(h,content);grid.append(card);flows[k]=content}
+const confirmedCard=el('div',null,'hw-card'),confirmedFeed=el('div',null,'hw-scroll');confirmedCard.append(el('strong','실제 지갑 롱·숏 진입 / 종료 · 하이퍼리퀴드'),el('div','개별 지갑 체결에서 확인한 동작만 표시 · 익명 매수/매도 제외','hw-muted'),confirmedFeed);body.insertBefore(confirmedCard,grid);
 const walletCard=el('div',null,'hw-card'),walletTitle=el('strong','하이퍼리퀴드 실제 BTC 보유 포지션'),walletStatus=el('div',null,'hw-muted'),walletTable=el('div',null,'hw-scroll'),manual=el('div',null,'hw-controls'),address=el('input'),add=el('button','공개 지갑 추가');address.placeholder='0x… 공개 지갑 주소';address.style.cssText='flex:1;min-width:120px';add.type='button';manual.append(address,add);
 walletCard.append(walletTitle,walletStatus,manual,walletTable);body.append(walletCard);
-const feedCard=el('div',null,'hw-card'),feed=el('div',null,'hw-scroll');feedCard.append(el('strong','최근 대량 체결 / 추적 지갑 실제 체결'),el('div','바이낸스·HL 공개 체결과 개별 지갑 체결은 별도 행입니다. 같은 거래가 양쪽에 표시될 수 있어 합산하지 않습니다.','hw-muted'),feed);body.append(feedCard);
+const dyCard=el('div',null,'hw-card'),dyStatus=el('div',null,'hw-muted'),dyTable=el('div',null,'hw-scroll'),dyFeed=el('div',null,'hw-scroll'),dyControls=el('div',null,'hw-controls'),dyAddress=el('input'),dySub=el('input'),dyAdd=el('button','dYdX 지갑 추가');dyAddress.placeholder='dydx1… 공개 지갑';dyAddress.style.cssText='flex:1;min-width:120px';dySub.type='number';dySub.min='0';dySub.max='127';dySub.value='0';dyAdd.type='button';dyControls.append(dyAddress,dySub,dyAdd);dyCard.append(el('strong','dYdX 공개 지갑 · BTC 포지션'),el('div','주소와 서브계좌 번호를 직접 등록 · 순환 조회로 확인한 보유량 변화이며 정확한 체결 시각/가격은 아님','hw-muted'),dyControls,dyStatus,dyTable,dyFeed);body.append(dyCard);
+ dyAdd.onclick=()=>{const a=dyAddress.value.trim(),n=Number(dySub.value),key=a+'/'+n;if(!validDy(a)||!Number.isInteger(n)||n<0||n>127){dyStatus.textContent='dydx1 공개 주소와 0~127 서브계좌 번호를 확인하세요.';return}if(dyWallets.size>=8&&!dyWallets.has(key)){dyStatus.textContent='최대 8개 서브계좌';return}if(!dyWallets.has(key)){dyWallets.set(key,{a,n,at:0,position:null});prefs.dyManual.push({a,n});save()}dyAddress.value='';render()};
+const feedCard=el('div',null,'hw-card'),feed=el('div',null,'hw-scroll');feedCard.append(el('strong','전체 거래소 · 익명/공개 대량 체결'),el('div','공개 시장 체결의 공격 매수/매도 방향입니다. 개인의 롱·숏 진입 여부는 확정하지 않습니다.','hw-muted'),feed);body.append(feedCard);
 add.onclick=()=>{try{addManual(address.value.trim());address.value='';render()}catch(e){walletStatus.textContent=e.message}};
 function table(parent,headers,rows){const t=el('table'),head=el('tr');for(const h of headers)head.append(el('th',h));t.append(head);for(const cells of rows){const tr=el('tr');for(const v of cells){const td=el('td');if(v&&typeof v==='object'&&v.nodeType)td.append(v);else if(Array.isArray(v)){td.textContent=v[0];td.className=v[1]}else td.textContent=String(v??'—');tr.append(td)}t.append(tr)}parent.replaceChildren(t)}
 function render(){
@@ -210,15 +270,19 @@ function render(){
   for(const l of f.levels.slice(0,3))node.append(el('div',fmt(l.p)+'~'+fmt(l.p+10)+' · 매수 '+money(l.buy,true)+' / 매도 '+money(l.sell,true)));
  }
  const verified=[...wallets].filter(([,w])=>w.position&&now-w.at<=90000),long=verified.reduce((n,[,w])=>n+(w.position.size>0?w.position.value:0),0),shortValue=verified.reduce((n,[,w])=>n+(w.position.size<0?w.position.value:0),0);
- walletStatus.textContent='추적 '+wallets.size+'/8 · 최근 확인 '+verified.length+'개 · 자동 발굴: 대량 체결 참여 지갑 중 BTC 보유액 $100만 이상 · 전 시장 순위 아님 · '+(verified.length?'롱 '+money(long,true)+' / 숏 '+money(shortValue,true):'확인된 포지션 집계 없음')+(pollError?' · 조회 지연: '+pollError:'');
+ walletStatus.textContent='추적 '+wallets.size+'/8 · 최근 확인 '+verified.length+'개 · 자동 발굴: 대량 체결 참여 지갑 중 BTC 보유액 $100만 이상 · 더 큰 후보 자동 교체 · 전 시장 순위 아님 · '+(verified.length?'롱 '+money(long,true)+' / 숏 '+money(shortValue,true):'확인된 포지션 집계 없음')+(pollError?' · 조회 지연: '+pollError:'');
  const rows=[...wallets].sort((a,b)=>(b[1].position?.value||0)-(a[1].position?.value||0)).map(([a,w])=>{
   const p=w.position,remove=el('button','제거');remove.type='button';remove.onclick=()=>{prefs.manual=prefs.manual.filter(v=>v!==a);drop(a);candidates.delete(a);save();render();repaint()};
   const name=el('button',short(a));name.type='button';name.title=a;name.onclick=()=>openDetail({kind:'position',address:a});const stale=!p||now-w.at>90000,side=!p?'조회 대기':p.size>0?'롱':p.size<0?'숏':'없음';
   return [name,[side,p?.size>0?'hw-buy':p?.size<0?'hw-sell':'hw-neutral'],p?money(p.value,true):'—',fmt(p?.entry),fmt(p?.liq),Number.isFinite(p?.lev)?fmt(p.lev)+'x':'—',p?money(p.pnl,true):'—',w.at?stamp(w.at)+(stale?' (지연)':''):'미조회',remove];
  });
  table(walletTable,['공개 지갑','방향','명목액','평단','예상 청산','레버리지','미실현','조회 KST',''],rows);
- const events=[...big.filter(e=>e.n>=prefs.minUsd),...walletEvents].sort((a,b)=>b.t-a.t).slice(0,30);
- table(feed,['시각 KST','출처 / 지갑','체결','가격','금액'],events.map(e=>{const b=el('button',e.a?'HL '+short(e.a):e.exchange==='BN'?'바이낸스':'HL 공개');b.type='button';b.onclick=()=>openDetail({kind:'trade',events:[e]});return [stamp(e.t),b,[e.action||(e.buy?'공격 매수':'공격 매도'),e.buy?'hw-buy':'hw-sell'],fmt(e.p),money(e.n,true)]}));
+ const eventRow=e=>{const b=el('button',e.a?'HL '+short(e.a):exchangeNames[e.exchange]+(e.exchange==='HL'?' 공개':' · 익명'));b.type='button';b.onclick=()=>openDetail({kind:'trade',events:[e]});return [stamp(e.t),b,[e.action||(e.buy?'공격 매수':'공격 매도'),e.buy?'hw-buy':'hw-sell'],fmt(e.p),money(e.n,true)]};
+ table(confirmedFeed,['시각 KST','공개 지갑','실제 포지션 동작','가격','금액'],walletEvents.slice().sort((a,b)=>b.t-a.t).slice(0,50).map(eventRow));
+ table(feed,['시각 KST','거래소','체결','가격','금액'],big.filter(e=>e.n>=prefs.minUsd).sort((a,b)=>b.t-a.t).slice(0,50).map(eventRow));
+ dyStatus.textContent='등록 '+dyWallets.size+'/8 · 순환 조회'+(dyError?' · '+dyError:'')+(dyWallets.size?'':' · 공개 주소를 등록하세요.');
+ table(dyTable,['서브계좌','보유 방향','수량 BTC','평단','미실현','조회 KST',''],[...dyWallets].map(([key,w])=>{const p=w.position,b=el('button','제거');b.type='button';b.onclick=()=>{dyWallets.delete(key);prefs.dyManual=prefs.dyManual.filter(x=>x.a+'/'+x.n!==key);save();render()};const name=el('span',short(w.a)+'/'+w.n);name.title=w.a;return [name,p?(p.size>0?'롱':p.size<0?'숏':'없음'):'미조회',fmt(p?.size),fmt(p?.entry),money(p?.pnl),w.at?stamp(w.at)+(now-w.at>90000?' (지연)':''):'—',b]}));
+ table(dyFeed,['관측 시각 KST','공개 지갑','포지션 변화','이전→현재 BTC','현재 평단'],dyChanges.slice().reverse().slice(0,30).map(e=>[stamp(e.t),short(e.a)+'/'+e.n,e.action,fmt(e.before)+' → '+fmt(e.after),fmt(e.entry)]));
 }
 function repaint(){try{if(!document.hidden&&typeof draw==='function')draw()}catch(_){}}
 function sync(){
@@ -243,8 +307,8 @@ setInterval(()=>{
   if(s.socket&&now-Math.max(s.opened,s.seenAt)>45000){disconnect(s);s.next=now+5000}
   connect(k);
  }
- if(now-lastPing>=25000){send({method:'ping'});lastPing=now}
- trim(now);void pollWallet(now);render();
+ if(now-lastPing>=20000){send({method:'ping'});try{if(streams.BY.socket?.readyState===1)streams.BY.socket.send(JSON.stringify({op:'ping'}));if(streams.OK.socket?.readyState===1)streams.OK.socket.send('ping')}catch(_){}lastPing=now}
+ trim(now);void pollWallet(now);void pollDy(now);render();
 },1000);
 sync();renderLauncher();
 // Trade details are read-only. Buyer/seller order in HL WsTrade.users is
@@ -291,14 +355,14 @@ function openDetail(data){
   if(data.kind==='position'){addressCard(doc.body,'하이퍼리퀴드 공개 지갑',data.address);const w=wallets.get(data.address);if(!w?.position||Date.now()-w.at>90000){const b=doc.body.querySelector('section button');b?.click()}}
   else{
    const events=data.events.slice(),sum=events.reduce((n,e)=>n+e.n,0),qty=events.reduce((n,e)=>n+e.q,0);
-   const summary=make('section');summary.append(make('h2',(events[0]?.exchange==='BN'?'바이낸스 BTCUSDT':'하이퍼리퀴드 BTC')+' · '+(events[0]?.action||(events[0]?.buy?'공격 매수':'공격 매도'))),make('pre','표시 체결 '+events.length+'건 · 총 '+money(sum)+'\n수량 '+detailNum(qty)+' BTC · 체결 가중평균 '+detailNum(sum/qty)+'\n명목 체결액이며 신규 증거금 유입액이 아닙니다.'));doc.body.append(summary);
+   const summary=make('section');summary.append(make('h2',(exchangeNames[events[0]?.exchange]||'거래소')+' BTC'+' · '+(events[0]?.action||(events[0]?.buy?'공격 매수':'공격 매도'))),make('pre','표시 체결 '+events.length+'건 · 총 '+money(sum)+'\n수량 '+detailNum(qty)+' BTC · 체결 가중평균 '+detailNum(sum/qty)+'\n명목 체결액이며 신규 증거금 유입액이 아닙니다.'));doc.body.append(summary);
    const sorted=events.sort((a,b)=>b.t-a.t);const limit=50;
    if(sorted.length>limit)doc.body.append(make('p','최근 '+limit+'건의 개별 체결을 표시합니다. 전체 금액은 위 집계에 포함됩니다.'));
    for(const e of sorted.slice(0,limit)){
     const box=make('section'),t=new Date(e.t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}),[buyer,seller]=tradeParticipants(e);
     box.append(make('h2',t+' KST · '+(e.action||(e.buy?'공격 매수':'공격 매도'))),make('pre','체결가 '+detailNum(e.p)+' · '+detailNum(e.q)+' BTC\n체결액 '+money(e.n)+(e.tid?'\n체결 ID '+e.tid:'')));
     if(e.a&&Number.isFinite(e.before))box.append(make('pre','추적 지갑 '+e.a+'\n체결 전 순수량 '+detailNum(e.before)+' BTC → 체결 후 '+detailNum(e.before+(e.buy?e.q:-e.q))+' BTC'+(Number.isFinite(e.closedPnl)?'\n실현손익 '+money(e.closedPnl):'')+(Number.isFinite(e.fee)?'\n수수료 '+money(e.fee):'')));
-    if(e.exchange==='BN')box.append(make('p','바이낸스 공개 체결에는 매수자·매도자의 계좌 주소, 평단가, 레버리지가 포함되지 않습니다. 롱·숏 신규 진입 여부도 확인할 수 없습니다.'));
+    if(e.exchange!=='HL')box.append(make('p',(exchangeNames[e.exchange]||'거래소')+' 공개 시장 체결에는 양쪽 개별 계좌 주소, 평단가, 레버리지가 포함되지 않습니다. 롱·숏 신규 진입 여부도 확인할 수 없습니다.'));
     else {addressCard(box,'매수자'+(e.a===buyer?' · 추적 지갑':''),buyer);addressCard(box,'매도자'+(e.a===seller?' · 추적 지갑':''),seller)}
     doc.body.append(box);
    }
@@ -355,14 +419,14 @@ window.btcDrawWhaleOverlay=function(ctx,g){
  const width=s=>Math.min(plotW-8,Math.ceil(ctx.measureText(s).width)+12);
  if(prefs.markers){
   const events=[...big.filter(e=>e.n>=prefs.minUsd),...walletEvents].filter(e=>e.t>=bars[start]?.t&&e.t<g.nextEnd);
-  const groups=groupedEvents(events,g).sort((a,b)=>b.i-a.i||b.n-a.n).slice(0,14);
+  const groups=groupedEvents(events,g).sort((a,b)=>Number(!!b.a)-Number(!!a.a)||b.i-a.i||b.n-a.n).slice(0,14);
   for(const e of groups){
    const x=(e.i-left+.5)*bw,bar=bars[e.i],high=y(bar.h),low=y(bar.l);
    if(x<0||x>plotW||!Number.isFinite(high)||!Number.isFinite(low))continue;
    const color=e.buy?'#4ed6a6':'#ff7288',arrow=e.buy?'▲':'▼';
    const publicActors=e.exchange==='HL'&&!e.a?[...new Set(e.events.map(v=>v.users?.[e.buy?0:1]).filter(validAddr))]:[];
    const publicName=publicActors.length===1&&e.events.every(v=>v.users?.[e.buy?0:1]===publicActors[0])?short(publicActors[0])+' ':publicActors.length>1?'복수 지갑 ':'';
-   const name=e.a?'HL '+short(e.a)+' '+e.action:(e.exchange==='BN'?'BN ':'HL '+publicName)+(e.buy?'매수':'매도');
+   const name=e.a?'HL '+short(e.a)+' '+e.action:(e.exchange==='HL'?'HL '+publicName:e.exchange+' ')+(e.buy?'매수':'매도');
    const text=arrow+' '+name+' '+money(e.n,true),w=width(text),h=19;
    const choices=[];
    for(const d of [7,28,49,70])for(const xx of [x-w/2,x+7,x-w-7])choices.push({x:Math.max(3,Math.min(plotW-w-3,xx)),y:e.buy?low+d:high-d-h,w,h});
