@@ -39,30 +39,45 @@ const style=el('style');style.textContent='#hanineJournal{margin-top:10px}#hanin
 function say(s){status.textContent=s}
 function openDb(){
  if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-  const req=indexedDB.open(DB,1);
-  req.onupgradeneeded=()=>{const d=req.result;d.createObjectStore('state',{keyPath:'account'});const r=d.createObjectStore('records',{keyPath:'key'});r.createIndex('account','account');const i=d.createObjectStore('images',{keyPath:'key'});i.createIndex('account','account')};
-  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('매매일지 저장소가 다른 창에서 잠겨 있습니다'));
+  const req=indexedDB.open(DB,2);
+  req.onupgradeneeded=()=>{
+   const d=req.result,tx=req.transaction;
+   if(!d.objectStoreNames.contains('state'))d.createObjectStore('state',{keyPath:'account'});
+   let r;
+   if(!d.objectStoreNames.contains('records')){r=d.createObjectStore('records',{keyPath:'key'});r.createIndex('account','account')}else r=tx.objectStore('records');
+   if(!r.indexNames.contains('workAccount')){
+    r.createIndex('workAccount','workAccount');const q=r.openCursor();
+    q.onsuccess=()=>{const cur=q.result;if(cur){const row=cur.value;markWork(row);cur.update(row);cur.continue()}};
+   }
+   if(!d.objectStoreNames.contains('images')){const i=d.createObjectStore('images',{keyPath:'key'});i.createIndex('account','account')}
+  };
+  req.onsuccess=()=>{const d=req.result;d.onversionchange=()=>{d.close();dbPromise=null};resolve(d)};req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('매매일지 저장소가 다른 창에서 잠겨 있습니다'));
  }).catch(e=>{dbPromise=null;throw e});
  return dbPromise;
 }
 async function read(store,key){
  const d=await openDb();return new Promise((resolve,reject)=>{const q=d.transaction(store).objectStore(store).get(key);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
 }
-async function records(account){
- const d=await openDb();return new Promise((resolve,reject)=>{const q=d.transaction('records').objectStore('records').index('account').getAll(account);q.onsuccess=()=>resolve(q.result.sort((a,b)=>b.end-a.end));q.onerror=()=>reject(q.error)});
+function markWork(row){
+ const needs=row.complete&&(row.fundingStatus==='pending'||row.fills.some(f=>f.kind==='exit'&&!Object.hasOwn(row.orderTypes,f.orderId))||Object.keys(TFS).some(tf=>row.charts[tf]!=='saved'));
+ if(needs)row.workAccount=row.account;else delete row.workAccount;
+}
+function staleImages(row){for(const tf of Object.keys(TFS))if(row.charts[tf]==='saved')row.charts[tf]='stale'}
+async function records(account,pendingOnly=false){
+ const d=await openDb();return new Promise((resolve,reject)=>{const q=d.transaction('records').objectStore('records').index(pendingOnly?'workAccount':'account').getAll(account);q.onsuccess=()=>resolve(q.result.sort((a,b)=>b.end-a.end));q.onerror=()=>reject(q.error)});
 }
 async function commitState(state,expected,rows){
  const d=await openDb();return new Promise((resolve,reject)=>{
   const tx=d.transaction(['state','records'],'readwrite'),s=tx.objectStore('state'),r=tx.objectStore('records');
   let conflict=false;const q=s.get(state.account);
-  q.onsuccess=()=>{if((q.result?.rev||0)!==expected){conflict=true;tx.abort();return}state.rev=expected+1;s.put(state);for(const row of rows)r.put(row)};
+  q.onsuccess=()=>{if((q.result?.rev||0)!==expected){conflict=true;tx.abort();return}state.rev=expected+1;s.put(state);for(const row of rows){markWork(row);r.put(row)}};
   tx.oncomplete=resolve;tx.onabort=()=>reject(conflict?Error('다른 창에서 먼저 저장했습니다 · 다음 조회에서 재시도'):tx.error||Error('저장 실패'));tx.onerror=()=>{};
  });
 }
 async function updateRecord(key,fn,image){
  const d=await openDb();return new Promise((resolve,reject)=>{
   const tx=d.transaction(['records','images'],'readwrite'),s=tx.objectStore('records'),q=s.get(key);
-  q.onsuccess=()=>{if(!q.result){tx.abort();return}const row=q.result;fn(row);s.put(row);if(image)tx.objectStore('images').put(image)};
+  q.onsuccess=()=>{if(!q.result){tx.abort();return}const row=q.result;fn(row);markWork(row);s.put(row);if(image)tx.objectStore('images').put(image)};
   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('이미지 또는 기록 저장 실패'));tx.onerror=()=>{};
  });
 }
@@ -273,7 +288,7 @@ async function render(){
    const d=el('details',null,'hj-row'),h=el('summary',time(r.end)+' · '+label(r)+' · '+fmt(r.netKnown+(r.fundingStatus==='verified'?r.funding:0))+' USDT');
    const info=el('div',rowDetails(r),'hj-detail'),actions=el('div',null,'hj-actions'),preview=el('div',null,'hj-preview');
    for(const tf of Object.keys(TFS)){
-    const state=r.charts[tf],b=button(tf+' '+(state==='saved'?'✓':state==='failed'?'실패':'대기'),async()=>{
+    const state=r.charts[tf],b=button(tf+' '+(state==='saved'?'✓':state==='stale'?'갱신 대기':state==='failed'?'실패':'대기'),async()=>{
      try{const img=await read('images',r.key+':'+tf);if(!img?.blob){preview.textContent='이미지 저장 전 또는 실패 · 누락 이미지 재시도';return}previewBlob(img.blob,preview,SYMBOL+'-'+tf+'-'+r.end)}catch(e){preview.textContent=String(e.message||e)}
     });actions.append(b);
    }
@@ -301,7 +316,7 @@ async function fundingAndOrders(a,r){
  if(!r.complete)return;
  if(r.fundingStatus==='pending'&&Date.now()-r.end>=60000){
   if(r.start<Date.now()-90*DAY){
-   await updateRecord(r.key,x=>{x.fundingStatus='unavailable'});
+   await updateRecord(r.key,x=>{x.fundingStatus='unavailable';staleImages(x);delete x.error;delete x.retryAt});
   }else{
    const seen=new Map();let ambiguous=false;
    for(let from=r.start;from<=r.end;from+=7*DAY){
@@ -319,7 +334,7 @@ async function fundingAndOrders(a,r){
     }
    }
    const funding=[...seen.values()];
-   await updateRecord(r.key,x=>{x.fundingRecords=funding;x.fundingStatus=ambiguous?'ambiguous':'verified';x.funding=ambiguous?null:funding.reduce((n,v)=>n+v.amount,0)});
+   await updateRecord(r.key,x=>{x.fundingRecords=funding;x.fundingStatus=ambiguous?'ambiguous':'verified';x.funding=ambiguous?null:funding.reduce((n,v)=>n+v.amount,0);staleImages(x);delete x.error;delete x.retryAt});
   }
  }
  const exits=[...new Set(r.fills.filter(f=>f.kind==='exit').map(f=>f.orderId))];
@@ -329,7 +344,7 @@ async function fundingAndOrders(a,r){
   if(++queried>20)break;
   let type=null;
   try{const o=await signedGet(a,'/fapi/v1/order',{symbol:SYMBOL,orderId:id});if(String(o.orderId)===id&&o.symbol===SYMBOL)type=String(o.origType||o.type||'')||null}catch(e){if(![400,404].includes(e.httpStatus)||backoffUntil>Date.now()||!activeAccount(a))throw e}
-  await updateRecord(r.key,x=>{x.orderTypes[id]=type;delete x.error;delete x.retryAt});
+  await updateRecord(r.key,x=>{x.orderTypes[id]=type;staleImages(x);delete x.error;delete x.retryAt});
  }
 }
 async function getBars(tf,start,end){
@@ -383,7 +398,7 @@ function makeChart(r,tf,all){
  c.fillStyle='#080f19';c.fillRect(0,0,w,h);c.fillStyle='#e8efff';c.font='20px sans-serif';
  c.fillText(SYMBOL+' · '+tf+' · '+sideName(r.side)+' · '+label(r)+' · 거래 후 실제 캔들 재구성',left,30);
  c.font='14px sans-serif';c.fillText(time(r.start)+' ~ '+time(r.end)+' KST · 당시 화면 아님 · 마지막 봉은 청산 이후 움직임 포함 가능',left,55);
- c.fillText('실현 '+fmt(r.pnl)+' USDT / 확인된 수수료 차감 '+fmt(r.netKnown)+' USDT · '+(indicators?'진입 전 지표 설정 사용, 계산은 재구성':'당시 지표 설정 미확인 · 기본 계산'),left,78);
+ c.fillText('실현 '+fmt(r.pnl)+' USDT / '+(classification(r)==='pending'?'확인된 부분 손익 ':'순손익 ')+fmt(r.netKnown+(r.fundingStatus==='verified'?(r.funding||0):0))+' USDT · '+(indicators?'진입 전 지표 설정 사용, 계산은 재구성':'당시 지표 설정 미확인 · 기본 계산'),left,78);
  let lo=Infinity,hi=-Infinity;
  for(const b of visible){lo=Math.min(lo,b.l);hi=Math.max(hi,b.h)}
  for(const f of r.fills){lo=Math.min(lo,f.price);hi=Math.max(hi,f.price)}
@@ -424,7 +439,7 @@ function makeChart(r,tf,all){
   const idx=Math.floor((f.time-visible[0].t)/step),x=X(idx),y=Y(f.price),entry=f.kind==='entry',order=orderLabel(r.orderTypes[f.orderId]);
   c.fillStyle=entry?'#ffe180':order.startsWith('익절')?'#4ed6a6':order.startsWith('스톱')?'#ff869b':'#79c8ff';
   c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill();
-  c.font='12px sans-serif';c.fillText((entry?'진입':order.startsWith('익절')?'익절':order.startsWith('스톱')?'스톱':'청산')+' '+fmt(f.price),x+7,y-7);
+  c.font='12px sans-serif';const mark=(entry?'진입':order.startsWith('익절')?'익절':order.startsWith('스톱')?'스톱':'청산')+' '+fmt(f.price);c.fillText(mark,x+7+c.measureText(mark).width>right?Math.max(left,x-7-c.measureText(mark).width):x+7,Math.max(top+13,y-7));
  }
  c.restore();
  c.fillStyle='#a9bdd7';c.fillText('거래량',8,538);
@@ -442,17 +457,16 @@ async function process(a,account,force=false){
  processing=true;let changed=false;
  try{
   let remaining=2,metadataBudget=2;
-  for(const item of (await records(account)).reverse()){
+  for(const item of (await records(account,true)).reverse()){
    if(!activeAccount(a)||accountId!==account||document.hidden||backoffUntil>Date.now()||remaining<=0)break;
    if(!item.complete)continue;
-   if(item.retryAt>Date.now()&&!force)continue;
    const needsMeta=item.fundingStatus==='pending'||item.fills.some(f=>f.kind==='exit'&&!Object.hasOwn(item.orderTypes,f.orderId));
-   if(needsMeta&&metadataBudget>0&&Date.now()-item.end>=60000){
+   if(needsMeta&&metadataBudget>0&&Date.now()-item.end>=60000&&(force||!(item.retryAt>Date.now()))){
     metadataBudget--;changed=true;
     try{await fundingAndOrders(a,item)}catch(e){await updateRecord(item.key,x=>{x.error='손익/주문 유형 확인 실패: '+String(e.message||e);x.retryAt=Date.now()+60000});if(backoffUntil>Date.now())break}
    }
    let r=await read('records',item.key);
-   if(Date.now()-r.end<60000||r.fundingStatus==='pending'||r.fills.some(f=>f.kind==='exit'&&!Object.hasOwn(r.orderTypes,f.orderId)))continue;
+   if(Date.now()-r.end<60000)continue;
    for(const tf of Object.keys(TFS)){
     if(!activeAccount(a)||accountId!==account||document.hidden||remaining<=0||backoffUntil>Date.now())break;
     if(r.charts[tf]==='saved'||r.charts[tf]==='failed'&&!force&&r.chartRetry?.[tf]>Date.now())continue;
