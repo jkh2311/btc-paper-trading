@@ -17987,6 +17987,9 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  void (async()=>{try{let rows=[];for(let cursor=start;cursor<=end;){const part=await fetchPatternManualCandles(market,native,cursor,end);if(!part.length)break;rows=rows.concat(part);const next=nextCandleTime(native,part.at(-1).t,1);if(next<=cursor)break;cursor=next;}rec.bars=aggregateChartSource(tf,rows);}catch(_){rec.error=true;}})();return rec;
  }
  function createPane(win,root,initialTf,index){
+ const storageKey='hanine.quad.pane.v1.'+index;
+ let prefs={};try{prefs=JSON.parse(localStorage.getItem(storageKey)||'{}')||{};}catch(_){}
+ const num=(key,fallback,min,max)=>Number.isFinite(prefs[key])?Math.max(min,Math.min(max,prefs[key])):fallback;
  const doc=win.document,make=(tag,cls)=>{const e=doc.createElement(tag);if(cls)e.className=cls;return e;};
  const panel=make('section','quad-pane'),cv=make('canvas','quad-price'),rmi=make('canvas','quad-rmi'),axis=make('div','quad-axis'),divider=make('div','quad-divider'),dock=make('div','quad-dock'),select=make('select'),latest=make('button'),groupNode=make('div','quad-slots'),statusNode=make('span','quad-status');
  const mini=make('div','quad-mini'),miniTitle=make('div','quad-mini-title'),miniCanvas=make('canvas');mini.append(miniTitle,miniCanvas);panel.append(mini);
@@ -18032,7 +18035,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  function paintMini(){
  const n=selected.has(index+1)?index+1:[...selected][0],snap=n?readForecastSlot(n)?.snapshot:null;mini.hidden=!snap;if(!snap)return;
  const key=n+':'+snap.selection.time+':'+snap.forecast.tf;
- if(key!==miniKey){miniKey=key;miniTf=snap.forecast.tf;miniCenter=snap.selection.time;miniOffset=0;miniPick=null;miniSelect.value=miniTf;}
+ if(key!==miniKey){miniKey=key;miniTf=snap.forecast.tf;miniCenter=snap.selection.time;miniOffset=0;miniPick=null;if(restoreMini&&prefs.miniKey===key){if([...miniSelect.options].some(o=>o.value===prefs.miniTf))miniTf=prefs.miniTf;miniCenter=num('miniCenter',miniCenter,1,Date.now());miniCount=num('miniCount',61,12,300);miniOffset=num('miniOffset',0,-150,150);}restoreMini=false;miniSelect.value=miniTf;}
  const tf=miniTf,time=miniCenter,rec=miniReference({...snap,forecast:{...snap.forecast,tf},selection:{...snap.selection,time}}),stamp=new Date(time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
  miniTitle.textContent=miniMessage||forecastSlotName(n)+' 과거 · '+stamp;
  const w=miniCanvas.clientWidth,h=miniCanvas.clientHeight;if(!w||!h)return;const d=win.devicePixelRatio||1;miniCanvas.width=w*d;miniCanvas.height=h*d;const c=miniCanvas.getContext('2d');c.scale(d,d);c.fillStyle='#0b1420';c.fillRect(0,0,w,h);
@@ -18059,10 +18062,20 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  const nodes={tf:select,chart:cv,rmiChart:rmi,chartTimeAxis:axis,candleTime:make('div'),range:make('div'),rmiSignalReadyLabel:make('span')};
  const allowed=['1m','3m','5m','10m','15m','30m','45m','1h','2h','4h','6h','12h','1d','2d','3d','1w','1M'];
  for(const opt of $('tf').options)if(allowed.includes(opt.value))select.append(opt.cloneNode(true));
- select.value=initialTf;
+ select.value=allowed.includes(prefs.tf)?prefs.tf:initialTf;
  let count=65,offset=0,zoom=1,pan=0,drag=null,timer=0,inspect=null,indicatorHeight=Math.max(52,$('rmiChart').getBoundingClientRect().height||130),ratio=rmiDisparityRatio,rz=rmiValueZoom,dz=disparityValueZoom;
  let volumeFraction=normalVolumeFraction,hoverPrice=null,rangeAnchor=null,volumeAnchor=null,tool=null,points=[],measurement=null;
- const selected=new Set(forecastSlotNumbers.filter(n=>$('forecastSlotCheck'+n)?.checked));
+ count=num('count',count,10,1000);offset=num('offset',offset,-1000,10000000);zoom=num('zoom',zoom,.12,20);pan=num('pan',pan,-1e9,1e9);indicatorHeight=num('indicatorHeight',indicatorHeight,52,5000);ratio=num('ratio',ratio,.2,.85);rz=num('rz',rz,.35,8);dz=num('dz',dz,.35,8);volumeFraction=num('volumeFraction',volumeFraction,.07,.4);
+ if(Array.isArray(prefs.measurement)&&prefs.measurement.length===2&&prefs.measurement.every(p=>Number.isFinite(p.t)&&Number.isFinite(p.p)&&p.p>0))measurement=prefs.measurement;
+ const selected=new Set(Array.isArray(prefs.selected)?prefs.selected.filter(n=>forecastSlotNumbers.includes(n)):forecastSlotNumbers.filter(n=>$('forecastSlotCheck'+n)?.checked));
+ let restoreMini=true,lastSaved='',restoreTime=Number.isFinite(prefs.viewTime)?prefs.viewTime:null;
+ function savePane(){
+  const a=rows(),g=cv.dualGeometry;
+  const viewTime=restoreTime??(offset>0&&g&&a.length?a[Math.max(0,Math.min(a.length-1,Math.floor(g.first)))]?.t:null);
+  const value=JSON.stringify({tf:select.value,count,offset,zoom,pan,indicatorHeight,ratio,rz,dz,volumeFraction,selected:[...selected],measurement,miniKey,miniTf,miniCenter,miniCount,miniOffset,viewTime});
+  if(value!==lastSaved){try{localStorage.setItem(storageKey,value);lastSaved=value;}catch(_){}}
+ }
+ win.addEventListener('pagehide',savePane);
  const group=groupNode;panel.append(group);group.hidden=false;group.removeAttribute('style');group.setAttribute('role','group');group.setAttribute('aria-label','저장한 미래예측 표시');
  for(const n of forecastSlotNumbers){
   const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=selected.has(n);
@@ -18075,6 +18088,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   if(panel.hidden||!panel.getClientRects().length||win.closed)return;
   const tf=select.value,a=rows(),status=statusNode;
   if(!a.length){status.textContent='캔들 데이터 대기 중';const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);return;}
+  if(restoreTime!==null){const j=a.findIndex(v=>v.t>=restoreTime);if(j>=0&&a[0].t<=restoreTime){offset=Math.max(0,a.length-count-j);restoreTime=null;}}
   const saved={viewCount,viewOffset,verticalZoom,verticalPan,chartRangeAnchor,chartVolumeAnchor,chartJumpSegment,crosshairIndex,crosshairPrice,futureCrosshairSlot,chartPriceScale,disparityStageHitboxes,rmiDisparityRatio,rmiValueZoom,disparityValueZoom};
   try{
    rmiDisparityRatio=ratio;rmiValueZoom=rz;disparityValueZoom=dz;
@@ -18084,13 +18098,13 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    draw();drawRmi();
    const w=visibleWindow(a);rangeAnchor=chartRangeAnchor;volumeAnchor=chartVolumeAnchor;cv.dualGeometry={first:w.left,slots:w.count,left:0,pw:chartPriceScale?.plotW||cv.clientWidth-80,scale:{...chartPriceScale}};
    if(measurement){const ctx=cv.getContext('2d'),p=measurement[0],q=measurement[1],u=drawCanvasCoords(p,a,w.left,w.count,chartPriceScale,tf,true),v=drawCanvasCoords(q,a,w.left,w.count,chartPriceScale,tf,true);if(u&&v){ctx.save();ctx.fillStyle='#68b8ff33';ctx.fillRect(u.x,u.y,v.x-u.x,v.y-u.y);ctx.fillStyle='#bce2ff';ctx.font='12px sans-serif';ctx.fillText(((q.p/p.p-1)*100).toFixed(2)+'% · '+Math.round((q.t-p.t)/(candleDuration[tf]||60000))+'봉',Math.min(u.x,v.x),Math.min(u.y,v.y)-5);ctx.restore();}}
-   status.textContent='';alignDocks();paintMini();
+   status.textContent='';alignDocks();paintMini();savePane();
   }catch(e){status.textContent='차트 표시 오류: '+e.message;console.error(e);}
   finally{dualRenderScope=null;({viewCount,viewOffset,verticalZoom,verticalPan,chartRangeAnchor,chartVolumeAnchor,chartJumpSegment,crosshairIndex,crosshairPrice,futureCrosshairSlot,chartPriceScale,disparityStageHitboxes,rmiDisparityRatio,rmiValueZoom,disparityValueZoom}=saved);}
 
  }
- select.onchange=()=>{offset=0;zoom=1;pan=0;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
- latest.onclick=()=>{offset=0;zoom=1;pan=0;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
+ select.onchange=()=>{restoreTime=null;offset=0;zoom=1;pan=0;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
+ latest.onclick=()=>{restoreTime=null;offset=0;zoom=1;pan=0;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
  divider.addEventListener('pointerdown',e=>{e.preventDefault();divider.setPointerCapture(e.pointerId);const y=e.clientY,h=rmi.clientHeight;divider.onpointermove=v=>{indicatorHeight=Math.max(52,Math.min(panel.clientHeight-100,h+y-v.clientY));paint();};divider.onpointerup=divider.onpointercancel=()=>{divider.onpointermove=null;};});
  rmi.addEventListener('pointerdown',e=>{const rect=rmi.getBoundingClientRect(),y=e.clientY-rect.top,axisHit=e.clientX-rect.left>rect.width-80;if(!axisHit&&Math.abs(y-rect.height*ratio)>12)return;e.preventDefault();rmi.setPointerCapture(e.pointerId);const base=y<rect.height*ratio?rz:dz;rmi.onpointermove=v=>{if(axisHit){const z=Math.max(.35,Math.min(8,base*Math.exp((e.clientY-v.clientY)/110)));if(y<rect.height*ratio)rz=z;else dz=z;}else ratio=Math.max(.2,Math.min(.85,(v.clientY-rect.top)/rect.height));paint();};rmi.onpointerup=rmi.onpointercancel=()=>{rmi.onpointermove=null;};});
  cv.addEventListener('wheel',e=>{e.preventDefault();const g=cv.dualGeometry;if(!g)return;
@@ -18118,6 +18132,10 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  `;doc.head.append(css);
  const root=doc.createElement('main');root.id='quadRoot';doc.body.append(root);
  const paints=['5m','15m','1h','4h'].map((tf,i)=>createPane(win,root,tf,i));
+ const layoutKey='hanine.quad.layout.v1';
+ try{const saved=JSON.parse(localStorage.getItem(layoutKey)||'null');if(Number.isInteger(saved?.single)&&saved.single>=0&&saved.single<4)root.children[saved.single].querySelector('.quad-dock button:last-child')?.click();}catch(_){}
+ function saveLayout(){try{localStorage.setItem(layoutKey,JSON.stringify({single:[...root.children].findIndex(p=>p.classList.contains('quad-single'))}));}catch(_){}}
+ root.addEventListener('click',saveLayout);win.addEventListener('pagehide',saveLayout);
  const redraw=()=>{if(win.closed){clearInterval(refresh);popup=null;return;}if(!doc.hidden)for(const p of paints)p();};
  win.addEventListener('resize',redraw);win.addEventListener('pagehide',()=>clearInterval(refresh));refresh=setInterval(redraw,500);redraw();
  };
