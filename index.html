@@ -17878,12 +17878,26 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  let count=65,offset=0,zoom=1,drag=null,timer=0,inspect=null,indicatorHeight=null,ratio=rmiDisparityRatio,rz=rmiValueZoom,dz=disparityValueZoom;
  let volumeFraction=normalVolumeFraction,hoverPrice=null,rangeAnchor=null,volumeAnchor=null,tool=null,points=[],measurement=null;
  const selected=new Set(forecastSlotNumbers.filter(n=>$('forecastSlotCheck'+n)?.checked));
- const group=$('dualChartSlots');
+ const group=$('dualChartSlots');panel.append(group);group.hidden=false;group.removeAttribute('style');group.setAttribute('role','group');group.setAttribute('aria-label','저장한 미래예측 표시');
  for(const n of forecastSlotNumbers){
   const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=selected.has(n);
   check.onchange=()=>{if(check.checked)selected.add(n);else selected.delete(n);paint();};
-  label.dataset.slot=n;label.append(check,document.createTextNode(forecastSlotName(n)));group.append(label);
+  label.dataset.slot=n;label.append(check,document.createTextNode(n===4?'순위예측':'미래예측 '+n));group.append(label);
  }
+ const leftDock=document.createElement('div');leftDock.id='dualLeftDock';const leftLatest=document.createElement('button');leftLatest.type='button';leftLatest.textContent='최신 →';leftLatest.onclick=()=>{viewOffset=0;chartJumpSegment=null;resetStableChartScale();crosshairIndex=null;futureCrosshairSlot=null;crosshairPrice=null;draw();drawRmi();};leftDock.append(leftLatest,leftTf);plot.append(leftDock);dock.prepend($('dualChartLatest'),select);
+ style.textContent+=`
+ .dual-chart-active #dailyHistoryJump,.dual-chart-active #intradayHistoryJump{display:none!important}
+ #dualLeftDock{display:none;position:absolute;right:44px;z-index:55;gap:4px;align-items:center}
+ .dual-chart-active #dualLeftDock{display:flex}
+ #dualLeftTf,#dualChartTf,#dualChartLatest{position:static!important;inset:auto!important;width:auto!important;min-width:0!important}
+ #dualLeftDock button,#dualLeftTf,#dualChartTf,#dualChartLatest,.dual-dock button{font-size:11px!important;padding:3px 6px!important;min-height:25px!important;white-space:nowrap}
+ .dual-dock{right:4px!important;z-index:55!important;align-items:center}
+ #dualChartPanel>#dualChartSlots{display:flex!important;position:absolute!important;top:0!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;z-index:65!important;align-items:center;justify-content:center;gap:7px!important;padding:3px 7px!important;background:rgba(9,20,34,.96)!important;border:1px solid #3a526a;border-radius:6px;font:600 11px sans-serif;white-space:nowrap;max-width:calc(100% - 12px);pointer-events:auto!important}
+ #dualChartSlots label{color:#ffd780;display:flex!important;align-items:center;gap:3px}
+ #dualChartSlots label[data-slot="2"]{color:#65d8ff} #dualChartSlots label[data-slot="3"]{color:#c7a1ff} #dualChartSlots label[data-slot="4"]{color:#ff9c68}
+ #dualChartSlots input{appearance:auto!important;width:13px!important;height:13px!important;margin:0!important;accent-color:currentColor}
+ `;
+ function alignDocks(){const p=plot.getBoundingClientRect(),ind=$('chartIndicatorToggle').getBoundingClientRect(),ax=$('chartTimeAxis').getBoundingClientRect(),q=panel.getBoundingClientRect(),ra=axis.getBoundingClientRect();leftDock.style.top=Math.max(0,(ind.height&&ind.top>=p.top&&ind.bottom<=p.bottom?ind.top:ax.bottom-26)-p.top)+'px';leftDock.style.right=Math.max(44,p.right-ind.left+4)+'px';if(!Number.isFinite(parseFloat(leftDock.style.right))||parseFloat(leftDock.style.right)>p.width/2)leftDock.style.right='44px';dock.style.top=Math.max(0,ra.bottom-q.top-26)+'px';dock.style.bottom='auto';}
  function rows(){const tf=select.value;if(tf==='10m')syncTenMinuteCandles();if(tf==='45m')syncFortyFiveMinuteCandles();return isMultiDayChart(tf)?buildMultiDayChart(candles['1d'],tf):tf==='1m'&&minuteChartArchive?.length?minuteChartArchive:candles[tf]||[];}
  function paint(){
   if(panel.hidden||!panel.getClientRects().length)return;
@@ -17898,7 +17912,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    draw();drawRmi();
    const w=visibleWindow(a);rangeAnchor=chartRangeAnchor;volumeAnchor=chartVolumeAnchor;cv.dualGeometry={first:w.left,slots:w.count,left:0,pw:chartPriceScale?.plotW||cv.clientWidth-80,scale:{...chartPriceScale}};
    if(measurement){const ctx=cv.getContext('2d'),p=measurement[0],q=measurement[1],u=drawCanvasCoords(p,a,w.left,w.count,chartPriceScale,tf,true),v=drawCanvasCoords(q,a,w.left,w.count,chartPriceScale,tf,true);if(u&&v){ctx.save();ctx.fillStyle='#68b8ff33';ctx.fillRect(u.x,u.y,v.x-u.x,v.y-u.y);ctx.fillStyle='#bce2ff';ctx.font='12px sans-serif';ctx.fillText(((q.p/p.p-1)*100).toFixed(2)+'% · '+Math.round((q.t-p.t)/(candleDuration[tf]||60000))+'봉',Math.min(u.x,v.x),Math.min(u.y,v.y)-5);ctx.restore();}}
-   status.textContent='';
+   status.textContent='';alignDocks();
   }catch(e){status.textContent='차트 표시 오류: '+e.message;console.error(e);}
   finally{dualRenderScope=null;({viewCount,viewOffset,verticalZoom,verticalPan,chartRangeAnchor,chartVolumeAnchor,chartJumpSegment,crosshairIndex,crosshairPrice,futureCrosshairSlot,chartPriceScale,disparityStageHitboxes,rmiDisparityRatio,rmiValueZoom,disparityValueZoom}=saved);}
 
