@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261215-comparison-cursor-zoom"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-local-forecast-protection"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2321,10 +2321,15 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
   <label for="peerIn">기존 기기에서 복사한 연결 코드</label><textarea id="peerIn" rows="2" maxlength="32768" style="width:100%"></textarea>
   <button type="button" id="peerAccept">받은 정보 적용</button>
  </div>
+ <p class="muted">차트 설정과 미래예측 1·2·3·순위예측은 기기별 독립 저장됩니다.</p>
  <p id="peerStatus" role="status" aria-live="polite">연결 안 됨</p>
  <button type="button" id="peerStop" hidden>연결 종료</button>
 </details>
 
+<details class="card" id="forecastVaultSettings"><summary>미래예측 저장 보호 · 백업</summary>
+<p class="muted" id="forecastVaultStatus" role="status">기기 저장본 확인 중…</p><div id="forecastVaultRows"></div>
+<div class="row"><button type="button" id="forecastVaultExport">4개 예측 백업 파일 저장</button><label>백업 파일 복원 <input type="file" id="forecastVaultImport" accept=".json,application/json"></label></div>
+<p class="muted">직접 저장·삭제·복원한 경우에만 변경됩니다. 브라우저 데이터 삭제·기기 초기화에 대비하여 백업 파일을 보관하세요.</p></details>
 <div class="card" id="hanineWakeLockCard">
 <h2>📱 화면 자동 꺼짐 방지</h2>
 <label for="hanineWakeLockEnabled" style="display:flex;align-items:center;gap:9px;margin:7px 0;cursor:pointer"><input id="hanineWakeLockEnabled" type="checkbox" style="width:19px;height:19px;flex:none" aria-describedby="hanineWakeLockStatus">한이네프로그램 사용 중 화면 유지 (기본 OFF)</label>
@@ -11989,10 +11994,13 @@ function applyChartPeerPrefs(v){
 }
 // Two independent immutable forecast snapshots. A slot is never a
 // trading signal, position, or a lock on the editable comparison window.
-const FORECAST_SLOT_KEY='hanine-forecast-slot-v1-';
+const FORECAST_LEGACY_KEY='hanine-forecast-slot-v1-',FORECAST_LEGACY_PREVIOUS_KEY='hanine-forecast-slot-previous-v1-';
+const FORECAST_SLOT_KEY='hanine-local-forecast-v2-';
 const forecastSlotRevisionCache=new Map();
-const FORECAST_SLOT_PREVIOUS_KEY='hanine-forecast-slot-previous-v1-';
+const FORECAST_SLOT_PREVIOUS_KEY='hanine-local-forecast-previous-v2-';
 const forecastSlotCache=new Map();
+const forecastLocalFallback=new Map(),forecastVaultRows=new Map();
+let forecastVaultReady=false,forecastVaultInit=null,forecastVaultDb=null,forecastVaultWrites=Promise.resolve(),forecastVaultError='';
 const RANK_FORECAST_SLOT=4;
 const forecastSlotNumbers=[1,2,3,RANK_FORECAST_SLOT];
 const forecastSlotName=n=>n===RANK_FORECAST_SLOT?'순위예측':'미래예측 '+n;
@@ -12031,25 +12039,128 @@ function writeForecastRecord(key,value){
  if(unpackForecastRecord(packed)!==raw)throw Error('미래예측 압축 검증 실패');
  try{localStorage.setItem(key,packed);}catch(e){if(e.name!=='QuotaExceededError'&&e.name!=='NS_ERROR_DOM_QUOTA_REACHED')throw e;compactExistingForecastRecords();localStorage.setItem(key,packed);}
 }
+function forecastRecordAt(key){
+ try{const raw=localStorage.getItem(key);if(!raw)return null;
+  const v=JSON.parse(unpackForecastRecord(raw));return validateForecastSlot(v)?v:null;
+ }catch(_){return null;}
+}
+function localForecastRevision(v){return validForecastSlotRevision(v?._syncRevision)?v._syncRevision:[1,hanineWindowsHost()&&document.documentElement.id==='hanine-windows'?0:1];}
 function readForecastSlot(n){
  if(!forecastSlotNumbers.includes(n))return null;
  if(!forecastSlotCache.has(n)){
-  let value=null;
   forecastSlotRevisionCache.delete(n);
-  try{
-   const raw=localStorage.getItem(FORECAST_SLOT_KEY+n);
-   if(raw){
-    const parsed=JSON.parse(unpackForecastRecord(raw));
-    if(validateForecastSlot(parsed)){
-     const {_syncRevision,...data}=parsed;
-     if(validForecastSlotRevision(_syncRevision))forecastSlotRevisionCache.set(n,_syncRevision);
-     value=data;
-    }
-   }
-  }catch(_){}
-  forecastSlotCache.set(n,value);
+  const record=forecastRecordAt(FORECAST_SLOT_KEY+n)||forecastLocalFallback.get(n)||(!forecastVaultReady?forecastRecordAt(FORECAST_LEGACY_KEY+n):null);
+  if(record){const {_syncRevision,...data}=record;forecastSlotRevisionCache.set(n,localForecastRevision(record));forecastSlotCache.set(n,data);}
+  else forecastSlotCache.set(n,null);
  }
  return forecastSlotCache.get(n);
+}
+function openForecastVault(){
+ if(!forecastVaultDb)forecastVaultDb=new Promise((resolve,reject)=>{
+  const q=indexedDB.open('hanine-local-forecast-vault-v2',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('slots',{keyPath:'n'});
+  q.onsuccess=()=>{const db=q.result;db.onversionchange=()=>{db.close();forecastVaultDb=null};resolve(db)};
+  q.onerror=()=>reject(q.error||Error('예측 백업 저장소 열기 실패'));q.onblocked=()=>reject(Error('예측 백업 저장소 사용 중'));
+ }).catch(e=>{forecastVaultDb=null;throw e});
+ return forecastVaultDb;
+}
+async function readForecastVault(){
+ const db=await openForecastVault();return new Promise((resolve,reject)=>{
+  const q=db.transaction('slots').objectStore('slots').getAll();q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
+ });
+}
+function backupForecastRecord(n,current,previous=null){
+ const task=forecastVaultWrites.catch(()=>{}).then(async()=>{
+  const db=await openForecastVault();return new Promise((resolve,reject)=>{
+   const tx=db.transaction('slots','readwrite'),store=tx.objectStore('slots'),q=store.get(n);let row;
+   q.onsuccess=()=>{
+    const old=q.result,prior=old?.current;
+    if(prior&&localForecastRevision(prior)[0]>localForecastRevision(current)[0]){row=old;return;}
+    const history=Array.isArray(old?.history)?old.history.filter(v=>validateForecastSlot(v)&&v.snapshot):[];
+    for(const v of [previous,prior])if(validateForecastSlot(v)&&v.snapshot&&JSON.stringify(v.snapshot)!==JSON.stringify(current.snapshot)&&!history.some(x=>JSON.stringify(x.snapshot)===JSON.stringify(v.snapshot)))history.unshift(v);
+    row={n,current,history:history.slice(0,5)};store.put(row);
+   };
+   tx.oncomplete=()=>{if(row)forecastVaultRows.set(n,row);resolve(true)};
+   tx.onabort=()=>reject(tx.error||Error('예측 백업 저장 실패'));tx.onerror=()=>{};
+  });
+ });
+ forecastVaultWrites=task;
+ task.then(()=>{refreshForecastVaultUi()},e=>{forecastVaultError=String(e?.message||e);refreshForecastVaultUi()});
+ return task;
+}
+function forecastPrevious(n){
+ const current=readForecastSlot(n)?.snapshot;
+ const candidates=[forecastRecordAt(FORECAST_SLOT_PREVIOUS_KEY+n),...(forecastVaultRows.get(n)?.history||[]),forecastRecordAt(FORECAST_LEGACY_PREVIOUS_KEY+n)];
+ return candidates.filter(v=>validateForecastSlot(v)&&v.snapshot&&JSON.stringify(v.snapshot)!==JSON.stringify(current)).sort((a,b)=>localForecastRevision(b)[0]-localForecastRevision(a)[0])[0]||null;
+}
+function initForecastVault(){
+ if(forecastVaultInit)return forecastVaultInit;
+ forecastVaultInit=(async()=>{
+  try{for(const row of await readForecastVault())if(forecastSlotNumbers.includes(row.n)&&validateForecastSlot(row.current))forecastVaultRows.set(row.n,row);}
+  catch(e){forecastVaultError=String(e?.message||e);}
+  for(const n of forecastSlotNumbers){
+   const primary=forecastRecordAt(FORECAST_SLOT_KEY+n),backup=forecastVaultRows.get(n)?.current;
+   // Empty slots are also recorded so an old app cannot resurrect one.
+   const selected=primary||backup||forecastRecordAt(FORECAST_LEGACY_KEY+n)||emptyForecastSlot;
+   const record={...selected,_syncRevision:localForecastRevision(selected)};
+   if(!primary){
+    try{writeForecastRecord(FORECAST_SLOT_KEY+n,record);forecastLocalFallback.delete(n);}
+    catch(e){forecastLocalFallback.set(n,record);forecastVaultError='기기 저장 공간 확인 필요 · 백업본 표시 중';}
+   }
+   const previous=forecastRecordAt(FORECAST_SLOT_PREVIOUS_KEY+n)||forecastRecordAt(FORECAST_LEGACY_PREVIOUS_KEY+n);
+   if(previous&&!forecastRecordAt(FORECAST_SLOT_PREVIOUS_KEY+n))try{writeForecastRecord(FORECAST_SLOT_PREVIOUS_KEY+n,previous)}catch(_){}
+   void backupForecastRecord(n,record,previous).catch(()=>{});
+  }
+  forecastVaultReady=true;forecastSlotCache.clear();forecastSlotRevisionCache.clear();
+  refreshForecastSlotChecks();refreshForecastVaultUi();draw();drawRmi();
+ })();
+ return forecastVaultInit;
+}
+async function forecastSlotsSafeForReload(){
+ await initForecastVault();try{await forecastVaultWrites}catch(_){}
+ for(const n of forecastSlotNumbers){
+  const current=readForecastSlot(n);if(!current)continue;
+  const record=forecastRecordAt(FORECAST_SLOT_KEY+n)||forecastVaultRows.get(n)?.current;
+  if(!record||JSON.stringify(record.snapshot)!==JSON.stringify(current.snapshot)||record.enabled!==current.enabled)return false;
+ }
+ return true;
+}
+function refreshForecastVaultUi(){
+ const root=$('forecastVaultRows'),status=$('forecastVaultStatus');if(!root||!status)return;
+ status.textContent=!forecastVaultReady?'기기 저장본 확인 중…':forecastVaultError?'기기 내 보조 백업 확인 필요 · '+forecastVaultError:'기기별 독립 저장 · 자동 동기화 없음 · 파일 백업 권장';
+ root.replaceChildren();
+ for(const n of forecastSlotNumbers){
+  const row=document.createElement('div'),name=document.createElement('span'),btn=document.createElement('button');
+  const v=readForecastSlot(n),previous=forecastPrevious(n),date=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+  row.className='row';row.style.cssText='align-items:center;margin:6px 0;gap:8px';
+  name.style.flex='1';name.textContent=forecastSlotName(n)+' · '+(v?.snapshot?date(v.snapshot.selection.time)+' KST':'미저장');
+  btn.type='button';btn.textContent='이전 저장본 복원';btn.disabled=!forecastVaultReady||!previous;
+  btn.onclick=()=>{if(!previous||!confirm(forecastSlotName(n)+' 이전 저장본 ('+date(previous.snapshot.selection.time)+')으로 복원할까요? 현재 저장본도 이전 기록에 보존합니다.'))return;
+   try{applyForecastSlot(n,previous);refreshForecastVaultUi()}catch(e){status.textContent='복원 실패 · '+String(e.message||e)}};
+  row.append(name,btn);root.append(row);
+ }
+}
+function initForecastVaultUi(){
+ const out=$('forecastVaultExport'),input=$('forecastVaultImport');
+ if(out)out.onclick=async()=>{
+  await initForecastVault();
+  const slots=forecastSlotNumbers.map(n=>({n,current:readForecastSlot(n),previous:forecastPrevious(n)}));
+  const blob=new Blob([JSON.stringify({format:'hanine-forecast-backup-v2',savedAt:Date.now(),slots},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hanine-forecast-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ };
+ if(input)input.onchange=async()=>{
+  const file=input.files?.[0];input.value='';if(!file)return;
+  const status=$('forecastVaultStatus');let done=0;
+  try{
+   await initForecastVault();
+   if(file.size>30*1024*1024)throw Error('백업 파일 크기 초과');
+   const v=JSON.parse(await file.text());
+   if(v.format!=='hanine-forecast-backup-v2'||!Array.isArray(v.slots)||v.slots.length!==4||new Set(v.slots.map(x=>x.n)).size!==4||v.slots.some(x=>!forecastSlotNumbers.includes(x.n)||x.current!==null&&!validateForecastSlot(x.current)))throw Error('백업 형식 오류');
+   if(!confirm('이 기기의 미래예측 4개 중 백업 파일에 기록된 현재 슬롯을 복원할까요? 기존 저장본은 이전 기록에 보존됩니다.'))return;
+   for(const x of v.slots)if(x.current!==null){applyForecastSlot(x.n,x.current);done++;}
+   status.textContent='백업 파일 '+done+'개 슬롯 복원 완료';
+  }catch(e){status.textContent='복원 '+done+'개 완료 · '+String(e.message||e);}
+ };
 }
 function hasForecastSlots(){return forecastSlotNumbers.some(n=>!!readForecastSlot(n)?.snapshot);}
 function activeForecastSlots(){
@@ -12184,30 +12295,21 @@ function readForecastSlotRevision(n){
  readForecastSlot(n);return forecastSlotRevisionCache.get(n)||null;
 }
 function applyForecastSlot(n,value,remoteRevision=null){
+ if(remoteRevision!==null)return false;
+ if(!forecastVaultReady)throw Error('기기 저장본 확인 중 · 다시 시도하세요');
  if(!forecastSlotNumbers.includes(n)||!validateForecastSlot(value))throw Error('저장한 미래예측 형식 오류');
- if(remoteRevision!==null&&!validForecastSlotRevision(remoteRevision))throw Error('미래예측 수정 버전 오류');
- // Keep the payload and its edit revision in ONE durable record. Closing
- // immediately after a save cannot lose the edit revision or re-date it.
  const clone=JSON.parse(JSON.stringify(value));delete clone._syncRevision;
- // Re-read the durable slot before an edit/remote apply: another app window
- // may have saved since the last cached read or storage event.
  forecastSlotCache.delete(n);forecastSlotRevisionCache.delete(n);
  const old=readForecastSlot(n),prior=readForecastSlotRevision(n);
- if(remoteRevision&&prior&&(remoteRevision[0]<prior[0]||
-   remoteRevision[0]===prior[0]&&(remoteRevision[0]===1?remoteRevision[1]>prior[1]:remoteRevision[1]<prior[1])))return false;
- const same=old&&JSON.stringify(old)===JSON.stringify(clone);
- if(same&&remoteRevision===null)return;
- const revision=remoteRevision||window.haninePeerNextSlotRevision?.(n)||
-  [Math.max(Date.now(),(prior?.[0]||0)+1),hanineWindowsHost()&&document.documentElement.id==='hanine-windows'?0:1];
- // Preserve one previous distinct saved prediction, including on peer
- // replacement. Storage pressure must not prevent the actual save.
- writeForecastRecord(FORECAST_SLOT_KEY+n,{...clone,_syncRevision:revision});
- if(old?.snapshot&&JSON.stringify(old.snapshot)!==JSON.stringify(clone.snapshot)){
-  try{writeForecastRecord(FORECAST_SLOT_PREVIOUS_KEY+n,{...old,_syncRevision:prior});}catch(_){}
- }
+ if(old&&JSON.stringify(old)===JSON.stringify(clone))return true;
+ const revision=[Math.max(Date.now(),(prior?.[0]||0)+1),hanineWindowsHost()&&document.documentElement.id==='hanine-windows'?0:1];
+ const record={...clone,_syncRevision:revision},previous=old?.snapshot&&JSON.stringify(old.snapshot)!==JSON.stringify(clone.snapshot)?{...old,_syncRevision:prior}:null;
+ writeForecastRecord(FORECAST_SLOT_KEY+n,record);
+ forecastLocalFallback.delete(n);
+ if(previous)try{writeForecastRecord(FORECAST_SLOT_PREVIOUS_KEY+n,previous)}catch(_){}
  forecastSlotCache.set(n,clone);forecastSlotRevisionCache.set(n,revision);
- if(remoteRevision===null)window.haninePeerSlotSaved?.(n,clone,revision);
- refreshForecastSlotChecks();draw();drawRmi();return true;
+ void backupForecastRecord(n,record,previous).catch(()=>{});
+ refreshForecastSlotChecks();refreshForecastVaultUi();draw();drawRmi();return true;
 }
 function initForecastSlotChecks(){
  // The native comparison window and the main window can share storage.
@@ -12224,7 +12326,7 @@ function initForecastSlotChecks(){
   try{applyForecastSlot(n,{...old,enabled:e.target.checked});}
   catch(_){refreshForecastSlotChecks();$('candleTime').textContent='미래예측 표시 설정 저장 실패';}
  });
- refreshForecastSlotChecks();
+ refreshForecastSlotChecks();initForecastVaultUi();void initForecastVault();
 }
 function snapshotForecastSlot(state){
  if(!state||state!==patternComparison||patternManualBusy)return null;
@@ -12309,6 +12411,7 @@ function openForecastSlotMenu(element,x,y,allSlots=false){
    saveForecastSlotDraft(state,n,win,allSlots);
   });
   if(!allSlots||!editSlot||n===editSlot)add(forecastSlotName(n)+' 저장해제',!occupied,()=>{
+   if(!win.confirm(forecastSlotName(n)+' 저장본을 삭제할까요? 이전 저장본으로 복원할 수 있습니다.'))return;
    applyForecastSlot(n,emptyForecastSlot);
    if(status)status.textContent=forecastSlotName(n)+' 저장해제 완료';closeForecastSlotMenu();
   });
@@ -12362,9 +12465,7 @@ function mainNativeForecast(selection,original,bars,tf){
 }
 function savedSlotMainForecast(slot,bars,tf){
  if(!bars?.length)return null;
- const original=slot.snapshot.forecast;
- if(original.tf===tf)return original;
- return mainNativeForecast(slot.snapshot.selection,original,bars,tf);
+ return slot.snapshot.forecast;
 }
 function mainForecastStatus(selection,original,lock,tf,tail){
  if(!selection)return '';
@@ -15205,7 +15306,7 @@ $('myApiClear').onclick=()=>{
    '입력칸만 지웠어요 · 저장된 API 키 없음');
 };
 
-$('sheetLong').onclick=()=>request('LONG');$('sheetShort').onclick=()=>request('SHORT');for(const radio of $('entrySheet').querySelectorAll('input[name="orderType"]'))radio.addEventListener('change',updateOrderType);$('sheetCancel').onclick=()=>{$('entrySheet').style.display='none'};$('retry').onclick=()=>{if(patternComparison?.forecastLock&&!persistLockedComparison(true)){alert('저장된 비교창 보관 실패 · 새로고침 중단');return;}saveLastVisibleScreen(true);savePaperState();const url=new URL(window.location.href);url.searchParams.set('app_refresh',String(Date.now()));window.location.replace(url.toString())};$('demo').onclick=startDemo;
+$('sheetLong').onclick=()=>request('LONG');$('sheetShort').onclick=()=>request('SHORT');for(const radio of $('entrySheet').querySelectorAll('input[name="orderType"]'))radio.addEventListener('change',updateOrderType);$('sheetCancel').onclick=()=>{$('entrySheet').style.display='none'};$('retry').onclick=async()=>{if(!await forecastSlotsSafeForReload()){alert('미래예측 저장 확인 실패 · 백업 파일 저장 후 다시 시도하세요.');return;}if(patternComparison?.forecastLock&&!persistLockedComparison(true)){alert('저장된 비교창 보관 실패 · 새로고침 중단');return;}saveLastVisibleScreen(true);savePaperState();const url=new URL(window.location.href);url.searchParams.set('app_refresh',String(Date.now()));window.location.replace(url.toString())};$('demo').onclick=startDemo;
 $('tf').onchange=()=>{viewOffset=0;resetStableChartScale();crosshairIndex=null;futureCrosshairSlot=null;crosshairPrice=null;$('candleTime').textContent='';chartJumpSegment=null;if($('tf').value==='1d'||isMultiDayChart($('tf').value))void loadDailyHistory();if(longHourHistory($('tf').value))void loadLongHourHistory($('tf').value);if(isSpotSecondsTf())void refreshSpotSecondChart();syncFuturesThirtyChart();render();
  requestAnimationFrame(()=>{draw();drawRmi()});
 };$('long').onclick=()=>showOrderSheet('LONG');$('short').onclick=()=>showOrderSheet('SHORT');$('close').onclick=()=>{const p=allPaperPositions().find(x=>x.id===selectedPaperPositionId);if(!p)return;const number=hedgePositions[p.side].findIndex(x=>x.id===p.id)+1;if(confirm('가상 '+(p.side==='LONG'?'롱':'숏')+' #'+number+' 포지션 한 개만 현재가로 청산할까요?'))closePositionById(p.id,'선택 포지션 수동 청산')};$('cancel').onclick=()=>{if(!pendingOrders.length)return;if(!confirm('수동 미체결 주문 '+pendingOrders.length+'건을 모두 취소할까요?'))return;const count=pendingOrders.length;pendingOrders=[];add('가상 지정가 미체결 '+count+'건 모두 취소 · 예약 증거금 반환');savePaperState();render()};$('clear').onclick=()=>{logs=[];renderLogs();savePaperState()};
@@ -15228,7 +15329,32 @@ $('sizeMode').addEventListener('change',()=>{syncSizeMode();calc();savePaperStat
  const choice=$('chartPriceOrderChoice'),sheet=$('entrySheet');
  return !!(choice&&!choice.hidden||sheet&&sheet.classList.contains('chart-price-entry-sheet')&&sheet.style.display!=='none'||window.btcReservationEditorOpen?.());
 }
-async function checkAppUpdate(){if(document.visibilityState==='hidden')return;try{const url=new URL(window.location.href);url.searchParams.set('update_check',String(Date.now()));const response=await fetch(url.toString(),{cache:'no-store'});if(!response.ok)return;const html=await response.text();const match=html.match(/<meta name="btc-app-build" content="([^"]+)"/);const current=document.querySelector('meta[name="btc-app-build"]')?.content;if(match&&current&&match[1]!==current){if(patternComparison&&!$('patternCompare')?.hidden)return;if(chartOrderDraftOpen()||$('positionCalcDialog')?.open||$('fxCalcDialog')?.open)return;saveLastVisibleScreen(true);savePaperState();const next=new URL(window.location.href);next.searchParams.delete('update_check');next.searchParams.set('app_refresh',String(Date.now()));if(window.btcPcAutoPrepareUpdate?.(next.searchParams.get('app_refresh'))===false)return;window.location.replace(next.toString())}}catch(e){console.warn('앱 업데이트 확인 실패',e)}}
+let appUpdateChecking=false;
+function showAppUpdateNotice(){
+ if($('hanineAppUpdateNotice'))return;
+ const b=document.createElement('button');b.id='hanineAppUpdateNotice';b.type='button';b.textContent='새 버전 · 직접 업데이트';
+ b.style.cssText='position:fixed;right:12px;top:12px;z-index:2147483000;background:#17334c;border:1px solid #7faed3;color:#dbeeff;padding:8px 12px;border-radius:7px;font-size:12px';
+ b.onclick=async()=>{
+  if(patternComparison&&!$('patternCompare')?.hidden||chartOrderDraftOpen()||$('entrySheet')?.style.display!=='none'||$('positionCalcDialog')?.open||$('fxCalcDialog')?.open){alert('비교창과 주문 확인창을 닫은 뒤 업데이트하세요.');return;}
+  if(!confirm('현재 화면을 저장하고 새 버전으로 새로고침할까요?'))return;
+  if(!await forecastSlotsSafeForReload()){alert('미래예측 저장 확인 실패 · 백업 파일 저장 후 다시 시도하세요.');return;}
+  saveLastVisibleScreen(true);savePaperState();
+  const next=new URL(window.location.href);next.searchParams.delete('update_check');next.searchParams.set('app_refresh',String(Date.now()));
+  if(window.btcPcAutoPrepareUpdate?.(next.searchParams.get('app_refresh'))===false)return;
+  window.location.replace(next.toString());
+ };
+ document.body.append(b);
+}
+async function checkAppUpdate(){
+ if(document.visibilityState==='hidden'||appUpdateChecking)return;
+ appUpdateChecking=true;
+ try{
+  const url=new URL(window.location.href);url.searchParams.set('update_check',String(Date.now()));
+  const response=await fetch(url.toString(),{cache:'no-store'});if(!response.ok)return;
+  const html=await response.text(),match=html.match(/<meta name="btc-app-build" content="([^"]+)"/),current=document.querySelector('meta[name="btc-app-build"]')?.content;
+  if(match&&current&&match[1]!==current)showAppUpdateNotice();
+ }catch(e){console.warn('앱 업데이트 확인 실패',e)}finally{appUpdateChecking=false}
+}
 
 // Local-only RMI alert. A system notification can be shown while the PWA's
 // JavaScript is running; iOS may suspend it when the screen is locked.
@@ -17388,7 +17514,7 @@ resumeState();renderState();
  if(enabled)void acquire();
  else report('화면 유지 OFF · 아이폰 자동 잠금 설정 적용');
 })();
-</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=three-device-sync-20261207-v1"></script><style>
+</script><script src="./daily-convergence-forecast.js?v=255"></script><script src="./six-d-webgl-chart.js?v=255"></script><script src="./peer-settings.js?v=device-local-forecasts-20261216"></script><style>
 /* iPad uses the same desktop CSS and toolbar, with touch-friendly
    adaptation only when its window is too narrow for two panels. */
 #hanine-windows.hanine-ipad-desktop .pc-chart-actions{max-width:100%;flex-wrap:wrap;white-space:normal}
@@ -18528,6 +18654,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    selection.forecastSignals=patternForecastSignalSource(state,tf,forecast.time,nextCandleTime(tf,forecast.time,forecast.scenario.prices.length-1));
    const snapshot={version:1,selection,forecast:{...forecast,rank:null}};
    if(JSON.stringify(readForecastSlotRevision(n))!==revision)throw Error('다른 창에서 변경됨 · 다시 선택하세요');
+   if(!window.confirm(forecastSlotName(n)+'을 선택한 날짜로 변경해 저장할까요?'))return;
    applyForecastSlot(n,{version:1,snapshot,enabled:old.enabled});
    if(patternComparison?.forecastEditSlot===n&&!$('patternCompare')?.hidden){patternComparison.forecastLock=null;await recallPatternForecastSlot(n);}
    miniCenter=time;miniOffset=0;miniPick=null;miniMessage='변경 완료';
