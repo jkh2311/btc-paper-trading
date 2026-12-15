@@ -8162,6 +8162,7 @@ function patternForecastSignalPoints(state,scenario,tf,tail,origin){
  if(!scenario?.prices||scenario.prices.length<2||!Number.isFinite(origin)||!Number.isFinite(tail))return [];
  const horizon=nextCandleTime(tf,tail,scenario.prices.length-1);
  const recalled=matchingSlotDraftSnapshot(state,tf);
+ if(recalled&&recalled.forecast.tf!==tf)return [];
  let source=recalled?recalled.selection.forecastSignals:null;
  if(source?.tf!==tf)source=null;
  if(!source&&patternHistoricalTf(state)===tf)source=patternForecastSignalSource(state,tf,origin,horizon);
@@ -9468,7 +9469,7 @@ function renderPatternComparison(liveOnly=false){
   view.historical=which==='historical';
   view.futureEnabled=which==='current'&&index===source.length-1;
   paintPatternCompareCanvas(canvasId,source,displayTf,index,config,
-   view.inspectIndex,view.show,which==='current'&&state.forecastDisplayHidden?{...view,replayScenario:null,forecastSignalPoints:[],dualLayers:[]}:view);
+   view.inspectIndex,view.show,which==='current'&&state.forecastDisplayHidden?{...view,replayScenario:null,forecastSignalPoints:[],dualLayers:[]}:which==='current'&&matchingSlotDraftSnapshot(state,displayTf)?.forecast.tf!==displayTf&&matchingSlotDraftSnapshot(state,displayTf)&&view.futureEnabled?{...view,replayScenario:null,forecastSignalPoints:[],dualLayers:[{lock:matchingSlotDraftSnapshot(state,displayTf).forecast,slot:state.forecastEditSlot}]}:view);
   const fmt=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',
    year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',
    minute:'2-digit',hour12:false});
@@ -11982,7 +11983,7 @@ function refreshForecastSlotChecks(){
 // One local editing target at a time, independent from main visibility.
 function matchingSlotDraftSnapshot(state,tf){
  const snap=state?.forecastEditSlot&&state.slotDraftSaved;
- return snap&&snap.selection.time===patternHistoricalMatchTime(state)&&snap.forecast.tf===tf&&
+ return snap&&snap.selection.time===patternHistoricalMatchTime(state)&&
   snap.selection.anchor.time===state.projectionAnchor?.time&&snap.selection.anchor.price===state.projectionAnchor?.price&&
   snap.selection.forecastBars===state.forecastBars&&snap.selection.blend===(state.forecastBlend??patternCompareBlendEnabled)?snap:null;
 }
@@ -12057,7 +12058,7 @@ async function recallPatternForecastSlot(n){
  // Numbered saved dates must be loaded in the CURRENT pane's interval.
  // The previous historical selector may belong to a different slot or rank.
  // Keep the stored date, anchor, scenario and the independent rank workflow.
- const tf=[1,2,3].includes(n)?patternDisplayTf(state):patternHistoricalTf(state),date=$('patternManualDate'),clock=$('patternManualTime');
+ const tf=snapshot.forecast.tf,date=$('patternManualDate'),clock=$('patternManualTime');
  if(!Object.hasOwn(SIMILAR_PATTERN_LABELS,tf)||!date||!clock)return;
  const active=date.ownerDocument.activeElement;
  if(active===date||active===clock)active.blur();
@@ -12270,7 +12271,7 @@ function mainNativeForecast(selection,original,bars,tf){
  return {...forecast,rank:selection.rank,nativeSignalSource};
 }
 function savedSlotMainForecast(slot,bars,tf){
- return mainNativeForecast(slot.snapshot.selection,slot.snapshot.forecast,bars,tf);
+ return bars?.length?slot.snapshot.forecast:null;
 }
 function mainForecastStatus(selection,original,lock,tf,tail){
  if(!selection)return '';
@@ -12310,7 +12311,7 @@ function sharedForecastPoints(lock,a,tf,left,bw,plotW){
  if(!lock?.scenario?.prices?.length||!a?.length)return [];
  const tail=a.at(-1).t,points=[];
  // Keep the original saved path intact; only show the unoccupied future.
- const cutoff=lock.automatic&&lock.time===tail?tail:nextCandleTime(tf,tail,1);
+ const cutoff=lock.tf!==tf?Math.max(tail,Date.now()):lock.automatic&&lock.time===tail?tail:nextCandleTime(tf,tail,1);
  for(let k=0;k<lock.scenario.prices.length;k++){
   const t=nextCandleTime(lock.tf,lock.time,k);
   if(t<cutoff)continue;
