@@ -2219,7 +2219,7 @@ header.app-header .hanine-premium[data-kind="error"]{color:#b7c3d2;border-color:
  <div id="candleTime" class="muted candle-info"></div>
  <div class="chart-tools"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="latest">최신 차트</button><button id="dualChartToggle" type="button" aria-pressed="false">2분할 차트</button><button id="expandChartBtn" type="button" aria-label="차트 크게 보기">⛶ 확대</button><button id="positionCalcOpen" type="button" aria-haspopup="dialog" aria-controls="positionCalcDialog">계산기</button><button id="fxCalcOpen" type="button" aria-haspopup="dialog" aria-controls="fxCalcDialog">환율계산기</button></div>
  <section id="dualChartPanel" hidden style="margin:6px 0;border:1px solid #45627e;border-radius:8px;background:#080f19">
- <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px"><strong>하단 실시간 차트</strong><select id="dualChartTf" aria-label="하단 차트 시간봉"></select><button id="dualChartLatest" type="button">최신</button><span id="dualChartSlots" style="display:flex;flex-wrap:wrap;gap:8px"></span><span id="dualChartStatus" class="muted"></span></div>
+ <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px"><strong>오른쪽 실시간 차트</strong><select id="dualChartTf" aria-label="오른쪽 차트 시간봉"></select><button id="dualChartLatest" type="button">최신</button><span id="dualChartSlots" style="display:flex;flex-wrap:wrap;gap:8px"></span><span id="dualChartStatus" class="muted"></span></div>
  <canvas id="dualChartCanvas" style="display:block;width:100%;height:clamp(320px,43vh,650px);touch-action:none"></canvas></section>
  <div id="range" style="display:none"></div><div id="chartHint" style="display:none"></div><p id="selected" style="display:none"></p>
  <div id="entrySheet" class="card" style="display:none"><b id="sheetPrice">실제 BTCUSDT 주문</b><div class="order-types"><label><input type="radio" name="orderType" value="limit" checked> 지정가</label><label><input type="radio" name="orderType" value="market"> 시장가</label><label id="entryPostOnlyLabel"><input type="checkbox" id="entryPostOnly" checked> Post Only</label></div><label id="limitLabel" for="limitPrice">지정가 (USDT)</label><input id="limitPrice" type="number" min="0.01" step="0.1" inputmode="decimal" placeholder="원하는 진입 가격"><p id="orderHelp" class="muted" style="font-size:11px">지정가 주문은 바이낸스에 실제 전송됩니다.</p><div class="row"><button class="buy" id="sheetLong">롱 진입</button><button class="sell" id="sheetShort">숏 진입</button><button id="sheetCancel">닫기</button></div></div>
@@ -17859,7 +17859,10 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
 (function initDualLiveChart(){
  const panel=$('dualChartPanel'),button=$('dualChartToggle'),cv=$('dualChartCanvas'),select=$('dualChartTf');
  if(!panel||!button||!cv||!select)return;
- const allowed=['1m','3m','5m','10m','15m','30m','45m','1h','2h','4h','6h','12h','1d','1w','1M'];
+ const plot=$('combinedChart'),host=plot.parentElement;
+ host.appendChild(panel);
+ const style=document.createElement('style');style.textContent=`#dualChartToggle{width:auto!important;min-width:94px!important;flex:0 0 auto!important;padding:5px 10px!important;white-space:nowrap!important;font-size:13px!important} .chart-panel.dual-live-open{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:6px!important;align-items:stretch!important} .dual-live-open>#combinedChart{grid-column:1!important;grid-row:1!important;min-width:0!important;width:100%!important;max-width:100%!important} #dualChartPanel[hidden]{display:none!important} .dual-live-open>#dualChartPanel:not([hidden]){display:flex!important;flex-direction:column!important;grid-column:2!important;grid-row:1!important;min-width:0!important;min-height:0!important;height:100%!important;margin:0!important;overflow:hidden!important} #dualChartCanvas{flex:1 1 0!important;min-height:0!important;height:0!important;width:100%!important} #dualChartPanel>div{flex:0 0 auto} #dualChartSlots label{white-space:nowrap;font-size:11px}`;document.head.append(style);
+ const allowed=['1m','3m','5m','10m','15m','30m','45m','1h','2h','4h','6h','12h','1d','2d','3d','1w','1M'];
  for(const opt of $('tf').options)if(allowed.includes(opt.value))select.append(opt.cloneNode(true));
  select.value='1h';
  let count=65,offset=0,zoom=1,drag=null,timer=0,inspect=null;
@@ -17880,10 +17883,10 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   const index=Math.max(0,Math.min(a.length-1,a.length-1-Math.max(0,Math.round(offset))));
   const window=Math.max(1,Math.min(count,index+1));
   const view={futureEnabled:true,futureShift:Math.max(0,-Math.round(offset)),forecastBars:100,priceZoom:zoom,dualLayers:layers};
-  paintPatternCompareCanvas('dualChartCanvas',a,tf,index,{...indicatorPatternConfig(tf),window},inspect,null,view);
+  try{paintPatternCompareCanvas('dualChartCanvas',a,tf,index,{...indicatorPatternConfig(tf),window},inspect,null,view);}catch(e){status.textContent='차트 표시 오류: '+e.message;console.error(e);return;}
   status.textContent=layers.length?'저장 예측 '+layers.length+'개 표시':'저장 예측 선택 또는 데이터 대기';
  }
- button.onclick=()=>{panel.hidden=!panel.hidden;button.setAttribute('aria-pressed',String(!panel.hidden));button.textContent=panel.hidden?'2분할 차트':'2분할 해제';clearInterval(timer);if(!panel.hidden){paint();timer=setInterval(paint,500);}};
+ button.onclick=()=>{panel.hidden=!panel.hidden;host.classList.toggle('dual-live-open',!panel.hidden);button.setAttribute('aria-pressed',String(!panel.hidden));button.textContent=panel.hidden?'2분할 차트':'2분할 해제';clearInterval(timer);requestAnimationFrame(()=>{draw();drawRmi();if(!panel.hidden)paint();});if(!panel.hidden)timer=setInterval(paint,500);};
  select.onchange=()=>{offset=0;zoom=1;inspect=null;paint();};
  $('dualChartLatest').onclick=()=>{offset=0;zoom=1;inspect=null;paint();};
  cv.addEventListener('wheel',e=>{e.preventDefault();const g=cv.dualGeometry;if(!g)return;
