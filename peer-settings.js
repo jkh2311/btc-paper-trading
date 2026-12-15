@@ -7,9 +7,8 @@
     'autoMaxPositions','autoDailyLossPct','autoCooldownMin'];
   const calculated = new Set(['lev','stop','rr','fx','sizeMode','marginPct','pyramidEntryCount']);
   const entryPolicyFields=['pcSignalAlignmentMode','pcSignalStrength','pcSignalMinuteException'];
-  const slotKeys=['chartSlot1','chartSlot2','chartSlot3','chartSlot4'];
-  const framedKeys=['chartForecast',...slotKeys];
-  const chartKeys=['chartPrefs',...framedKeys];
+  const localChartKeys=new Set(['chartPrefs','chartForecast','chartSlot1','chartSlot2','chartSlot3','chartSlot4']);
+  const slotKeys=[],framedKeys=[],chartKeys=[];
   const optional=['pcSignalDirection','pcSignalOpposite','pcSignalTimeframe',...entryPolicyFields,'pcSignalOrderType',...chartKeys];
   const keys = [...fields,...optional,'quickSwitch','signalAlerts','priceAlerts'];
   const quickKey = 'hanine.quick-switch.preferences.v265';
@@ -24,9 +23,7 @@
   }
 
   function read(key) {
-    if(key==='chartPrefs')return readChartPeerPrefs();
-    if(key==='chartForecast')return readChartPeerForecast();
-    if(slotKeys.includes(key))return readForecastSlot(Number(key.slice(-1)));
+    if(localChartKeys.has(key))return null;
     if (key === 'quickSwitch') return JSON.parse(localStorage.getItem(quickKey) || '{"marginPct":95,"tpRoi":5,"slRoi":5}');
     if (key === 'signalAlerts') return signalAlertEnabled;
     if (key === 'priceAlerts') return priceAlertRows().map(({id,price}) => ({id,price:Number(price)}));
@@ -36,10 +33,8 @@
 
   function write(key,value,revision=null) {
     // Even equal payloads must retain the received slot's actual revision.
-    if(slotKeys.includes(key))return applyForecastSlot(Number(key.slice(-1)),value,revision);
+    if(localChartKeys.has(key))return false;
     if (equal(read(key),value)) return;
-    if(key==='chartPrefs'){applyChartPeerPrefs(value);return;}
-    if(key==='chartForecast'){applyChartPeerForecast(value);return;}
     if (key === 'signalAlerts') {
       if (typeof value !== 'boolean') throw Error();
       signalAlertEnabled = value;
@@ -88,6 +83,7 @@
   let pair=null,session=null,scanTimer,waitingForCode=false,hiddenAt=0;
   const HEARTBEAT_MS=20000,PEER_TIMEOUT_MS=65000,POLL_TIMEOUT_MS=40000;
   function saved(){
+    if(pair?.state)for(const k of localChartKeys)delete pair.state[k];
     try{localStorage.setItem(storageKey,JSON.stringify(pair));}
     catch(e){
       // Storage pressure must not break pairing or normal setting recovery.
@@ -133,53 +129,10 @@
   }
   const actor=()=>pair?.role==='pc'||desktop()?0:1;
   const nextEditRevision=(...rows)=>Math.max(Date.now(),...rows.map(r=>(r?.[0]||0)+1));
-  const validSlotRow=row=>Array.isArray(row)&&row.length===3&&validForecastSlotRevision(row.slice(0,2))&&validateForecastSlot(row[2]);
-  // Existing v1 slot payloads keep their old revision on migration.
-  // A restored value must NEVER get a fresh timestamp merely on startup.
-  function restoreSlotState(key){
-    const n=Number(key.slice(-1)),old=pair.state[key],value=readForecastSlot(n),rev=readForecastSlotRevision(n);
-    const local=value&&rev?[rev[0],rev[1],value]:null;
-    if(local&&(!validSlotRow(old)||newer(key,local,old))){
-      pair.state[key]=local;return;
-    }
-    if(validSlotRow(old)){
-      if(!local||newer(key,old,local)||!equal(value,old[2])){
-        if(write(key,old[2],old.slice(0,2))===false)scanSlot(key);
-      }
-      return;
-    }
-    if(value){
-      const row=[1,actor(),value];write(key,value,row.slice(0,2));pair.state[key]=row;
-    }else delete pair.state[key];
-  }
-  function scanSlot(key){
-    const n=Number(key.slice(-1)),value=readForecastSlot(n),rev=readForecastSlotRevision(n),old=pair.state[key];
-    if(!value)return false; // absence is not a deletion
-    if(!rev){
-      if(validSlotRow(old))return false;
-      const row=[1,actor(),value];write(key,value,row.slice(0,2));pair.state[key]=row;return true;
-    }
-    const row=[rev[0],rev[1],value];
-    if(!validSlotRow(old)||newer(key,row,old)){pair.state[key]=row;return true;}
-    return false;
-  }
-  window.haninePeerNextSlotRevision=n=>[nextEditRevision(readForecastSlotRevision(n),pair?.state?.['chartSlot'+n]),actor()];
-  window.haninePeerSlotSaved=(n,value,rev)=>{
-    if(!pair)return;
-    const key='chartSlot'+n,row=[rev[0],rev[1],value];
-    if(!validSlotRow(pair.state[key])||newer(key,row,pair.state[key])){
-      pair.state[key]=row;
-      // The slot record already contains this exact revision, even if the
-      // larger pairing snapshot cannot be saved due to storage pressure.
-      try{saved();}catch(_){}
-      if(session)queueSend(session);
-    }
-  };
   function scan(){
     if(!pair||(pair.role==='pc'&&!pair.paired))return false;
     let changed=false;
     for(const key of keys){
-      if(slotKeys.includes(key)){if(scanSlot(key))changed=true;continue;}
       const field=fields.includes(key)&&byId(key);
       if(field?.type==='number'&&(!field.value||field.validity.rangeOverflow||field.validity.rangeUnderflow||document.activeElement===field))continue;
       const v=read(key),old=pair.state[key];
@@ -196,6 +149,7 @@
     if(!state||typeof state!=='object'||Array.isArray(state))throw Error();
     if(!pair.paired&&pair.role==='pc'&&!keys.every(k=>optional.includes(k)||Object.hasOwn(state,k)))return false;
     for(const [k,row] of Object.entries(state)){
+      if(localChartKeys.has(k))continue;
       if(!keys.includes(k)||!Array.isArray(row)||row.length!==3||!Number.isSafeInteger(row[0])||row[0]<1||![0,1].includes(row[1]))throw Error();
       const old=pair.state[k];
       if(framedKeys.includes(k))throw Error('chart forecast must be framed');
@@ -358,11 +312,7 @@
     for(const part of parts){out.set(part,at);at+=part.length;}
     return dec.decode(out);
   }
-  function supportsChartKey(s,key){
-    // A legacy app can re-date an old slot during startup. Do not exchange
-    // numbered slots with it until both devices use durable edit revisions.
-    return s.chartSync&&(!slotKeys.includes(key)||s.latestSlotEdits&&s.chartSlots&&Number(key.slice(-1))<=(s.chartSlotCount||2));
-  }
+  function supportsChartKey(s,key){return false;}
   async function sendChartForecast(s,force=false,key='chartForecast'){
     const row=pair?.state[key];
     if(!row||!supportsChartKey(s,key))return;
@@ -428,10 +378,10 @@
     const hello=s.hello;s.hello=false;
     let delay=250,retryAfter=0,reason='네트워크 전송 실패';
     try{
-      const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>!framedKeys.includes(key)&&
+      const state=Object.fromEntries(Object.entries(pair.state).filter(([key])=>keys.includes(key)&&!localChartKeys.has(key)&&!framedKeys.includes(key)&&
         (!chartKeys.includes(key)||s.chartSync)&&(key!=='pcSignalOrderType'||s.entryOrderTypes)&&(!optional.includes(key)||(s.controlVersion&&(key!=='pcSignalTimeframe'||s.timeframes)&&(!entryPolicyFields.includes(key)||s.entryPolicies)))));
       const message=await packet(s,{role:pair.role,hello,state,controlVersion:1,timeframes:true,entryPolicies:true,entryOrderTypes:true,
-        chartSync:true,chartSlots:true,chartSlotCount:4,latestSlotEdits:true,chartGzip:typeof DecompressionStream==='function'});
+        chartSync:false,chartSlots:false,chartSlotCount:0,latestSlotEdits:false,chartGzip:typeof DecompressionStream==='function'});
       if(session!==s)return;
       const {response}=await requestRelay(s,'POST','',message);
       if(!response.ok){
@@ -485,10 +435,10 @@
     if(msg.control){try{await control(s,msg.control);}catch{}return;}
     if(msg.chartPart){try{await receiveChartPart(s,msg.chartPart);}catch{status('설정 연결 유지 · 차트 자료 수신 실패');}return;}
     const chartSlotCount=msg.chartSlots===true?(msg.chartSlotCount===4?4:msg.chartSlotCount===3?3:2):0;
-    const newChartPeer=(!s.chartSync&&msg.chartSync===true)||(!s.chartSlots&&msg.chartSlots===true)||chartSlotCount>(s.chartSlotCount||0)||(!s.latestSlotEdits&&msg.latestSlotEdits===true);
+    const newChartPeer=false;
     const newOrderTypePeer=!s.entryOrderTypes&&msg.entryOrderTypes===true;
     s.controlVersion=msg.controlVersion===1;s.timeframes=msg.timeframes===true;s.entryPolicies=msg.entryPolicies===true;s.entryOrderTypes=msg.entryOrderTypes===true;
-    s.chartSync=msg.chartSync===true;s.chartSlots=msg.chartSlots===true;s.chartSlotCount=chartSlotCount;s.chartGzip=msg.chartGzip===true;s.latestSlotEdits=msg.latestSlotEdits===true;
+    s.chartSync=false;s.chartSlots=false;s.chartSlotCount=0;s.chartGzip=msg.chartGzip===true;s.latestSlotEdits=msg.latestSlotEdits===true;
     // A newly opened peer may have missed earlier broadcasts; replay the
     // last chart on its hello, even if our own socket never disconnected.
     if(msg.hello||newChartPeer){s.chartSent=null;s.chartReplay=(s.chartReplay||0)+1;}
@@ -501,7 +451,7 @@
       }
       clearTimeout(s.handshakeTimer);s.handshakeTimer=null;
       s.lastSeen=Date.now();
-      pair.paired=true;saved();controls();status(s.latestSlotEdits?'동기화 연결됨 · 최근 수정값 우선 반영':'설정 연결됨 · 미래예측 보호 중 · 상대 기기 새로고침 필요');
+      pair.paired=true;saved();controls();status('설정 동기화 연결됨 · 차트·미래예측은 기기별 독립 저장');
       if(msg.hello||changed||!s.confirmed||newChartPeer||newOrderTypePeer){
         const reconnect=msg.hello||!s.confirmed;
         s.confirmed=true;queueSend(s);
@@ -611,13 +561,12 @@
     maintain(session);
     if(!session.confirmed)queueSend(session,true);
   });
-  try{pair=JSON.parse(localStorage.getItem(storageKey));}catch{}
+  try{pair=JSON.parse(localStorage.getItem(storageKey));if(pair?.state)for(const k of localChartKeys)delete pair.state[k];}catch{}
   controls();
   if(!relayOrigin)status('PC 직접통신 주소를 먼저 저장하세요 · 기존 연결 정보 유지 중');
   if(pair)window.addEventListener('load',()=>{
     try{
       for(const key of keys){
-        if(slotKeys.includes(key)){restoreSlotState(key);continue;}
         if(pair.state[key])write(key,pair.state[key][2]);
       }
       saved();
