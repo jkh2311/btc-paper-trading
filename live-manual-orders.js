@@ -513,15 +513,30 @@ setInterval(()=>{
 function credentialsSafe(){if(!cred()?.apiKey||!cred()?.apiSecret){message('설정에서 API 키를 잠금 해제한 뒤 실전 주문을 이용하세요.');return false;}return true;}
 async function enter(side){
  if(busy)return;
+ // Only the adopted comparison order sheet gets an on-demand account read.
+ const comparisonEntry=typeof comparisonOrderSheetVisible==='function'&&comparisonOrderSheetVisible();
+ const initialGeneration=sheetQuoteGeneration,initialSide=entryForm.dataset.realSide;
+ const initialCredentials=comparisonEntry?cred():null;
+ const sameComparisonEntry=()=>comparisonEntry&&comparisonOrderSheetVisible()&&isSheetOpen()&&
+  initialGeneration===sheetQuoteGeneration&&initialSide===side&&entryForm.dataset.realSide===side&&
+  !!initialCredentials?.apiKey&&cred()?.apiKey===initialCredentials.apiKey&&cred()?.apiSecret===initialCredentials.apiSecret;
  entrySubmitting=true;entryTracking=null;
  try{await run(async()=>{
+  if(comparisonEntry){
+   if(!sameComparisonEntry())throw Error('주문 확인창 또는 계좌 변경 · 주문 미전송');
+   message('실제 잔고 최신 조회 중…');
+   if(typeof refreshRealBinanceAccount!=='function'||await refreshRealBinanceAccount()!==true)
+    throw Error('실제 잔고 최신 조회 실패 · 주문 미전송');
+   if(!sameComparisonEntry())throw Error('주문 확인창 또는 계좌 변경 · 주문 미전송');
+  }
   if(!account||Date.now()-account.at>30000)throw Error('실제 잔고 조회 후 주문하세요.');
   const currentFollow=chartCurrentLimitMode,entryGeneration=sheetQuoteGeneration;
   const postOnly=entryPostOnly.checked;
   if(currentFollow&&freshChartCurrentLimit(liveQuote,.1,1,Date.now())===null)throw Error('실시간 현재가 연결 확인 필요 · 주문 미전송');
   const dual=await mode(),f=await filters();
   const type=entryForm.querySelector('input[name="orderType"]:checked')?.value==='market'?'MARKET':'LIMIT';
-  const quote=Number(String($('price')?.textContent||'').replace(/[^0-9.]/g,''));
+  const quote=comparisonEntry&&type==='MARKET'?freshChartCurrentLimit(liveQuote,.1,1,Date.now()):Number(String($('price')?.textContent||'').replace(/[^0-9.]/g,''));
+  if(comparisonEntry&&type==='MARKET'&&quote===null)throw Error('실시간 현재가 연결 확인 필요 · 주문 미전송');
   const currentTick=Number(f.price.tickSize),currentDigits=Math.min(8,(String(f.price.tickSize).split('.')[1]||'').length);
   if(currentFollow&&(!chartCurrentLimitMode||entryGeneration!==sheetQuoteGeneration||!isSheetOpen()))throw Error('주문 확인창 변경 · 주문 미전송');
   let price=currentFollow?freshChartCurrentLimit(liveQuote,currentTick,currentDigits,Date.now()):type==='LIMIT'?Number($('limitPrice').value):quote;
@@ -630,6 +645,7 @@ async function enter(side){
     (order.price?' @ '+order.price+' USDT':''));
   // Leverage was explicitly applied and verified in Settings. Do not change it during entry.
   if(type==='LIMIT'&&postOnly!==entryPostOnly.checked)throw Error('Post Only 선택이 변경됐어요. 확인 후 다시 눌러 주세요.');
+  if(comparisonEntry&&(!sameComparisonEntry()||!account||Date.now()-account.at>30000))throw Error('주문 확인창 또는 계좌 정보 변경 · 주문 미전송');
   lastOrderIssue=true;lastRequest=order.newClientOrderId;
   let response;
   try{response=await signed('POST','/fapi/v1/order',order);}
