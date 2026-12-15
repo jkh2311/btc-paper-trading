@@ -10,9 +10,29 @@ let confirmedLeverage=null,leverageBusy=false;
 const cred=()=>typeof getApiCredentials==='function'?getApiCredentials():null;
 const val=id=>Number($(id)?.value),fmt=n=>Number(n).toLocaleString('ko-KR',{maximumFractionDigits:8});
 const status=$('realAccountUpdated'),result=document.querySelector('.real-trade-action-result');
+const entryResult=document.createElement('div');
+entryResult.setAttribute('role','status');entryResult.setAttribute('aria-live','polite');
+entryResult.style.cssText='display:none;padding:10px;margin:8px 0;border:1px solid #456280;border-radius:8px;white-space:pre-line;font-size:12px;line-height:1.5';
+entryForm.querySelector('.row').before(entryResult);
+let entryTracking=null,entryPolling=false,entrySubmitting=false;
+function entryFeedback(text,color='#bbd5f1'){
+ entryResult.style.display='block';entryResult.style.color=color;entryResult.textContent=text;
+}
+function entryOrderFeedback(o){
+ const status=String(o?.status||'UNKNOWN'),labels={FILLED:'체결 완료',NEW:'주문 접수 · 미체결',PARTIALLY_FILLED:'부분 체결',REJECTED:'주문 거절',CANCELED:'주문 취소',EXPIRED:'주문 만료',EXPIRED_IN_MATCH:'주문 만료'};
+ entryFeedback((labels[status]||'주문 상태 확인 필요')+' · #'+o.orderId+'\n체결 '+(o.executedQty||'0')+' BTC'+(Number(o.avgPrice)>0?' · 평균 '+o.avgPrice+' USDT':''),status==='FILLED'?'#55dcac':status==='NEW'||status==='PARTIALLY_FILLED'?'#ffd780':'#ff9aaa');
+}
+setInterval(async()=>{
+ const t=entryTracking;if(!t||entryPolling||busy||entryForm.style.display==='none'||!visible()||!credentialsSafeSilent())return;
+ entryPolling=true;
+ try{const o=await signed('GET','/fapi/v1/order',{symbol,orderId:t.id});if(entryTracking!==t)return;entryOrderFeedback(o);if(!['NEW','PARTIALLY_FILLED'].includes(o.status))entryTracking=null;}
+ catch(e){if(entryTracking===t)entryFeedback('주문 상태 조회 지연 · #'+t.id+' · 바이낸스에서 확인 가능','#ffd780');}
+ finally{entryPolling=false;}
+},5000);
 function message(text){
  const sheet=$('entrySheet'),help=$('orderHelp');
  if(sheet&&sheet.style.display!=='none'&&help){help.textContent=text;help.style.whiteSpace='pre-line';help.style.color=text.includes('실패')||text.includes('오류')||text.includes('필요')?'#ff9aaa':'#bbd5f1';}
+ if(entrySubmitting)entryFeedback(text,/거절|실패|오류|미전송|불확실/.test(text)?'#ff9aaa':'#bbd5f1');
  if(result)result.textContent=text;else if(status)status.textContent=text;
 }
 function credentials(){const a=cred();if(!a?.apiKey||!a?.apiSecret)throw Error('API 키를 먼저 잠금 해제하세요.');return a;}
@@ -107,7 +127,8 @@ async function run(fn){
  for(const id of ['sheetLong','sheetShort','close','cancel'])if($(id))$(id).disabled=true;
  try{await fn();}catch(e){
   const reason=String(e?.message||e);
-  if(reason.includes('주문 미전송')||reason.includes('단계 한도에 도달'))
+  if(reason.includes('-5022'))message('주문 거절 · Post Only 즉시 체결 가격 (-5022)\n가격 수정 후 다시 진입하세요.');
+  else if(reason.includes('주문 미전송')||reason.includes('단계 한도에 도달'))
    message('실전 주문 전 검사 중단 · 주문 미전송: '+reason);
   else message('실제 거래 요청 실패/확인 필요: '+reason+'\n주문이 불확실하면 바이낸스에서 확인하기 전 같은 주문을 반복하지 마세요.');
  }
@@ -430,7 +451,8 @@ async function updateLimitQuote(force=false){
  }finally{sheetQuoteBusy=false;}
 }
 function showSheet(side,chartPrice=null){
- if(!credentialsSafe())return;
+ if(busy||!credentialsSafe())return;
+ entryTracking=null;entryResult.style.display='none';
  restoreChartLimitSheet();
  const sh=$('entrySheet');if(!sh)return;
  const chartSelected=Number.isFinite(chartPrice)&&chartPrice>0;
@@ -448,6 +470,7 @@ function showSheet(side,chartPrice=null){
   quoteReset.style.display='none';
  }
  sh.style.display='block';
+ sh.style.boxShadow='0 9px 35px #0009';
  $('sheetLong').style.display=side==='LONG'?'':'none';
  $('sheetShort').style.display=side==='SHORT'?'':'none';
  $('sheetPrice').textContent='BTCUSDT 실제 '+(side==='LONG'?'롱':'숏')+' 주문';
@@ -489,7 +512,9 @@ setInterval(()=>{
 
 function credentialsSafe(){if(!cred()?.apiKey||!cred()?.apiSecret){message('설정에서 API 키를 잠금 해제한 뒤 실전 주문을 이용하세요.');return false;}return true;}
 async function enter(side){
- await run(async()=>{
+ if(busy)return;
+ entrySubmitting=true;entryTracking=null;
+ try{await run(async()=>{
   if(!account||Date.now()-account.at>30000)throw Error('실제 잔고 조회 후 주문하세요.');
   const currentFollow=chartCurrentLimitMode,entryGeneration=sheetQuoteGeneration;
   const postOnly=entryPostOnly.checked;
@@ -634,10 +659,12 @@ async function enter(side){
    (protection?'예약 익절 '+protection.tpPrice+' / 손절 '+protection.slPrice+
     ' USDT · 체결 후 앱이 보호주문 등록을 확인해야 합니다. 미체결 중에는 보호주문 없음.':
     '보호 주문은 자동 등록되지 않습니다.'));
+  entryOrderFeedback(response);
+  if(response?.orderId&&['NEW','PARTIALLY_FILLED'].includes(response.status))entryTracking={id:String(response.orderId)};
   if($('realAccountRefresh'))$('realAccountRefresh').click();
   void updateOpenOrders();
   if($('paperStatsReset')){/* no paper statistics mutation */}
- });
+ });}finally{entrySubmitting=false;}
 }
 // The selected-position action places a user-priced LIMIT close. The individual
 // card button also opens the Post Only close editor. Both recheck the live exchange position.
