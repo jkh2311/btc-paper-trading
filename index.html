@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-local-forecast-protection"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-canvas-stability"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2830,16 +2830,12 @@ function updateAiEntryModalSideButtons(){
 }
 function drawAiEntryChart(){
  const canvas=$('aiEntryChartCanvas');
- if(!canvas||$('aiEntryDetails')?.hidden)return;
+ if(!chartCanvasVisible(canvas)||$('aiEntryDetails')?.hidden)return;
  const rect=canvas.getBoundingClientRect(),width=Math.floor(rect.width);
  const height=Math.floor(rect.height);
  if(width<120||height<140)return;
- const ratio=Math.min(window.devicePixelRatio||1,2);
- canvas.width=Math.round(width*ratio);
- canvas.height=Math.round(height*ratio);
- const ctx=canvas.getContext('2d');if(!ctx)return;
- ctx.setTransform(ratio,0,0,ratio,0,0);
- ctx.clearRect(0,0,width,height);
+ const ratio=chartRenderRatio(canvas,width,height);
+ const ctx=resetChartCanvas(canvas,width,height,ratio);if(!ctx)return;
  ctx.fillStyle='#0b1728';ctx.fillRect(0,0,width,height);
  const bars=aiEntryChartBars.slice(-50),plan=aiEntryLast?.pricePlans?.[aiEntryModalSide.toLowerCase()];
  const plotLeft=9,plotRight=Math.max(100,width-104),plotTop=14,plotBottom=height-35;
@@ -4912,13 +4908,31 @@ disparityStageDeleteButton?.addEventListener('click',()=>{
  disparitySavedStages=disparitySavedStages.filter(x=>x.tf!==item.tf||x.t!==item.t);
  persistDisparityStages();disparityStageSelection=null;drawRmi();
 });
+// Rendering lifecycle only: never suspend market feeds or trading logic.
+function chartCanvasVisible(canvas){
+ return !!canvas&&canvas.isConnected&&canvas.ownerDocument.visibilityState!=='hidden'&&canvas.getClientRects().length>0;
+}
+function chartRenderRatio(canvas,w,h){
+ const d=canvas.ownerDocument.defaultView?.devicePixelRatio||1;
+ return Math.min(Math.max(.5,d),2,4096/Math.max(w,h),Math.sqrt(6000000/Math.max(1,w*h)));
+}
+function resetChartCanvas(canvas,w,h,dpr){
+ const bw=Math.max(1,Math.round(w*dpr)),bh=Math.max(1,Math.round(h*dpr));
+ const resized=canvas.width!==bw||canvas.height!==bh;
+ if(canvas.width!==bw)canvas.width=bw;
+ if(canvas.height!==bh)canvas.height=bh;
+ const ctx=canvas.getContext('2d');if(!ctx||ctx.isContextLost?.())return null;
+ if(!resized){if(typeof ctx.reset==='function')ctx.reset();else canvas.width=bw;}
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ return ctx;
+}
 function drawRmi(){
+ if(!chartCanvasVisible($('rmiChart')))return;
  if(!chartIndicators.rmi&&!chartIndicators.disparity){
   updateDisparityStagePanel(null,rmiCanvas,0,0);return;
  }
- const a=chartViewBars(),cv=$('rmiChart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(52,cv.getBoundingClientRect().height||84),dpr=devicePixelRatio||1;
- cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
- const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const a=chartViewBars(),cv=$('rmiChart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(52,cv.getBoundingClientRect().height||84),dpr=chartRenderRatio(cv,w,h);
+ const ctx=resetChartCanvas(cv,w,h,dpr);if(!ctx)return;
  // Match the primary candle plot exactly: draw() uses w - 72 - 8.
  const showRmi=chartIndicators.rmi!==false,showDisparity=chartIndicators.disparity!==false;
  const split=showRmi&&showDisparity?Math.max(31,Math.min(h-23,Math.round(h*rmiDisparityRatio))):showRmi?h:0;
@@ -8281,12 +8295,11 @@ function drawPatternComparisonLivePrice(ctx,quote,Y,left,pw,pt,pb,width,right,in
  return true;
 }
 function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,visibleIndicators=null,priceView=null){
- const canvas=$(id);if(!canvas)return;
+ const canvas=$(id);if(!chartCanvasVisible(canvas))return;
  // Record hit geometry from the actual painted historical candles.
  canvas.patternHistoricalHit=null;canvas.patternReferenceHit=null;canvas.patternDrawingGeometry=null;
- const rect=canvas.getBoundingClientRect(),width=Math.max(260,Math.floor(rect.width)),height=Math.max(240,Math.floor(rect.height)),dpr=Math.min(3,canvas.ownerDocument.defaultView?.devicePixelRatio||1);
- canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
- const ctx=canvas.getContext('2d');if(!ctx)return;
+ const rect=canvas.getBoundingClientRect(),width=Math.max(260,Math.floor(rect.width)),height=Math.max(240,Math.floor(rect.height)),dpr=chartRenderRatio(canvas,width,height);
+ const ctx=resetChartCanvas(canvas,width,height,dpr);if(!ctx)return;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#080f19';ctx.fillRect(0,0,width,height);
  // The old-view gesture exchanges empty forecast slots for real historical bars.
  const pastReveal=priceView?.futureEnabled||priceView?.manualViewport?Math.max(0,Math.floor(priceView?.pastReveal||0)):0;
@@ -11155,7 +11168,9 @@ async function restoreLastVisibleScreen(reopen=false){
  }
 }
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden)saveLastVisibleScreen(true);
+ if(document.hidden){saveLastVisibleScreen(true);return;}
+ // Only repaint on wake; keep saved forecasts and order state untouched.
+ requestAnimationFrame(()=>{if(!document.hidden){draw();drawRmi();drawOi();}});
 });
 window.addEventListener('pagehide',()=>saveLastVisibleScreen(true));
 // iOS may re-create the page after sleep. Restore once after all chart
@@ -12531,7 +12546,7 @@ function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEd
  const color=forecastSlotColor(slot);
  line(z.prices,color,2.8);ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle=color;ctx.fillText((slot?forecastSlotName(slot)+(slot===RANK_FORECAST_SLOT&&lock.rank?' '+lock.rank+'위':''):lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12+(multiple?labelRow*13:0));ctx.restore();
 }
-function draw(){if(!dualRenderScope){updateDailyHistoryJump();updateIntradayHistoryJump();}if($('tf').value==='10m')syncTenMinuteCandles();if($('tf').value==='45m')syncFortyFiveMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a||a.length<($('tf').value==='30s'?1:22)){syncChartPriceOrderTap(cv,0,NaN,null);ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=mainChartClampedCount(a,viewCount);let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
+function draw(){if(!chartCanvasVisible($('chart')))return;if(!dualRenderScope){updateDailyHistoryJump();updateIntradayHistoryJump();}if($('tf').value==='10m')syncTenMinuteCandles();if($('tf').value==='45m')syncFortyFiveMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=chartRenderRatio(cv,w,h);let ctx=resetChartCanvas(cv,w,h,dpr);if(!ctx)return;if(!a||a.length<($('tf').value==='30s'?1:22)){syncChartPriceOrderTap(cv,0,NaN,null);ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=mainChartClampedCount(a,viewCount);let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
 // Stored snapshots are not visibility flags. All unchecked snapshots must
 // restore the original indicator-driven forecasts without deleting a slot.
 const dualPreview=activeDualLeftPreview();
@@ -14266,12 +14281,11 @@ function volume30UpdateControls(){
  if(chosen&&document.activeElement!==picker)picker.value=chosen.fullDate;
 }
 function renderVolume30(){
- if($('volume30Overlay').hidden)return;
+ if($('volume30Overlay').hidden||!chartCanvasVisible($('volume30Chart')))return;
  volume30Clamp();
  const cv=$('volume30Chart'),rect=cv.getBoundingClientRect();
- const w=Math.max(250,rect.width),h=Math.max(110,rect.height),dpr=window.devicePixelRatio||1;
- cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
- const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const w=Math.max(250,rect.width),h=Math.max(110,rect.height),dpr=chartRenderRatio(cv,w,h);
+ const ctx=resetChartCanvas(cv,w,h,dpr);if(!ctx)return;
  const view=volume30View();
  if(!view.length){
   ctx.fillStyle='#a5b9d5';ctx.font='12px sans-serif';
@@ -14540,7 +14554,7 @@ function renderOiContext(){
  detail.textContent=data?data.detail+' OI만으로 롱·숏 비중이나 다음 가격은 확정할 수 없음.':(oiLoading?'가격·OI 조회 중…':oiSource==='archive'?'공개 과거 OI 표시 중 · 실시간 방향 분석은 보류합니다.':'최신 시각이 일치하는 가격·OI 데이터 부족 또는 조회 실패.');
 }
 function formatOi(v){if(!Number.isFinite(v))return '--';return v>=1000000?(v/1000000).toFixed(2)+'M':v>=1000?(v/1000).toFixed(2)+'K':v.toLocaleString('en-US',{maximumFractionDigits:1})}
-function drawOi(){const cv=$('oiChart');if($('oiPanel').hidden)return;const rect=cv.getBoundingClientRect(),w=Math.max(200,rect.width),h=Math.max(60,rect.height),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const data=oiHistory;if(!data.length){c.fillStyle='#94a9c5';c.font='12px sans-serif';c.fillText(oiLoading?'OI 데이터 조회 중…':'OI 데이터 없음',12,26);return}const padL=9,padR=67,padT=12,padB=21,ww=w-padL-padR,hh=h-padT-padB,vals=data.map(d=>d.value),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(1,hi-lo),y=v=>padT+hh-(v-lo)/span*hh,x=i=>padL+i/Math.max(1,data.length-1)*ww;c.strokeStyle='#273b55';c.lineWidth=1;for(let i=0;i<3;i++){const yy=padT+i*hh/2;c.beginPath();c.moveTo(padL,yy);c.lineTo(w-padR,yy);c.stroke();c.fillStyle='#93a9c4';c.font='10px sans-serif';c.fillText(formatOi(hi-span*i/2),w-padR+5,yy+3)}c.beginPath();c.strokeStyle='#f2b84c';c.lineWidth=1.6;data.forEach((d,i)=>{if(i)c.lineTo(x(i),y(d.value));else c.moveTo(x(i),y(d.value))});c.stroke();const end=data[data.length-1];c.fillStyle='#f2b84c';c.beginPath();c.arc(x(data.length-1),y(end.value),2.7,0,Math.PI*2);c.fill();c.font='10px sans-serif';c.fillStyle='#9aacc4';const time=d=>new Date(d.timestamp).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'});c.fillText(time(data[0]),padL,h-4);c.fillText(time(end),Math.max(padL,ww-25),h-4)}
+function drawOi(){const cv=$('oiChart');if($('oiPanel').hidden||!chartCanvasVisible(cv))return;const rect=cv.getBoundingClientRect(),w=Math.max(200,rect.width),h=Math.max(60,rect.height),dpr=chartRenderRatio(cv,w,h);const c=resetChartCanvas(cv,w,h,dpr);if(!c)return;const data=oiHistory;if(!data.length){c.fillStyle='#94a9c5';c.font='12px sans-serif';c.fillText(oiLoading?'OI 데이터 조회 중…':'OI 데이터 없음',12,26);return}const padL=9,padR=67,padT=12,padB=21,ww=w-padL-padR,hh=h-padT-padB,vals=data.map(d=>d.value),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(1,hi-lo),y=v=>padT+hh-(v-lo)/span*hh,x=i=>padL+i/Math.max(1,data.length-1)*ww;c.strokeStyle='#273b55';c.lineWidth=1;for(let i=0;i<3;i++){const yy=padT+i*hh/2;c.beginPath();c.moveTo(padL,yy);c.lineTo(w-padR,yy);c.stroke();c.fillStyle='#93a9c4';c.font='10px sans-serif';c.fillText(formatOi(hi-span*i/2),w-padR+5,yy+3)}c.beginPath();c.strokeStyle='#f2b84c';c.lineWidth=1.6;data.forEach((d,i)=>{if(i)c.lineTo(x(i),y(d.value));else c.moveTo(x(i),y(d.value))});c.stroke();const end=data[data.length-1];c.fillStyle='#f2b84c';c.beginPath();c.arc(x(data.length-1),y(end.value),2.7,0,Math.PI*2);c.fill();c.font='10px sans-serif';c.fillStyle='#9aacc4';const time=d=>new Date(d.timestamp).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'});c.fillText(time(data[0]),padL,h-4);c.fillText(time(end),Math.max(padL,ww-25),h-4)}
 function renderOi(){
  const status=$('oiStatus'),value=$('oiValue'),now=Date.now(),last=oiHistory.at(-1);
  const stamp=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -18477,7 +18491,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   status.textContent=pinError||'고정 시각 조회 중';
  }
  function paint(){
-  if(panel.hidden||!panel.getClientRects().length)return;
+  if(panel.hidden||!chartCanvasVisible(cv))return;
   const tf=select.value,status=$('dualChartStatus'),a=pinData();
   if(pinTime!==null&&(!a||dualPinIndex(a,tf,pinTime)<0)){showPinWaiting(status);void loadPinData();return;}
   if(!a)return;
@@ -18718,7 +18732,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  function alignDocks(){}
  function rows(){const tf=select.value;if(tf==='10m')syncTenMinuteCandles();if(tf==='45m')syncFortyFiveMinuteCandles();return isMultiDayChart(tf)?buildMultiDayChart(candles['1d'],tf):tf==='1m'&&minuteChartArchive?.length?minuteChartArchive:candles[tf]||[];}
  function paint(){
-  if(panel.hidden||!panel.getClientRects().length||win.closed)return;
+  if(panel.hidden||win.closed||!chartCanvasVisible(cv))return;
   const tf=select.value,a=rows(),status=statusNode;
   if(!a.length){status.textContent='캔들 데이터 대기 중';const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);return;}
   if(restoreTime!==null){const j=a.findIndex(v=>v.t>=restoreTime);if(j>=0&&a[0].t<=restoreTime){offset=Math.max(0,a.length-count-j);restoreTime=null;}}
