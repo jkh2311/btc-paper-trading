@@ -72,7 +72,8 @@ function discover(a,n,t){
 }
 function trade(d,exchange){
  const e=normalizeTrade(d,exchange);if(!e||!remember(e.id,e.t))return;
- const s=streams[exchange];s.seenAt=Date.now();s.fail=0;
+ const s=streams[exchange];if(e.t<s.since-2000)return;
+ s.seenAt=Date.now();s.fail=0;s.lastTrade=e;
  addBucket(s.buckets,e);
  if(e.n>=Math.min(prefs.minUsd,10000)){big.push(e);if(big.length>500)big.shift()}
  if(exchange==='HL'&&e.n>=DISCOVER_USD)for(const a of e.users)discover(a,e.n,e.t);
@@ -93,14 +94,14 @@ function connect(key){
  const s=streams[key],now=Date.now();if(!active||s.socket||now<s.next)return;
  const fail=()=>{s.fail=Math.min(7,s.fail+1);s.next=Date.now()+Math.min(120000,2000*Math.pow(2,s.fail-1));s.status='재연결 대기'};
  try{
-  const ws=new WebSocket(s.url);s.socket=ws;s.opened=now;s.seenAt=0;s.since=0;s.buckets.clear();s.status='연결 중';
+  const ws=new WebSocket(s.url);s.socket=ws;s.opened=now;s.seenAt=0;s.since=0;s.lastTrade=null;s.buckets.clear();s.status='연결 중';
   ws.onopen=()=>{if(s.socket!==ws)return;s.since=Date.now();s.status='수신 대기';if(key==='HL'){send({method:'subscribe',subscription:{type:'trades',coin:'BTC'}});for(const a of wallets.keys())subscribe(a)}};
   ws.onmessage=e=>{if(!active||s.socket!==ws)return;try{const d=JSON.parse(e.data);if(key==='BN')trade(d,'BN');else if(d.channel==='trades'&&Array.isArray(d.data)){for(const x of d.data)trade(x,'HL')}else if(d.channel==='userFills')observeFill(d.data)}catch(_){}};
   ws.onclose=()=>{if(s.socket===ws){s.socket=null;fail()}};
   ws.onerror=()=>{try{ws.close()}catch(_){}};
  }catch(_){fail()}
 }
-function disconnect(s){const ws=s.socket;s.socket=null;if(ws){ws.onclose=null;try{ws.close()}catch(_){}}s.status='중지';s.since=0;s.seenAt=0;s.buckets.clear()}
+function disconnect(s){const ws=s.socket;s.socket=null;if(ws){ws.onclose=null;try{ws.close()}catch(_){}}s.status='중지';s.since=0;s.seenAt=0;s.lastTrade=null;s.buckets.clear()}
 function drop(a){if(wallets.has(a)){subscribe(a,false);wallets.delete(a)}}
 function addManual(a){
  if(!validAddr(a))throw Error('공개 지갑 주소(0x + 40자리)를 입력하세요.');
@@ -158,6 +159,7 @@ function render(){
   const node=flows[k],f=flow(s.buckets,60,now),g=flow(s.buckets,300,now),fresh=isFresh(s,now);
   node.replaceChildren();
   if(!fresh){node.append(el('div','실시간 데이터 미확보','hw-muted'));continue}
+  if(s.lastTrade)node.append(el('strong','최근 체결가 '+fmt(s.lastTrade.p)+' · '+stamp(s.lastTrade.t)),el('div',(s.lastTrade.buy?'공격 매수 ':'공격 매도 ')+money(s.lastTrade.n,true),s.lastTrade.buy?'hw-buy':'hw-sell'));
   for(const [sec,v] of [[60,f],[300,g]]){
    const label=Math.min(sec,Math.max(0,Math.floor((now-s.since)/1000)))<sec?' · 부분 수집':'';
    node.append(el('div',(sec/60)+'분'+label,'hw-muted'),el('div','공격 매수 '+money(v.buy),'hw-buy'),el('div','공격 매도 '+money(v.sell),'hw-sell'),el('strong','체결 차이 '+money(v.buy-v.sell),v.buy>=v.sell?'hw-buy':'hw-sell'))
@@ -166,7 +168,7 @@ function render(){
   for(const l of f.levels.slice(0,3))node.append(el('div',fmt(l.p)+'~'+fmt(l.p+10)+' · 매수 '+money(l.buy,true)+' / 매도 '+money(l.sell,true)));
  }
  const verified=[...wallets].filter(([,w])=>w.position&&now-w.at<=90000),long=verified.reduce((n,[,w])=>n+(w.position.size>0?w.position.value:0),0),shortValue=verified.reduce((n,[,w])=>n+(w.position.size<0?w.position.value:0),0);
- walletStatus.textContent='추적 '+wallets.size+'/8 · 최근 확인 '+verified.length+'개 · 자동 발굴: 대량 체결 참여 지갑 중 BTC 보유액 $100만 이상 · 전 시장 순위 아님 · 롱 '+money(long,true)+' / 숏 '+money(shortValue,true)+(pollError?' · 조회 지연: '+pollError:'');
+ walletStatus.textContent='추적 '+wallets.size+'/8 · 최근 확인 '+verified.length+'개 · 자동 발굴: 대량 체결 참여 지갑 중 BTC 보유액 $100만 이상 · 전 시장 순위 아님 · '+(verified.length?'롱 '+money(long,true)+' / 숏 '+money(shortValue,true):'확인된 포지션 집계 없음')+(pollError?' · 조회 지연: '+pollError:'');
  const rows=[...wallets].sort((a,b)=>(b[1].position?.value||0)-(a[1].position?.value||0)).map(([a,w])=>{
   const p=w.position,remove=el('button','제거');remove.type='button';remove.onclick=()=>{prefs.manual=prefs.manual.filter(v=>v!==a);drop(a);candidates.delete(a);save();render();repaint()};
   const name=el('span',short(a));name.title=a;const stale=!p||now-w.at>90000,side=!p?'조회 대기':p.size>0?'롱':p.size<0?'숏':'없음';
