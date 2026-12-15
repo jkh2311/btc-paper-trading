@@ -10565,6 +10565,8 @@ function openPatternMainEntry(side){
   // Seed the adopted order sheet from the latest genuine trade, even if
   // the main window was hidden before the user opened this dialog.
   forwardComparisonOrderTrade(comparisonOrderTradeQuote);
+  // Read only: never submit on opening the sheet.
+  void refreshRealBinanceAccount();
  }catch(e){
   releasePatternMainEntryPresentation();
   // The existing order form remains available in the main window if
@@ -14920,7 +14922,7 @@ window.addEventListener('online',retryStoredApiUnlock);
 
 
 let liveAccountSnapshot=null; // memory only: never persist private account data
-let realAccountBusy=false;
+let realAccountBusy=false,realAccountRefreshTask=null;
 function fmtRealAmount(n,decimals=4){
   const v=Number(n);return Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:decimals}):'—';
 }
@@ -15040,27 +15042,38 @@ async function ensureStoredApiCredentials(){
  }
  return getApiCredentials();
 }
-async function refreshRealBinanceAccount(){
-  if(realAccountBusy)return;
-  const saved=await ensureStoredApiCredentials();
-  if(!saved?.apiKey||!saved?.apiSecret){
-    $('realPositions').textContent=localStorage.getItem(apiVaultStorageKey)?
-     '암호화 저장된 API 키는 유지 중 · 자동 연결 확인 후 필요하면 비밀번호 잠금 해제':
-     '저장된 API 키가 없어요 · 암호화 저장 또는 백업 복원 필요';
-    return;
-  }
+function refreshRealBinanceAccount(){
+  // Share a single in-flight read, including when the opener is hidden.
+  if(realAccountRefreshTask)return realAccountRefreshTask;
   realAccountBusy=true;
-  const b=$('realAccountRefresh');b.disabled=true;
-  $('realAccountUpdated').textContent='실제 계좌 조회 중…';
-  try{
-    const raw=await fetchReadOnlyBinanceAccount(saved.apiKey,saved.apiSecret,$('realAccountUpdated'));
-    const data=await enrichRealBinancePositions(raw,saved.apiKey,saved.apiSecret);
-    renderRealAccount(data);
-  }catch(e){
-    $('realAccountUpdated').textContent='조회 실패: '+(e?.message||'연결 오류');
-    if(liveAccountSnapshot){$('realAccountUpdated').textContent+=' · 이전 조회값 표시 중';}
-    else {clearRealAccount('실제 계좌 조회 실패 · 설정에서 API 키와 연결을 확인해 주세요.');$('realAccountUpdated').textContent='조회 실패: '+(e?.message||'연결 오류');}
-  }finally{b.disabled=false;realAccountBusy=false}
+  const task=Promise.resolve().then(async()=>{
+    const b=$('realAccountRefresh');
+    try{
+      const saved=await ensureStoredApiCredentials();
+      if(!saved?.apiKey||!saved?.apiSecret){
+        $('realPositions').textContent=localStorage.getItem(apiVaultStorageKey)?
+         '암호화 저장된 API 키는 유지 중 · 자동 연결 확인 후 필요하면 비밀번호 잠금 해제':
+         '저장된 API 키가 없어요 · 암호화 저장 또는 백업 복원 필요';
+        return false;
+      }
+      b.disabled=true;
+      $('realAccountUpdated').textContent='실제 계좌 조회 중…';
+      const key=saved.apiKey,secret=saved.apiSecret;
+      const sameCredentials=()=>{const a=getApiCredentials();return a?.apiKey===key&&a?.apiSecret===secret;};
+      const raw=await fetchReadOnlyBinanceAccount(key,secret,$('realAccountUpdated'));
+      if(!sameCredentials())return false;
+      const data=await enrichRealBinancePositions(raw,key,secret);
+      if(!sameCredentials())return false;
+      renderRealAccount(data);
+      return true;
+    }catch(e){
+      $('realAccountUpdated').textContent='조회 실패: '+(e?.message||'연결 오류');
+      if(liveAccountSnapshot){$('realAccountUpdated').textContent+=' · 이전 조회값 표시 중';}
+      else {clearRealAccount('실제 계좌 조회 실패 · 설정에서 API 키와 연결을 확인해 주세요.');$('realAccountUpdated').textContent='조회 실패: '+(e?.message||'연결 오류');}
+      return false;
+    }finally{b.disabled=false;}
+  }).finally(()=>{realAccountBusy=false;realAccountRefreshTask=null;});
+  realAccountRefreshTask=task;return task;
 }
 $('realAccountRefresh').onclick=async()=>{
   const creds=await ensureStoredApiCredentials();
@@ -16000,7 +16013,7 @@ setInterval(()=>{
 },5000);
 timer=setInterval(()=>{if(demo){for(let tf of tfs){let a=candles[tf],v=a.at(-1),p=Math.max(1000,v.c*(1+(Math.random()-.5)*.001));a.push({t:Date.now(),o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:Math.round(30+Math.random()*200)});a.shift()}last=candles['1m'].at(-1).c;process();render()}else refresh()},45000);
 
-</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=profit-loss-settings-20261204"></script><script src="./live-trade-journal.js?v=journal-20261215-6"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=quad-live-stream-20261215"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=reservation-edit-417"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
+</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=profit-loss-settings-20261204"></script><script src="./live-trade-journal.js?v=journal-20261215-6"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=comparison-account-refresh-20261216"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=reservation-edit-417"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
 <script>
 /* v200: Opt-in foreground-only live switch. Standalone single TP trigger or
  * manual price. No 3-part TP integration. Never auto-arm after reload.
