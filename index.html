@@ -8976,6 +8976,14 @@ function patternCompareSetIndex(which,index,extendHistory=true){
  if(!Number.isFinite(i))return;
  const source=which==='current'?patternDisplayBars(state):patternHistoricalData(state);
  if(!source?.length)return;
+ if(which==='current'&&view.manualViewport?.wheelAnchored){
+  const delta=i-(view.index+(view.futureShift||0)-(view.pastReveal||0));
+  const first=view.index-view.count+1+(view.futureShift||0)-(view.pastReveal||0);
+  if(setPatternCurrentWheelWindow(view,source,first+delta,view.manualViewport.slots)){
+   renderPatternComparison();return;
+  }
+ }
+ if(which==='historical'&&extendHistory)historicalZoomRequests.delete(view);
  const config=indicatorPatternConfig(which==='current'?
   patternDisplayTf(state):patternHistoricalTf(state));
  const warmup=Math.max(config.bb,...config.ma,
@@ -9068,7 +9076,10 @@ async function loadHistoricalZoomWindow(state,view,tf,source,warm,request){
   view.index+=prefix.length;view.baseIndex+=prefix.length;
   if(Number.isInteger(view.inspectIndex))view.inspectIndex+=prefix.length;
   status.textContent=prior;
-  view.count=Math.max(10,Math.min(request.count,max,view.index-warm+1));
+  if(Number.isFinite(request.anchorTime)){
+   const anchor=patternCompareNearestIndex(merged,request.anchorTime)+request.anchorOffset;
+   setPatternHistoricalWheelWindow(view,merged,Math.min(request.count,max),anchor,request.ratio,warm);
+  }else view.count=Math.max(10,Math.min(request.count,max,view.index-warm+1));
   renderPatternComparison();saveLastVisibleScreen(true);
  }catch(e){if(valid())status.textContent='과거 차트 축소용 데이터 조회 실패 · '+e.message;}
  finally{
@@ -9076,37 +9087,75 @@ async function loadHistoricalZoomWindow(state,view,tf,source,warm,request){
   if(status.textContent==='축소할 이전 캔들 조회 중…'&&patternComparison===state&&state.manualReference===ref)status.textContent=prior;
  }
 }
+// Cursor anchoring uses the same CSS-pixel geometry as the renderer.
+function patternCompareZoomFirst(anchor,ratio,slots,min,max){
+ return Math.max(min,Math.min(max,Math.round(anchor-ratio*slots)));
+}
+function setPatternCurrentWheelWindow(view,source,first,slots){
+ const last=source.length-1;
+ const range=view.manualViewport?.range??view.priceBaselineRange;
+ const center=view.manualViewport?.center??((view.priceAxisRange?.high+view.priceAxisRange?.low)/2-(view.pricePan||0)*range);
+ if(last<0||!Number.isFinite(range)||range<=0||!Number.isFinite(center))return false;
+ first=Math.max(0,Math.min(last+PATTERN_COMPARE_MAX_FUTURE,Math.round(first)));
+ const end=Math.min(last,first+slots-1);
+ const count=Math.max(1,end-first+1),shift=Math.max(0,first-last);
+ view.index=end;view.count=count;view.futureShift=shift;view.pastReveal=0;
+ view.manualViewport={time:source[end].t,shift,slots,range,center,wheelAnchored:true};
+ return true;
+}
+function setPatternHistoricalWheelWindow(view,source,count,anchor,ratio,warm){
+ const firstAllowed=Math.min(source.length-1,warm);
+ count=Math.max(1,Math.min(source.length-firstAllowed,Math.round(count)));
+ const first=patternCompareZoomFirst(anchor,ratio,count,firstAllowed,source.length-count);
+ view.count=count;view.index=first+count-1;view.futureShift=0;
+}
 function patternCompareWheelZoom(which,canvas,event){
- const view=patternCompareView(which),g=which==='current'?canvas.patternDrawingGeometry:canvas.patternHistoricalHit;
- if(!view||!g)return;
- const rect=canvas.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(event.clientX-rect.left-g.left)/g.pw));
- const anchor=g.first+(g.shift||0)+ratio*g.slots;
- // Zoom older real candles in the current pane without re-anchoring to live.
- // Commit the complete viewport before rendering, including empty future slots.
+ const state=patternComparison,view=patternCompareView(which);
+ const g=which==='current'?canvas.patternDrawingGeometry:canvas.patternHistoricalHit;
+ const rect=canvas.getBoundingClientRect();
+ if(!state||!view||!g||!rect.width||!g.pw||!g.slots||!event.deltaY)return;
+ const px=(event.clientX-rect.left)*g.width/rect.width;
+ const ratio=Math.max(0,Math.min(1,(px-g.left)/g.pw));
+ // Current geometry already includes the future shift; historical hit
+ // geometry stores it separately. Apply the shift exactly once.
+ const anchor=g.first+(which==='historical'?(g.shift||0):0)+ratio*g.slots;
+ const source=which==='current'?patternDisplayBars(state):patternHistoricalData(state);
+ if(!source?.length)return;
+ const tf=which==='current'?patternDisplayTf(state):patternHistoricalTf(state);
+ const wide=patternFullBrowseTf(tf),weekly=which==='historical'&&tf==='1w';
+ const min=wide||weekly?1:10;
+ const requested=Math.max(min,Math.round(g.slots*(event.deltaY<0?.85:1.18)));
  if(which==='current'){
-  const source=patternDisplayBars(patternComparison),last=source.length-1;
-  const actualAnchor=anchor-2*(view.futureEnabled?(view.futureShift||0):0);
-  if(last>=0&&actualAnchor>=0&&actualAnchor<last+.999){
-   const factor=event.deltaY<0?.85:1.18;
-   const slots=Math.max(10,Math.min(Math.max(g.slots,pcChartZoomLimit(source,300)+160),Math.round(g.slots*factor)));
-   const first=Math.max(0,Math.min(last,Math.round(actualAnchor-ratio*slots)));
-   const end=Math.min(last,first+slots-1);
-   const range=view.manualViewport?.range??view.priceBaselineRange;
-   const center=view.manualViewport?.center??((view.priceAxisRange?.high+view.priceAxisRange?.low)/2-(view.pricePan||0)*range);
-   if(Number.isFinite(range)&&range>0&&Number.isFinite(center)){
-    view.index=end;view.count=end-first+1;view.futureShift=0;view.pastReveal=0;
-    view.manualViewport={time:source[end].t,shift:0,slots,range,center};
-    renderPatternComparison();
-    return;
-   }
-  }
+  const cap=Math.max(g.slots,(wide?source.length:pcChartZoomLimit(source,300))+160);
+  const slots=Math.min(cap,requested);
+  if(slots===g.slots)return;
+  const first=patternCompareZoomFirst(anchor,ratio,slots,0,source.length-1+PATTERN_COMPARE_MAX_FUTURE);
+  if(setPatternCurrentWheelWindow(view,source,first,slots))renderPatternComparison();
+  return;
  }
- patternCompareSetCount(which,view.count*(event.deltaY<0?.85:1.18));
- const next=which==='current'?canvas.patternDrawingGeometry:canvas.patternHistoricalHit;
- if(!next)return;
- const delta=Math.round(anchor-(next.first+(next.shift||0)+ratio*next.slots));
- if(delta)patternCompareSetIndex(which,view.index+(view.futureShift||0)-(view.pastReveal||0)+delta,false);
- if(which==='current')pinPatternCurrentView(view);
+ const config=indicatorPatternConfig(tf);
+ const warm=wide||weekly?0:Math.max(config.bb,...config.ma,config.rmiLength+config.rmiMomentum)+2;
+ const maxCount=Math.max(1,Math.min(wide||weekly?source.length:pcChartZoomLimit(source,300),source.length-Math.min(warm,source.length-1)));
+ const pending=historicalZoomRequests.get(view);
+ const wantsOlder=requested>g.slots&&anchor-ratio*requested<warm;
+ const canExtend=!wide&&!weekly&&document.documentElement.id==='hanine-windows'&&requested>g.slots&&
+  (wantsOlder||requested>maxCount)&&g.slots<2400;
+ if(pending&&!canExtend)historicalZoomRequests.delete(view);
+ const count=Math.min(maxCount,requested);
+ if(count!==g.slots){
+  setPatternHistoricalWheelWindow(view,source,count,anchor,ratio,warm);
+  renderPatternComparison();
+ }
+ if(canExtend){
+  const i=Math.max(0,Math.min(source.length-1,Math.floor(anchor)));
+  const request=pending||{};
+  request.count=Math.min(2400,requested);
+  request.anchorTime=source[i].t;request.anchorOffset=anchor-i;request.ratio=ratio;
+  if(!pending){
+   historicalZoomRequests.set(view,request);
+   void loadHistoricalZoomWindow(state,view,tf,source,warm,request);
+  }
+ }else if(weekly&&wantsOlder&&state.manualReference)void extendPatternManualHistory(state,-1);
 }
 function patternCompareSetCount(which,count){
  const view=patternCompareView(which);if(!view)return;
