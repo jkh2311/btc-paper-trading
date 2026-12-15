@@ -1189,6 +1189,10 @@ async function openReservationPriceEditor(ids,preview=null){
  }finally{if(ownProtectionLock)window.btcProtectionEditBusy=false;reservationEditorOpen=false;orderCancelBusy=false;void updateOpenOrders();}
 }
 window.btcOpenReservationPriceEditor=(ids,preview)=>void openReservationPriceEditor(ids,preview);
+// Quad window uses the existing confirmed single-order cancellation path.
+function quadEntryOrders(){return (listedOrders||[]).filter(o=>o.symbol===symbol&&o.type==='LIMIT'&&['NEW','PARTIALLY_FILLED'].includes(o.status)&&o.reduceOnly!==true&&o.reduceOnly!=='true'&&o.closePosition!==true&&o.closePosition!=='true'&&((o.positionSide==='LONG'&&o.side==='BUY')||(o.positionSide==='SHORT'&&o.side==='SELL')));}
+window.btcQuadOrderView=()=>({entry:entryResult.textContent,message:result?.textContent||'',error:orderListError||!Array.isArray(listedOrders),orders:orderListError?[]:quadEntryOrders().map(o=>({id:String(o.orderId),side:o.positionSide,price:o.price}))});
+window.btcQuadCancelEntry=id=>{if(!orderListError&&quadEntryOrders().some(o=>String(o.orderId)===String(id)))void cancelSingleOrder(id);};
 async function cancelSingleOrder(orderId){
  if(orderCancelBusy||busy||orderListError)return;
  // Recheck the order directly before asking for permission to cancel it.
