@@ -10483,7 +10483,7 @@ function patternHistoricalCandleAt(canvas,x,y=null){
  const index=hit.first+slot,bar=hit.bars[index];
  return Number.isFinite(bar?.t)?{index,time:bar.t,tf:hit.tf,bars:hit.bars}:null;
 }
-function selectPatternHistoricalReferenceAt(canvas,x,y){
+async function selectPatternHistoricalReferenceAt(canvas,x,y){
  const state=patternComparison;
  if(!state||$('patternCompare')?.hidden||!$('patternCompareEntryModal')?.hidden||patternManualBusy)return;
  const selected=patternHistoricalCandleAt(canvas,x,y);
@@ -10491,6 +10491,12 @@ function selectPatternHistoricalReferenceAt(canvas,x,y){
  if(state.forecastLock){
   $('patternManualStatus').textContent='저장 풀기 후 다른 날짜를 불러올 수 있습니다.';return;
  }
+ // Preserve the original rank and projection when selecting its reference.
+ const referenceTime=patternHistoricalMatchTime(state);
+ if(Number.isFinite(referenceTime)&&candleOpenTime(selected.tf,referenceTime)===selected.time){
+  openForecastSlotMenu(canvas,x,y,true);return;
+ }
+ closeForecastSlotMenu();
  const hit=canvas.patternHistoricalHit,view=state.views.historical;
  const visible=selected.bars.slice(hit.first,hit.first+hit.count);
  if(visible.length!==hit.count)return;
@@ -10504,9 +10510,15 @@ function selectPatternHistoricalReferenceAt(canvas,x,y){
  $('patternManualTime').value=stamp.slice(11);
  // Exactly the same historical reference loader as the existing button.
  // No order action and no dependency on the opener's animation clock.
- void loadPatternManualReference(selected.tf,selected.time,false,viewport).catch(e=>{
+ try{
+  await loadPatternManualReference(selected.tf,selected.time,false,viewport);
+  if(patternComparison===state&&!$('patternCompare')?.hidden&&
+     $('patternCompareEntryModal')?.hidden&&!patternManualBusy&&!state.forecastLock&&
+     state.manualReference?.time===selected.time&&patternHistoricalTf(state)===selected.tf&&
+     canvas.isConnected)openForecastSlotMenu(canvas,x,y,true);
+ }catch(e){
   if(patternComparison===state)$('patternManualStatus').textContent='조회 실패 · '+String(e?.message||e);
- });
+ }
 }
 // Only delegate to the existing main entry action. Never submit orders
 // from a comparison shortcut or use the historical/forecast price.
@@ -10781,7 +10793,7 @@ function initPatternComparison(){
    // Ignore keyboard context-menu invocation; only a real mouse right-click.
    if(e.button!==2||e.pointerType&&e.pointerType!=='mouse')return;
    cancelHoverFrame();
-   selectPatternHistoricalReferenceAt(canvas,e.clientX,e.clientY);
+   void selectPatternHistoricalReferenceAt(canvas,e.clientX,e.clientY);
   });
   canvas.addEventListener('pattern-window-blur',()=>{clearHover();if(which==='current'&&compareDateRange.enabled){compareRangeCancelPointer();renderPatternComparison();}});
   canvas.addEventListener('pattern-window-reset',()=>{
@@ -12144,11 +12156,11 @@ async function recallPatternForecastSlot(n){
  catch(e){if(patternComparison===state)$('patternManualStatus').textContent='조회 실패 · '+String(e?.message||e);}
  finally{if(patternComparison===state)refreshPatternForecastRecall(state);}
 }
-function saveForecastSlotDraft(state,n,confirmWindow=null){
+function saveForecastSlotDraft(state,n,confirmWindow=null,allowOtherSlot=false){
  const status=$('patternManualStatus');
  try{
   if(state!==patternComparison||patternManualBusy||!forecastSlotNumbers.includes(n)||
-     state.forecastEditSlot&&state.forecastEditSlot!==n)return false;
+     !allowOtherSlot&&state.forecastEditSlot&&state.forecastEditSlot!==n)return false;
   const snapshot=snapshotForecastSlot(state);
   if(!snapshot){status.textContent='미래예측 자료 준비 중 또는 부족 · 현재 차트 확인 후 다시 저장하세요.';return false;}
   const old=readForecastSlot(n);
@@ -12260,7 +12272,7 @@ function patternReferenceDoubleTap(previous,current){
 function showPatternReferenceSlotMenu(canvas,x,y){
  if(!patternComparison||$('patternCompare')?.hidden||!$('patternCompareEntryModal')?.hidden||patternManualBusy)return false;
  if(forecastSlotMenu?.doc===canvas.ownerDocument&&forecastSlotMenu.time===patternHistoricalMatchTime(patternComparison))return true;
- openForecastSlotMenu(canvas,x,y);
+ openForecastSlotMenu(canvas,x,y,true);
  return !!forecastSlotMenu;
 }
 let forecastSlotMenu=null;
@@ -12269,10 +12281,10 @@ function closeForecastSlotMenu(){
  m.doc.removeEventListener('pointerdown',m.outside,true);m.doc.removeEventListener('keydown',m.escape,true);
  m.node.remove();
 }
-function openForecastSlotMenu(element,x,y){
+function openForecastSlotMenu(element,x,y,allSlots=false){
  closeForecastSlotMenu();
  const state=patternComparison;if(!state||$('patternCompare')?.hidden||!$('patternCompareEntryModal')?.hidden)return;
- const doc=element.ownerDocument,win=doc.defaultView,time=patternHistoricalMatchTime(state);
+ const doc=element.ownerDocument,win=doc.defaultView,time=patternHistoricalMatchTime(state),historicalTf=patternHistoricalTf(state),editSlot=state.forecastEditSlot;
  if(!Number.isFinite(time))return;
  const node=doc.createElement('div');node.className='pattern-slot-menu';node.setAttribute('role','group');node.setAttribute('aria-label','미래예측 저장');
  // Explicitly place in the visible canvas's own document, above its
@@ -12288,13 +12300,13 @@ function openForecastSlotMenu(element,x,y){
   const b=doc.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;
   b.addEventListener('click',()=>{try{action();}catch(e){if(status)status.textContent='미래예측 저장 실패 · '+String(e.message||e);}});node.appendChild(b);
  };
- for(const n of state.forecastEditSlot?[state.forecastEditSlot]:forecastSlotNumbers){
+ for(const n of allSlots||!state.forecastEditSlot?forecastSlotNumbers:[state.forecastEditSlot]){
   const old=readForecastSlot(n),occupied=!!old?.snapshot;
   add(forecastSlotName(n)+' '+(occupied?'다시 저장하기':'저장하기'),false,()=>{
-   if(patternComparison!==state||patternHistoricalMatchTime(state)!==time){closeForecastSlotMenu();return;}
-   saveForecastSlotDraft(state,n,win);
+   if(patternComparison!==state||patternHistoricalMatchTime(state)!==time||patternHistoricalTf(state)!==historicalTf||state.forecastEditSlot!==editSlot){closeForecastSlotMenu();return;}
+   saveForecastSlotDraft(state,n,win,allSlots);
   });
-  add(forecastSlotName(n)+' 저장해제',!occupied,()=>{
+  if(!allSlots||!editSlot||n===editSlot)add(forecastSlotName(n)+' 저장해제',!occupied,()=>{
    applyForecastSlot(n,emptyForecastSlot);
    if(status)status.textContent=forecastSlotName(n)+' 저장해제 완료';closeForecastSlotMenu();
   });
