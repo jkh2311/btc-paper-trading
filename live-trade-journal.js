@@ -5,8 +5,8 @@
 'use strict';
 const SYMBOL='BTCUSDT', TFS={'1m':60000,'3m':180000,'5m':300000,'10m':600000,'15m':900000,'30m':1800000,'1h':3600000};
 const DB='hanine-real-journal-v1', DAY=86400000, SCALE=100000000;
-const $=id=>document.getElementById(id), root=$('page-history');
-if(!root||$('hanineJournal'))return;
+const dom=id=>document.getElementById(id), root=dom('page-history');
+if(!root||dom('hanineJournal'))return;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(label,fn)=>{const b=el('button',label);b.type='button';b.addEventListener('click',fn);return b};
 const time=t=>Number.isFinite(t)?new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}):'확인 불가';
@@ -20,7 +20,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const fresh=()=>typeof getApiCredentials==='function'?getApiCredentials():null;
 const activeAccount=a=>{const b=fresh();return !!(b&&b.apiKey===a.apiKey&&b.apiSecret===a.apiSecret)};
 const fingerprint=async key=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hanine-journal-v1:'+key))),x=>x.toString(16).padStart(2,'0')).join('');
-let dbPromise,accountId=null,busy=false,processing=false,lastPoll=0,lastSample=0,epoch=0,backoffUntil=0;
+let dbPromise,accountId=null,sampleKey=null,busy=false,processing=false,lastPoll=0,lastSample=0,epoch=0,backoffUntil=0;
 const samples=[],originalImages=[];
 const panel=el('details',null,'card');panel.id='hanineJournal';
 const heading=el('summary','자동 매매일지');heading.style.cssText='cursor:pointer;font-weight:700;padding:8px 0';
@@ -75,7 +75,7 @@ async function signedGet(a,path,params={}){
  const sig=await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(p.toString()));
  p.set('signature',Array.from(new Uint8Array(sig),b=>b.toString(16).padStart(2,'0')).join(''));
  const res=await fetch('https://fapi.binance.com'+path+'?'+p,{method:'GET',headers:{'X-MBX-APIKEY':a.apiKey},credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
- if(!res.ok){if([418,429].includes(res.status))backoffUntil=Date.now()+120000;throw Error('바이낸스 읽기 조회 HTTP '+res.status)}
+ if(!res.ok){if([418,429].includes(res.status))backoffUntil=Date.now()+120000;const e=Error('바이낸스 읽기 조회 HTTP '+res.status);e.httpStatus=res.status;throw e}
  return res.json();
 }
 function normalize(t){
@@ -100,7 +100,7 @@ async function readFills(a,from,to){
 async function positions(a){
  const arr=await signedGet(a,'/fapi/v3/positionRisk',{symbol:SYMBOL});
  if(!Array.isArray(arr))throw Error('실제 포지션 조회 실패');
- const amounts={BOTH:0,LONG:0,SHORT:0},stamp={};
+ const amounts={BOTH:0,LONG:0,SHORT:0},stamp={BOTH:null,LONG:null,SHORT:null};
  for(const p of arr){
   if(p.symbol!==SYMBOL)continue;
   if(!Object.hasOwn(amounts,p.positionSide)||!Number.isSafeInteger(qty(p.positionAmt)))throw Error('포지션 데이터 누락');
@@ -175,10 +175,10 @@ function applyFills(state,fills,snap=snapshotAt,obs=observedImageAt){
  return done;
 }
 function captureSample(){
- const now=Date.now();if(document.hidden||now-lastSample<10000)return;
+ const now=Date.now();if(document.hidden||!sampleKey||fresh()?.apiKey!==sampleKey||now-lastSample<10000)return;
  lastSample=now;
  try{
-  const s={at:now,tf:$('tf')?.value||null,indicators:typeof chartIndicators==='object'?clone(chartIndicators):null,strategy:typeof rmiSignalStrategy==='undefined'?null:rmiSignalStrategy,bars:{},forecasts:[],comparison:null};
+  const s={at:now,tf:dom('tf')?.value||null,indicators:typeof chartIndicators==='object'?clone(chartIndicators):null,strategy:typeof rmiSignalStrategy==='undefined'?null:rmiSignalStrategy,bars:{},forecasts:[],comparison:null};
   for(const tf of Object.keys(TFS)){const a=typeof candles==='object'?candles[tf]:null;if(a?.length)s.bars[tf]=a.slice(-270).map(b=>({t:b.t,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v}))}
   if(typeof readForecastSlot==='function')for(const n of [1,2,3]){
    const v=readForecastSlot(n),z=v?.snapshot;
@@ -188,18 +188,27 @@ function captureSample(){
    const p=patternComparison,v=p.views?.current;
    s.comparison={rank:p.rank,tf:typeof patternDisplayTf==='function'?patternDisplayTf(p):p.tf,matchTime:p.manualReference?.time??p.matches?.[p.rank-1]?.at??null,hidden:!!p.forecastDisplayHidden,forecast:v?.replayScenario?clone(v.replayScenario):null,signalPoints:v?.forecastSignalPoints?clone(v.forecastSignalPoints):null};
   }
+  if(typeof chartPeerCaptured!=='undefined'&&chartPeerCaptured?.forecast&&
+     !s.forecasts.some(x=>x.enabled)&&typeof chartForecastsAllowed==='function'&&chartForecastsAllowed())
+   s.sharedForecast=clone(chartPeerCaptured.forecast);
+  if(s.comparison&&typeof patternDisplayBars==='function'){
+   const b=patternDisplayBars(patternComparison),v=patternComparison.views?.current;
+   s.comparison.anchorTime=b?.[v?.index]?.t??null;
+   s.comparison.visible=!!(v?.futureEnabled&&!s.comparison.hidden);
+  }
   samples.push(s);while(samples.length>8)samples.shift();
  }catch(_){/* no synthetic replacement for a failed sample */}
 }
 async function captureOriginal(){
- const at=Date.now(),items=[];
+ const at=Date.now(),items=[],token=epoch,key=sampleKey;
+ if(!key||fresh()?.apiKey!==key)return;
  const ids=['chart','rmiChart','patternCompareCurrentCanvas','patternCompareHistoricalCanvas'];
  for(const id of ids){
-  let cv=null;try{cv=typeof window.$==='function'?window.$(id):$(id)}catch(_){}
+  let cv=null;try{cv=typeof $==='function'?$(id):dom(id)}catch(_){}
   if(!cv||cv.tagName!=='CANVAS'||!cv.getBoundingClientRect().width||!cv.getBoundingClientRect().height)continue;
   try{const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));if(blob)items.push({id,blob})}catch(_){}
  }
- if(items.length){originalImages.push({at,items});while(originalImages.length>5)originalImages.shift()}
+ if(items.length&&token===epoch&&key===sampleKey&&fresh()?.apiKey===key){originalImages.push({at,items});while(originalImages.length>5)originalImages.shift()}
 }
 let positionSignature=null;
 document.addEventListener('btc:real-account-updated',e=>{
@@ -209,7 +218,7 @@ document.addEventListener('btc:real-account-updated',e=>{
  if(positionSignature!==null&&positionSignature!==sig){void captureOriginal();void tick()}
  positionSignature=sig;
 });
-function reset(){epoch++;accountId=null;positionSignature=null;samples.length=0;originalImages.length=0;lastSample=0;lastPoll=0;list.replaceChildren();say('API 잠금 또는 계좌 전환 · 자동 기록 대기')}
+function reset(){epoch++;accountId=null;sampleKey=null;positionSignature=null;samples.length=0;originalImages.length=0;lastSample=0;lastPoll=0;list.replaceChildren();say('API 잠금 또는 계좌 전환 · 자동 기록 대기')}
 document.addEventListener('btc:real-account-cleared',reset);
 document.addEventListener('btc:credentials-unlocked',()=>void tick(true));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){captureSample();void tick(true)}});
@@ -244,6 +253,8 @@ function rowDetails(r){
   '진입 '+r.fills.filter(f=>f.kind==='entry').length+'건 / 청산 '+r.fills.filter(f=>f.kind==='exit').length+'건',
   '당시 예측·지표 데이터 '+(r.entrySnapshot?'진입 전 '+time(r.entrySnapshot.at):'진입 전 자료 없음')+' / '+(r.closeSnapshot?'청산 전 '+time(r.closeSnapshot.at):'청산 전 자료 없음'),
   '실제 캔버스 캡처 '+(r.entryImage?'진입 관측 '+time(r.entryImage.at):'진입 없음')+' / '+(r.closeImage?'청산 관측 '+time(r.closeImage.at):'청산 없음'),
+  r.error||'',
+  ...Object.entries(r.chartErrors||{}).map(([tf,error])=>tf+' 저장 실패: '+error),
   !r.complete?'조회 범위 이전 진입 또는 불완전 이력 · 완료 거래로 분류하지 않음':''
  ].filter(Boolean).join('\n');
  return details;
@@ -283,7 +294,7 @@ async function render(){
 }
 function orderLabel(t){
  if(['TAKE_PROFIT','TAKE_PROFIT_MARKET'].includes(t))return '익절 주문 청산';
- if(['STOP','STOP_MARKET','TRAILING_STOP_MARKET'].includes(t))return '스톱 주문 청산';
+ if(['STOP','STOP_MARKET','TRAILING_STOP_MARKET'].includes(t))return '스톱(손절·보호) 주문 청산';
  return '일반 청산 (주문 유형 '+(t||'미확인')+')';
 }
 async function fundingAndOrders(a,r){
@@ -312,11 +323,13 @@ async function fundingAndOrders(a,r){
   }
  }
  const exits=[...new Set(r.fills.filter(f=>f.kind==='exit').map(f=>f.orderId))];
+ let queried=0;
  for(const id of exits){
   if(Object.hasOwn(r.orderTypes,id))continue;
+  if(++queried>20)break;
   let type=null;
-  try{const o=await signedGet(a,'/fapi/v1/order',{symbol:SYMBOL,orderId:id});if(String(o.orderId)===id&&o.symbol===SYMBOL)type=String(o.origType||o.type||'')||null}catch(e){if(backoffUntil>Date.now()||!activeAccount(a))throw e;continue}
-  await updateRecord(r.key,x=>{x.orderTypes[id]=type});
+  try{const o=await signedGet(a,'/fapi/v1/order',{symbol:SYMBOL,orderId:id});if(String(o.orderId)===id&&o.symbol===SYMBOL)type=String(o.origType||o.type||'')||null}catch(e){if(![400,404].includes(e.httpStatus)||backoffUntil>Date.now()||!activeAccount(a))throw e}
+  await updateRecord(r.key,x=>{x.orderTypes[id]=type;delete x.error;delete x.retryAt});
  }
 }
 async function getBars(tf,start,end){
@@ -342,6 +355,21 @@ async function getBars(tf,start,end){
  if(!all.length||all.at(-1).t!==last||all.some((b,i)=>i&&b.t!==all[i-1].t+step))throw Error('완성된 캔들 누락');
  return all;
 }
+function capturedForecastLines(r,tf,first,last){
+ const snap=r.entrySnapshot;if(!snap)return [];
+ const lines=[],colors={1:'#ffd780',2:'#65d8ff',3:'#c7a1ff'};
+ function add(lock,label,color){
+  const unit=TFS[lock?.tf],prices=lock?.scenario?.prices;
+  if(!unit||!Number.isFinite(lock.time)||!Array.isArray(prices))return;
+  const points=prices.map((price,i)=>({t:lock.time+i*unit,price})).filter(p=>Number.isFinite(p.price)&&p.t>=snap.at&&p.t>=first&&p.t<=last);
+  if(points.length>1)lines.push({label,color,points});
+ }
+ for(const s of snap.forecasts||[])if(s.enabled)add(s.forecast,'당시 미래예측 '+s.slot,colors[s.slot]);
+ if(snap.sharedForecast)add(snap.sharedForecast,'당시 공유 예측','#ffd780');
+ const p=snap.comparison;
+ if(p?.visible&&p.forecast&&Number.isFinite(p.anchorTime))add({tf:p.tf,time:p.anchorTime,scenario:p.forecast},'당시 유사비교 '+(p.rank||'')+'위','#ff9c68');
+ return lines;
+}
 function makeChart(r,tf,all){
  const step=TFS[tf],first=Math.max(0,all.findIndex(b=>b.t<=r.start&&r.start<b.t+step)-30),visible=all.slice(first),n=visible.length;
  if(n<1||!visible.some(b=>b.t<=r.start&&r.start<b.t+step)||!visible.some(b=>b.t<=r.end&&r.end<b.t+step))throw Error('진입·청산 캔들 누락');
@@ -363,6 +391,8 @@ function makeChart(r,tf,all){
   if(enabled('bb'))for(const b of row.bb)if(b){lo=Math.min(lo,b.lower);hi=Math.max(hi,b.upper)}
   row.ma.forEach((a,i)=>{if(enabled('ma'+row.maPeriods[i]))for(const v of a)if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}});
  }
+ const forecastLines=capturedForecastLines(r,tf,visible[0].t,visible.at(-1).t+step-1);
+ for(const line of forecastLines)for(const p of line.points){lo=Math.min(lo,p.price);hi=Math.max(hi,p.price)}
  const pad=Math.max((hi-lo)*.07,hi*.0001);lo-=pad;hi+=pad;
  const X=i=>left+(i+.5)*dx,Y=v=>bottom-(v-lo)/(hi-lo)*(bottom-top);
  c.font='12px sans-serif';c.lineWidth=1;
@@ -385,6 +415,11 @@ function makeChart(r,tf,all){
   c.globalAlpha=.65;c.fillRect(x-Math.max(.5,dx*.32),575-60*b.v/maxVol,Math.max(1,dx*.64),60*b.v/maxVol);c.globalAlpha=1;
  });
  c.save();c.beginPath();c.rect(left,top,right-left,bottom-top);c.clip();
+ for(const line of forecastLines){
+  c.strokeStyle=line.color;c.fillStyle=line.color;c.lineWidth=2;c.setLineDash([7,5]);c.beginPath();
+  line.points.forEach((p,i)=>{const x=X((p.t-visible[0].t)/step),y=Y(p.price);if(i)c.lineTo(x,y);else c.moveTo(x,y)});
+  c.stroke();c.setLineDash([]);const p=line.points[0];c.font='12px sans-serif';c.fillText(line.label,Math.min(right-160,X((p.t-visible[0].t)/step)),Math.max(top+14,Y(p.price)-9));
+ }
  for(const f of r.fills){
   const idx=Math.floor((f.time-visible[0].t)/step),x=X(idx),y=Y(f.price),entry=f.kind==='entry',order=orderLabel(r.orderTypes[f.orderId]);
   c.fillStyle=entry?'#ffe180':order.startsWith('익절')?'#4ed6a6':order.startsWith('스톱')?'#ff869b':'#79c8ff';
@@ -400,27 +435,30 @@ function makeChart(r,tf,all){
   row.disp.forEach((a,i)=>trace(a,['#4ed6a6','#69d2ff','#ef6464'][i%3],v=>735-(v-min)/(max-min)*66));
  }
  const marks=Math.min(8,n);for(let k=0;k<marks;k++){const i=Math.floor(k*(n-1)/Math.max(1,marks-1));c.fillStyle='#a9bdd7';c.fillText(new Date(visible[i].t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}),Math.min(right-110,Math.max(left,X(i)-40)),760)}
- return {canvas:cv,data:{tf,bars:all,visibleFrom:visible[0].t,indicators,computed:row?{maPeriods:row.maPeriods,ma:row.ma,bb:row.bb,rmi:row.rmi,disparity:row.disp}:null,reconstructedAt:Date.now(),note:'거래 후 재구성 · 당시 예측은 별도 진입/청산 관측 원본에만 저장'}};
+ return {canvas:cv,data:{tf,bars:all,visibleFrom:visible[0].t,indicators,computed:row?{maPeriods:row.maPeriods,ma:row.ma,bb:row.bb,rmi:row.rmi,disparity:row.disp}:null,reconstructedAt:Date.now(),forecastLines,note:'거래 후 재구성 · 점선은 진입 전 실제 수집된 예측의 확인 가능한 구간만 표시'}};
 }
 async function process(a,account,force=false){
  if(processing||document.hidden||backoffUntil>Date.now())return;
- processing=true;
+ processing=true;let changed=false;
  try{
-  let remaining=2;
+  let remaining=2,metadataBudget=2;
   for(const item of (await records(account)).reverse()){
    if(!activeAccount(a)||accountId!==account||document.hidden||backoffUntil>Date.now()||remaining<=0)break;
    if(!item.complete)continue;
    if(item.retryAt>Date.now()&&!force)continue;
-   if(item.fundingStatus==='pending'||item.fills.some(f=>f.kind==='exit'&&!Object.hasOwn(item.orderTypes,f.orderId))){
+   const needsMeta=item.fundingStatus==='pending'||item.fills.some(f=>f.kind==='exit'&&!Object.hasOwn(item.orderTypes,f.orderId));
+   if(needsMeta&&metadataBudget>0&&Date.now()-item.end>=60000){
+    metadataBudget--;changed=true;
     try{await fundingAndOrders(a,item)}catch(e){await updateRecord(item.key,x=>{x.error='손익/주문 유형 확인 실패: '+String(e.message||e);x.retryAt=Date.now()+60000});if(backoffUntil>Date.now())break}
    }
    let r=await read('records',item.key);
+   if(Date.now()-r.end<60000||r.fundingStatus==='pending'||r.fills.some(f=>f.kind==='exit'&&!Object.hasOwn(r.orderTypes,f.orderId)))continue;
    for(const tf of Object.keys(TFS)){
     if(!activeAccount(a)||accountId!==account||document.hidden||remaining<=0||backoffUntil>Date.now())break;
     if(r.charts[tf]==='saved'||r.charts[tf]==='failed'&&!force&&r.chartRetry?.[tf]>Date.now())continue;
     // Wait until the exit candle is genuinely complete.
     if(Date.now()<Math.floor(r.end/TFS[tf])*TFS[tf]+TFS[tf]+1500)continue;
-    remaining--;
+    remaining--;changed=true;
     try{
      say('매매일지 '+tf+' 차트 저장 중 · '+time(r.end));
      const bars=await getBars(tf,r.start,r.end),out=makeChart(r,tf,bars);
@@ -434,7 +472,11 @@ async function process(a,account,force=false){
     }
    }
   }
- }finally{processing=false;if(panel.open)void render()}
+ }finally{processing=false;if(changed&&panel.open)void render()}
+}
+async function processLocked(a,account,force=false){
+ if(navigator.locks?.request)return navigator.locks.request('hanine-journal-images-'+account,{ifAvailable:true},lock=>lock?process(a,account,force):undefined);
+ return process(a,account,force);
 }
 async function poll(a,account,token){
  const saved=await read('state',account);
@@ -466,9 +508,9 @@ async function tick(force=false){
  try{
   const account=await fingerprint(a.apiKey);
   if(!activeAccount(a))return;
-  if(accountId!==account){epoch++;samples.length=0;originalImages.length=0;lastSample=0;positionSignature=null;accountId=account;list.replaceChildren();if(panel.open)void render()}
+  if(accountId!==account){epoch++;samples.length=0;originalImages.length=0;lastSample=0;positionSignature=null;accountId=account;sampleKey=a.apiKey;list.replaceChildren();if(panel.open)void render()}
   const token=epoch;captureSample();
-  const run=async()=>{await poll(a,account,token);if(token===epoch&&activeAccount(a))void process(a,account).catch(e=>say('자동 저장 처리 실패 · '+String(e.message||e)))};
+  const run=async()=>{await poll(a,account,token);if(token===epoch&&activeAccount(a))void processLocked(a,account).catch(e=>say('자동 저장 처리 실패 · '+String(e.message||e)))};
   if(navigator.locks?.request)await navigator.locks.request('hanine-journal-'+account,{ifAvailable:true},async lock=>{if(lock)await run()});
   else await run();
  }catch(e){say('자동 기록 확인 필요 · '+String(e.message||e)+' · 기존 기록 유지 / 자동 재시도')}
@@ -477,7 +519,7 @@ async function tick(force=false){
 async function retryMissing(){
  const a=fresh(),account=accountId;
  if(!account||!a?.apiKey||!a?.apiSecret||await fingerprint(a.apiKey)!==account){say('해당 계좌 API 잠금 해제 후 재시도');return}
- try{await process(a,account,true)}catch(e){say('재시도 실패 · '+String(e.message||e))}
+ try{await processLocked(a,account,true)}catch(e){say('재시도 실패 · '+String(e.message||e))}
 }
 setInterval(()=>{captureSample();void tick()},10000);
 void tick(true);
