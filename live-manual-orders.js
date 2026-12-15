@@ -36,7 +36,7 @@ function message(text){
  if(result)result.textContent=text;else if(status)status.textContent=text;
 }
 function credentials(){const a=cred();if(!a?.apiKey||!a?.apiSecret)throw Error('API 키를 먼저 잠금 해제하세요.');return a;}
-function visible(){return document.visibilityState==='visible';}
+function visible(){return document.visibilityState==='visible'||(typeof quadHost!=='undefined'&&quadHost&&!quadHost.closed&&quadHost.document.visibilityState==='visible');}
 async function signed(method,path,fields={}){
  const a=credentials(),p=new URLSearchParams({...fields,recvWindow:'5000',timestamp:String(Date.now())});
  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(a.apiSecret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -1552,6 +1552,28 @@ quickCloseReview.innerHTML='<section role="dialog" aria-modal="true" aria-label=
  '<div style="font-size:11px;color:#f6c18a;line-height:1.6">표시 금액과 수익률은 예상치입니다. 최종 체결 결과에 따라 달라지며 지정가는 미체결될 수 있습니다.</div>'+
  '<div style="display:flex;gap:8px;margin-top:15px"><button type="button" id="qcrCancel" style="flex:1;background:#304660">취소</button><button type="button" id="qcrSubmit" disabled style="flex:1;background:#aa4255;color:white">실제 청산 확인</button></div></section>';
 document.body.append(quickCloseReview);
+let quadHost=null,quadOriginal=null;
+function restoreQuadDialogs(){
+ if(!quadOriginal)return;
+ const {parent,next}=quadOriginal;
+ if(parent?.isConnected)parent.insertBefore(entryForm,next?.parentNode===parent?next:null);
+ document.body.append(quickCloseReview);
+ quadOriginal=null;quadHost=null;
+}
+window.btcQuadShowOrder=(host,id)=>{
+ if(!host||host.closed||busy||entrySubmitting||qcrBusy)return;
+ if(!['long','short','quickCloseLong','quickCloseShort'].includes(id))return;
+ if(quadOriginal&&quadHost!==host)return;
+ if(!quadOriginal){
+  if(isSheetOpen()||!quickCloseReview.hidden)return;
+  quadOriginal={parent:entryForm.parentNode,next:entryForm.nextSibling};quadHost=host;
+  host.document.body.append(entryForm,quickCloseReview);
+  host.addEventListener('pagehide',()=>{if(quadHost!==host)return;entryForm.style.display='none';qcrSide=null;quickCloseReview.hidden=true;quickCloseReview.style.display='none';qcrPreviewSeq++;restoreQuadDialogs();},{once:true});
+ }
+ host.focus();$(id)?.click();
+};
+setInterval(()=>{if(quadOriginal&&(quadHost?.closed||(!isSheetOpen()&&quickCloseReview.hidden&&!busy&&!entrySubmitting&&!qcrBusy)))restoreQuadDialogs();},250);
+
 const qcr=id=>quickCloseReview.querySelector('#'+id);
 let qcrSide=null,qcrBusy=false,qcrPreviewSeq=0;
 function qcrHide(){
