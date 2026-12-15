@@ -11,7 +11,7 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.te
 const button=(label,fn)=>{const b=el('button',label);b.type='button';b.addEventListener('click',fn);return b};
 const time=t=>Number.isFinite(t)?new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}):'확인 불가';
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('ko-KR',{maximumFractionDigits:8}):'확인 불가';
-const JOURNAL_IMAGE_VERSION=4, JOURNAL_CONTEXT=80, JOURNAL_WARMUP=270;
+const JOURNAL_IMAGE_VERSION=5, JOURNAL_CONTEXT=80, JOURNAL_WARMUP=270;
 const fxRate=()=>{const n=Number(dom('fx')?.value);return Number.isFinite(n)&&n>0?n:null};
 const won=(n,rate=fxRate())=>Number.isFinite(n)&&Number.isFinite(rate)&&rate>0?Math.round(n*rate).toLocaleString('ko-KR')+'원':'환산 불가';
 const priceInt=n=>Number.isFinite(n)?Math.round(n).toLocaleString('ko-KR'):'—';
@@ -538,7 +538,7 @@ function makeChart(r,tf,all){
  const lanes=[],boxes=[];
  for(const g of groups){
   const total=g.fills.reduce((a,f)=>a+f.qty,0),avg=g.fills.reduce((a,f)=>a+f.qty*f.price,0)/total;
-  const label=g.label+(g.fills.length>1?' ×'+g.fills.length:'')+' '+fmt(avg),bw=Math.ceil(c.measureText(label).width)+22,x=clamp(Xslot(g.idx)-bw/2,left,right-bw);
+  const label=g.label+' '+fmt(avg),bw=Math.ceil(c.measureText(label).width)+22,x=clamp(Xslot(g.idx)-bw/2,left,right-bw);
   let lane=lanes.findIndex(a=>a.every(b=>x>=b.x+b.w+8||x+bw+8<=b.x));
   if(lane<0){lane=lanes.length;lanes.push([])}
   const b={g,x,w:bw,lane,label,avg};lanes[lane].push(b);boxes.push(b);
