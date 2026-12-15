@@ -1553,6 +1553,9 @@ quickCloseReview.innerHTML='<section role="dialog" aria-modal="true" aria-label=
  '<div style="display:flex;gap:8px;margin-top:15px"><button type="button" id="qcrCancel" style="flex:1;background:#304660">취소</button><button type="button" id="qcrSubmit" disabled style="flex:1;background:#aa4255;color:white">실제 청산 확인</button></div></section>';
 document.body.append(quickCloseReview);
 let quadHost=null,quadOriginal=null;
+window.btcQuadReceiveQuote=quote=>{if(!quadHost||quadHost.closed)return;receiveOrderTradeQuote({detail:quote},true);};
+window.btcQuadPaintQuote=()=>{if(!quadHost||quadHost.closed||!isSheetOpen())return;displayLiveQuote();if(limitOrderSelected()&&!sheetPriceEdited&&Date.now()-sheetQuoteLastAt>=3000)void updateLimitQuote();};
+
 function restoreQuadDialogs(){
  if(!quadOriginal)return;
  const {parent,next}=quadOriginal;
