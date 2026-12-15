@@ -2142,7 +2142,7 @@ header.app-header .hanine-premium[data-kind="error"]{color:#b7c3d2;border-color:
  </section>
 <div class="chart-panel"><button id="chartCrosshairPriceTap" type="button" hidden aria-label="선택한 차트 가격으로 예약 진입 설정"></button><button id="dailyHistoryJump" type="button" title="일봉 2017년 과거 기록 / 최신으로 이동">⟵ 2017</button><button id="intradayHistoryJump" type="button" title="선택한 시간봉의 과거 기록 / 최신으로 이동">⟵ 과거</button><button id="thirtyOlderHistory" type="button" hidden title="현재 과거 기록보다 이전 7일의 실제 선물 체결 데이터 조회">이전 7일 불러오기</button><div id="combinedChart"><div id="forecastSlotChecks" role="group" aria-label="저장한 미래예측 표시"><label data-slot="1"><input type="checkbox" id="forecastSlotCheck1">미래예측 1</label><label data-slot="2"><input type="checkbox" id="forecastSlotCheck2">미래예측 2</label><label data-slot="3"><input type="checkbox" id="forecastSlotCheck3">미래예측 3</label><label data-slot="4"><input type="checkbox" id="forecastSlotCheck4">순위예측</label></div><div id="chartDrawingMenu" class="chart-drawing-menu" hidden role="group" aria-label="차트 그리기 메뉴"></div><canvas id="chart"></canvas><div id="chartTimeAxisRow"><div id="chartTimeAxis" role="img" aria-label="차트 시간 눈금 · 한국시간"></div><div id="chartIndicatorsDock"><select id="candleDimensionMode" aria-label="캔들 입체 표시 방식">
 <option value="2d">2D</option><option value="6d">6D 입체</option>
-</select><button id="chartIndicatorToggle" type="button" aria-expanded="false" aria-controls="chartIndicatorMenu" aria-label="차트 지표 표시 설정">⚙ 지표</button><div id="chartIndicatorMenu" hidden role="group" aria-label="차트 지표 표시 선택"><strong>차트 지표 표시</strong><label><input type="checkbox" data-chart-indicator="ma5" checked>5 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma10" checked>10 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma20" checked>20 이동평균선 · 연두색</label><label><input type="checkbox" data-chart-indicator="ma40" checked>40 이동평균선 · 흰색</label><label><input type="checkbox" data-chart-indicator="ma60" checked>60 이동평균선 · 파랑</label><label><input type="checkbox" data-chart-indicator="ma90" checked>90 이동평균선 · 하늘색</label><label><input type="checkbox" data-chart-indicator="ma120" checked>120 이동평균선 · 빨강</label><label><input type="checkbox" data-chart-indicator="ma160" checked>160 이동평균선 · 보라</label><label><input type="checkbox" data-chart-indicator="ma200" checked>200 이동평균선 · 주황</label><label><input type="checkbox" data-chart-indicator="bb" checked>볼린저밴드</label><label><input type="checkbox" data-chart-indicator="weekendBoxes" checked>주말 박스 표시 (토·일 · 한국시간)</label><label><input type="checkbox" data-chart-indicator="bbForecast">미래 볼린저밴드 예상 · 상단/중심/하단 점선</label>
+</select><button id="dualChartToggle" type="button" aria-pressed="false">2분할 차트</button><button id="chartIndicatorToggle" type="button" aria-expanded="false" aria-controls="chartIndicatorMenu" aria-label="차트 지표 표시 설정">⚙ 지표</button><div id="chartIndicatorMenu" hidden role="group" aria-label="차트 지표 표시 선택"><strong>차트 지표 표시</strong><label><input type="checkbox" data-chart-indicator="ma5" checked>5 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma10" checked>10 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma20" checked>20 이동평균선 · 연두색</label><label><input type="checkbox" data-chart-indicator="ma40" checked>40 이동평균선 · 흰색</label><label><input type="checkbox" data-chart-indicator="ma60" checked>60 이동평균선 · 파랑</label><label><input type="checkbox" data-chart-indicator="ma90" checked>90 이동평균선 · 하늘색</label><label><input type="checkbox" data-chart-indicator="ma120" checked>120 이동평균선 · 빨강</label><label><input type="checkbox" data-chart-indicator="ma160" checked>160 이동평균선 · 보라</label><label><input type="checkbox" data-chart-indicator="ma200" checked>200 이동평균선 · 주황</label><label><input type="checkbox" data-chart-indicator="bb" checked>볼린저밴드</label><label><input type="checkbox" data-chart-indicator="weekendBoxes" checked>주말 박스 표시 (토·일 · 한국시간)</label><label><input type="checkbox" data-chart-indicator="bbForecast">미래 볼린저밴드 예상 · 상단/중심/하단 점선</label>
 <label><input id="dailyConvergenceToggle" type="checkbox">일봉 볼밴 수렴 예측 · 3가지 경로 ON/OFF</label>
 <div id="dailyConvergenceStatus" class="ma-forecast-hint" style="white-space:pre-wrap;line-height:1.6;padding:4px 0 10px 24px" role="status">기본 OFF · 일봉에서 켜면 과거 유사 패턴 분석 결과를 표시해요</div><label><input type="checkbox" data-chart-indicator="fib" checked>오토 피보나치</label><label><input type="checkbox" data-chart-indicator="maForecast">미래 예상 이평선 · 최근 추세 점선 (20·40·60·90·120·160·200)</label>
 <div class="ma-forecast-horizon">
@@ -2217,10 +2217,10 @@ header.app-header .hanine-premium[data-kind="error"]{color:#b7c3d2;border-color:
 <div id="indicatorPatternMatches" style="display:grid;gap:6px;margin-top:7px"></div>
 </div></div></div></div></div><div id="focusRmiDivider" role="separator" aria-label="거래량과 RMI 사이 높이 조절" aria-orientation="horizontal" tabindex="0"></div><div class="indicator-label"><span id="rmiSignalReadyLabel" style="color:#ffc857;font-weight:700;margin-left:6px" hidden>🟡 LONG 신호준비</span></div><canvas id="rmiChart" style="height:130px"></canvas><div id="disparityStageInspector" hidden style="position:absolute;z-index:9;display:none;left:7px;align-items:center;gap:5px;max-width:calc(100% - 98px);font-size:10px;pointer-events:auto"><span id="disparityStageInspectorText" style="background:#091729ec;border:1px solid #6787a2;border-radius:5px;padding:4px 5px;color:#dce8f6;white-space:nowrap"></span><button id="disparityStageSave" type="button" style="font-size:10px;min-width:35px;padding:3px 6px;background:#173c38;color:#8df3ba;border:1px solid #408876;border-radius:5px">저장</button><button id="disparityStageDelete" type="button" hidden style="font-size:10px;min-width:35px;padding:3px 6px;background:#43212d;color:#ff9eb3;border:1px solid #ad5c72;border-radius:5px">삭제</button></div></div></div>
  <div id="candleTime" class="muted candle-info"></div>
- <div class="chart-tools"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="latest">최신 차트</button><button id="dualChartToggle" type="button" aria-pressed="false">2분할 차트</button><button id="expandChartBtn" type="button" aria-label="차트 크게 보기">⛶ 확대</button><button id="positionCalcOpen" type="button" aria-haspopup="dialog" aria-controls="positionCalcDialog">계산기</button><button id="fxCalcOpen" type="button" aria-haspopup="dialog" aria-controls="fxCalcDialog">환율계산기</button></div>
+ <div class="chart-tools"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="latest">최신 차트</button><button id="expandChartBtn" type="button" aria-label="차트 크게 보기">⛶ 확대</button><button id="positionCalcOpen" type="button" aria-haspopup="dialog" aria-controls="positionCalcDialog">계산기</button><button id="fxCalcOpen" type="button" aria-haspopup="dialog" aria-controls="fxCalcDialog">환율계산기</button></div>
  <section id="dualChartPanel" hidden style="margin:6px 0;border:1px solid #45627e;border-radius:8px;background:#080f19">
  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px"><strong>오른쪽 실시간 차트</strong><select id="dualChartTf" aria-label="오른쪽 차트 시간봉"></select><button id="dualChartLatest" type="button">최신</button><span id="dualChartSlots" style="display:flex;flex-wrap:wrap;gap:8px"></span><span id="dualChartStatus" class="muted"></span></div>
- <canvas id="dualChartCanvas" style="display:block;width:100%;height:clamp(320px,43vh,650px);touch-action:none"></canvas></section>
+ <canvas id="dualChartCanvas" style="display:block;width:100%;touch-action:none"></canvas><div id="dualChartAxis" style="position:relative;height:22px;overflow:hidden"></div><canvas id="dualRmiCanvas" style="display:block;width:100%;min-height:52px"></canvas></section>
  <div id="range" style="display:none"></div><div id="chartHint" style="display:none"></div><p id="selected" style="display:none"></p>
  <div id="entrySheet" class="card" style="display:none"><b id="sheetPrice">실제 BTCUSDT 주문</b><div class="order-types"><label><input type="radio" name="orderType" value="limit" checked> 지정가</label><label><input type="radio" name="orderType" value="market"> 시장가</label><label id="entryPostOnlyLabel"><input type="checkbox" id="entryPostOnly" checked> Post Only</label></div><label id="limitLabel" for="limitPrice">지정가 (USDT)</label><input id="limitPrice" type="number" min="0.01" step="0.1" inputmode="decimal" placeholder="원하는 진입 가격"><p id="orderHelp" class="muted" style="font-size:11px">지정가 주문은 바이낸스에 실제 전송됩니다.</p><div class="row"><button class="buy" id="sheetLong">롱 진입</button><button class="sell" id="sheetShort">숏 진입</button><button id="sheetCancel">닫기</button></div></div>
  <div class="account-strip"><div><small id="balanceSummaryLabel">실제 사용 가능 잔고</small><strong id="balanceSummary">—</strong></div><div><small id="pnlSummaryLabel">미실현 손익 (원화 추정)</small><strong id="pnlSummary">—</strong></div></div>
@@ -2512,7 +2512,8 @@ window.addEventListener('error',event=>{
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault()});let patternPopup=null,patternPopupRoots=[];
 // Keep the original entry form addressable even while adopted by the PC popup.
 const mainEntrySheetNode=document.getElementById('entrySheet');
-const $=id=>document.getElementById(id)||(mainEntrySheetNode?.id===id?mainEntrySheetNode:mainEntrySheetNode?.querySelector('#'+CSS.escape(id)))||(
+let dualRenderScope=null;
+const $=id=>dualRenderScope?.nodes[id]||document.getElementById(id)||(mainEntrySheetNode?.id===id?mainEntrySheetNode:mainEntrySheetNode?.querySelector('#'+CSS.escape(id)))||(
  typeof id==='string'&&id.startsWith('pattern')?
  patternPopupRoots.reduce((found,root)=>found||(root.id===id?root:root.querySelector('#'+CSS.escape(id))),null):null),tfs=['1M','1w','1d','12h','6h','4h','2h','1h','30m','15m','5m','3m','1m'];const futureSlots=20;let verticalZoom=1;let viewCount=65,viewOffset=0,gesture=null,suppressTapUntil=0,crosshairIndex=null,futureCrosshairSlot=null,crosshairPrice=null,chartPriceScale=null;let candles={},last=0,selected=null,position=null,hedgePositions={LONG:[],SHORT:[]},selectedHedgeSide="LONG",selectedPaperPositionId=null,pendingOrders=[],logs=[],demo=false,timer=null,axis=null,working=false,lastTickAt=0,priceBusy=false,ws=null,wsRetry=null,wsConnected=false;function paperMode(){return $('paperPositionMode')?.value||'hedge'}
 function allPaperPositions(){return [...hedgePositions.LONG,...hedgePositions.SHORT]}
@@ -4862,6 +4863,7 @@ function selectedStageInfo(a,selected,metricOffset,d20,d50,d200){
  return {tf,t,label:stage.label,color:stage.color,key:disparityStageKey(tf,t)};
 }
 function updateDisparityStagePanel(info,canvas,top,pw){
+ if(dualRenderScope)return;
  if(!disparityStagePanel)return;
  if(!info||chartIndicators.disparity===false||chartIndicators.disparityStages===false){
   disparityStagePanel.hidden=true;disparityStagePanel.style.display='none';
@@ -11220,6 +11222,7 @@ $('rmiSignalStrategy')?.addEventListener('change',()=>{
 // No order is transmitted until the existing real-order sheet is submitted.
 let chartPriceChoice=null;
 function syncChartPriceOrderTap(canvas,plotW,labelY,price){
+ if(dualRenderScope)return;
  const button=$('chartCrosshairPriceTap');if(!button)return;
  if(isSpotSecondsTf()||!(Number.isFinite(price)&&price>0&&Number.isFinite(labelY))){
   button.hidden=true;return;
@@ -11951,7 +11954,7 @@ function readForecastSlot(n){
 }
 function hasForecastSlots(){return forecastSlotNumbers.some(n=>!!readForecastSlot(n)?.snapshot);}
 function activeForecastSlots(){
- return forecastSlotNumbers.map(n=>({n,...readForecastSlot(n)})).filter(v=>v.enabled&&v.snapshot);
+ return forecastSlotNumbers.map(n=>({n,...readForecastSlot(n)})).filter(v=>(dualRenderScope?dualRenderScope.selected.has(v.n):v.enabled)&&v.snapshot);
 }
 function refreshForecastSlotChecks(){
  refreshPatternForecastRecall(patternComparison);
@@ -12323,7 +12326,7 @@ function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEd
  const color=forecastSlotColor(slot);
  line(z.prices,color,2.8);ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle=color;ctx.fillText((slot?forecastSlotName(slot)+(slot===RANK_FORECAST_SLOT&&lock.rank?' '+lock.rank+'위':''):lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12+(multiple?labelRow*13:0));ctx.restore();
 }
-function draw(){updateDailyHistoryJump();updateIntradayHistoryJump();if($('tf').value==='10m')syncTenMinuteCandles();if($('tf').value==='45m')syncFortyFiveMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a||a.length<($('tf').value==='30s'?1:22)){syncChartPriceOrderTap(cv,0,NaN,null);ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=mainChartClampedCount(a,viewCount);let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
+function draw(){if(!dualRenderScope){updateDailyHistoryJump();updateIntradayHistoryJump();}if($('tf').value==='10m')syncTenMinuteCandles();if($('tf').value==='45m')syncFortyFiveMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);let ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);if(!a||a.length<($('tf').value==='30s'?1:22)){syncChartPriceOrderTap(cv,0,NaN,null);ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=mainChartClampedCount(a,viewCount);let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
 // Stored snapshots are not visibility flags. All unchecked snapshots must
 // restore the original indicator-driven forecasts without deleting a slot.
 const allowForecast=chartForecastsAllowed();
@@ -12396,7 +12399,7 @@ if(levels.length&&verticalZoom===1&&Math.abs(verticalPan)<1e-9&&levelsNearHistor
   base.hi=Math.max(base.hi,...levels);
   const pad=Math.max(10,(base.hi-base.lo)*.035);
   base.lo-=pad;base.hi+=pad;
-}let center=(base.hi+base.lo)/2+verticalPan,half=(base.hi-base.lo)/2/verticalZoom,lo=center-half,hi=center+half;let y=p=>top+(hi-p)/(hi-lo)*(priceBottom-top),bw=plotW/count;chartPriceScale={lo,hi,top,priceBottom,plotW};window.btcLiveScale=isSpotSecondsTf()?null:{lo,hi,top,priceBottom,plotW};
+}let center=(base.hi+base.lo)/2+verticalPan,half=(base.hi-base.lo)/2/verticalZoom,lo=center-half,hi=center+half;let y=p=>top+(hi-p)/(hi-lo)*(priceBottom-top),bw=plotW/count;chartPriceScale={lo,hi,top,priceBottom,plotW};if(!dualRenderScope)window.btcLiveScale=isSpotSecondsTf()?null:{lo,hi,top,priceBottom,plotW};
 const weekendRegions=chartIndicators.weekendBoxes!==false?
  chartWeekendRegions(a,$('tf').value,start,Math.ceil(left+count),left,bw,plotW):[];
 if(chartIndicators.fib)drawAutoFibChannel(ctx,a,start,end,left,bw,y,top,priceBottom,plotW);
@@ -12468,7 +12471,7 @@ for(const [labelRow,{lock,points,slot,signalSource}] of sharedLayers.entries()){
 drawMainForecastStatus(ctx,requestedForecastLayers,mainTf,a.at(-1).t,plotW,top);
 if(chartIndicators.bb)for(let [key,color] of [['upper','#63b6a8'],['lower','#63b6a8'],['mid','#63b6a8']]){ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=key==='mid'?1.8:2.1;let started=false;bb.forEach((v,i)=>{if(!v)return;let x=(start+i-left+.5)*bw;if(!started){ctx.moveTo(x,y(v[key]));started=true}else ctx.lineTo(x,y(v[key]))});ctx.stroke()}ctx.restore();
 // Visual-only daily contraction analogues; never used by positions, orders or signals.
-if(allowForecast&&!chartJumpSegment)window.btcDailyConvergenceForecast?.render(ctx,{
+if(!dualRenderScope&&allowForecast&&!chartJumpSegment)window.btcDailyConvergenceForecast?.render(ctx,{
  bars:a,tf:$('tf').value,left,count,bw,y,top,bottom:priceBottom,plotW
 });
 drawAutoPaperSignals(ctx,a,start,end,left,bw,y,top,priceBottom,plotW);
@@ -17304,7 +17307,7 @@ resumeState();renderState();
   strategy.before(toolbar);
   const actions = document.createElement('div');
   actions.className = 'pc-chart-actions';
-  actions.append($('zoomIn'), $('zoomOut'), $('latest'), $('dualChartToggle'), $('expandChartBtn'));
+  actions.append($('zoomIn'), $('zoomOut'), $('latest'), $('expandChartBtn'));
   const mainStrategy=$('expandedRmiStrategy').cloneNode(true);
   mainStrategy.id='pcMainRmiStrategy';
   mainStrategy.setAttribute('aria-label','메인 차트 RMI 신호 전략');
@@ -17860,8 +17863,11 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  const panel=$('dualChartPanel'),button=$('dualChartToggle'),cv=$('dualChartCanvas'),select=$('dualChartTf');
  if(!panel||!button||!cv||!select)return;
  const plot=$('combinedChart'),host=plot.parentElement;
+ const rmi=$('dualRmiCanvas'),axis=$('dualChartAxis');
+ axis.className=$('chartTimeAxis').className;
+ const nodes={tf:select,chart:cv,rmiChart:rmi,chartTimeAxis:axis,candleTime:document.createElement('div'),range:document.createElement('div'),rmiSignalReadyLabel:document.createElement('span')};
  host.appendChild(panel);
- const style=document.createElement('style');style.textContent=`#dualChartToggle{width:auto!important;min-width:94px!important;flex:0 0 auto!important;padding:5px 10px!important;white-space:nowrap!important;font-size:13px!important} .chart-panel.dual-live-open{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:6px!important;align-items:stretch!important} .dual-live-open>#combinedChart{grid-column:1!important;grid-row:1!important;min-width:0!important;width:100%!important;max-width:100%!important} #dualChartPanel[hidden]{display:none!important} .dual-live-open>#dualChartPanel:not([hidden]){display:flex!important;flex-direction:column!important;grid-column:2!important;grid-row:1!important;min-width:0!important;min-height:0!important;height:100%!important;margin:0!important;overflow:hidden!important} #dualChartCanvas{flex:1 1 0!important;min-height:0!important;height:0!important;width:100%!important} #dualChartPanel>div{flex:0 0 auto} #dualChartSlots label{white-space:nowrap;font-size:11px}`;document.head.append(style);
+ const style=document.createElement('style');style.textContent=`#dualChartToggle{width:auto!important;min-width:94px!important;flex:0 0 auto!important;padding:5px 10px!important;white-space:nowrap!important;font-size:13px!important} .chart-panel.dual-live-open{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:6px!important;align-items:stretch!important} .dual-live-open>#combinedChart{grid-column:1!important;grid-row:1!important;min-width:0!important;width:100%!important;max-width:100%!important} #dualChartPanel[hidden]{display:none!important} .dual-live-open>#dualChartPanel:not([hidden]){display:flex!important;flex-direction:column!important;grid-column:2!important;grid-row:1!important;min-width:0!important;min-height:0!important;height:100%!important;margin:0!important;overflow:hidden!important} #dualChartCanvas{flex:1 1 0!important;min-height:0!important;height:0!important;width:100%!important} #dualChartPanel>div{flex:0 0 auto} #dualChartToggle{position:absolute!important;right:0;bottom:calc(100% + 5px);z-index:60} #dualChartPanel,#dualChartCanvas,#dualRmiCanvas,#dualChartAxis{background:#101113!important} #dualChartPanel>div:first-child{position:absolute;top:4px;right:80px;left:4px;z-index:5;background:#101113d9} #dualChartPanel{position:relative} #dualRmiCanvas{flex:0 0 auto} #dualChartSlots label{white-space:nowrap;font-size:11px}`;document.head.append(style);
  const allowed=['1m','3m','5m','10m','15m','30m','45m','1h','2h','4h','6h','12h','1d','2d','3d','1w','1M'];
  for(const opt of $('tf').options)if(allowed.includes(opt.value))select.append(opt.cloneNode(true));
  select.value='1h';
@@ -17873,18 +17879,21 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   check.onchange=()=>{if(check.checked)selected.add(n);else selected.delete(n);paint();};
   label.append(check,document.createTextNode(forecastSlotName(n)));group.append(label);
  }
- function rows(){const tf=select.value;if(tf==='10m')syncTenMinuteCandles();if(tf==='45m')syncFortyFiveMinuteCandles();return candles[tf]||[];}
+ function rows(){const tf=select.value;if(tf==='10m')syncTenMinuteCandles();if(tf==='45m')syncFortyFiveMinuteCandles();return isMultiDayChart(tf)?buildMultiDayChart(candles['1d'],tf):tf==='1m'&&minuteChartArchive?.length?minuteChartArchive:candles[tf]||[];}
  function paint(){
   if(panel.hidden||!panel.getClientRects().length)return;
   const tf=select.value,a=rows(),status=$('dualChartStatus');
   if(!a.length){status.textContent='캔들 데이터 대기 중';const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);return;}
-  const layers=[];
-  for(const n of selected){const slot=readForecastSlot(n);if(!slot?.snapshot)continue;const lock=savedSlotMainForecast(slot,a,tf);if(lock)layers.push({lock,slot:n});}
-  const index=Math.max(0,Math.min(a.length-1,a.length-1-Math.max(0,Math.round(offset))));
-  const window=Math.max(1,Math.min(count,index+1));
-  const view={futureEnabled:true,futureShift:Math.max(0,-Math.round(offset)),forecastBars:100,priceZoom:zoom,dualLayers:layers};
-  try{paintPatternCompareCanvas('dualChartCanvas',a,tf,index,{...indicatorPatternConfig(tf),window},inspect,null,view);}catch(e){status.textContent='차트 표시 오류: '+e.message;console.error(e);return;}
-  status.textContent=layers.length?'저장 예측 '+layers.length+'개 표시':'저장 예측 선택 또는 데이터 대기';
+  const saved={viewCount,viewOffset,verticalZoom,verticalPan,chartRangeAnchor,chartVolumeAnchor,chartJumpSegment,crosshairIndex,crosshairPrice,futureCrosshairSlot,chartPriceScale,disparityStageHitboxes};
+  try{
+   rmi.style.height=Math.max(52,$('rmiChart').getBoundingClientRect().height)+'px';
+   dualRenderScope={nodes,selected};viewCount=count;viewOffset=offset;verticalZoom=zoom;verticalPan=0;chartRangeAnchor=null;chartVolumeAnchor=null;chartJumpSegment=null;crosshairIndex=inspect;crosshairPrice=null;futureCrosshairSlot=null;
+   draw();drawRmi();
+   const w=visibleWindow(a);cv.dualGeometry={first:w.left,slots:w.count,left:0,pw:chartPriceScale?.plotW||cv.clientWidth-80};
+   status.textContent='';
+  }catch(e){status.textContent='차트 표시 오류: '+e.message;console.error(e);}
+  finally{dualRenderScope=null;({viewCount,viewOffset,verticalZoom,verticalPan,chartRangeAnchor,chartVolumeAnchor,chartJumpSegment,crosshairIndex,crosshairPrice,futureCrosshairSlot,chartPriceScale,disparityStageHitboxes}=saved);}
+
  }
  button.onclick=()=>{panel.hidden=!panel.hidden;host.classList.toggle('dual-live-open',!panel.hidden);button.setAttribute('aria-pressed',String(!panel.hidden));button.textContent=panel.hidden?'2분할 차트':'2분할 해제';clearInterval(timer);requestAnimationFrame(()=>{draw();drawRmi();if(!panel.hidden)paint();});if(!panel.hidden)timer=setInterval(paint,500);};
  select.onchange=()=>{offset=0;zoom=1;inspect=null;paint();};
