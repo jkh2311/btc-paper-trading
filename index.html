@@ -8312,6 +8312,19 @@ function drawPatternComparisonLivePrice(ctx,quote,Y,left,pw,pt,pb,width,right,in
  ctx.restore();
  return true;
 }
+// Use the exact rendered CSS-space geometry for the current comparison's
+// mouse crosshair, independent of canvas backing pixels, browser zoom,
+// the number of warmup candles and the manual/future viewport.
+function patternCurrentMousePoint(g,rect,screenX,screenY){
+ if(!g||!rect?.width||!rect.height||!(g.pw>0)||!(g.slots>0))return null;
+ const x=(screenX-rect.left)*g.width/rect.width,y=(screenY-rect.top)*g.height/rect.height;
+ if(!Number.isFinite(x)||!Number.isFinite(y)||x<g.left||x>=g.left+g.pw||y<g.top||y>g.guideBottom)return null;
+ const slot=Math.floor(g.first+(x-g.left)*g.slots/g.pw);
+ const inspectIndex=slot>=g.realFirst&&slot<=g.index?slot:null;
+ const inspectFutureOffset=g.futureEnabled&&slot>g.index?slot-g.index:null;
+ const inspectPrice=y<=g.bottom?g.hi-(y-g.top)/(g.bottom-g.top)*(g.hi-g.lo):null;
+ return {x,y,inspectIndex,inspectFutureOffset,inspectPrice};
+}
 function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,visibleIndicators=null,priceView=null){
  const dominance=!!priceView?.dominanceCanvas;
  const canvas=dominance?priceView.dominanceCanvas:$(id);if(!chartCanvasVisible(canvas))return;
@@ -8428,7 +8441,21 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  low=mid-half;high=mid+half;
  const Y=v=>pt+(high-v)/(high-low)*(pb-pt);
  if(priceView)priceView.priceAxisRange={low,high,top:pt,bottom:pb,width,height};
- if(id==='patternCompareCurrentCanvas')canvas.patternDrawingGeometry={bars,tf,index,left,pw,top:pt,bottom:pb,lo:low,hi:high,width,height,first:index-n+1+futureShift,slots};
+ let mouseGuide=null;
+ if(id==='patternCompareCurrentCanvas'){
+  const g=canvas.patternDrawingGeometry={bars,tf,index,left,pw,top:pt,bottom:pb,guideBottom:db,lo:low,hi:high,width,height,first:index-n+1+futureShift,realFirst:index-n+1,slots,futureEnabled};
+  const pointer=canvas.patternMouseGuide;
+  if(pointer){
+   mouseGuide=patternCurrentMousePoint(g,rect,pointer.x,pointer.y);
+   // Re-evaluate after every paint (including live ticks, zoom and resize).
+   // Some forecast modes pass a shallow copy of the view to the renderer.
+   const values={inspectIndex:mouseGuide?.inspectIndex??null,inspectFutureOffset:mouseGuide?.inspectFutureOffset??null,inspectPrice:mouseGuide?.inspectPrice??null};
+   inspectIndex=values.inspectIndex;
+   if(priceView)Object.assign(priceView,values);
+   const current=patternCompareView('current');
+   if(current&&current!==priceView)Object.assign(current,values);
+  }
+ }
  ctx.save();ctx.beginPath();ctx.rect(left,pt,pw,pb-pt);ctx.clip();
  // Use the shared KST weekend highlighting behind the candles.
  if(indicators.weekendBoxes!==false&&WEEKEND_MARK_TFS.has(tf)){
@@ -8647,11 +8674,25 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   ctx.fillStyle='rgba(8,23,42,.94)';ctx.fillRect(left+4,ty,w,16);
   ctx.fillStyle=color;ctx.fillText(label,left+9,ty+12,w-10);ctx.restore();
  }
+ // Mouse vertical guide is continuous (not snapped to a candle center)
+ // and spans price, volume, RMI and disparity, including the future area.
+ if(mouseGuide){
+  ctx.save();ctx.beginPath();ctx.rect(left,pt,pw,db-pt);ctx.clip();
+  ctx.strokeStyle='#f0f4ff';ctx.lineWidth=1;ctx.setLineDash([5,5]);
+  ctx.beginPath();ctx.moveTo(mouseGuide.x,pt);ctx.lineTo(mouseGuide.x,db);ctx.stroke();
+  // The price panel already draws the price guide and its axis tag below.
+  // Lower panels use their own y coordinate, never a clamped BTC price.
+  if(mouseGuide.y>pb){
+   ctx.strokeStyle='#f5d898';ctx.setLineDash([6,4]);
+   ctx.beginPath();ctx.moveTo(left,mouseGuide.y);ctx.lineTo(left+pw,mouseGuide.y);ctx.stroke();
+  }
+  ctx.restore();
+ }
  // Long-press guide in the BLUE future area: its x position and
  // KST candle open-time are real calendar projections, even when the
  // selected historical example has no more future candles available.
  if(futureEnabled&&Number.isInteger(priceView?.inspectFutureOffset)){
-  const k=priceView.inspectFutureOffset,x=X(n-1)+k*pw/slots;
+  const k=priceView.inspectFutureOffset,x=mouseGuide?.x??(X(n-1)+k*pw/slots);
   if(x>=left&&x<=left+pw){
    const futureTime=nextCandleTime(tf,visible.at(-1).t,k);
    const futurePrice=scenario?.prices?.[k];
@@ -8661,7 +8702,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
       ' · 이후 자료 없음');
    ctx.save();ctx.beginPath();ctx.rect(left,pt,pw,db-pt);ctx.clip();
    ctx.strokeStyle='#ffde92';ctx.lineWidth=1.2;ctx.setLineDash([5,4]);
-   ctx.beginPath();ctx.moveTo(x,pt);ctx.lineTo(x,db);ctx.stroke();
+   if(!mouseGuide){ctx.beginPath();ctx.moveTo(x,pt);ctx.lineTo(x,db);ctx.stroke();}
    ctx.restore();
    ctx.save();ctx.font='bold 10px -apple-system,sans-serif';
    const labelW=Math.min(pw-8,Math.max(105,ctx.measureText(text).width+12));
@@ -8699,10 +8740,9 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  if(Number.isInteger(inspectIndex)){
   const j=inspectIndex-(index-n+1);
   if(j>=0&&j<n){
-   const x=X(j),bar=visible[j];
+   const x=mouseGuide?.x??X(j),bar=visible[j];
    ctx.save();ctx.strokeStyle='#f0f4ff';ctx.lineWidth=1;
-   ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(x,pt);ctx.lineTo(x,db);
-   ctx.stroke();ctx.setLineDash([]);
+   if(!mouseGuide){ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(x,pt);ctx.lineTo(x,db);ctx.stroke();ctx.setLineDash([]);}
    const pc=dominance||document.documentElement.id==='hanine-windows';
    const details=[];
    if(pc&&show.rmi!==false&&Number.isFinite(rmi[j]))details.push('RMI '+rmi[j].toFixed(1));
@@ -10758,12 +10798,13 @@ function initPatternComparison(){
       !Number.isFinite(axis.high)||!Number.isFinite(axis.low)||
       axis.high===axis.low)return null;
    const rect=canvas.getBoundingClientRect();
-   const x=screenX-rect.left,y=screenY-rect.top;
+   if(!rect.width||!rect.height)return null;
+   const x=(screenX-rect.left)*axis.width/rect.width,y=(screenY-rect.top)*axis.height/rect.height;
    // Rendered price tag: fillRect(width-right, py-11, right-3, 22).
    // Price-axis hit testing excludes the chart's horizontal guide.
    const plotted=axis.top+(axis.high-selected)/(axis.high-axis.low)*
     (axis.bottom-axis.top);
-   if(x<rect.width-71||x>rect.width-3||
+   if(x<axis.width-71||x>axis.width-3||
       plotted<axis.top||plotted>axis.bottom||
       Math.abs(y-plotted)>15)return null;
    return selected;
@@ -10802,12 +10843,14 @@ function initPatternComparison(){
    const view=patternCompareView(which);
    const axis=view?.priceAxisRange;if(!axis)return;
    const rect=canvas.getBoundingClientRect();
-   const y=Math.max(axis.top,Math.min(axis.bottom,screenY-rect.top));
+   if(!rect.height)return;
+   const y=Math.max(axis.top,Math.min(axis.bottom,(screenY-rect.top)*axis.height/rect.height));
    view.inspectPrice=axis.high-
     (y-axis.top)/(axis.bottom-axis.top)*(axis.high-axis.low);
    renderPatternComparison();
   };
   const clearComparisonGuides=()=>{
+   if(which==='current')canvas.patternMouseGuide=null;
    const view=patternCompareView(which);if(!view)return;
    view.inspectIndex=null;view.inspectPrice=null;view.inspectFutureOffset=null;
    renderPatternComparison();
@@ -10828,12 +10871,17 @@ function initPatternComparison(){
   function clearHover(){
    cancelHoverFrame();
    if(hovering){hovering=false;clearComparisonGuides();}
+   else if(which==='current')canvas.patternMouseGuide=null;
+  }
+  function hoverPlotRight(rect){
+   const g=which==='current'?canvas.patternDrawingGeometry:null;
+   return g&&g.width>0?rect.left+(g.left+g.pw)*rect.width/g.width:rect.right-71;
   }
   function hover(e){
    if(!patternComparison||$('patternCompare').hidden||!$('patternCompareEntryModal')?.hidden||which==='current'&&compareDateRange.enabled)return;
    const r=canvas.getBoundingClientRect(),x=e.clientX,y=e.clientY;
    if(x<r.left||x>=r.right||y<r.top||y>=r.bottom){clearHover();return;}
-   if(x>=r.right-71){
+   if(x>=hoverPlotRight(r)){
     if(pinnedPriceLabelAt(x,y)===null)clearHover();
     return;
    }
@@ -10847,7 +10895,10 @@ function initPatternComparison(){
     if(!hovering||!patternComparison||$('patternCompare').hidden||
        !$('patternCompareEntryModal')?.hidden||canvas.ownerDocument.defaultView!==owner)return;
     const rect=canvas.getBoundingClientRect();
-    if(x<rect.left||x>=rect.right-71||y<rect.top||y>=rect.bottom){clearHover();return;}
+    if(x<rect.left||x>=hoverPlotRight(rect)||y<rect.top||y>=rect.bottom){clearHover();return;}
+    if(which==='current'){
+     canvas.patternMouseGuide={x,y};renderPatternComparison();return;
+    }
     inspectAtX(x,false);
     const view=patternCompareView(which),axis=view?.priceAxisRange;
     if(axis&&y-rect.top>=axis.top&&y-rect.top<=axis.bottom)inspectAtPriceY(y);
@@ -10865,7 +10916,7 @@ function initPatternComparison(){
   });
   canvas.addEventListener('pattern-window-blur',()=>{clearHover();if(which==='current'&&compareDateRange.enabled){compareRangeCancelPointer();renderPatternComparison();}});
   canvas.addEventListener('pattern-window-reset',()=>{
-   if(which==='current'){compareDrawingReset();canvas.patternDrawingGeometry=null;}
+   if(which==='current'){compareDrawingReset();canvas.patternDrawingGeometry=null;canvas.patternMouseGuide=null;}
    cancelHoverFrame();hovering=false;clearHold();
    canvas.patternHistoricalHit=null;canvas.patternReferenceHit=null;
    referenceDown=null;lastReferenceTap=null;lastReferenceMenuAt=0;
@@ -10876,6 +10927,7 @@ function initPatternComparison(){
   canvas.addEventListener('pointerdown',e=>{
    if(!patternComparison||(pcMouse(e)&&e.button!==0))return;
    cancelHoverFrame();
+   if(which==='current')canvas.patternMouseGuide=null;
    if(which==='current'&&(compareRangeDown(canvas,e)||compareDrawingPointerDown(canvas,e))){e.preventDefault();e.stopImmediatePropagation();clearHold();hovering=false;return;}
    if(which==='current'&&compareDrawing.gesture){e.preventDefault();return;}
    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
