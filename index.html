@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-btcdom-date-compare"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-btcdom-weekly-reference-v2"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -18899,17 +18899,18 @@ function dominancePanelLayout(height,splits){
 (()=>{
 'use strict';
 const toggle=document.getElementById('dominanceChartToggle');if(!toggle)return;
-const DAY=86400000,W=2048,HEIGHT=1026,LEFT=9,AXIS_RIGHT=1990,REF_X=1837;
-const FIRST=Date.UTC(2015,0,1),REF_DATE=Date.UTC(2027,0,1),CAPTURE=Date.UTC(2026,11,16);
-const PX_PER_DAY=(REF_X-LEFT)/((REF_DATE-FIRST)/DAY);
-const dateX=t=>LEFT+(t-FIRST)/DAY*PX_PER_DAY;
-const xDate=x=>FIRST+Math.round((x-LEFT)/PX_PER_DAY)*DAY;
+const DAY=86400000,W=2048,HEIGHT=1029,LEFT=0,AXIS_RIGHT=2010,REF_X=1782;
+const ANCHOR=Date.UTC(2016,0,1),ANCHOR_X=75,REF_DATE=Date.UTC(2027,0,1),CAPTURE=Date.UTC(2026,11,16);
+const PX_PER_DAY=(REF_X-ANCHOR_X)/((REF_DATE-ANCHOR)/DAY);
+const dateX=t=>ANCHOR_X+(t-ANCHOR)/DAY*PX_PER_DAY;
+const xDate=x=>ANCHOR+Math.round((x-ANCHOR_X)/PX_PER_DAY)*DAY;
+const FIRST=xDate(LEFT),HISTORY_START=Date.UTC(2015,0,1);
 const iso=t=>new Date(t).toISOString().slice(0,10);
-const percentY=y=>110-(y-23)*87.5/919;
+const percentY=y=>116-(y-28)*116/(926-28);
 const money=v=>Number.isFinite(v)?'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
 const key='hanine-btcdom-reference-v1',DATA_KEY='coinbase-daily';
 let popup=null,stop=null;
-function validBar(b){return b&&Number.isSafeInteger(b.t)&&b.t%DAY===0&&b.t>=FIRST&&b.t<=Date.now()+DAY&&[b.o,b.h,b.l,b.c].every(v=>Number.isFinite(v)&&v>0)&&b.l<=Math.min(b.o,b.c)&&b.h>=Math.max(b.o,b.c)&&Number.isFinite(b.v)&&b.v>=0}
+function validBar(b){return b&&Number.isSafeInteger(b.t)&&b.t%DAY===0&&b.t>=HISTORY_START&&b.t<=Date.now()+DAY&&[b.o,b.h,b.l,b.c].every(v=>Number.isFinite(v)&&v>0)&&b.l<=Math.min(b.o,b.c)&&b.h>=Math.max(b.o,b.c)&&Number.isFinite(b.v)&&b.v>=0}
 function merge(a,b){const m=new Map();for(const x of [...a,...b])if(validBar(x))m.set(x.t,x);return [...m.values()].sort((a,b)=>a.t-b.t)}
 function parseRows(raw,start,end){if(!Array.isArray(raw))throw Error('BTC/USD 캔들 응답 오류');return merge([],raw.filter(x=>Array.isArray(x)&&x.length>=6&&x.slice(0,6).every(v=>v!=null&&v!=='')).map(x=>({t:Number(x[0])*1000,l:Number(x[1]),h:Number(x[2]),o:Number(x[3]),c:Number(x[4]),v:Number(x[5])})).filter(b=>b.t>=start&&b.t<end))}
 function dbOpen(){return new Promise((resolve,reject)=>{const q=indexedDB.open(key,1);q.onupgradeneeded=()=>q.result.createObjectStore('data');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
@@ -18920,29 +18921,50 @@ function open(){
  if(!win||win.closed){toggle.checked=false;alert('도미넌스 독립창 팝업을 허용해 주세요.');return}
  popup=win;const doc=win.document;doc.title='한이네 · BTC.D / BTC 날짜 비교';
  const el=(tag,parent,t)=>{const n=doc.createElement(tag);if(t!=null)n.textContent=t;if(parent)parent.append(n);return n};
- const css=el('style',doc.head);css.textContent='*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#080f19;color:#dce7f5;font:13px system-ui,sans-serif}header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#122337;padding:8px 10px;border-bottom:1px solid #38516b}h1{margin:0;font-size:16px}button,input,select{font:inherit;background:#20374e;color:#e8f1fa;border:1px solid #536c86;padding:6px;border-radius:5px}button{cursor:pointer}.meta{padding:5px 10px;font-size:12px;color:#b6c7dd;overflow-wrap:anywhere}.section{padding:5px 10px;background:#152338;font-weight:700;display:flex;justify-content:space-between;gap:10px}canvas{display:block;width:100%;cursor:crosshair;touch-action:pan-y}.upper{height:46vh;min-height:230px;background:#000}.lower{height:33vh;min-height:200px}a{color:#9dd1ff}footer{padding:7px 10px;color:#a8b9cf;font-size:11px}';
+ const css=el('style',doc.head);css.textContent='*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#080f19;color:#dce7f5;font:13px system-ui,sans-serif}header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#122337;padding:8px 10px;border-bottom:1px solid #38516b}h1{margin:0;font-size:16px}button,input,select{font:inherit;background:#20374e;color:#e8f1fa;border:1px solid #536c86;padding:6px;border-radius:5px}button{cursor:pointer}.meta{padding:5px 10px;font-size:12px;color:#b6c7dd;overflow-wrap:anywhere}.section{padding:5px 10px;background:#152338;font-weight:700;display:flex;justify-content:space-between;gap:10px}canvas{display:block;width:100%;cursor:crosshair;touch-action:pan-y}.upper{height:36vh;min-height:200px;background:#000}.lower{height:52vh;min-height:320px}.splitter{height:12px;background:#263a50;cursor:ns-resize;touch-action:none;text-align:center;color:#b5c8dd;font-size:10px;line-height:12px;user-select:none}.splitter:hover{background:#395674}a{color:#9dd1ff}footer{padding:7px 10px;color:#a8b9cf;font-size:11px}';
  doc.body.replaceChildren();const head=el('header',doc.body);el('h1',head,'BTC.D / 비트코인 날짜 비교');
  const btn=(t,f)=>{const b=el('button',head,t);b.type='button';b.onclick=f;return b};
- const input=el('input',head);input.type='file';input.accept='image/webp,image/png,image/jpeg';input.hidden=true;
- btn('첨부 BTC.D 사진 선택',()=>input.click());
+ btn('전체 기간',()=>{setRange(LEFT,AXIS_RIGHT);priceZoom=1;queue()});
+ btn('최근 3년',()=>{setRange(dateX(CAPTURE-3*365*DAY),dateX(CAPTURE+21*DAY));priceZoom=1;queue()});
+ btn('최근 1년',()=>{setRange(dateX(CAPTURE-365*DAY),dateX(CAPTURE+14*DAY));priceZoom=1;queue()});
+ btn('＋',()=>zoomRange(.75,.5));btn('−',()=>zoomRange(1.33,.5));
+ btn('가격축 초기화',()=>{priceZoom=1;queue()});
  const date=el('input',head);date.type='date';date.min=iso(FIRST);date.max=iso(CAPTURE);date.value=iso(CAPTURE);
  const mode=el('select',head);for(const [v,t] of [['log','BTC 로그축'],['linear','BTC 일반축']]){const o=el('option',mode,t);o.value=v}
  const shape=el('select',head);for(const [v,t] of [['line','종가선'],['candles','일봉 캔들']]){const o=el('option',shape,t);o.value=v}
- btn('최신 날짜',()=>{selected=CAPTURE;locked=false;manualY=null;render()});
+ btn('최신 날짜',()=>{selected=CAPTURE;locked=false;manualY=null;if(dateX(selected)<rangeLeft||dateX(selected)>rangeRight){const span=rangeRight-rangeLeft;setRange(dateX(selected)-span*.9,dateX(selected)+span*.1)}render()});
  btn('선택 고정 해제',()=>{locked=false;manualY=null;render()});
  btn('BTC 다시 조회',()=>{void history(true);void latest()});
  btn('닫기',()=>win.close());
  const read=el('div',doc.body,'날짜를 선택하거나 두 차트 위에 마우스를 올려 비교하세요.');read.className='meta';
  const status=el('div',doc.body,'BTC 일봉 조회 준비 중');status.className='meta';status.setAttribute('role','status');
- const a=el('div',doc.body);a.className='section';el('span',a,'위 · TradingView CRYPTOCAP:BTC.D (첨부 원본 고정 이미지)');const imStatus=el('span',a,'사진 선택 필요');
+ const a=el('div',doc.body);a.className='section';el('span',a,'위 · TradingView CRYPTOCAP:BTC.D 주봉 (고정 참고 이미지)');const imStatus=el('span',a,'기본 사진 불러오는 중');
  const upper=el('canvas',doc.body);upper.className='upper';upper.setAttribute('aria-label','고정 BTC.D 이미지');
+ const splitter=el('div',doc.body,'↕ 위·아래 차트 크기 조절');splitter.className='splitter';
  const b=el('div',doc.body);b.className='section';el('span',b,'아래 · Coinbase BTC/USD 현물 일봉 · 같은 날짜축');const liveLabel=el('span',b,'현재가 조회 중');
  const lower=el('canvas',doc.body);lower.className='lower';lower.setAttribute('aria-label','실제 BTC USD 일봉');
- const foot=el('footer',doc.body,'UTC 일봉 · 날짜 정렬은 첨부 이미지 눈금 기준 근사 · 이미지 도미넌스는 원본 OHLC가 아님 · 사진 캡처 이후 값 없음 · Coinbase 현물 USD (BTCUSDT 선물과 다를 수 있음) · 클릭 날짜 고정 · ');
+ const foot=el('footer',doc.body,'UTC 일봉 · 상단 고정 주봉 사진(웹 최적화) · 날짜 정렬/도미넌스 수치는 이미지 기준 근사 · 캡처 이후 BTC.D 값 없음 · Coinbase 현물 USD · 휠: 두 차트 함께 확대, 하단 우측 축 휠: 가격 확대 · 구분선 드래그: 높이 조절 · ');
  const tv=el('a',foot,'TradingView BTC.D 원본');tv.href='https://kr.tradingview.com/symbols/BTC.D/';tv.target='_blank';tv.rel='noopener noreferrer';
  let img=null,pixels=null,bars=[],byDay=new Map(),selected=CAPTURE,locked=false,manualY=null,closed=false,busy=false,quoteBusy=false,quote=null,frame=0,interval=0,requests=new Set(),coverage=null;
  const currentDay=()=>Math.floor(Date.now()/DAY)*DAY;
  const clamp=(v,l,u)=>Math.min(u,Math.max(l,v));
+ let rangeLeft=LEFT,rangeRight=AXIS_RIGHT,priceZoom=1,dividerDrag=null;
+ const plotWidth=w=>Math.max(1,w-Math.min(90,w*.22));
+ const sourceX=(x,w)=>rangeLeft+x/plotWidth(w)*(rangeRight-rangeLeft);
+ const screenX=(x,w)=>(x-rangeLeft)/(rangeRight-rangeLeft)*plotWidth(w);
+ function setRange(left,right){
+  const span=clamp(right-left,PX_PER_DAY*45,AXIS_RIGHT-LEFT);
+  rangeLeft=clamp(left,LEFT,AXIS_RIGHT-span);rangeRight=rangeLeft+span;
+ }
+ function zoomRange(f,frac){
+  const span=rangeRight-rangeLeft,anchor=rangeLeft+span*frac,newSpan=clamp(span*f,PX_PER_DAY*45,AXIS_RIGHT-LEFT);
+  setRange(anchor-newSpan*frac,anchor+newSpan*(1-frac));queue();
+ }
+ function setPanelHeights(top,bottom){upper.style.height=Math.max(200,top)+'px';lower.style.height=Math.max(320,bottom)+'px';queue()}
+ splitter.addEventListener('pointerdown',e=>{if(e.button!==0)return;dividerDrag={y:e.clientY,top:upper.getBoundingClientRect().height,bottom:lower.getBoundingClientRect().height};splitter.setPointerCapture(e.pointerId)});
+ splitter.addEventListener('pointermove',e=>{if(!dividerDrag)return;const d=dividerDrag,total=d.top+d.bottom,top=clamp(d.top+e.clientY-d.y,200,Math.max(200,total-320));setPanelHeights(top,total-top)});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])splitter.addEventListener(ev,()=>{dividerDrag=null});
+ splitter.addEventListener('dblclick',()=>{upper.style.height='';lower.style.height='';queue()});
  function setBars(rows){bars=merge([],rows);byDay=new Map(bars.map(b=>[b.t,b]));queue()}
  function queue(){if(!closed&&!frame)frame=win.requestAnimationFrame(()=>{frame=0;render()})}
  function canvasSize(can){const r=can.getBoundingClientRect(),w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height)),d=Math.min(2,win.devicePixelRatio||1,4096/Math.max(w,h));const ctx=resetChartCanvas(can,w,h,d);return {ctx,w,h}}
@@ -18952,60 +18974,79 @@ function open(){
   if(!pixels||t>CAPTURE)return null;
   const x=Math.round(dateX(t));if(x<5||x>dateX(CAPTURE))return null;
   const ys=[];
-  for(let y=80;y<835;y++)for(let xx=x-1;xx<=x+1;xx++){
+  for(let y=80;y<700;y++)for(let xx=Math.max(0,x-1);xx<=Math.min(W-1,x+1);xx++){
    const i=(y*W+xx)*4,r=pixels[i],g=pixels[i+1],b=pixels[i+2];
    if((r>g+15&&r>b+9&&r>55)||(g>r+12&&g>b+3&&g>50))ys.push(y);
   }
   if(ys.length<3)return null;
   ys.sort((a,b)=>a-b);const lo=ys[Math.floor(ys.length*.15)],hi=ys[Math.floor(ys.length*.85)];
-  if(hi-lo>55)return null;return {low:Math.max(0,percentY(hi)-.4),high:Math.min(100,percentY(lo)+.4)};
+  if(hi-lo>55)return null;return {low:Math.max(0,percentY(hi)-.6),high:Math.min(100,percentY(lo)+.6)};
  }
  function render(){
   if(closed||doc.hidden)return;
   const top=canvasSize(upper),bot=canvasSize(lower);if(!top.ctx||!bot.ctx)return;
   const {ctx:u,w:uw,h:uh}=top,{ctx:l,w:lw,h:lh}=bot;
-  const sx=(x,w)=>x/W*w,px=(t,w)=>sx(dateX(t),w),yTop=y=>y/HEIGHT*uh;
+  const px=(t,w)=>screenX(dateX(t),w),yTop=y=>y/HEIGHT*uh;
   u.fillStyle='#000';u.fillRect(0,0,uw,uh);
-  if(img)u.drawImage(img,0,0,uw,uh);else{u.fillStyle='#a9bbd0';u.font='15px system-ui';u.fillText('상단 버튼에서 첨부한 BTC.D 사진(2048×1026)을 선택해 주세요.',15,35)}
+  if(img){
+   const iw=img.naturalWidth/W,ih=img.naturalHeight/HEIGHT,pw=plotWidth(uw);
+   u.drawImage(img,rangeLeft*iw,0,(rangeRight-rangeLeft)*iw,HEIGHT*ih,0,0,pw,uh);
+   u.drawImage(img,AXIS_RIGHT*iw,0,(W-AXIS_RIGHT)*iw,HEIGHT*ih,pw,0,uw-pw,uh);
+   u.fillStyle='#aabbd0';u.font='11px system-ui';u.textAlign='left';
+   for(const v of [100,80,60,40,20,0]){const y=yTop(28+(116-v)*(926-28)/116);u.fillStyle='#05080b';u.fillRect(pw,y-7,uw-pw,14);u.fillStyle='#c7d5e3';u.fillText(v+'%',pw+5,y+4)}
+  }else{u.fillStyle='#a9bbd0';u.font='15px system-ui';u.fillText('기본 BTC.D 이미지 불러오는 중 / 실패 시 새로고침',15,35)}
   l.fillStyle='#080f19';l.fillRect(0,0,lw,lh);
-  const topY=15,bottomY=lh-27,right=sx(AXIS_RIGHT,lw),left=sx(LEFT,lw),rows=bars.filter(b=>dateX(b.t)<=AXIS_RIGHT);
+  const topY=12,bottomY=lh-28,right=plotWidth(lw),left=0,rows=bars.filter(b=>dateX(b.t)>=rangeLeft&&dateX(b.t)<=rangeRight);
   let ymin=Infinity,ymax=-Infinity;for(const v of rows){ymin=Math.min(ymin,v.l);ymax=Math.max(ymax,v.h)}
-  if(quote&&dateX(currentDay())<=AXIS_RIGHT){ymin=Math.min(ymin,quote.p);ymax=Math.max(ymax,quote.p)}
+  if(quote&&dateX(currentDay())>=rangeLeft&&dateX(currentDay())<=rangeRight){ymin=Math.min(ymin,quote.p);ymax=Math.max(ymax,quote.p)}
   const log=mode.value==='log',f=v=>log?Math.log10(v):v;
-  if(Number.isFinite(ymin)&&ymax>=ymin){let lo=f(ymin),hi=f(ymax);if(hi===lo)hi=lo+1;const pad=(hi-lo)*.07;lo-=pad;hi+=pad;
+  if(Number.isFinite(ymin)&&ymax>=ymin){let lo=f(ymin),hi=f(ymax);if(hi===lo)hi=lo+1;const pad=(hi-lo)*.035;lo-=pad;hi+=pad;
+   const mid=(hi+lo)/2,half=(hi-lo)/2/priceZoom;lo=mid-half;hi=mid+half;
    const Y=v=>topY+(hi-f(v))/(hi-lo)*(bottomY-topY);
    l.font='10px system-ui';l.textAlign='left';l.lineWidth=.7;
-   for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=bottomY-(bottomY-topY)*i/4;l.strokeStyle='#2b3a4b';l.beginPath();l.moveTo(left,y);l.lineTo(right,y);l.stroke();l.fillStyle='#aabbd0';l.fillText('$'+Math.round(log?10**v:v).toLocaleString('en-US'),right+3,y+3,Math.max(25,lw-right-3))}
+   for(let i=0;i<=6;i++){const v=lo+(hi-lo)*i/6,y=bottomY-(bottomY-topY)*i/6;l.strokeStyle='#2b3a4b';l.beginPath();l.moveTo(left,y);l.lineTo(right,y);l.stroke();l.fillStyle='#aabbd0';l.fillText('$'+Math.round(log?10**v:v).toLocaleString('en-US'),right+3,y+3,Math.max(25,lw-right-3))}
    l.save();l.beginPath();l.rect(left,topY,right-left,bottomY-topY);l.clip();
-   if(shape.value==='candles'){const bw=Math.max(.55,PX_PER_DAY/W*lw*.72);for(const v of rows){const x=px(v.t,lw);l.strokeStyle=l.fillStyle=v.c>=v.o?'#25b398':'#ef6465';l.lineWidth=.8;l.beginPath();l.moveTo(x,Y(v.h));l.lineTo(x,Y(v.l));l.stroke();l.fillRect(x-bw/2,Math.min(Y(v.o),Y(v.c)),bw,Math.max(1,Math.abs(Y(v.o)-Y(v.c))))}}
+   if(shape.value==='candles'){const bw=Math.max(.55,PX_PER_DAY/(rangeRight-rangeLeft)*right*.72);for(const v of rows){const x=px(v.t,lw);l.strokeStyle=l.fillStyle=v.c>=v.o?'#25b398':'#ef6465';l.lineWidth=.8;l.beginPath();l.moveTo(x,Y(v.h));l.lineTo(x,Y(v.l));l.stroke();l.fillRect(x-bw/2,Math.min(Y(v.o),Y(v.c)),bw,Math.max(1,Math.abs(Y(v.o)-Y(v.c))))}}
    else{l.strokeStyle='#65d9c3';l.lineWidth=1.4;l.beginPath();let last=0;for(const v of rows){const x=px(v.t,lw),y=Y(v.c);if(!last||v.t-last>DAY*1.01)l.moveTo(x,y);else l.lineTo(x,y);last=v.t}l.stroke()}
-   if(quote&&dateX(currentDay())<=AXIS_RIGHT){const x=px(currentDay(),lw),y=Y(quote.p);l.fillStyle='#ffd37a';l.beginPath();l.arc(x,y,3.5,0,Math.PI*2);l.fill()}
+   if(quote&&dateX(currentDay())>=rangeLeft&&dateX(currentDay())<=rangeRight){const x=px(currentDay(),lw),y=Y(quote.p);l.fillStyle='#ffd37a';l.beginPath();l.arc(x,y,3.5,0,Math.PI*2);l.fill()}
    const candle=byDay.get(selected);if(candle){l.fillStyle='#fff';l.beginPath();l.arc(px(selected,lw),Y(candle.c),3.5,0,Math.PI*2);l.fill()}
    l.restore();
   }else{l.fillStyle='#aabbd0';l.font='14px system-ui';l.fillText('BTC 실제 일봉 데이터 조회 중 / 데이터 없음',12,34)}
-  l.font='10px system-ui';l.textAlign='center';for(let yr=2015;yr<=2028;yr++){const x=px(Date.UTC(yr,0,1),lw);if(x<10||x>right-8)continue;l.strokeStyle='#25364a';l.beginPath();l.moveTo(x,topY);l.lineTo(x,bottomY);l.stroke();l.fillStyle='#b4c2d4';l.fillText(String(yr),x,lh-9)}
+  l.font='11px system-ui';l.textAlign='center';
+  const spanDays=(rangeRight-rangeLeft)/PX_PER_DAY,monthStep=spanDays>2500?12:spanDays>750?6:spanDays>250?3:1;
+  for(let year=2015;year<=2029;year++)for(let month=0;month<12;month+=monthStep){
+   const x=px(Date.UTC(year,month,1),lw);if(x<15||x>right-15)continue;
+   l.strokeStyle='#25364a';l.beginPath();l.moveTo(x,topY);l.lineTo(x,bottomY);l.stroke();l.fillStyle='#b4c2d4';
+   l.fillText(monthStep===12?String(year):year+'-'+String(month+1).padStart(2,'0'),x,lh-9);
+  }
   const mark=(ctx,x,h)=>{ctx.save();ctx.strokeStyle='#f1d28b';ctx.lineWidth=1;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();ctx.restore()};
-  const ux=px(selected,uw),lx=px(selected,lw);if(ux>=0&&ux<=sx(AXIS_RIGHT,uw)){mark(u,ux,uh);mark(l,lx,lh-20)}
-  if(img&&manualY!=null){u.save();u.strokeStyle='#f1d28b';u.setLineDash([4,4]);u.beginPath();u.moveTo(0,yTop(manualY));u.lineTo(sx(AXIS_RIGHT,uw),yTop(manualY));u.stroke();u.restore()}
+  const ux=px(selected,uw),lx=px(selected,lw);if(ux>=0&&ux<=plotWidth(uw)){mark(u,ux,uh);mark(l,lx,lh-20)}
+  if(img&&manualY!=null){u.save();u.strokeStyle='#f1d28b';u.setLineDash([4,4]);u.beginPath();u.moveTo(0,yTop(manualY));u.lineTo(plotWidth(uw),yTop(manualY));u.stroke();u.restore()}
   date.value=iso(selected);const candle=byDay.get(selected),estimate=visualEstimate(selected);
-  const dom=selected>CAPTURE?'캡처 이후 자료 없음':manualY!=null&&img?'커서 높이 약 '+percentY(manualY).toFixed(1)+'% (직접 읽기)':estimate?'사진 추정 약 '+estimate.low.toFixed(1)+'~'+estimate.high.toFixed(1)+'%':'사진의 실제 선과 교차점 확인';
+  const dom=selected>CAPTURE?'캡처 이후 자료 없음':manualY!=null&&img?'커서 높이 약 '+percentY(manualY).toFixed(1)+'% (직접 읽기)':selected===CAPTURE&&img?'캡처 표시 54.78%':estimate?'주봉 사진 픽셀 추정 약 '+estimate.low.toFixed(1)+'~'+estimate.high.toFixed(1)+'% (보조선 포함 가능)':'주봉 사진의 캔들 교차점 확인';
   read.textContent=(locked?'고정 · ':'')+iso(selected)+' UTC · BTC.D '+dom+' · BTC/USD '+(candle?'종가 '+money(candle.c)+' · 시가 '+money(candle.o)+' · 고가 '+money(candle.h)+' · 저가 '+money(candle.l)+(selected===currentDay()?' (진행 중)':''):'해당 날짜 실제 일봉 없음');
   liveLabel.textContent=quote?'현재 BTC '+money(quote.p)+' · '+new Date(quote.t).toLocaleTimeString('ko-KR',{hour12:false,timeZone:'Asia/Seoul'})+' KST':'현재가 미수신';
  }
- function point(e,can,click=false){if(locked&&!click)return;const r=can.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*HEIGHT;if(x<LEFT||x>AXIS_RIGHT)return;selected=clamp(xDate(x),FIRST,Math.max(CAPTURE,currentDay()));manualY=can===upper&&y>=23&&y<=942&&selected<=CAPTURE?y:null;if(click)locked=true;queue()}
- for(const can of [upper,lower]){can.addEventListener('pointermove',e=>point(e,can));can.addEventListener('click',e=>point(e,can,true))}
- date.max=iso(Math.max(CAPTURE,currentDay()));date.onchange=()=>{const t=Date.parse(date.value+'T00:00:00Z');if(Number.isFinite(t)&&t>=FIRST&&t<=Math.max(CAPTURE,currentDay())){selected=t;manualY=null;locked=true;queue()}};
- mode.onchange=shape.onchange=queue;
- async function loadImage(blob,save){
-  if(!(blob instanceof Blob)||blob.size>12000000)throw Error('사진 크기 제한 12MB');
-  const url=URL.createObjectURL(blob);try{
-   const candidate=new Image();await new Promise((res,rej)=>{candidate.onload=res;candidate.onerror=()=>rej(Error('이미지를 열 수 없습니다.'));candidate.src=url});
-   if(candidate.naturalWidth!==W||candidate.naturalHeight!==HEIGHT)throw Error('첨부한 원본 2048×1026 사진을 선택해 주세요. 다른 축은 날짜가 맞지 않습니다.');
-   if(closed)return;const off=doc.createElement('canvas');off.width=W;off.height=HEIGHT;const ox=off.getContext('2d',{willReadFrequently:true});ox.drawImage(candidate,0,0);pixels=ox.getImageData(0,0,W,HEIGHT).data;img=candidate;imStatus.textContent='고정 원본 · 2026-12-16 캡처';
-   if(save)try{await dbOp('reference-image',blob)}catch(_){imStatus.textContent+=' · 사진 자동 저장 실패'}queue();
-  }finally{URL.revokeObjectURL(url)}
+ function point(e,can,click=false){if(locked&&!click)return;const r=can.getBoundingClientRect(),px=e.clientX-r.left,y=(e.clientY-r.top)/r.height*HEIGHT;if(px<0||px>plotWidth(r.width))return;const x=sourceX(px,r.width);selected=clamp(xDate(x),FIRST,Math.max(CAPTURE,currentDay()));manualY=can===upper&&y>=28&&y<=926&&selected<=CAPTURE?y:null;if(click)locked=true;queue()}
+ for(const can of [upper,lower]){
+  can.addEventListener('pointermove',e=>point(e,can));can.addEventListener('click',e=>point(e,can,true));
+  can.addEventListener('wheel',e=>{e.preventDefault();const r=can.getBoundingClientRect(),x=e.clientX-r.left;
+   if(can===lower&&x>=plotWidth(r.width)){priceZoom=clamp(priceZoom*(e.deltaY<0?1.18:1/1.18),.6,8);queue()}
+   else zoomRange(e.deltaY<0?.82:1.22,clamp(x/plotWidth(r.width),0,1));
+  },{passive:false});
  }
- input.onchange=async()=>{const f=input.files?.[0];input.value='';if(!f)return;try{await loadImage(f,true)}catch(e){imStatus.textContent=e.message}};
+ lower.addEventListener('dblclick',e=>{const r=lower.getBoundingClientRect();if(e.clientX-r.left>=plotWidth(r.width)){priceZoom=1;queue()}});
+ date.max=iso(Math.max(CAPTURE,currentDay()));date.onchange=()=>{const t=Date.parse(date.value+'T00:00:00Z');if(Number.isFinite(t)&&t>=FIRST&&t<=Math.max(CAPTURE,currentDay())){selected=t;manualY=null;locked=true;if(dateX(t)<rangeLeft||dateX(t)>rangeRight){const half=(rangeRight-rangeLeft)/2;setRange(dateX(t)-half,dateX(t)+half)}queue()}};
+ mode.onchange=shape.onchange=queue;
+ async function loadImage(){
+  const candidate=new Image();
+  const url=new URL('btcdom-weekly-reference.webp?v=20261216',window.location.href).href;
+  await new Promise((resolve,reject)=>{candidate.onload=resolve;candidate.onerror=()=>reject(Error('기본 BTC.D 사진 연결 실패'));candidate.src=url});
+  if(candidate.naturalWidth!==1024||candidate.naturalHeight!==515)throw Error('기본 사진 크기 오류');
+  if(closed)return;
+  const off=doc.createElement('canvas');off.width=W;off.height=HEIGHT;const ox=off.getContext('2d',{willReadFrequently:true});ox.drawImage(candidate,0,0,W,HEIGHT);pixels=ox.getImageData(0,0,W,HEIGHT).data;
+  img=candidate;imStatus.textContent='기본 주봉 사진 · 2026-12-16 · 웹 최적화';queue();
+ }
  async function get(url){const ctl=new AbortController();requests.add(ctl);const timer=setTimeout(()=>ctl.abort(),15000);try{const res=await fetch(url,{signal:ctl.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('Coinbase HTTP '+res.status);return await res.json()}finally{clearTimeout(timer);requests.delete(ctl)}}
  async function page(start,end){const params=new URLSearchParams({granularity:'86400',start:new Date(start).toISOString(),end:new Date(end).toISOString()});return parseRows(await get('https://api.exchange.coinbase.com/products/BTC-USD/candles?'+params),start,end)}
  async function history(force=false){
@@ -19014,16 +19055,16 @@ function open(){
    const end=currentDay()+DAY;
    // First load recent actual data, then backfill bounded 290-day pages.
    const recent=await page(end-290*DAY,end);if(closed)return;setBars(merge(bars,recent));
-   let cursor=coverage?.end===end&&Number.isFinite(coverage.cursor)?coverage.cursor:coverage?.cursor===FIRST&&!force?FIRST:end-290*DAY;
+   let cursor=coverage?.end===end&&Number.isFinite(coverage.cursor)?coverage.cursor:coverage?.cursor===HISTORY_START&&!force?HISTORY_START:end-290*DAY;
    if(force)cursor=end-290*DAY;
-   for(let i=0;i<17&&cursor>FIRST&&!closed;i++){
-    const start=Math.max(FIRST,cursor-290*DAY);status.textContent='BTC 실제 과거 일봉 조회 · '+iso(start)+' ~ '+iso(cursor)+' · '+bars.length.toLocaleString()+'봉';
+   for(let i=0;i<17&&cursor>HISTORY_START&&!closed;i++){
+    const start=Math.max(HISTORY_START,cursor-290*DAY);status.textContent='BTC 실제 과거 일봉 조회 · '+iso(start)+' ~ '+iso(cursor)+' · '+bars.length.toLocaleString()+'봉';
     const rows=await page(start,cursor);if(closed)return;setBars(merge(bars,rows));cursor=start;coverage={end,cursor};
     try{await dbOp(DATA_KEY,{bars,coverage})}catch(_){}
-    if(cursor>FIRST)await new Promise(r=>setTimeout(r,300));
+    if(cursor>HISTORY_START)await new Promise(r=>setTimeout(r,300));
    }
    if(closed)return;coverage={end,cursor};try{await dbOp(DATA_KEY,{bars,coverage})}catch(_){}
-   status.textContent='Coinbase BTC/USD · '+(bars.length?iso(bars[0].t)+' ~ '+iso(bars.at(-1).t):'데이터 없음')+' · '+bars.length.toLocaleString()+' 실제 일봉'+(cursor>FIRST?' · 일부 조회, 다시 조회 가능':' · 제공 이력 조회 완료')+' · 2015년 초기 미제공 일자는 비워 둠';
+   status.textContent='Coinbase BTC/USD · '+(bars.length?iso(bars[0].t)+' ~ '+iso(bars.at(-1).t):'데이터 없음')+' · '+bars.length.toLocaleString()+' 실제 일봉'+(cursor>HISTORY_START?' · 일부 조회, 다시 조회 가능':' · 제공 이력 조회 완료')+' · 2015년 초기 미제공 일자는 비워 둠';
   }catch(e){if(!closed){status.textContent='BTC 조회 일부 실패 · '+e.message+' · 확보된 데이터만 표시, BTC 다시 조회로 재시도';try{await dbOp(DATA_KEY,{bars,coverage})}catch(_){}}}finally{busy=false}
  }
  async function latest(){
@@ -19037,7 +19078,7 @@ function open(){
  win.addEventListener('pagehide',cleanup,{once:true});win.addEventListener('resize',queue);
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden){queue();void latest()}});
  interval=setInterval(()=>{if(win.closed){cleanup();return}void latest()},15000);
- void (async()=>{try{const blob=await dbOp('reference-image');if(blob&&!closed)await loadImage(blob,false)}catch(_){}try{const cache=await dbOp(DATA_KEY);if(!closed&&Array.isArray(cache?.bars)){coverage=cache.coverage;setBars(cache.bars)}}catch(_){}if(!closed){void history();void latest()}})();
+ void (async()=>{try{await loadImage()}catch(e){if(!closed)imStatus.textContent=e.message}try{const cache=await dbOp(DATA_KEY);if(!closed&&Array.isArray(cache?.bars)){coverage=cache.coverage;setBars(cache.bars)}}catch(_){}if(!closed){void history();void latest()}})();
  toggle.checked=true;render();win.focus();
 }
 toggle.addEventListener('change',()=>{if(toggle.checked)open();else if(stop)stop()});
