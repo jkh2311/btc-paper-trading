@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-indicator-cleanup"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-btc-only-compare"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -7958,7 +7958,6 @@ function patternDisplayTf(state){
 function updatePatternCompareHistorySnapshot(){
  const state=patternComparison;
  if(!state)return;
- if(state.stock){state.historicalBars=state.stock.rows.slice(0,state.stock.index+1);return;}
  const index=state.match.index;
  // Deliberately omit EVERY post-match bar from the historical candlestick
  // data source. Subsequent real candles are shown ONLY in the separate,
@@ -8453,7 +8452,6 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   ctx.textAlign='center';
   if(boundary<left+pw)ctx.fillText(
     priceView?.historical?'선택일 이후 · 실제':
-     patternComparison?.stock?'주식 '+patternComparison.stock.symbol+' 변동률 기반 · 참고 예측':
      scenario?.nativeDisplay&&scenario.locked?SIMILAR_PATTERN_LABELS[tf]+' 실제 캔들 기반 · 고정':
      scenario?.locked?'저장된 미래 예측 · 고정':scenario?.blend50?'5:5 과거+현재지표 · 시나리오':
      '과거 유사 흐름 · 시나리오',
@@ -8738,14 +8736,12 @@ function patternHistoricalAnchorIndex(bars,tf,time){
  return Number.isFinite(next)&&time<next?i:-1;
 }
 function patternHistoricalMatchTime(state){
- if(state?.stock)return state.stock.rows[state.stock.index]?.t??null;
  return state?.manualReference?.time??state?.bars?.[state.match?.index]?.t??null;
 }
 function patternHistoricalTf(state){
  return state?.views?.historical?.displayTf||state?.tf;
 }
 function patternHistoricalReferenceData(state){
- if(state?.stock)return state.stock.rows;
  const view=state?.views?.historical;
  if(state?.manualReference)return state.manualReference.bars;
  if(view?.displayBars&&(document.documentElement.id==='hanine-windows'||view.displayTf==='1w'))return view.displayBars;
@@ -8837,7 +8833,6 @@ function attachPatternFullBrowse(state,which,tf,bars){
 }
 function clearPatternFullBrowse(view){delete view.browseTf;delete view.browseBars;delete view.browseRequest;delete view.browsePartial;}
 function ensurePatternFullBrowse(state,which,tf){
- if(state.stock)return;
  const view=state.views[which];
  if(!patternFullBrowseTf(tf)||demo||view.browseTf===tf&&view.browseBars?.length&&!view.browsePartial||view.browseRequest||
   Date.now()<Math.max(patternFullBrowseRetry.get(tf)||0,patternManualRetry))return;
@@ -8933,7 +8928,6 @@ async function loadPatternHistoricalMinuteWindow(matchTime){
 }
 // Explicit lower-pane timeframe selection; no similarity re-search or orders.
 async function choosePatternHistoricalDisplay(tf){
- if(patternComparison?.stock){$('patternCompareHistoricalTf').value=patternComparison.tf;return;}
  if(patternComparison?.manualReference){await loadPatternManualReference(tf,patternComparison.manualReference.time,true);return;}
  const state=patternComparison,selector=$('patternCompareHistoricalTf'),
   status=$('patternCompareHistoricalStatus');
@@ -9168,7 +9162,7 @@ function patternCompareWheelZoom(which,canvas,event){
  const maxCount=Math.max(1,Math.min(wide||weekly?source.length:pcChartZoomLimit(source,300),source.length-Math.min(warm,source.length-1)));
  const pending=historicalZoomRequests.get(view);
  const wantsOlder=requested>g.slots&&anchor-ratio*requested<warm;
- const canExtend=!state.stock&&!wide&&!weekly&&document.documentElement.id==='hanine-windows'&&requested>g.slots&&
+ const canExtend=!wide&&!weekly&&document.documentElement.id==='hanine-windows'&&requested>g.slots&&
   (wantsOlder||requested>maxCount)&&g.slots<2400;
  if(pending&&!canExtend)historicalZoomRequests.delete(view);
  const count=Math.min(maxCount,requested);
@@ -9213,7 +9207,7 @@ function patternCompareSetCount(which,count){
   if(count>maxCount&&patternComparison.manualReference)void extendPatternManualHistory(patternComparison,-1);
   return;
  }
- if(which==='historical'&&!patternComparison.stock&&document.documentElement.id==='hanine-windows'){
+ if(which==='historical'&&document.documentElement.id==='hanine-windows'){
   const pending=historicalZoomRequests.get(view);
   if(pending)pending.count=Math.max(10,Math.min(2400,Math.round(count>view.count?pending.count*count/view.count:count)));
   if(count>maxCount&&maxCount<2400&&source.length&&view.index-minWarmup+1<2400){
@@ -9250,7 +9244,7 @@ function patternCompareNearestIndex(bars,t){
 // source timeframe used to rank historical examples. Preserve scroll if the
 // user is looking at older target candles; follow newest when at newest.
 function refreshPatternCurrentTarget(){
- const state=patternComparison;if(!state||state.stock)return;
+ const state=patternComparison;if(!state)return;
  const view=state.views.current,tf=view.displayTf||state.tf;
  if(tf==='45m')syncFortyFiveMinuteCandles();
  if(patternFullBrowseTf(tf)){
@@ -9291,7 +9285,6 @@ function refreshPatternCurrentTarget(){
  view.replayKey=null;
 }
 async function choosePatternCurrentDisplay(tf){
- if(patternComparison?.stock){$('patternCompareDisplayTf').value=patternComparison.tf;return;}
  const state=patternComparison,status=$('patternCompareDisplayTfStatus');
  if(!state||!SIMILAR_PATTERN_LABELS[tf])return;
  const view=state.views.current,selector=$('patternCompareDisplayTf');
@@ -9340,7 +9333,6 @@ async function choosePatternCurrentDisplay(tf){
 }
 function refreshPatternComparisonCandles(){
  const state=patternComparison;if(!state||demo)return;
- if(state.stock){refreshStockPatternCurrent(state);return;}
  if(state.tf==='45m'||patternDisplayTf(state)==='45m')syncFortyFiveMinuteCandles();
  // Prefer whichever live source has the newest complete/in-progress
  // candle; the 1m archive and normal timeframe arrays may update at
@@ -9407,7 +9399,6 @@ function refreshPatternComparisonCandles(){
  }
 }
 function nativePatternReference(state,tf){
- if(state.stock||state.manualReference?.market==='stock')return null;
  const time=patternHistoricalMatchTime(state);
  if(!Number.isFinite(time))return null;
  const market=tf==='1s'?'spot':tf==='30s'?'futures':patternManualMarket(tf,time);
@@ -9512,7 +9503,6 @@ function nativePatternForecast(state,source,index,tf,reference){
 }
 function renderPatternComparison(liveOnly=false){
  const state=patternComparison;if(!state||$('patternCompare')?.hidden)return;
- if(state.stock){renderStockPatternComparison(state,liveOnly);return;}
  const strategyControl=$('patternCompareRmiStrategy'),canonicalStrategy=$('rmiSignalStrategy');
  if(strategyControl&&canonicalStrategy&&strategyControl.value!==canonicalStrategy.value)strategyControl.value=canonicalStrategy.value;
  refreshPatternCurrentTarget();
@@ -9600,7 +9590,6 @@ function closePatternComparison(nativeClosing=false){
  closeForecastSlotMenu();
  const detached=!!patternPopup;
  if($('patternCompare')?.hidden){if(detached)releasePatternWindow(!nativeClosing);return;}
- if(patternComparison?.stock){closeStockPatternComparison(nativeClosing);return;}
  if(patternComparison?.forecastLock&&!persistLockedComparison(true)){
   $('patternManualStatus').textContent='저장 확인 실패 · 다시 시도하세요.';
   if(!nativeClosing)return;
@@ -9621,7 +9610,6 @@ function closePatternComparison(nativeClosing=false){
 // stored forecasts remain untouched until an explicit save.
 function selectRankForecast(rank){
  const state=patternComparison;
- if(state?.stock){selectStockRank(state,rank);return;}
  if(!state||state.forecastLock||patternManualBusy||!$('patternCompareEntryModal')?.hidden||
     !Number.isInteger(rank)||rank<1||rank>state.matches.length)return;
  const match=state.matches[rank-1],time=state.bars[match?.index]?.t;
@@ -9718,155 +9706,7 @@ function renderPatternComparisonRankButtons(){
   container.appendChild(button);
  }
 }
-
-// Cross-market mode uses the original comparison canvas and controls.
-// Raw Yahoo bars keep their original timestamps. Only an isolated replay
-// input receives a synthetic consecutive time grid to map trading-bar
-// returns onto BTC. No stock data is ever written to candles or BTC caches.
-function validStockForecastReference(s){
- return !!s&&typeof s.symbol==='string'&&/^(?:[A-Z0-9.-]{1,12}|\^NDX|\^IXIC|NQ=F)$/.test(s.symbol)&&
-  ['1m','5m','15m','30m','1h','1d','1w','1M'].includes(s.tf)&&Array.isArray(s.rows)&&s.rows.length>=2&&s.rows.length<=1800&&
-  Number.isInteger(s.index)&&s.index>=0&&s.index<s.rows.length-1&&
-  s.rows.every((b,i)=>b&&Number.isSafeInteger(b.t)&&b.t>0&&(!i||b.t>s.rows[i-1].t)&&[b.o,b.h,b.l,b.c].every(v=>Number.isFinite(v)&&v>0)&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c));
-}
-function stockReplay(current,index,rows,referenceIndex,tf,horizon,blend=false){
- if(!current?.[index]||!rows?.[referenceIndex]||!(current[index].c>0))return null;
- const warm=current.slice(Math.max(0,index-264),index+1).map(b=>({...b}));
- const ref=rows.slice(referenceIndex,referenceIndex+horizon+1).map((b,k)=>({...b,t:nextCandleTime(tf,0,k)}));
- if(ref.length<2)return null;
- let z=patternReplaySeries(warm.concat(ref),warm.length-1,warm.length,horizon,tf,false,true);
- if(!z||z.available<1)return null;
- if(blend)z=patternCompareFiftyFiftyScenario(warm,warm.length-1,tf,z);
- return {...z,stockAnalogue:true};
-}
-function stockCurrentRows(tf,fallback){
- const live=candles[tf]||[],archive=tf==='1m'?minuteChartArchive:null;
- const chosen=archive?.length&&archive.at(-1).t>(live.at(-1)?.t||0)?archive:live;
- return mergeDailyCandles((fallback||[]).slice(-2000),chosen.slice(-2000)).slice(-2000).map(b=>({...b}));
-}
-function refreshStockPatternCurrent(state){
- const view=state.views.current,old=state.bars,tail=old.at(-1),live=candles[state.tf]?.at(-1);
- if(!live||!tail||live.t<tail.t)return;
- if(live.t===tail.t){if(live.c!==tail.c||live.h!==tail.h||live.l!==tail.l||live.v!==tail.v)old[old.length-1]={...live};return;}
- const pinned=old[view.index]?.t,wasLatest=view.index===old.length-1;
- const rows=stockCurrentRows(state.tf,old);
- if(!rows.length)return;
- state.bars=rows;view.index=wasLatest?rows.length-1:patternCompareNearestIndex(rows,pinned);view.baseIndex=rows.length-1;view.replayKey=null;
-}
-function resetStockProjection(state){
- const b=state.bars.at(-1);
- state.stock.anchor={time:b.t,price:b.c};state.stock.saved=null;state.stock.cache=null;
- state.forecastDisplayHidden=false;
-}
-function stockForecast(state){
- const stock=state.stock,anchor=stock.anchor;
- if(stock.saved)return stock.saved;
- const key=[stock.index,anchor.time,anchor.price,state.forecastBars,!!state.forecastBlend].join('|');
- if(stock.cache?.key===key)return stock.cache.forecast;
- const i=state.bars.findIndex(b=>b.t===anchor.time);
- if(i<0)return null;
- const warm=state.bars.slice(Math.max(0,i-264),i+1).map(b=>({...b}));
- warm[warm.length-1]={...warm.at(-1),c:anchor.price};
- const z=stockReplay(warm,warm.length-1,stock.rows,stock.index,state.tf,state.forecastBars,state.forecastBlend);
- if(!z)return null;
- const forecast={tf:state.tf,time:anchor.time,scenario:z,fib:patternCompareProjectedFibLevels(warm,z.prices),automatic:true,rank:stock.manual?null:state.rank};
- stock.cache={key,forecast};return forecast;
-}
-function selectStockReference(state,i,rank=null){
- if(state!==patternComparison||!Number.isInteger(i)||i<state.config.window-1||i>=state.stock.rows.length-1){$('patternManualStatus').textContent='선택한 시점 이후 실제 주식 봉이 부족합니다.';return;}
- state.stock.index=i;state.stock.manual=rank===null;state.stock.originalRank=null;
- if(rank!==null){state.rank=rank;state.match={...state.matches[rank-1]}}
- const v=state.views.historical;Object.assign(v,{index:i,baseIndex:i,count:Math.min(state.config.window,i+1),priceZoom:1,pricePan:0,inspectIndex:null,inspectPrice:null,futureShift:0});
- refreshStockPatternCurrent(state);resetStockProjection(state);
- const stamp=patternCompareLocalInputDate(state.stock.rows[i].t);$('patternManualDate').value=stamp.slice(0,10);$('patternManualTime').value=stamp.slice(11);
- updatePatternCompareHistorySnapshot();renderPatternComparison();
-}
-function selectStockRank(state,rank){
- const match=state.matches[rank-1];if(match)selectStockReference(state,match.index,rank);
-}
-function stockForecastSnapshot(state){
- const f=stockForecast(state),s=state.stock;
- if(!f||!s.anchor||f.scenario.available<1)return null;
- const from=Math.max(0,s.index-340),rows=s.rows.slice(from,Math.min(s.rows.length,s.index+state.forecastBars+1)).map(b=>({...b}));
- const rank=s.manual?null:(s.originalRank??state.rank),z=f.scenario;
- const snapshot={version:1,selection:{version:1,time:s.rows[s.index].t,market:'stock',rank,manualStart:null,forecastBars:state.forecastBars,blend:!!state.forecastBlend,anchor:{...s.anchor},forecastSignals:null,stock:{symbol:s.symbol,tf:state.tf,index:s.index-from,rows,similarity:state.match?.similarity||0}},forecast:{tf:f.tf,time:f.time,rank,automatic:true,scenario:{prices:z.prices,ma:z.ma||[],bb:z.bb||[],available:z.prices.length-1},fib:f.fib||null}};
- return validateChartPeerForecast(snapshot)?JSON.parse(JSON.stringify(snapshot)):null;
-}
-function recallStockForecast(snapshot,n){
- const s=snapshot.selection.stock;
- if(!validStockForecastReference(s))return;
- const rank={index:s.index,time:s.rows[s.index].t,similarity:Number.isFinite(s.similarity)?s.similarity:0};
- const data={symbol:s.symbol,tf:s.tf,cfg:indicatorPatternConfig(s.tf),past:s.rows,current:stockCurrentRows(s.tf,[]),matches:[rank]};
- if(!data.current.length){$('patternManualStatus').textContent='현재 BTC 봉을 먼저 불러오세요.';return;}
- openStockPatternComparison(data,0,snapshot,n);
-}
-function openStockPatternComparison(data,rankIndex=0,snapshot=null,slot=null){
- const tf=data?.tf,match=data?.matches?.[rankIndex],past=data?.past;
- if(!match||!past?.[match.index]||!Object.hasOwn(SIMILAR_PATTERN_LABELS,tf))return false;
- const current=stockCurrentRows(tf,data.current);
- if(!current.length||match.index>=past.length-1)return false;
- if(patternComparison?.stock){if(!openDesktopPatternWindow())return false;}
- else if(!openDesktopPatternWindow())return false;
- invalidatePatternManualRequest();compareDrawingReset();
- const config=indicatorPatternConfig(tf,data.cfg?.window),rank=rankIndex+1;
- const pane=(index)=>({index,baseIndex:index,count:Math.min(config.window,index+1),displayTf:tf,displayBars:null,show:{ma:true,bb:true,rmi:true,disparity:true},priceZoom:1,pricePan:0,futureShift:0,pastReveal:0});
- patternComparison={tf,bars:current,config,searchWindow:config.window,searchBasis:'stock',match:{...match},matches:data.matches.map(m=>({...m})),rank,
-  forecastBars:snapshot?.selection.forecastBars??patternCompareFutureBars,forecastBlend:snapshot?.selection.blend??false,forecastDisplayHidden:false,
-  stock:{symbol:data.symbol,rows:past,index:match.index,manual:snapshot?.selection.rank===null,originalRank:snapshot?.selection.rank??null,anchor:snapshot?{...snapshot.selection.anchor}:{time:current.at(-1).t,price:current.at(-1).c},saved:snapshot?.forecast||null,slot},
-  views:{current:{...pane(current.length-1),futureEnabled:true},historical:{...pane(match.index),futureEnabled:false}}
- };
- const state=patternComparison;
- $('patternCompareDisplayTf').value=tf;$('patternCompareHistoricalTf').value=tf;
- $('patternForecastBars').value=String(state.forecastBars);
- const stamp=patternCompareLocalInputDate(past[match.index].t);$('patternManualDate').value=stamp.slice(0,10);$('patternManualTime').value=stamp.slice(11);
- $('patternCompareHistoricalStatus').textContent='Yahoo Finance · 실제 주식 봉';
- $('patternCompareFoot').textContent='주식 거래 봉의 상대 수익률을 BTC에 적용한 참고 시나리오 · 휴장 시간 압축';
- $('patternManualStatus').textContent='';
- renderPatternComparisonRankButtons();updatePatternCompareHistorySnapshot();
- if(!patternPopup){if($('patternCompare').hidden)patternCompareBodyOverflow=document.body.style.overflow;document.body.style.overflow='hidden';}
- $('patternCompare').hidden=false;patternCompareBlendButton();
- (patternPopup||window).requestAnimationFrame(()=>{if(patternComparison===state)renderPatternComparison()});
- $('patternCompareClose')?.focus({preventScroll:true});return true;
-}
-window.btcOpenStockPatternComparison=openStockPatternComparison;
-function closeStockPatternComparison(nativeClosing=false){
- const detached=!!patternPopup;invalidatePatternManualRequest();
- if(patternEntrySession)closePatternEntry();releasePatternMainEntryPresentation();compareDrawingReset();
- $('patternCompare').hidden=true;patternComparison=null;
- for(const id of ['patternCompareDisplayTf','patternCompareHistoricalTf','patternForecastLock','patternForecastSlots','patternManualDate','patternManualTime','patternManualLoad','patternForecastBars','patternCompareBlendToggle'])if($(id))$(id).disabled=false;
- if(detached)releasePatternWindow(!nativeClosing);else document.body.style.overflow=patternCompareBodyOverflow;
- patternCompareBlendButton();draw();
-}
-function renderStockPatternComparison(state,liveOnly=false){
- const s=state.stock,cv=state.views.current,hv=state.views.historical,tf=state.tf;
- patternEntryLiveHeader();refreshPatternForecastRecall(state);
- $('patternCompareDisplayTf').disabled=true;$('patternCompareHistoricalTf').disabled=true;
- $('patternCompareHistoricalTitle').textContent='과거 '+s.symbol+' (USD) '+(s.manual?'직접 선택':'('+(s.originalRank??state.rank)+'위)');
- $('patternCompareDisplayTfStatus').textContent='BTC ↔ '+s.symbol+' · '+SIMILAR_PATTERN_LABELS[tf]+' · 주식 거래 봉 순서 환산';
- const save=$('patternForecastLock');save.disabled=false;save.textContent='저장';save.setAttribute('aria-pressed','false');
- $('patternForecastSlots').textContent='예측 저장·해제';$('patternForecastSlots').disabled=false;
- for(const id of ['patternManualDate','patternManualTime','patternManualLoad','patternForecastBars','patternCompareBlendToggle'])$(id).disabled=false;
- for(const b of $('patternCompareRanks').querySelectorAll('button')){b.disabled=false;b.setAttribute('aria-pressed',String(!s.manual&&Number(b.dataset.rank)===state.rank))}
- const f=stockForecast(state),source=state.bars;
- if(cv.manualViewport)restorePatternCurrentWindow(cv,source);
- cv.index=Math.max(0,Math.min(source.length-1,cv.index));cv.count=Math.max(1,Math.min(cv.count,cv.index+1));
- cv.futureEnabled=cv.index===source.length-1;
- cv.replayScenario=cv.futureEnabled&&f?patternLockedReplay(f,source[cv.index].t,tf):null;
- cv.forecastBars=cv.replayScenario?.available||0;cv.forecastSignalPoints=[];
- paintPatternCompareCanvas('patternCompareCurrentCanvas',source,tf,cv.index,{...indicatorPatternConfig(tf),window:cv.count},cv.inspectIndex,cv.show,cv);
- if(!liveOnly){
-  hv.index=Math.max(0,Math.min(s.rows.length-1,hv.index));hv.count=Math.max(1,Math.min(hv.count,hv.index+1));hv.historical=true;hv.historicalMatchTime=s.rows[s.index].t;hv.futureEnabled=false;hv.replayScenario=null;hv.forecastSignalPoints=[];
-  paintPatternCompareCanvas('patternCompareHistoricalCanvas',s.rows,tf,hv.index,{...indicatorPatternConfig(tf),window:hv.count},hv.inspectIndex,hv.show,hv);
- }
- $('patternCompareCurrentLabel').textContent='현재 BTC · '+SIMILAR_PATTERN_LABELS[tf]+' · '+(cv.replayScenario?.available||0)+'봉 예측';
- $('patternCompareHistoricalLabel').textContent=s.symbol+' 실제 USD · '+new Date(s.rows[s.index].t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST · '+state.match.similarity.toFixed(1)+'점';
- $('patternCompareHistoricalStatus').textContent='Yahoo · '+s.symbol+' · '+(f?.scenario.available||0)+'봉 자료 · 다른 봉은 새 검색';
- const note=$('patternCompareFoot');note.textContent='주식 거래 봉의 등락률을 BTC에 적용한 참고 시나리오이며 실제 BTC 미래 캔들이 아닙니다.';
- if(!f)$('patternManualStatus').textContent='예측 기준 BTC 캔들 또는 이후 주식 봉 부족 · 순위/기준 날짜를 다시 선택하세요.';
-}
-
 function openPatternComparison(tf,bars,matches,rank,searchWindow=60){
- if(patternComparison?.stock)closePatternComparison();
  if(!bars?.length||!$('patternCompare'))return;
  // Match ranking uses only closed candles; the current comparison
  // shows the latest live bar as the primary chart does.
@@ -10428,7 +10268,6 @@ function attachManualReference(state,ref,viewport=null){
 }
 async function loadPatternManualReference(tf,time,keepStart=false,viewport=null,slotRecall=null){
  const state=patternComparison,status=$('patternManualStatus');
- if(state?.stock){const i=state.stock.rows.findIndex(b=>b.t===time);if(i<0){status.textContent='선택 종목의 실제 봉 시작 시각을 입력하세요 · 휴장/조회 범위 밖은 선택 불가';return;}selectStockReference(state,i);return;}
  if(!state||patternManualBusy)return;
  const existingLock=state.forecastLock;
  if(existingLock&&(!state.manualReference||time!==state.manualReference.time)){status.textContent='저장 풀기 후 다른 날짜를 불러올 수 있습니다.';return;}
@@ -10537,7 +10376,6 @@ async function loadPatternManualReference(tf,time,keepStart=false,viewport=null,
 // and candle count when earlier rows are prepended.
 let patternManualExtendBusy=false,patternManualExtendAfter=0;
 async function extendPatternManualHistory(state,direction){
- if(state?.stock)return;
  const ref=state?.manualReference;
  if(!ref||patternManualBusy||patternManualExtendBusy||demo||Date.now()<Math.max(patternManualRetry,patternManualExtendAfter))return;
  const tf=ref.tf,native=historySourceTf(tf),old=ref.bars;
@@ -10631,7 +10469,6 @@ function patternLockedReplay(lock,time,tf){
 }
 function togglePatternForecastLock(){
  const state=patternComparison;if(!state||patternManualBusy)return;
- if(state.stock){const b=$('patternForecastLock'),r=b.getBoundingClientRect();openForecastSlotMenu(b,r.left,r.bottom+4,true);return;}
  if(state.forecastEditSlot&&!state.forecastLock){saveForecastSlotDraft(state,state.forecastEditSlot);return;}
  const view=state.views.current,status=$('patternManualStatus');
  if(state.forecastLock){
@@ -10669,7 +10506,6 @@ async function selectPatternHistoricalReferenceAt(canvas,x,y){
  if(!state||$('patternCompare')?.hidden||!$('patternCompareEntryModal')?.hidden||patternManualBusy)return;
  const selected=patternHistoricalCandleAt(canvas,x,y);
  if(!selected||selected.bars!==patternHistoricalData(state)||selected.tf!==patternHistoricalTf(state))return;
- if(state.stock){selectStockReference(state,selected.index);openForecastSlotMenu(canvas,x,y,true);return;}
  if(state.forecastLock){
   $('patternManualStatus').textContent='저장 풀기 후 다른 날짜를 불러올 수 있습니다.';return;
  }
@@ -10804,8 +10640,7 @@ function initPatternComparison(){
 
  $('patternCompareBlendToggle')?.addEventListener('click',()=>{
   const state=patternComparison;
-  if(state?.stock){state.forecastBlend=!state.forecastBlend;state.stock.saved=null;state.stock.cache=null;}
-  else if(state?.forecastEditSlot){
+  if(state?.forecastEditSlot){
    state.forecastBlend=!(state.forecastBlend??patternCompareBlendEnabled);state.slotDraftSaved=null;
   }else{
    patternCompareBlendEnabled=!patternCompareBlendEnabled;
@@ -10824,8 +10659,7 @@ function initPatternComparison(){
   if(!Number.isFinite(requested))return;
   const count=Math.min(PATTERN_COMPARE_MAX_FUTURE,Math.max(5,requested));
   e.target.value=String(count);
-  if(patternComparison?.stock){patternComparison.stock.saved=null;patternComparison.stock.cache=null;}
-  else if(patternComparison?.forecastEditSlot)patternComparison.slotDraftSaved=null;
+  if(patternComparison?.forecastEditSlot)patternComparison.slotDraftSaved=null;
   else{
    patternCompareFutureBars=count;
    try{localStorage.setItem(PATTERN_COMPARE_FUTURE_KEY,String(count))}catch(_){}
@@ -11928,7 +11762,6 @@ function validSharedForecastSignals(source,selected){
   Object.hasOwn(SIMILAR_PATTERN_LABELS,source.tf)&&Array.isArray(source.marks);
 }
 function sharedForecastSignalSource(selected,lock){
- if(selected?.market==='stock'||patternComparison?.stock)return selected?.forecastSignals||null;
  if(chartPeerRemote)return selected.forecastSignals||null;
  // The live comparison is authoritative, even when its source timeframe
  // changes without a new similarity search.
@@ -12097,9 +11930,8 @@ function validateChartPeerForecast(value){
  if(!v||v.version!==1||!stamp(v.time)||!stamp(v.anchor?.time)||!positive(v.anchor?.price)||
     !(v.rank===null||Number.isInteger(v.rank)&&v.rank>=1&&v.rank<=10)||
     !(v.manualStart===null||stamp(v.manualStart))||
-    !(v.market===undefined||['spot','futures','stock'].includes(v.market))||
+    !(v.market===undefined||['spot','futures'].includes(v.market))||
     !Number.isInteger(v.forecastBars)||v.forecastBars<5||v.forecastBars>PATTERN_COMPARE_MAX_FUTURE||typeof v.blend!=='boolean')return false;
- if(v.market==='stock'&&(!validStockForecastReference(v.stock)||v.stock.rows[v.stock.index].t!==v.time||f?.tf!==v.stock.tf||f?.time!==v.anchor.time||f?.scenario?.prices?.[0]!==v.anchor.price))return false;
  const source=v.forecastSignals;
  if(source!==null&&source!==undefined){
   if(source.version!==1||source.match!==v.time||!tf(source.tf)||typeof source.strategy!=='string'||source.strategy.length>32||
@@ -12183,6 +12015,7 @@ const forecastSlotRevisionCache=new Map();
 const FORECAST_SLOT_PREVIOUS_KEY='hanine-local-forecast-previous-v2-';
 const forecastSlotCache=new Map();
 const forecastLocalFallback=new Map(),forecastVaultRows=new Map();
+const retiredForecastBlocked=new Set();
 let forecastVaultReady=false,forecastVaultInit=null,forecastVaultDb=null,forecastVaultWrites=Promise.resolve(),forecastVaultError='';
 const RANK_FORECAST_SLOT=4;
 const forecastSlotNumbers=[1,2,3,RANK_FORECAST_SLOT];
@@ -12230,6 +12063,7 @@ function forecastRecordAt(key){
 function localForecastRevision(v){return validForecastSlotRevision(v?._syncRevision)?v._syncRevision:[1,hanineWindowsHost()&&document.documentElement.id==='hanine-windows'?0:1];}
 function readForecastSlot(n){
  if(!forecastSlotNumbers.includes(n))return null;
+ if(retiredForecastBlocked.has(n))return null;
  if(!forecastSlotCache.has(n)){
   forecastSlotRevisionCache.delete(n);
   const record=forecastRecordAt(FORECAST_SLOT_KEY+n)||forecastLocalFallback.get(n)||(!forecastVaultReady?forecastRecordAt(FORECAST_LEGACY_KEY+n):null);
@@ -12276,15 +12110,42 @@ function forecastPrevious(n){
  const candidates=[forecastRecordAt(FORECAST_SLOT_PREVIOUS_KEY+n),...(forecastVaultRows.get(n)?.history||[]),forecastRecordAt(FORECAST_LEGACY_PREVIOUS_KEY+n)];
  return candidates.filter(v=>validateForecastSlot(v)&&v.snapshot&&JSON.stringify(v.snapshot)!==JSON.stringify(current)).sort((a,b)=>localForecastRevision(b)[0]-localForecastRevision(a)[0])[0]||null;
 }
+// Compatibility for records saved during the retired cross-market feature.
+// This does not enable, render, restore or fetch any non-BTC forecast.
+function retiredForecastRecord(v){return v?.snapshot?.selection?.market==='stock';}
+function retiredForecastLocal(n){
+ const records=[];
+ for(const prefix of [FORECAST_SLOT_KEY,FORECAST_SLOT_PREVIOUS_KEY,FORECAST_LEGACY_KEY,FORECAST_LEGACY_PREVIOUS_KEY]){
+  const key=prefix+n;
+  try{const raw=localStorage.getItem(key);if(raw&&retiredForecastRecord(JSON.parse(unpackForecastRecord(raw))))records.push({key,raw});}catch(_){}
+ }
+ return records;
+}
+async function archiveRetiredForecast(n,records,row){
+ const db=await openForecastVault();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('slots','readwrite'),store=tx.objectStore('slots');
+  store.put({n:'retired-forecast-'+n+'-'+Date.now(),records,row:row||null,archivedAt:Date.now()});
+  tx.oncomplete=()=>resolve(true);tx.onabort=()=>reject(tx.error||Error('이전 예측 보관 실패'));tx.onerror=()=>{};
+ });
+}
 function initForecastVault(){
  if(forecastVaultInit)return forecastVaultInit;
  forecastVaultInit=(async()=>{
-  try{for(const row of await readForecastVault())if(forecastSlotNumbers.includes(row.n)&&validateForecastSlot(row.current))forecastVaultRows.set(row.n,row);}
+  const originalRows=new Map();
+  try{for(const row of await readForecastVault())if(forecastSlotNumbers.includes(row.n)){originalRows.set(row.n,row);if(validateForecastSlot(row.current))forecastVaultRows.set(row.n,row);}}
   catch(e){forecastVaultError=String(e?.message||e);}
   for(const n of forecastSlotNumbers){
+   const retired=retiredForecastLocal(n),original=originalRows.get(n);
+   const retiredCurrent=retired.some(v=>v.key===FORECAST_SLOT_KEY+n||v.key===FORECAST_LEGACY_KEY+n)||retiredForecastRecord(original?.current);
+   if(retired.length||retiredForecastRecord(original?.current)||original?.history?.some(retiredForecastRecord)){
+    try{await archiveRetiredForecast(n,retired,original);}
+    catch(e){retiredForecastBlocked.add(n);forecastVaultError='이전 예측 보관 실패 · 해당 슬롯 원본 유지';continue;}
+    if(original&&!validateForecastSlot(original.current))forecastVaultRows.set(n,{n,current:emptyForecastSlot,history:(original.history||[]).filter(validateForecastSlot)});
+   }
    const primary=forecastRecordAt(FORECAST_SLOT_KEY+n),backup=forecastVaultRows.get(n)?.current;
    // Empty slots are also recorded so an old app cannot resurrect one.
-   const selected=primary||backup||forecastRecordAt(FORECAST_LEGACY_KEY+n)||emptyForecastSlot;
+   const selected=primary||(retiredCurrent?emptyForecastSlot:(backup||forecastRecordAt(FORECAST_LEGACY_KEY+n)))||emptyForecastSlot;
    const record={...selected,_syncRevision:localForecastRevision(selected)};
    if(!primary){
     try{writeForecastRecord(FORECAST_SLOT_KEY+n,record);forecastLocalFallback.delete(n);}
@@ -12359,7 +12220,7 @@ function refreshForecastSlotChecks(){
   for(const id of ['forecastSlotCheck'+n,'expandedForecastCheck'+n]){
    const input=$(id);if(!input)continue;
    input.checked=!!(v?.snapshot&&v.enabled);input.disabled=!v?.snapshot;
-   input.parentElement.title=v?.snapshot?(v.snapshot.selection.stock?.symbol?v.snapshot.selection.stock.symbol+' · ':'')+new Date(v.snapshot.selection.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST · 저장한 '+forecastSlotName(n):forecastSlotName(n)+' 미저장';
+   input.parentElement.title=v?.snapshot?new Date(v.snapshot.selection.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST · 저장한 '+forecastSlotName(n):forecastSlotName(n)+' 미저장';
   }
  }
 }
@@ -12429,8 +12290,6 @@ async function recallPatternForecastSlot(n){
  if(!forecastSlotNumbers.includes(n)||!state||$('patternCompare')?.hidden||!$('patternCompareEntryModal')?.hidden||
     patternManualBusy||state.forecastLock)return;
  closeForecastSlotMenu();
- if(snapshot?.selection?.market==='stock'){recallStockForecast(snapshot,n);return;}
- if(state.stock){$('patternManualStatus').textContent='BTC 저장본은 기존 BTC 유사비교에서 불러오세요.';return;}
  if(!Number.isFinite(time)){
   if(n===RANK_FORECAST_SLOT){
    selectRankForecast(state.rank);
@@ -12482,6 +12341,7 @@ function readForecastSlotRevision(n){
 function applyForecastSlot(n,value,remoteRevision=null){
  if(remoteRevision!==null)return false;
  if(!forecastVaultReady)throw Error('기기 저장본 확인 중 · 다시 시도하세요');
+ if(retiredForecastBlocked.has(n))throw Error('이전 예측 원본 보호 중 · 보관 확인 후 다시 시도하세요');
  if(!forecastSlotNumbers.includes(n)||!validateForecastSlot(value))throw Error('저장한 미래예측 형식 오류');
  const clone=JSON.parse(JSON.stringify(value));delete clone._syncRevision;
  forecastSlotCache.delete(n);forecastSlotRevisionCache.delete(n);
@@ -12515,7 +12375,6 @@ function initForecastSlotChecks(){
 }
 function snapshotForecastSlot(state){
  if(!state||state!==patternComparison||patternManualBusy)return null;
- if(state.stock)return stockForecastSnapshot(state);
  const time=patternHistoricalMatchTime(state),tf=patternDisplayTf(state),source=patternDisplayBars(state);
  if(!Number.isFinite(time)||!source?.length)return null;
  const recalled=matchingSlotDraftSnapshot(state,tf);
@@ -12634,7 +12493,6 @@ function mainNativeForecastState(selection,original){
 function mainNativeForecast(selection,original,bars,tf){
  if(!selection||!bars?.length)return null;
  if(original?.tf===tf)return original;
- if(selection.market==='stock')return null; // never replace a stock reference with BTC history
  // Demo must not trigger historical market requests.
  if(demo)return null;
  const state=mainNativeForecastState(selection,original);
@@ -12677,7 +12535,6 @@ function mainForecastStatus(selection,original,lock,tf,tail){
   return end<=tail?'예측 기간 종료':'';
  }
  if(original?.tf===tf)return '';
- if(selection.market==='stock')return selection.stock.symbol+' · 원본 '+(SIMILAR_PATTERN_LABELS[original?.tf]||original?.tf)+'에서 표시';
  if(demo)return '모의 시세 · 예측 조회 안 함';
  const state=mainNativeForecastState(selection,original);
  const market=tf==='1s'?'spot':tf==='30s'?'futures':patternManualMarket(tf,selection.time);
@@ -14901,7 +14758,6 @@ function readLastView(){
 }
 function persistLockedComparison(force=false,automatic=false){
  const state=patternComparison;
- if(state?.stock)return false;
  if(automatic&&state?.forecastEditSlot)return true;if(!(automatic?state?.matches?.length:state?.forecastLock)||$('patternCompare')?.hidden)return false;
  if(!force&&Date.now()-lastLockScreenWrite<5000)return true;
  try{
@@ -14957,7 +14813,6 @@ function lastComparisonSnapshot(){
   matches,views,seen:(()=>{const saved=readAutomaticComparison()?.comparison;return saved?.tf===state.tf&&indicatorPatternConfig(saved.tf,saved.searchWindow).window===state.config.window?saved.seen:matches.map(m=>m.at);})()};
 }
 function saveLastVisibleScreen(force=false){
- if(patternComparison?.stock)return;
  if(restoringLastView||patternComparison?.forecastEditSlot&&!$('patternCompare')?.hidden)return;
  if(patternComparison?.forecastLock&&!$('patternCompare')?.hidden){persistLockedComparison(force);return;}
  const now=Date.now();
@@ -18996,4 +18851,4 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  win.addEventListener('resize',redraw);win.addEventListener('pagehide',()=>{clearInterval(refresh);miniGeneration++;miniHistory.clear();for(const canvas of root.querySelectorAll('canvas')){canvas.width=1;canvas.height=1;}if(popup===win)popup=null;});refresh=setInterval(redraw,1000);redraw();
  };
 })();
-</script><script src="./stock-pattern-compare.js?v=20261216-2"></script></body></html>
+</script></body></html>
