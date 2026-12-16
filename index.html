@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-dominance-window-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-dominance-history-fix"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -18873,14 +18873,29 @@ let popup=null,stop=null;
 const validBar=b=>b&&Number.isSafeInteger(b.t)&&b.t>0&&[b.o,b.h,b.l,b.c].every(v=>Number.isFinite(v)&&v>0&&v<=100)&&b.l<=Math.min(b.o,b.c)&&b.h>=Math.max(b.o,b.c)&&b.h>=b.l;
 const validPoint=x=>x&&Number.isSafeInteger(x.t)&&x.t>0&&Number.isFinite(x.p)&&x.p>0&&x.p<=100;
 function merge(a,b,valid=validBar){const m=new Map();for(const v of [...a,...b])if(valid(v))m.set(v.t,v);return [...m.values()].sort((x,y)=>x.t-y.t).slice(-MAX)}
+// Providers can report bucket time in seconds, milliseconds or ISO format.
+function marketTime(v){
+ if(v==null||v==='')return NaN;
+ const n=Number(v);
+ return Number.isFinite(n)?Math.round(n<1e11?n*1000:n):Date.parse(v);
+}
 function parseHistory(raw,metric,step,now=Date.now()){
- const d=raw?.data;if(d?.metricType!==metric||d.granularity!==(step===H?'hourly':'daily')||!Array.isArray(d.ohlc))throw Error('데이터 제공 형식 불일치');
- const rows=d.ohlc.filter(b=>b&&[b.timestamp,b.open,b.high,b.low,b.close].every(x=>x!=null&&x!=='')).map(b=>({t:Number(b.timestamp)*1000,o:Number(b.open),h:Number(b.high),l:Number(b.low),c:Number(b.close),v:null}));
- const ok=b=>Number.isSafeInteger(b.t)&&b.t>0&&b.t<=now&&b.t%step===0&&(metric==='btc_dominance'?validBar(b):[b.o,b.h,b.l,b.c].every(x=>Number.isFinite(x)&&x>=0)&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c));
- const out=merge([],rows,ok);if(!out.length)throw Error('유효한 과거 데이터 없음');return out;
+ const d=raw?.data;if(d?.metricType!==metric||d.granularity!==(step===H?'hourly':'daily')||!Array.isArray(d.ohlc))throw Error('OHLC 응답 형식 불일치');
+ const rows=d.ohlc.filter(b=>b&&[b.timestamp,b.open,b.high,b.low,b.close].every(x=>x!=null&&x!=='')).map(b=>({t:marketTime(b.timestamp),o:Number(b.open),h:Number(b.high),l:Number(b.low),c:Number(b.close),v:null}));
+ const ok=b=>Number.isSafeInteger(b.t)&&b.t>0&&b.t<=now+60000&&(metric==='btc_dominance'?validBar(b):[b.o,b.h,b.l,b.c].every(x=>Number.isFinite(x)&&x>=0)&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c));
+ const observed=merge([],rows,ok),out=aggregate(observed,step,step);
+ if(!out.length)throw Error('과거 OHLC 없음 (응답 '+d.ohlc.length+'개 / 유효 '+observed.length+'개)');
+ return out;
+}
+function parseSamples(raw,metric,now=Date.now()){
+ const d=raw?.data;if(d?.metricType!==metric||!Array.isArray(d.history))throw Error('과거 관측 응답 형식 불일치');
+ const valid=x=>Number.isSafeInteger(x.t)&&x.t>0&&x.t<=now+60000&&Number.isFinite(x.p)&&x.p>=0&&(metric!=='btc_dominance'||x.p>0&&x.p<=100);
+ const rows=d.history.filter(b=>b&&b.value!=null&&b.value!=='').map(b=>({t:marketTime(b.timestamp),p:Number(b.value),v:null}));
+ const out=merge([],rows,valid);if(!out.length)throw Error('과거 관측값 없음 (응답 '+d.history.length+'개)');
+ return out;
 }
 function snapshot(raw,now=Date.now()){
- const t=Number(raw?.last_updated)*1000,p=Number(raw?.bitcoin_dominance_percentage),v=raw?.volume_24h_usd==null?NaN:Number(raw.volume_24h_usd);
+ const t=marketTime(raw?.last_updated),p=Number(raw?.bitcoin_dominance_percentage),v=raw?.volume_24h_usd==null?NaN:Number(raw.volume_24h_usd);
  if(!Number.isSafeInteger(t)||t<=0||t>now+60000||!Number.isFinite(p)||p<=0||p>100)throw Error('현재 도미넌스 응답 형식 오류');
  return {t,p,v:Number.isFinite(v)&&v>=0?v:null};
 }
@@ -18894,7 +18909,7 @@ function aggregate(rows,step,base,points=false){
  return [...map.values()].filter(b=>points||b.n>=step/base).sort((a,b)=>a.t-b.t);
 }
 function readCache(){
- try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return {hour:merge([],Array.isArray(x?.hour)?x.hour:[]),day:merge([],Array.isArray(x?.day)?x.day:[]),points:merge([],Array.isArray(x?.points)?x.points:[],validPoint)}}catch(_){return {hour:[],day:[],points:[]}}
+ try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return {hour:merge([],Array.isArray(x?.hour)?x.hour:[]),day:merge([],Array.isArray(x?.day)?x.day:[]),points:merge([],Array.isArray(x?.points)?x.points:[],validPoint),hourSamples:merge([],Array.isArray(x?.hourSamples)?x.hourSamples:[],validPoint),daySamples:merge([],Array.isArray(x?.daySamples)?x.daySamples:[],validPoint)}}catch(_){return {hour:[],day:[],points:[],hourSamples:[],daySamples:[]}}
 }
 function open(){
  if(popup&&!popup.closed){popup.focus();return}
@@ -18916,9 +18931,10 @@ function open(){
  const info=(t)=>{const n=el('div',doc.body,t);n.className='dom-info';return n};
  const status=info('데이터 조회 준비 중');status.setAttribute('role','status');const caption=info(''),inspectText=info('마우스 휠 확대·축소 / 드래그 과거 이동');
  const main=el('main',doc.body),canvas=el('canvas',main);canvas.setAttribute('aria-label','BTC 시가총액 비중 차트');
+ const fallback=el('a',head,'BTC.D 원본 차트 열기');fallback.href='https://kr.tradingview.com/symbols/BTC.D/';fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.hidden=true;
  const footer=el('footer',doc.body,'읽기 전용 · BTCUSDT 주문/미래예측과 독립 · 거래액은 24시간 누적 스냅샷 (봉별 거래량 아님) · ');
  for(const [name,url] of [['Powered by Bitcompare','https://bitcompare.net'],[' · CoinPaprika','https://coinpaprika.com']]){const a=el('a',footer,name);a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
- let cache=readCache(),bars=[],end=0,count=120,follow=true,inspect=null,drag=null,closed=false,generation=0,inflight=null,timer=0,backoff=0,nextAllowed=0;
+ let cache=readCache(),bars=[],dataKind='',end=0,count=120,follow=true,inspect=null,drag=null,closed=false,generation=0,inflight=null,timer=0,backoff=0,nextAllowed=0;
  const view={dominanceCanvas:canvas,indicators,futureEnabled:false,priceZoom:1,pricePan:0};
  const fmt=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
  function save(){try{localStorage.setItem(KEY,JSON.stringify(cache))}catch(_){status.textContent+=' · 관측 기록 저장 실패'}}
@@ -18931,18 +18947,25 @@ function open(){
  const baseKey=()=>['1d','1w'].includes(frame.value)?'day':'hour';
  function rebuild(keep=true){
   const old=bars[end]?.t,step=frames[frame.value];
-  if(source.value==='history'){const key=baseKey(),base=key==='day'?D:H;bars=step===base?cache[key].slice():aggregate(cache[key],step,base)}
-  else bars=aggregate(cache.points,step,0,true);
+  if(source.value==='history'){
+   const key=baseKey(),base=key==='day'?D:H;
+   const actual=step===base?cache[key].slice():aggregate(cache[key],step,base);
+   const sampled=aggregate(cache[key+'Samples'],step,0,true);
+   // Never mix two providers or substitute observed points for true OHLC.
+   if(actual.length>=2||actual.length&&actual.length>=sampled.length){bars=actual;dataKind='제공 OHLC'}
+   else{bars=sampled;dataKind='Bitcompare 과거 관측값 OHLC (봉 내부 전체 움직임 아님)'}
+  }else{bars=aggregate(cache.points,step,0,true);dataKind='CoinPaprika 관측값 OHLC (봉 내부 전체 움직임 아님)'}
+  fallback.hidden=bars.length>=2;
   if(!keep||follow||!old)end=bars.length-1;else{const i=bars.findIndex(b=>b.t>=old);end=i<0?bars.length-1:i}
   inspect=null;render();
  }
  function render(){
   if(closed||doc.hidden)return;
-  if(!bars.length){price.textContent='—';caption.textContent='확인된 캔들 없음 · 조회 중 또는 제공 제한';const r=canvas.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height),ctx=resetChartCanvas(canvas,w,h,chartRenderRatio(canvas,w,h));if(ctx){ctx.fillStyle='#080f19';ctx.fillRect(0,0,w,h);ctx.fillStyle='#aabbd0';ctx.font='14px system-ui';ctx.fillText('도미넌스 데이터 확보 대기',16,30)}return}
+  if(!bars.length){inspectText.textContent='마우스 휠 확대·축소 / 드래그 과거 이동';price.textContent='—';caption.textContent='확인된 캔들 없음 · 조회 중 또는 제공 제한';const r=canvas.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height),ctx=resetChartCanvas(canvas,w,h,chartRenderRatio(canvas,w,h));if(ctx){ctx.fillStyle='#080f19';ctx.fillRect(0,0,w,h);ctx.fillStyle='#aabbd0';ctx.font='14px system-ui';ctx.fillText('도미넌스 데이터 확보 대기',16,30)}return}
   end=Math.max(0,Math.min(bars.length-1,end));const n=Math.min(count,end+1),last=bars.at(-1);
   price.textContent=last.c.toFixed(3)+'%';
   const gaps=bars.some((b,i)=>i&&b.t-bars[i-1].t!==frames[frame.value]);
-  caption.textContent='최근 봉 '+fmt(last.t)+' KST · '+bars.length.toLocaleString()+'봉 · '+(source.value==='live'?'관측값 OHLC (전체 봉 움직임 아님)':'제공 OHLC')+(gaps?' · 미수집 시간 공백 있음':'')+(end+1<200?' · 장기 이평 자료 부족':'')+(bars.every(b=>!Number.isFinite(b.v))?' · 거래액 미확보':'');
+  caption.textContent='최근 봉 '+fmt(last.t)+' KST · '+bars.length.toLocaleString()+'봉 · '+dataKind+(gaps?' · 미수집 시간 공백 있음':'')+(end+1<200?' · 장기 이평 자료 부족':'')+(bars.every(b=>!Number.isFinite(b.v))?' · 거래액 미확보':'');
   paintPatternCompareCanvas('dominanceCanvas',bars,frame.value,end,{window:n,bb:20,rmiLength:14,rmiMomentum:5,disparity:[20,50,200]},inspect,null,view);
  }
  function zoom(f,frac){if(!bars.length)return;const n=Math.min(count,end+1),anchor=end-n+1+frac*Math.max(0,n-1),next=Math.max(8,Math.min(600,Math.round(count*f)));count=next;end=Math.max(Math.min(next-1,bars.length-1),Math.min(bars.length-1,Math.round(anchor+(1-frac)*(next-1))));follow=end===bars.length-1;inspect=null;render()}
@@ -18955,19 +18978,46 @@ function open(){
  async function refresh(){
   if(closed||doc.hidden||inflight||Date.now()<backoff||Date.now()<nextAllowed)return;
   const token=++generation,mode=source.value,key=baseKey(),step=key==='day'?D:H,ctl=new AbortController();inflight=ctl;nextAllowed=Date.now()+(mode==='history'?600000:300000);
-  const deadline=setTimeout(()=>ctl.abort(),20000);status.textContent='도미넌스 데이터 조회 중…';
+  const deadline=setTimeout(()=>ctl.abort(),45000);status.textContent='도미넌스 데이터 조회 중…';
   try{
    if(mode==='history'){
-    const base='https://api.bitcompare.net/api/v1/global-stats/metrics/ohlc/',period=key==='day'?'30d':'7d';
-    const [dom,vol]=await Promise.allSettled([get(base+'btc_dominance?period='+period,ctl.signal),get(base+'total_volume_24h?period='+period,ctl.signal)]);
-    if(dom.status!=='fulfilled')throw dom.reason;
-    const data=parseHistory(dom.value,'btc_dominance',step);let volumes=new Map();
-    if(vol.status==='fulfilled')try{volumes=new Map(parseHistory(vol.value,'total_volume_24h',step).map(b=>[b.t,b.c]))}catch(_){}
+    const base='https://api.bitcompare.net/api/v1/global-stats/metrics/',period=key==='day'?'30d':'7d';
+    let data=[],volumes=new Map(),why='';
+    try{
+     const [dom,vol]=await Promise.allSettled([get(base+'ohlc/btc_dominance?period='+period,ctl.signal),get(base+'ohlc/total_volume_24h?period='+period,ctl.signal)]);
+     if(dom.status!=='fulfilled')throw dom.reason;
+     data=parseHistory(dom.value,'btc_dominance',step);
+     if(vol.status==='fulfilled')try{volumes=new Map(parseHistory(vol.value,'total_volume_24h',step).map(b=>[b.t,b.c]))}catch(_){}
+     if(closed||generation!==token)return;
+     const old=new Map(cache[key].map(b=>[b.t,b.v]));
+     cache[key]=merge(cache[key],data.map(b=>({...b,v:volumes.get(b.t)??old.get(b.t)??null})));
+    }catch(e){why=String(e.message||e)}
     if(closed||generation!==token)return;
-    const old=new Map(cache[key].map(b=>[b.t,b.v]));cache[key]=merge(cache[key],data.map(b=>({...b,v:volumes.get(b.t)??old.get(b.t)??null})));
+    const available=frames[frame.value]===step?cache[key].length:aggregate(cache[key],frames[frame.value],step).length;
+    if(available<2&&Date.now()>=backoff&&!ctl.signal.aborted){
+     try{
+      const [dom,vol]=await Promise.allSettled([get(base+'history/btc_dominance?period='+period,ctl.signal),get(base+'history/total_volume_24h?period='+period,ctl.signal)]);
+      if(dom.status!=='fulfilled')throw dom.reason;
+      const points=parseSamples(dom.value,'btc_dominance');
+      let values=new Map();if(vol.status==='fulfilled')try{values=new Map(parseSamples(vol.value,'total_volume_24h').map(x=>[bucket(x.t,step),x.p]))}catch(_){}
+      if(closed||generation!==token)return;
+      cache[key+'Samples']=merge(cache[key+'Samples'],points.map(x=>({...x,v:values.get(bucket(x.t,step))??null})),validPoint);
+     }catch(e){why+=(why?' / ':'')+String(e.message||e)}
+    }
+    if(closed||generation!==token)return;
+    // If neither history endpoint provides any data, switch explicitly to
+    // the already-supported public current snapshot source; keep caches apart.
+    if(!cache[key].length&&!cache[key+'Samples'].length){
+     if(Date.now()<backoff||ctl.signal.aborted)throw Error(why||'과거 제공 제한');
+     const x=snapshot(await get('https://api.coinpaprika.com/v1/global',ctl.signal));
+     if(closed||generation!==token)return;
+     cache.points=merge(cache.points,[x],validPoint);
+     source.value='live';choices();status.textContent='과거 조회 실패 ('+(why||'자료 부족')+') · CoinPaprika 관측 모드 자동 전환 · 과거 원본은 상단 BTC.D 링크에서 확인';
+     nextAllowed=Date.now()+300000;save();rebuild(false);return;
+    }
    }else{const x=snapshot(await get('https://api.coinpaprika.com/v1/global',ctl.signal));if(closed||generation!==token)return;cache.points=merge(cache.points,[x],validPoint)}
-   status.textContent='조회 완료 '+fmt(Date.now())+' KST · '+(mode==='history'?'10분':'5분')+' 간격 · 제공자 갱신 시각 기준';save();rebuild();
-  }catch(e){if(!closed&&generation===token){status.textContent='데이터 조회 실패 · '+(e.name==='AbortError'?'시간 초과':String(e.message||e))+' · 기존 확인 데이터만 표시'+(mode==='history'?' · 실시간 관측 모드 선택 가능':'');render()}}
+   save();rebuild();status.textContent='조회 완료 '+fmt(Date.now())+' KST · '+dataKind+' · '+(mode==='history'?'10분':'5분')+' 간격 · 제공자 갱신 시각 기준'+(bars.length<2?' · 이력 부족, 상단 BTC.D 원본 차트 확인 가능':'');
+  }catch(e){if(!closed&&generation===token){status.textContent='데이터 조회 실패 · '+(e.name==='AbortError'?'시간 초과':String(e.message||e))+' · 기존 확인 데이터만 표시'+(mode==='history'?' · 실시간 관측 모드 선택 가능':'');fallback.hidden=false;render()}}
   finally{clearTimeout(deadline);if(inflight===ctl)inflight=null}
  }
  function change(rebuildChoices){generation++;if(inflight){inflight.abort();inflight=null}nextAllowed=0;follow=true;count=120;if(rebuildChoices)choices();rebuild(false);void refresh()}
