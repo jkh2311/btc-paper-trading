@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-btc-only-compare-v2"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-dominance-window-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2147,7 +2147,7 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
  </section>
 <div class="chart-panel"><button id="chartCrosshairPriceTap" type="button" hidden aria-label="선택한 차트 가격으로 예약 진입 설정"></button><button id="dailyHistoryJump" type="button" title="일봉 2017년 과거 기록 / 최신으로 이동">⟵ 2017</button><button id="intradayHistoryJump" type="button" title="선택한 시간봉의 과거 기록 / 최신으로 이동">⟵ 과거</button><button id="thirtyOlderHistory" type="button" hidden title="현재 과거 기록보다 이전 7일의 실제 선물 체결 데이터 조회">이전 7일 불러오기</button><div id="combinedChart"><div id="forecastSlotChecks" role="group" aria-label="저장한 미래예측 표시"><label data-slot="1"><input type="checkbox" id="forecastSlotCheck1">미래예측 1</label><label data-slot="2"><input type="checkbox" id="forecastSlotCheck2">미래예측 2</label><label data-slot="3"><input type="checkbox" id="forecastSlotCheck3">미래예측 3</label><label data-slot="4"><input type="checkbox" id="forecastSlotCheck4">순위예측</label></div><div id="chartDrawingMenu" class="chart-drawing-menu" hidden role="group" aria-label="차트 그리기 메뉴"></div><canvas id="chart"></canvas><div id="chartTimeAxisRow"><div id="chartTimeAxis" role="img" aria-label="차트 시간 눈금 · 한국시간"></div><div id="chartIndicatorsDock"><select id="candleDimensionMode" aria-label="캔들 입체 표시 방식">
 <option value="2d">2D</option><option value="6d">6D 입체</option>
-</select><button id="dualChartToggle" type="button" aria-pressed="false">2분할 차트</button><button id="chartIndicatorToggle" type="button" aria-expanded="false" aria-controls="chartIndicatorMenu" aria-label="차트 지표 표시 설정">⚙ 지표</button><div id="chartIndicatorMenu" hidden role="group" aria-label="차트 지표 표시 선택"><strong>차트 지표 표시</strong><label><input type="checkbox" data-chart-indicator="ma5" checked>5 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma10" checked>10 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma20" checked>20 이동평균선 · 연두색</label><label><input type="checkbox" data-chart-indicator="ma40" checked>40 이동평균선 · 흰색</label><label><input type="checkbox" data-chart-indicator="ma60" checked>60 이동평균선 · 파랑</label><label><input type="checkbox" data-chart-indicator="ma90" checked>90 이동평균선 · 하늘색</label><label><input type="checkbox" data-chart-indicator="ma120" checked>120 이동평균선 · 빨강</label><label><input type="checkbox" data-chart-indicator="ma160" checked>160 이동평균선 · 보라</label><label><input type="checkbox" data-chart-indicator="ma200" checked>200 이동평균선 · 주황</label><label><input type="checkbox" data-chart-indicator="bb" checked>볼린저밴드</label><label><input type="checkbox" data-chart-indicator="weekendBoxes" checked>주말 박스 표시 (토·일 · 한국시간)</label><label><input type="checkbox" data-chart-indicator="bbForecast">미래 볼린저밴드 예상 · 상단/중심/하단 점선</label>
+</select><button id="dualChartToggle" type="button" aria-pressed="false">2분할 차트</button><button id="chartIndicatorToggle" type="button" aria-expanded="false" aria-controls="chartIndicatorMenu" aria-label="차트 지표 표시 설정">⚙ 지표</button><div id="chartIndicatorMenu" hidden role="group" aria-label="차트 지표 표시 선택"><strong>차트 지표 표시</strong><label><input type="checkbox" id="dominanceChartToggle">도미넌스 차트 보기 (독립창)</label><label><input type="checkbox" data-chart-indicator="ma5" checked>5 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma10" checked>10 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma20" checked>20 이동평균선 · 연두색</label><label><input type="checkbox" data-chart-indicator="ma40" checked>40 이동평균선 · 흰색</label><label><input type="checkbox" data-chart-indicator="ma60" checked>60 이동평균선 · 파랑</label><label><input type="checkbox" data-chart-indicator="ma90" checked>90 이동평균선 · 하늘색</label><label><input type="checkbox" data-chart-indicator="ma120" checked>120 이동평균선 · 빨강</label><label><input type="checkbox" data-chart-indicator="ma160" checked>160 이동평균선 · 보라</label><label><input type="checkbox" data-chart-indicator="ma200" checked>200 이동평균선 · 주황</label><label><input type="checkbox" data-chart-indicator="bb" checked>볼린저밴드</label><label><input type="checkbox" data-chart-indicator="weekendBoxes" checked>주말 박스 표시 (토·일 · 한국시간)</label><label><input type="checkbox" data-chart-indicator="bbForecast">미래 볼린저밴드 예상 · 상단/중심/하단 점선</label>
 <label><input id="dailyConvergenceToggle" type="checkbox">일봉 볼밴 수렴 예측 · 3가지 경로 ON/OFF</label>
 <div id="dailyConvergenceStatus" class="ma-forecast-hint" style="white-space:pre-wrap;line-height:1.6;padding:4px 0 10px 24px" role="status">기본 OFF · 일봉에서 켜면 과거 유사 패턴 분석 결과를 표시해요</div><label><input type="checkbox" data-chart-indicator="fib" checked>오토 피보나치</label><label><input type="checkbox" data-chart-indicator="maForecast">미래 예상 이평선 · 최근 추세 점선 (20·40·60·90·120·160·200)</label>
 <div class="ma-forecast-horizon">
@@ -8295,7 +8295,10 @@ function drawPatternComparisonLivePrice(ctx,quote,Y,left,pw,pt,pb,width,right,in
  return true;
 }
 function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,visibleIndicators=null,priceView=null){
- const canvas=$(id);if(!chartCanvasVisible(canvas))return;
+ const dominance=!!priceView?.dominanceCanvas;
+ const canvas=dominance?priceView.dominanceCanvas:$(id);if(!chartCanvasVisible(canvas))return;
+ const indicators=dominance?priceView.indicators:chartIndicators;
+ const axisValue=v=>dominance?v.toFixed(3)+'%':v.toLocaleString('en-US',{maximumFractionDigits:1});
  // Record hit geometry from the actual painted historical candles.
  canvas.patternHistoricalHit=null;canvas.patternReferenceHit=null;canvas.patternDrawingGeometry=null;
  const rect=canvas.getBoundingClientRect(),width=Math.max(260,Math.floor(rect.width)),height=Math.max(240,Math.floor(rect.height)),dpr=chartRenderRatio(canvas,width,height);
@@ -8307,12 +8310,12 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   {...config,window:config.window+pastReveal}:config);
  if(!row){ctx.fillStyle='#e8efff';ctx.fillText('차트 데이터 부족',12,22);return}
  const {visible,ma,maPeriods,bb,rmi,disp,working,offset}=row,n=visible.length;
- const show={...(visibleIndicators||{}),bb:chartIndicators.bb!==false,rmi:chartIndicators.rmi!==false,disparity:chartIndicators.disparity!==false};
- const maVisible=period=>chartIndicators['ma'+period]!==false;
+ const show={...(visibleIndicators||{}),bb:indicators.bb!==false,rmi:indicators.rmi!==false,disparity:indicators.disparity!==false};
+ const maVisible=period=>indicators['ma'+period]!==false;
  const left=6,right=70,pw=width-right-left,pt=7,pb=Math.round(height*.61),volB=Math.round(height*.70),rt=volB+12,rb=Math.round(height*.84),dt=rb+12,db=height-19;
  // Historical candles use a frozen past-only snapshot. The separate
  // continuation is actual post-match history, never today's candles.
- const futureEnabled=priceView?.futureEnabled===true;
+ const futureEnabled=!dominance&&priceView?.futureEnabled===true;
  const futureShift=futureEnabled?Math.max(0,Math.floor(priceView?.futureShift||0)):0;
  // The native viewport keeps a stable candle width while swiping into
  // empty future slots; never clamp the right edge to the last real bar.
@@ -8335,7 +8338,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  // subsequent market closes, rather than the main chart's independent
  // forward model (which remains untouched).
  const scenario=futureEnabled&&!(id==='patternCompareCurrentCanvas'&&patternComparison?.forecastDisplayHidden)?priceView?.replayScenario:null;
- const dualLayers=priceView?.dualLayers||[];
+ const dualLayers=dominance?[]:(priceView?.dualLayers||[]);
  const dualPoints=dualLayers.map(({lock,slot})=>({lock,slot,points:sharedForecastPoints(lock,bars,tf,index-n+1+futureShift,pw/slots,pw)}));
  // Comparison future overlay uses the original seven forecast averages.
  // Legacy saved scenarios, interval conversion and 5:5 may still contain
@@ -8343,7 +8346,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  // without changing real candles, shared forecast data or the main chart.
  const projectedMa=(scenario?.ma||[]).filter(line=>line&&maVisible(Number(line.period))&&MA_FORECAST_PERIODS.some(([period])=>period===Number(line.period)));
  const projectedBb=show.bb&&scenario?.bb?.length?{values:scenario.bb}:null;
- const projectedFib=chartIndicators.fib&&scenario?.prices?.length?
+ const projectedFib=indicators.fib&&scenario?.prices?.length?
   (scenario.locked?scenario.frozenFib:patternCompareProjectedFibLevels(bars.slice(Math.max(0,index-264),index+1),scenario.prices)):null;
  let low=Infinity,high=-Infinity;
  for(let i=0;i<n;i++){
@@ -8404,7 +8407,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  if(id==='patternCompareCurrentCanvas')canvas.patternDrawingGeometry={bars,tf,index,left,pw,top:pt,bottom:pb,lo:low,hi:high,width,height,first:index-n+1+futureShift,slots};
  ctx.save();ctx.beginPath();ctx.rect(left,pt,pw,pb-pt);ctx.clip();
  // Use the shared KST weekend highlighting behind the candles.
- if(chartIndicators.weekendBoxes!==false&&WEEKEND_MARK_TFS.has(tf)){
+ if(indicators.weekendBoxes!==false&&WEEKEND_MARK_TFS.has(tf)){
   const pcCurrent=id==='patternCompareCurrentCanvas'&&document.documentElement.id==='hanine-windows';
   const firstSlot=pcCurrent?futureShift:0;
   const endSlot=pcCurrent&&futureEnabled?Math.ceil(firstSlot+slots):n;
@@ -8426,7 +8429,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   trace(bb.map(v=>v?.[key]??null),color,Y,pt,pb);
  }
  // Main chart uses the same Fibonacci price zones when enabled.
- if(chartIndicators.fib&&typeof drawAutoFibChannel==='function'){
+ if(indicators.fib&&typeof drawAutoFibChannel==='function'){
   ctx.save();ctx.translate(left,0);
   // Shift with the same future pan used by candles and all MA/BB lines.
   drawAutoFibChannel(ctx,working,offset,working.length,
@@ -8524,7 +8527,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   ctx.restore();
  }
  if(priceView?.dualLayers)canvas.dualGeometry={first:index-n+1+futureShift,slots,left,pw,top:pt,bottom:pb,low,high};
- drawPatternCompareSignals(ctx,bars,tf,index-n+1,index+1,X,Y,left,left+pw,pt,pb);
+ if(!dominance)drawPatternCompareSignals(ctx,bars,tf,index-n+1,index+1,X,Y,left,left+pw,pt,pb);
  if(futureEnabled&&scenario)
   drawPatternForecastSignals(ctx,priceView?.forecastSignalPoints,
    k=>X(n-1)+k*pw/slots,Y,left,left+pw,pt,pb,
@@ -8536,6 +8539,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   ...futureActual.map(b=>Number(b.v)||0));
  ctx.save();ctx.beginPath();ctx.rect(left,pb+4,pw,volB-pb-4);ctx.clip();
  visible.forEach((bar,i)=>{
+  if(dominance&&(!indicators.volume||!Number.isFinite(bar.v)))return;
   const vh=(Number(bar.v)||0)/maxVolume*(volB-pb-9);
   ctx.fillStyle=bar.c>=bar.o?'rgba(52,206,156,.7)':'rgba(240,92,107,.7)';
   ctx.fillRect(X(i)-Math.max(.8,pw/slots*.24),volB-3-vh,Math.max(1.5,pw/slots*.48),vh);
@@ -8549,7 +8553,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
    Math.max(1.5,pw/slots*.48),vh);
  });ctx.restore();
  ctx.fillStyle='#aabbd0';ctx.font='10px -apple-system,sans-serif';ctx.textAlign='left';
- for(let i=0;i<=3;i++){const value=low+(high-low)*i/3;ctx.fillText(value.toLocaleString('en-US',{maximumFractionDigits:1}),width-right+3,Y(value)+3)}
+ for(let i=0;i<=3;i++){const value=low+(high-low)*i/3;ctx.fillText(axisValue(value),width-right+3,Y(value)+3)}
  ctx.strokeStyle='#59718f';ctx.lineWidth=.9;
  for(const y of [pb,rt-9,dt-6]){ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(width-3,y);ctx.stroke()}
  const yr=v=>rt+(100-v)/100*(rb-rt);
@@ -8560,7 +8564,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  const yd=v=>(dt+db)/2-v/range*(db-dt)/2;
  if(show.disparity){ctx.strokeStyle='#4a6275';ctx.beginPath();ctx.moveTo(left,yd(0));ctx.lineTo(left+pw,yd(0));ctx.stroke();}
  if(show.disparity!==false)['#35dd87','#3f75fa','#fd4e65'].forEach((color,i)=>trace(disp[i],color,yd,dt,db));
- ctx.fillStyle='#d5e0ee';ctx.textAlign='left';ctx.fillText('Vol',left+3,pb+12);if(document.documentElement.id==='hanine-windows'&&show.rmi!==false&&
+ ctx.fillStyle='#d5e0ee';ctx.textAlign='left';ctx.fillText(dominance?(indicators.volume?'전체 시장 24h 거래액 (USD · 종가 스냅샷)':'거래량 OFF'):'Vol',left+3,pb+12);if(document.documentElement.id==='hanine-windows'&&show.rmi!==false&&
     (Number.isInteger(inspectIndex)||Number.isInteger(priceView?.inspectFutureOffset))){
   const value=Number.isInteger(inspectIndex)?rmi[inspectIndex-(index-n+1)]:null;
   const label=Number.isFinite(value)?'RMI '+value.toFixed(1):'RMI —';
@@ -8599,11 +8603,11 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   ctx.save();ctx.fillStyle='#24b99a';ctx.fillRect(width-right,lastY-11,right-3,22);
   ctx.fillStyle='#061725';ctx.font='bold 11px -apple-system,sans-serif';
   ctx.textAlign='left';
-  ctx.fillText(visibleLast.c.toLocaleString('en-US',{maximumFractionDigits:2}),width-right+4,lastY+4,right-10);
+  ctx.fillText(dominance?axisValue(visibleLast.c):visibleLast.c.toLocaleString('en-US',{maximumFractionDigits:2}),width-right+4,lastY+4,right-10);
   ctx.restore();
  }
  if(id==='patternCompareCurrentCanvas'){paintComparisonDrawings(ctx,canvas.patternDrawingGeometry);paintCompareDateRange(ctx,canvas.patternDrawingGeometry);}
- drawRealReservationChartLines(ctx,Y,pt,pb,left,left+pw,realReservations);
+ if(!dominance)drawRealReservationChartLines(ctx,Y,pt,pb,left,left+pw,realReservations);
  if(switchGuide)window.btcDrawLiveSwitchGuide?.(ctx,{y:Y,top:pt,priceBottom:pb,plotW:left+pw,left});
  // Real filled position entry lines only, never historical comparison or pending orders.
  for(const e of realEntries){
@@ -8679,7 +8683,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
    if(pc&&show.disparity!==false)disp.forEach((line,i)=>{
     if(Number.isFinite(line[j]))details.push('이격 '+config.disparity[i]+' '+line[j].toFixed(2)+'%');
    });
-   const label=(pc?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):formatter).format(new Date(bar.t))+' · '+[bar.c.toLocaleString('en-US',{maximumFractionDigits:2}),...details].join(' · ');
+   const label=(pc?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):formatter).format(new Date(bar.t))+' · '+[dominance?axisValue(bar.c):bar.c.toLocaleString('en-US',{maximumFractionDigits:2}),...details].join(' · ');
    ctx.font='bold 10px -apple-system,sans-serif';
    const ww=Math.min(pw-8,Math.max(80,ctx.measureText(label).width+10));
    const lx=Math.max(4,Math.min(width-right-ww-2,x-ww/2));
@@ -8690,7 +8694,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  }
  // Like the main disparity crosshair panel, show the precise stage for
  // the selected candle, not the final/current candle's stage.
- if(Number.isInteger(inspectIndex)&&inspectIndex>=0&&inspectIndex<bars.length){
+ if((!dominance||indicators.disparityStages!==false)&&Number.isInteger(inspectIndex)&&inspectIndex>=0&&inspectIndex<bars.length){
   const stage=patternCompareStageAt(bars,config,inspectIndex,priceView);
   if(stage){
    const label='이격도 · '+stage.label;
@@ -8712,7 +8716,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
    ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(left,py);
    ctx.lineTo(left+pw,py);ctx.stroke();ctx.setLineDash([]);
    ctx.restore();
-   const v=guide.toLocaleString('en-US',{maximumFractionDigits:2});
+   const v=dominance?axisValue(guide):guide.toLocaleString('en-US',{maximumFractionDigits:2});
    ctx.save();ctx.fillStyle='#f1ca84';ctx.fillRect(width-right,py-11,right-3,22);
    ctx.fillStyle='#101b2b';ctx.font='bold 11px -apple-system,sans-serif';
    ctx.textAlign='left';ctx.fillText(v,width-right+4,py+4,right-10);
@@ -18853,4 +18857,130 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  win.addEventListener('resize',redraw);win.addEventListener('pagehide',()=>{clearInterval(refresh);miniGeneration++;miniHistory.clear();for(const canvas of root.querySelectorAll('canvas')){canvas.width=1;canvas.height=1;}if(popup===win)popup=null;});refresh=setInterval(redraw,1000);redraw();
  };
 })();
+</script><script>
+
+// Read-only dominance data and settings never enter BTC trading state.
+(()=>{
+'use strict';
+const toggle=document.getElementById('dominanceChartToggle');if(!toggle)return;
+const KEY='hanine.dominance.v1',PREF='hanine.dominance.indicators.v1',H=3600000,D=24*H,MAX=5000;
+const frames={'5m':300000,'15m':900000,'30m':1800000,'1h':H,'4h':4*H,'1d':D,'1w':7*D};
+const keys=['ma5','ma10','ma20','ma40','ma60','ma90','ma120','ma160','ma200','bb','fib','rmi','disparity','disparityStages','weekendBoxes','volume'];
+const labels=['5 이동평균선','10 이동평균선','20 이동평균선','40 이동평균선','60 이동평균선','90 이동평균선','120 이동평균선','160 이동평균선','200 이동평균선','볼린저밴드','오토 피보나치','RMI','이격도','이격도 추세','주말 박스','전체시장 거래액'];
+const indicators=Object.fromEntries(keys.map(k=>[k,k==='volume'||chartIndicators[k]!==false]));
+try{const s=JSON.parse(localStorage.getItem(PREF)||'null');for(const k of keys)if(typeof s?.[k]==='boolean')indicators[k]=s[k]}catch(_){}
+let popup=null,stop=null;
+const validBar=b=>b&&Number.isSafeInteger(b.t)&&b.t>0&&[b.o,b.h,b.l,b.c].every(v=>Number.isFinite(v)&&v>0&&v<=100)&&b.l<=Math.min(b.o,b.c)&&b.h>=Math.max(b.o,b.c)&&b.h>=b.l;
+const validPoint=x=>x&&Number.isSafeInteger(x.t)&&x.t>0&&Number.isFinite(x.p)&&x.p>0&&x.p<=100;
+function merge(a,b,valid=validBar){const m=new Map();for(const v of [...a,...b])if(valid(v))m.set(v.t,v);return [...m.values()].sort((x,y)=>x.t-y.t).slice(-MAX)}
+function parseHistory(raw,metric,step,now=Date.now()){
+ const d=raw?.data;if(d?.metricType!==metric||d.granularity!==(step===H?'hourly':'daily')||!Array.isArray(d.ohlc))throw Error('데이터 제공 형식 불일치');
+ const rows=d.ohlc.filter(b=>b&&[b.timestamp,b.open,b.high,b.low,b.close].every(x=>x!=null&&x!=='')).map(b=>({t:Number(b.timestamp)*1000,o:Number(b.open),h:Number(b.high),l:Number(b.low),c:Number(b.close),v:null}));
+ const ok=b=>Number.isSafeInteger(b.t)&&b.t>0&&b.t<=now&&b.t%step===0&&(metric==='btc_dominance'?validBar(b):[b.o,b.h,b.l,b.c].every(x=>Number.isFinite(x)&&x>=0)&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c));
+ const out=merge([],rows,ok);if(!out.length)throw Error('유효한 과거 데이터 없음');return out;
+}
+function snapshot(raw,now=Date.now()){
+ const t=Number(raw?.last_updated)*1000,p=Number(raw?.bitcoin_dominance_percentage),v=raw?.volume_24h_usd==null?NaN:Number(raw.volume_24h_usd);
+ if(!Number.isSafeInteger(t)||t<=0||t>now+60000||!Number.isFinite(p)||p<=0||p>100)throw Error('현재 도미넌스 응답 형식 오류');
+ return {t,p,v:Number.isFinite(v)&&v>=0?v:null};
+}
+function bucket(t,step){const offset=step===7*D?4*D:0;return Math.floor((t-offset)/step)*step+offset}
+function aggregate(rows,step,base,points=false){
+ const map=new Map();
+ for(const b of rows){const t=bucket(b.t,step),o=points?b.p:b.o,h=points?b.p:b.h,l=points?b.p:b.l,c=points?b.p:b.c;
+  let g=map.get(t);if(!g){g={t,o,h,l,c,v:b.v??null,n:0};map.set(t,g)}
+  g.h=Math.max(g.h,h);g.l=Math.min(g.l,l);g.c=c;g.v=b.v??null;g.n++;
+ }
+ return [...map.values()].filter(b=>points||b.n>=step/base).sort((a,b)=>a.t-b.t);
+}
+function readCache(){
+ try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return {hour:merge([],Array.isArray(x?.hour)?x.hour:[]),day:merge([],Array.isArray(x?.day)?x.day:[]),points:merge([],Array.isArray(x?.points)?x.points:[],validPoint)}}catch(_){return {hour:[],day:[],points:[]}}
+}
+function open(){
+ if(popup&&!popup.closed){popup.focus();return}
+ let win;try{win=window.open('about:blank','hanine-dominance','popup=yes,resizable=yes,scrollbars=yes,width=1320,height=900')}catch(_){}
+ if(!win||win.closed){toggle.checked=false;alert('도미넌스 독립창 팝업을 허용한 뒤 다시 켜 주세요.');return}
+ popup=win;const doc=win.document;doc.title='한이네 프로그램 · BTC 도미넌스';doc.documentElement.lang='ko';
+ const el=(tag,parent,txt)=>{const n=doc.createElement(tag);if(txt!=null)n.textContent=txt;if(parent)parent.append(n);return n};
+ const style=el('style',doc.head);style.textContent='*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#080f19;color:#dce8f7;font:13px system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}header{padding:10px 12px;border-bottom:1px solid #34465e;background:#102033;display:flex;align-items:center;gap:8px;flex-wrap:wrap}button,select,summary{font:inherit;color:#eaf2ff;background:#233b55;border:1px solid #526e8d;border-radius:6px;padding:7px;cursor:pointer}h1{font-size:18px;margin:0 10px 0 0}#domPrice{font-size:24px;font-weight:800;color:#48d4af}.dom-info{padding:6px 12px;font-size:12px;color:#b6c8df;overflow-wrap:anywhere}details{position:relative}details>div{position:absolute;right:0;top:100%;background:#15263b;border:1px solid #526e8d;padding:10px;width:230px;z-index:5;max-height:65vh;overflow:auto}label{display:block;margin:4px 0}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}main{min-height:330px;height:calc(100vh - 175px)}footer{padding:6px 12px;color:#a6b8cf;font-size:11px}a{color:#9ed3ff}';
+ const meta=el('meta',doc.head);meta.name='viewport';meta.content='width=device-width, initial-scale=1';
+ doc.body.replaceChildren();
+ const head=el('header',doc.body);el('h1',head,'BTC 도미넌스 (%)');const price=el('span',head,'—');price.id='domPrice';
+ const select=(parent,opts)=>{const s=el('select',parent);for(const [v,t] of opts){const o=el('option',s,t);o.value=v}return s};
+ const source=select(head,[['history','과거 OHLC · Bitcompare'],['live','실시간 관측 · CoinPaprika']]),frame=select(head,[]);
+ const btn=(t,fn)=>{const b=el('button',head,t);b.type='button';b.onclick=fn;return b};
+ btn('최신 차트',()=>{follow=true;end=bars.length-1;count=120;inspect=null;render()});btn('−',()=>zoom(1.25,.5));btn('+',()=>zoom(.8,.5));
+ const menu=el('details',head);el('summary',menu,'⚙ 지표');const checks=el('div',menu);
+ for(let i=0;i<keys.length;i++){const k=keys[i],l=el('label',checks),b=el('input',l);b.type='checkbox';b.checked=indicators[k];l.append(doc.createTextNode(' '+labels[i]));b.onchange=()=>{indicators[k]=b.checked;try{localStorage.setItem(PREF,JSON.stringify(indicators))}catch(_){}render()}}
+ btn('창 닫기',()=>win.close());
+ const info=(t)=>{const n=el('div',doc.body,t);n.className='dom-info';return n};
+ const status=info('데이터 조회 준비 중');status.setAttribute('role','status');const caption=info(''),inspectText=info('마우스 휠 확대·축소 / 드래그 과거 이동');
+ const main=el('main',doc.body),canvas=el('canvas',main);canvas.setAttribute('aria-label','BTC 시가총액 비중 차트');
+ const footer=el('footer',doc.body,'읽기 전용 · BTCUSDT 주문/미래예측과 독립 · 거래액은 24시간 누적 스냅샷 (봉별 거래량 아님) · ');
+ for(const [name,url] of [['Powered by Bitcompare','https://bitcompare.net'],[' · CoinPaprika','https://coinpaprika.com']]){const a=el('a',footer,name);a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
+ let cache=readCache(),bars=[],end=0,count=120,follow=true,inspect=null,drag=null,closed=false,generation=0,inflight=null,timer=0,backoff=0,nextAllowed=0;
+ const view={dominanceCanvas:canvas,indicators,futureEnabled:false,priceZoom:1,pricePan:0};
+ const fmt=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
+ function save(){try{localStorage.setItem(KEY,JSON.stringify(cache))}catch(_){status.textContent+=' · 관측 기록 저장 실패'}}
+ function choices(){
+  const opts=source.value==='history'?['1h','4h','1d','1w']:['5m','15m','30m','1h','4h','1d','1w'];
+  const old=frame.value;frame.replaceChildren();
+  for(const k of opts){const o=el('option',frame,({'5m':'5분','15m':'15분','30m':'30분','1h':'1시간','4h':'4시간','1d':'일봉','1w':'주봉'})[k]);o.value=k}
+  frame.value=opts.includes(old)?old:'1h';
+ }
+ const baseKey=()=>['1d','1w'].includes(frame.value)?'day':'hour';
+ function rebuild(keep=true){
+  const old=bars[end]?.t,step=frames[frame.value];
+  if(source.value==='history'){const key=baseKey(),base=key==='day'?D:H;bars=step===base?cache[key].slice():aggregate(cache[key],step,base)}
+  else bars=aggregate(cache.points,step,0,true);
+  if(!keep||follow||!old)end=bars.length-1;else{const i=bars.findIndex(b=>b.t>=old);end=i<0?bars.length-1:i}
+  inspect=null;render();
+ }
+ function render(){
+  if(closed||doc.hidden)return;
+  if(!bars.length){price.textContent='—';caption.textContent='확인된 캔들 없음 · 조회 중 또는 제공 제한';const r=canvas.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height),ctx=resetChartCanvas(canvas,w,h,chartRenderRatio(canvas,w,h));if(ctx){ctx.fillStyle='#080f19';ctx.fillRect(0,0,w,h);ctx.fillStyle='#aabbd0';ctx.font='14px system-ui';ctx.fillText('도미넌스 데이터 확보 대기',16,30)}return}
+  end=Math.max(0,Math.min(bars.length-1,end));const n=Math.min(count,end+1),last=bars.at(-1);
+  price.textContent=last.c.toFixed(3)+'%';
+  const gaps=bars.some((b,i)=>i&&b.t-bars[i-1].t!==frames[frame.value]);
+  caption.textContent='최근 봉 '+fmt(last.t)+' KST · '+bars.length.toLocaleString()+'봉 · '+(source.value==='live'?'관측값 OHLC (전체 봉 움직임 아님)':'제공 OHLC')+(gaps?' · 미수집 시간 공백 있음':'')+(end+1<200?' · 장기 이평 자료 부족':'')+(bars.every(b=>!Number.isFinite(b.v))?' · 거래액 미확보':'');
+  paintPatternCompareCanvas('dominanceCanvas',bars,frame.value,end,{window:n,bb:20,rmiLength:14,rmiMomentum:5,disparity:[20,50,200]},inspect,null,view);
+ }
+ function zoom(f,frac){if(!bars.length)return;const n=Math.min(count,end+1),anchor=end-n+1+frac*Math.max(0,n-1),next=Math.max(8,Math.min(600,Math.round(count*f)));count=next;end=Math.max(Math.min(next-1,bars.length-1),Math.min(bars.length-1,Math.round(anchor+(1-frac)*(next-1))));follow=end===bars.length-1;inspect=null;render()}
+ canvas.addEventListener('wheel',e=>{e.preventDefault();const r=canvas.getBoundingClientRect(),frac=Math.max(0,Math.min(1,(e.clientX-r.left-6)/Math.max(1,r.width-76)));zoom(e.deltaY>0?1.16:.86,frac)},{passive:false});
+ canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,end};canvas.setPointerCapture(e.pointerId)});
+ canvas.addEventListener('pointermove',e=>{if(!bars.length)return;const r=canvas.getBoundingClientRect(),n=Math.min(count,end+1),width=Math.max(1,r.width-76);if(drag){end=Math.max(Math.min(count-1,bars.length-1),Math.min(bars.length-1,drag.end-Math.round((e.clientX-drag.x)*n/width)));follow=end===bars.length-1;inspect=null}else{const j=Math.floor((e.clientX-r.left-6)*n/width);inspect=j>=0&&j<n?end-n+1+j:null}const b=bars[inspect];inspectText.textContent=b?fmt(b.t)+' KST · O '+b.o.toFixed(3)+'% · H '+b.h.toFixed(3)+'% · L '+b.l.toFixed(3)+'% · C '+b.c.toFixed(3)+'%'+(Number.isFinite(b.v)?' · 전체 24h 거래액 USD '+Math.round(b.v).toLocaleString('en-US'):''):'마우스 휠 확대·축소 / 드래그 과거 이동';render()});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{drag=null});
+ canvas.addEventListener('pointerleave',()=>{if(!drag){inspect=null;render()}});
+ async function get(url,signal){const res=await fetch(url,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal});if(!res.ok){if(res.status===429)backoff=Date.now()+900000;throw Error('HTTP '+res.status)}return res.json()}
+ async function refresh(){
+  if(closed||doc.hidden||inflight||Date.now()<backoff||Date.now()<nextAllowed)return;
+  const token=++generation,mode=source.value,key=baseKey(),step=key==='day'?D:H,ctl=new AbortController();inflight=ctl;nextAllowed=Date.now()+(mode==='history'?600000:300000);
+  const deadline=setTimeout(()=>ctl.abort(),20000);status.textContent='도미넌스 데이터 조회 중…';
+  try{
+   if(mode==='history'){
+    const base='https://api.bitcompare.net/api/v1/global-stats/metrics/ohlc/',period=key==='day'?'30d':'7d';
+    const [dom,vol]=await Promise.allSettled([get(base+'btc_dominance?period='+period,ctl.signal),get(base+'total_volume_24h?period='+period,ctl.signal)]);
+    if(dom.status!=='fulfilled')throw dom.reason;
+    const data=parseHistory(dom.value,'btc_dominance',step);let volumes=new Map();
+    if(vol.status==='fulfilled')try{volumes=new Map(parseHistory(vol.value,'total_volume_24h',step).map(b=>[b.t,b.c]))}catch(_){}
+    if(closed||generation!==token)return;
+    const old=new Map(cache[key].map(b=>[b.t,b.v]));cache[key]=merge(cache[key],data.map(b=>({...b,v:volumes.get(b.t)??old.get(b.t)??null})));
+   }else{const x=snapshot(await get('https://api.coinpaprika.com/v1/global',ctl.signal));if(closed||generation!==token)return;cache.points=merge(cache.points,[x],validPoint)}
+   status.textContent='조회 완료 '+fmt(Date.now())+' KST · '+(mode==='history'?'10분':'5분')+' 간격 · 제공자 갱신 시각 기준';save();rebuild();
+  }catch(e){if(!closed&&generation===token){status.textContent='데이터 조회 실패 · '+(e.name==='AbortError'?'시간 초과':String(e.message||e))+' · 기존 확인 데이터만 표시'+(mode==='history'?' · 실시간 관측 모드 선택 가능':'');render()}}
+  finally{clearTimeout(deadline);if(inflight===ctl)inflight=null}
+ }
+ function change(rebuildChoices){generation++;if(inflight){inflight.abort();inflight=null}nextAllowed=0;follow=true;count=120;if(rebuildChoices)choices();rebuild(false);void refresh()}
+ source.onchange=()=>change(true);frame.onchange=()=>change(false);
+ btn('새로 조회',()=>{if(Date.now()<Math.max(backoff,nextAllowed)){status.textContent='다음 조회 가능 '+fmt(Math.max(backoff,nextAllowed))+' KST';return}void refresh()});
+ function cleanup(){if(closed)return;closed=true;generation++;clearInterval(timer);if(inflight)inflight.abort();canvas.width=1;canvas.height=1;if(popup===win){popup=null;stop=null;toggle.checked=false}}
+ stop=()=>{cleanup();try{win.close()}catch(_){}};
+ win.addEventListener('pagehide',cleanup,{once:true});win.addEventListener('resize',render);
+ doc.addEventListener('visibilitychange',()=>{if(!doc.hidden){render();void refresh()}});
+ choices();rebuild(false);timer=setInterval(()=>{if(win.closed){cleanup();return}void refresh()},15000);void refresh();toggle.checked=true;win.focus();
+}
+toggle.addEventListener('change',()=>{if(toggle.checked)open();else if(stop)stop()});
+window.addEventListener('pagehide',()=>{if(stop)stop()},{once:true});
+})();
+
 </script></body></html>
