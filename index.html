@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-whale-marker-3s"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-fvg-indicator"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2147,7 +2147,7 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
  </section>
 <div class="chart-panel"><button id="chartCrosshairPriceTap" type="button" hidden aria-label="선택한 차트 가격으로 예약 진입 설정"></button><button id="dailyHistoryJump" type="button" title="일봉 2017년 과거 기록 / 최신으로 이동">⟵ 2017</button><button id="intradayHistoryJump" type="button" title="선택한 시간봉의 과거 기록 / 최신으로 이동">⟵ 과거</button><button id="thirtyOlderHistory" type="button" hidden title="현재 과거 기록보다 이전 7일의 실제 선물 체결 데이터 조회">이전 7일 불러오기</button><div id="combinedChart"><div id="forecastSlotChecks" role="group" aria-label="저장한 미래예측 표시"><label data-slot="1"><input type="checkbox" id="forecastSlotCheck1">미래예측 1</label><label data-slot="2"><input type="checkbox" id="forecastSlotCheck2">미래예측 2</label><label data-slot="3"><input type="checkbox" id="forecastSlotCheck3">미래예측 3</label><label data-slot="4"><input type="checkbox" id="forecastSlotCheck4">순위예측</label></div><div id="chartDrawingMenu" class="chart-drawing-menu" hidden role="group" aria-label="차트 그리기 메뉴"></div><canvas id="chart"></canvas><div id="chartTimeAxisRow"><div id="chartTimeAxis" role="img" aria-label="차트 시간 눈금 · 한국시간"></div><div id="chartIndicatorsDock"><select id="candleDimensionMode" aria-label="캔들 입체 표시 방식">
 <option value="2d">2D</option><option value="6d">6D 입체</option>
-</select><button id="dualChartToggle" type="button" aria-pressed="false">2분할 차트</button><button id="chartIndicatorToggle" type="button" aria-expanded="false" aria-controls="chartIndicatorMenu" aria-label="차트 지표 표시 설정">⚙ 지표</button><div id="chartIndicatorMenu" hidden role="group" aria-label="차트 지표 표시 선택"><strong>차트 지표 표시</strong><label><input type="checkbox" data-chart-indicator="ma5" checked>5 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma10" checked>10 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma20" checked>20 이동평균선 · 연두색</label><label><input type="checkbox" data-chart-indicator="ma40" checked>40 이동평균선 · 흰색</label><label><input type="checkbox" data-chart-indicator="ma60" checked>60 이동평균선 · 파랑</label><label><input type="checkbox" data-chart-indicator="ma90" checked>90 이동평균선 · 하늘색</label><label><input type="checkbox" data-chart-indicator="ma120" checked>120 이동평균선 · 빨강</label><label><input type="checkbox" data-chart-indicator="ma160" checked>160 이동평균선 · 보라</label><label><input type="checkbox" data-chart-indicator="ma200" checked>200 이동평균선 · 주황</label><label><input type="checkbox" data-chart-indicator="bb" checked>볼린저밴드</label><label><input type="checkbox" data-chart-indicator="weekendBoxes" checked>주말 박스 표시 (토·일 · 한국시간)</label><label><input type="checkbox" data-chart-indicator="bbForecast">미래 볼린저밴드 예상 · 상단/중심/하단 점선</label>
+</select><button id="dualChartToggle" type="button" aria-pressed="false">2분할 차트</button><button id="chartIndicatorToggle" type="button" aria-expanded="false" aria-controls="chartIndicatorMenu" aria-label="차트 지표 표시 설정">⚙ 지표</button><div id="chartIndicatorMenu" hidden role="group" aria-label="차트 지표 표시 선택"><strong>차트 지표 표시</strong><label><input type="checkbox" data-chart-indicator="ma5" checked>5 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma10" checked>10 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma20" checked>20 이동평균선 · 연두색</label><label><input type="checkbox" data-chart-indicator="ma40" checked>40 이동평균선 · 흰색</label><label><input type="checkbox" data-chart-indicator="ma60" checked>60 이동평균선 · 파랑</label><label><input type="checkbox" data-chart-indicator="ma90" checked>90 이동평균선 · 하늘색</label><label><input type="checkbox" data-chart-indicator="ma120" checked>120 이동평균선 · 빨강</label><label><input type="checkbox" data-chart-indicator="ma160" checked>160 이동평균선 · 보라</label><label><input type="checkbox" data-chart-indicator="ma200" checked>200 이동평균선 · 주황</label><label><input type="checkbox" data-chart-indicator="bb" checked>볼린저밴드</label><label><input type="checkbox" data-chart-indicator="fvg">FVG · 가격 불균형 구간</label><label><input type="checkbox" data-chart-indicator="weekendBoxes" checked>주말 박스 표시 (토·일 · 한국시간)</label><label><input type="checkbox" data-chart-indicator="bbForecast">미래 볼린저밴드 예상 · 상단/중심/하단 점선</label>
 <label><input id="dailyConvergenceToggle" type="checkbox">일봉 볼밴 수렴 예측 · 3가지 경로 ON/OFF</label>
 <div id="dailyConvergenceStatus" class="ma-forecast-hint" style="white-space:pre-wrap;line-height:1.6;padding:4px 0 10px 24px" role="status">기본 OFF · 일봉에서 켜면 과거 유사 패턴 분석 결과를 표시해요</div><label><input type="checkbox" data-chart-indicator="fib" checked>오토 피보나치</label><label><input type="checkbox" data-chart-indicator="maForecast">미래 예상 이평선 · 최근 추세 점선 (20·40·60·90·120·160·200)</label>
 <div class="ma-forecast-horizon">
@@ -6993,9 +6993,59 @@ function drawProjectedMovingAverages(ctx,bars,left,count,plotW,top,bottom,y,bw){
  ctx.restore();
 }
 
+// FVG is a rendering-only, three-candle price imbalance. Only completed
+// third candles form a zone; only candles known at the right edge of the
+// historical viewport can mitigate it. Scan a bounded contiguous window
+// backwards, so full-fill detection is linear rather than per-zone scans.
+const FVG_LOOKBACK=2000,FVG_MAX_ZONES=24;
+function collectChartFvg(bars,end,tf,now=Date.now(),limit=FVG_MAX_ZONES){
+ const zones=[];let laterLow=Infinity,laterHigh=-Infinity;
+ const floor=Math.max(2,end-FVG_LOOKBACK);
+ const valid=b=>b&&Number.isFinite(b.t)&&Number.isFinite(b.h)&&Number.isFinite(b.l)&&b.h>=b.l&&b.l>0;
+ for(let i=Math.min(end,bars.length)-1;i>=floor;i--){
+  const a=bars[i-2],b=bars[i-1],d=bars[i];
+  if(!valid(d))break;
+  if(i+1<Math.min(end,bars.length)&&nextCandleTime(tf,d.t,1)!==bars[i+1].t)break;
+  if(!valid(a)||!valid(b)||nextCandleTime(tf,a.t,1)!==b.t||nextCandleTime(tf,b.t,1)!==d.t)break;
+  if(nextCandleTime(tf,d.t,1)<=now){
+   if(d.l>a.h&&laterLow>a.h)zones.push({i,side:'bull',low:a.h,high:d.l});
+   else if(d.h<a.l&&laterHigh<a.l)zones.push({i,side:'bear',low:d.h,high:a.l});
+  }
+  laterLow=Math.min(laterLow,d.l);laterHigh=Math.max(laterHigh,d.h);
+  if(zones.length>=limit)break;
+ }
+ return zones;
+}
+function drawChartFvg(ctx,bars,end,tf,left,bw,y,top,bottom,plotW,outlineOnly=false){
+ if(!chartIndicators.fvg||!Array.isArray(bars)||end<3||!(bw>0&&plotW>0&&bottom>top))return;
+ const zones=collectChartFvg(bars,end,tf);
+ // Draw behind ordinary candles. With the opaque 6D renderer only draw
+ // faint outlines, keeping the rendered candles readable.
+ const edge=Math.min(plotW,Math.max(0,(end-left)*bw));
+ ctx.save();
+ try{
+  ctx.beginPath();ctx.rect(0,top,plotW,bottom-top);ctx.clip();
+  ctx.lineWidth=.8;ctx.font='10px system-ui,sans-serif';
+  for(const z of zones.slice().reverse()){
+   const x=Math.max(0,(z.i-left)*bw),y1=y(z.high),y2=y(z.low);
+   if(!Number.isFinite(y1)||!Number.isFinite(y2)||y2<top||y1>bottom||edge<=x)continue;
+   const bull=z.side==='bull',color=bull?'rgba(53,209,153,.62)':'rgba(245,93,119,.62)';
+   const boxTop=Math.max(top,y1),boxBottom=Math.min(bottom,y2);
+   if(boxBottom<=boxTop)continue;
+   ctx.setLineDash([]);
+   if(!outlineOnly){ctx.fillStyle=bull?'rgba(38,168,123,.12)':'rgba(220,72,99,.12)';ctx.fillRect(x,boxTop,edge-x,boxBottom-boxTop)}
+   ctx.strokeStyle=color;ctx.beginPath();
+   if(y1>=top&&y1<=bottom){ctx.moveTo(x,y1);ctx.lineTo(edge,y1)}
+   if(y2>=top&&y2<=bottom){ctx.moveTo(x,y2);ctx.lineTo(edge,y2)}
+   ctx.stroke();
+   const mid=y((z.high+z.low)/2);
+   if(mid>=top&&mid<=bottom){ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(x,mid);ctx.lineTo(edge,mid);ctx.stroke()}
+  }
+ }finally{ctx.restore()}
+}
 // Indicator visibility affects rendering only, not RMI signals or orders.
-const CHART_INDICATOR_KEYS=['ma5','ma10','ma20','ma40','ma60','ma90','ma120','ma160','ma200','bb','weekendBoxes','bbForecast','fib','maForecast','rmi','disparity','disparityStages','levelEntry','levelTp','levelStop','levelSwitch'];
-const chartIndicators=Object.fromEntries(CHART_INDICATOR_KEYS.map(k=>[k,k!=='maForecast'&&k!=='bbForecast']));
+const CHART_INDICATOR_KEYS=['ma5','ma10','ma20','ma40','ma60','ma90','ma120','ma160','ma200','bb','weekendBoxes','bbForecast','fib','maForecast','rmi','disparity','disparityStages','levelEntry','levelTp','levelStop','levelSwitch','fvg'];
+const chartIndicators=Object.fromEntries(CHART_INDICATOR_KEYS.map(k=>[k,k!=='maForecast'&&k!=='bbForecast'&&k!=='fvg']));
 const chartIndicatorStorageKey='btc-chart-indicators-v130';
 // Visibility-only: shared by paper and real chart renderers. No order state
 // or actual exchange protection level is modified by these flags.
@@ -11982,13 +12032,13 @@ function readChartPeerPrefs(){
 }
 function validateChartPeerPrefs(v){
  return !!v&&Array.from($('tf').options).some(o=>o.value===v.tf)&&v.indicators&&
- CHART_INDICATOR_KEYS.every(k=>typeof v.indicators[k]==='boolean')&&
+ CHART_INDICATOR_KEYS.every(k=>typeof v.indicators[k]==='boolean'||(k==='fvg'&&v.indicators[k]===undefined))&&
  Number.isInteger(v.maHorizon)&&v.maHorizon>=1&&v.maHorizon<=MA_FORECAST_MAX_BARS&&
  ['composite','ma200'].includes(v.maBasis)&&['2d','6d'].includes(v.dimension);
 }
 function applyChartPeerPrefs(v){
  if(!validateChartPeerPrefs(v))throw Error('차트 설정 동기화 데이터 오류');
- for(const k of CHART_INDICATOR_KEYS)chartIndicators[k]=v.indicators[k];
+ for(const k of CHART_INDICATOR_KEYS)if(typeof v.indicators[k]==='boolean')chartIndicators[k]=v.indicators[k];
  try{localStorage.setItem(chartIndicatorStorageKey,JSON.stringify(chartIndicators));}catch(_){}
  for(const input of $('chartIndicatorMenu')?.querySelectorAll('input[data-chart-indicator]')||[])
   input.checked=!!chartIndicators[input.dataset.chartIndicator];
@@ -12665,11 +12715,15 @@ paintChartWeekendRegions(ctx,weekendRegions,top,priceBottom,plotW,'background');
   // The WebGL surface may be opaque. Reapply weekend tint above it,
   // before moving averages, signals and order lines.
   paintChartWeekendRegions(ctx,weekendRegions,top,priceBottom,plotW,'background');
+  if(chartIndicators.fvg)drawChartFvg(ctx,a,end,mainTf,left,bw,y,top,priceBottom,plotW,true);
  }
- else data.forEach((v,i)=>{
-  const x=(start+i-left+.5)*bw;
-  drawDimensionCandle(ctx,v,x,bw,y);
- });for(let [period,color] of [
+ else {
+  if(chartIndicators.fvg)drawChartFvg(ctx,a,end,mainTf,left,bw,y,top,priceBottom,plotW);
+  data.forEach((v,i)=>{
+   const x=(start+i-left+.5)*bw;
+   drawDimensionCandle(ctx,v,x,bw,y);
+  });
+ }for(let [period,color] of [
   [5,'#ffd65e'],[10,'#ffffff'],[20,'#b6f266'],[40,'#ffffff'],[60,'#2166ff'],
   [90,'#69d2ff'],[120,'#ff4f50'],[160,'#bf79ff'],[200,'#ff9d43']
 ]){
