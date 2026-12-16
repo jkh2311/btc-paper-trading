@@ -13736,16 +13736,20 @@ function mainChartDateRangeStart(){
  $('chart').classList.add('date-range-picking');
  hideCrosshair();
  drawingMenu('날짜 범위 측정',[
-  {label:'범위 지우기',action:()=>{mainChartDateRangePointer=null;dateRangeStop();}},
+  {label:'범위 지우기',action:()=>{mainChartDateRangeRelease();dateRangeStop();}},
   {label:'측정 종료',action:mainChartDateRangeExit}
  ],'시작점을 한 번 클릭하세요.');
  const help=$('chartDrawingMenu')?.querySelector('.drawing-menu-help');
  if(help){help.id='mainChartDateRangeStatus';help.style.whiteSpace='pre-line';help.setAttribute('role','status');}
  dateRangeStop();
 }
+function mainChartDateRangeRelease(){
+ const pointer=mainChartDateRangePointer;mainChartDateRangePointer=null;
+ const canvas=$('chart');if(pointer!==null)try{if(canvas.hasPointerCapture(pointer))canvas.releasePointerCapture(pointer)}catch(_){}
+}
 function mainChartDateRangeExit(){
  if(!mainChartDateRangeActive)return;
- mainChartDateRangeActive=false;mainChartDateRangePointer=null;dateRangeMode=false;
+ mainChartDateRangeActive=false;mainChartDateRangeRelease();dateRangeMode=false;
  const input=$('chartDateRangeTool');if(input)input.checked=false;
  $('chart').classList.remove('date-range-picking');
  drawingCloseMenu();dateRangeStop();
@@ -13753,7 +13757,7 @@ function mainChartDateRangeExit(){
 function initMainChartDateRange(){
  const canvas=$('chart');if(!canvas)return;
  $('chartDateRangeTool')?.addEventListener('change',e=>{if(e.target.checked)mainChartDateRangeStart();else mainChartDateRangeExit();});
- $('clearChartDateRange')?.addEventListener('click',()=>{if(mainChartDateRangeActive){mainChartDateRangePointer=null;dateRangeStop();}});
+ $('clearChartDateRange')?.addEventListener('click',()=>{if(mainChartDateRangeActive){mainChartDateRangeRelease();dateRangeStop();}});
  const stop=e=>{e.preventDefault();e.stopImmediatePropagation();};
  const active=()=>mainChartDateRangeActive;
  const capture={capture:true,passive:false};
@@ -13787,7 +13791,7 @@ function initMainChartDateRange(){
   window.addEventListener(type,e=>{if(active()&&e.target===canvas)stop(e);},capture);
  window.addEventListener('blur',()=>{
   if(!active())return;
-  mainChartDateRangePointer=null;
+  mainChartDateRangeRelease();
   if(dateRangeHolding){dateRangeSelection=null;dateRangeHolding=false;}
   dateRangeFinish();
  });
@@ -18756,7 +18760,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    rmiDisparityRatio=ratio;rmiValueZoom=rz;disparityValueZoom=dz;
    rmi.style.height=(indicatorHeight??Math.max(52,$('rmiChart').getBoundingClientRect().height))+'px';
    panel.style.setProperty('--dual-indicator-height',rmi.style.height);
-   dualRenderScope={nodes,selected,volumeFraction,rightPriceViewport,rightPinnedBars:a,dateRange:rightDateRange};viewCount=count;viewOffset=offset;verticalZoom=1;verticalPan=0;chartRangeAnchor=rangeAnchor;chartVolumeAnchor=volumeAnchor;chartJumpSegment=null;crosshairIndex=inspect!==null&&inspect<a.length?inspect:null;crosshairPrice=hoverPrice;futureCrosshairSlot=inspect!==null&&inspect>=a.length?inspect-a.length:null;
+   dualRenderScope={nodes,selected,volumeFraction,rightPriceViewport,dateRange:rightDateRange,...(pinTime!==null||pinRows?.tf===tf?{rightPinnedBars:a}:{})};viewCount=count;viewOffset=offset;verticalZoom=1;verticalPan=0;chartRangeAnchor=rangeAnchor;chartVolumeAnchor=volumeAnchor;chartJumpSegment=null;crosshairIndex=inspect!==null&&inspect<a.length?inspect:null;crosshairPrice=hoverPrice;futureCrosshairSlot=inspect!==null&&inspect>=a.length?inspect-a.length:null;
    const pinnedIndex=pinTime===null?-1:dualPinIndex(a,tf,pinTime);
    dualRenderScope.rightStagePanel=rightStagePanel;
    dualRenderScope.rightStageIndex=pinnedIndex>=0?pinnedIndex:null;
@@ -18773,7 +18777,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    count=viewCount;offset=viewOffset;
    const w=visibleWindow(a);rangeAnchor=chartRangeAnchor;volumeAnchor=chartVolumeAnchor;
    if(!chartPriceScale){cv.dualGeometry=null;pinLabel.remove();return;}
-   cv.dualGeometry={first:w.left,slots:w.count,left:0,pw:chartPriceScale.plotW,scale:{...chartPriceScale}};
+   cv.dualGeometry={first:w.left,slots:w.count,left:0,pw:chartPriceScale.plotW,scale:{...chartPriceScale},blank};
    if(measurement){const ctx=cv.getContext('2d'),p=measurement[0],q=measurement[1],u=drawCanvasCoords(p,a,w.left,w.count,chartPriceScale,tf,true),v=drawCanvasCoords(q,a,w.left,w.count,chartPriceScale,tf,true);if(u&&v){ctx.save();ctx.fillStyle='#68b8ff33';ctx.fillRect(u.x,u.y,v.x-u.x,v.y-u.y);ctx.fillStyle='#bce2ff';ctx.font='12px sans-serif';ctx.fillText(((q.p/p.p-1)*100).toFixed(2)+'% · '+Math.round((q.t-p.t)/(candleDuration[tf]||60000))+'봉',Math.min(u.x,v.x),Math.min(u.y,v.y)-5);ctx.restore();}}
    if(pinnedIndex>=0){
     const g=cv.dualGeometry,x=g.left+(pinnedIndex+.5-g.first)*g.pw/g.slots;
@@ -18887,7 +18891,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   const x=(rightDateRange.x-rect.left)*Math.max(260,rect.width)/rect.width;
   const direction=x>=g.pw-27&&x<=g.pw+25?1:x>=-25&&x<=24?-1:0;
   if(!direction)return;
-  const next=rightBoundOffset(a.length,count,visibleFutureSlots(count),offset-direction*2);
+  const next=rightBoundOffset(a.length,g.slots,g.blank,offset-direction*2);
   if(next===offset)return;
   offset=next;paint();rightDateExtend();
  }
