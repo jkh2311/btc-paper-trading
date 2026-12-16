@@ -4875,7 +4875,19 @@ function selectedStageInfo(a,selected,metricOffset,d20,d50,d200){
  return {tf,t,label:stage.label,color:stage.color,key:disparityStageKey(tf,t)};
 }
 function updateDisparityStagePanel(info,canvas,top,pw){
- if(dualRenderScope)return;
+ if(dualRenderScope){
+  const label=dualRenderScope.rightStagePanel;
+  if(!label)return;
+  const show=!!info&&chartIndicators.disparity!==false&&chartIndicators.disparityStages!==false;
+  label.hidden=!show;label.style.display=show?'block':'none';
+  if(!show)return;
+  const canvasBox=canvas.getBoundingClientRect(),parentBox=label.parentElement.getBoundingClientRect();
+  label.style.top=Math.round(canvasBox.top-parentBox.top+top+1)+'px';
+  label.style.left=Math.max(4,Math.round(canvasBox.left-parentBox.left+5))+'px';
+  label.style.maxWidth=Math.max(0,Math.floor(pw-10))+'px';
+  label.textContent=info.label;label.style.color=info.color||'#dce8f6';
+  return;
+ }
  if(!disparityStagePanel)return;
  if(!info||chartIndicators.disparity===false||chartIndicators.disparityStages===false){
   disparityStagePanel.hidden=true;disparityStagePanel.style.display='none';
@@ -5021,10 +5033,16 @@ function drawRmi(){
    drawDisparityTransitionArrows(ctx,savedEvents,start-metricOffset,
     end-metricOffset,left-metricOffset,bw,pw,dTop,dBottom,yD);
   }
-  const selectedTime=crosshairIndex!==null&&crosshairIndex>=start&&crosshairIndex<end?
-   crosshairIndex:null;
+  const rightStageIndex=dualRenderScope?.rightStageIndex;
+  const selectedTime=Number.isInteger(rightStageIndex)&&rightStageIndex>=start&&rightStageIndex<end?
+   rightStageIndex:crosshairIndex!==null&&crosshairIndex>=start&&crosshairIndex<end?crosshairIndex:null;
   let info=selectedStageInfo(a,selectedTime,metricOffset,d20,d50,d200);
-  if(!info&&disparityStageSelection){
+  if(!info&&dualRenderScope?.rightStagePanel&&selectedTime!==null){
+   const t=Number(a[selectedTime]?.t);
+   const unfinished=Number.isFinite(t)&&nextCandleTime(tf,t,1)>Date.now();
+   info={label:unfinished?'미확정봉 · 배열 확인 대기':'이격도 계산 대기',color:'#aac1d8'};
+  }
+  if(!info&&!dualRenderScope?.rightStagePanel&&disparityStageSelection){
    const saved=disparitySavedStages.find(item=>disparityStageKey(item.tf,item.t)===disparityStageSelection);
    if(saved&&saved.tf===tf){
     info={...saved,key:disparityStageSelection,
@@ -18365,6 +18383,10 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  const divider=document.createElement('div');divider.className='dual-rmi-divider';divider.setAttribute('role','separator');panel.insertBefore(divider,rmi);
  const dock=document.createElement('div');dock.className='dual-dock';const indicatorButton=document.createElement('button');indicatorButton.textContent='⚙ 지표';indicatorButton.onclick=()=>{$('chartIndicatorToggle').click();};dock.append(indicatorButton);panel.append(select);panel.append(dock);panel.querySelector('strong').hidden=true; $('dualChartLatest').hidden=false;panel.append($('dualChartLatest'));$('dualChartLatest').textContent='최신 →';
  const nodes={tf:select,chart:cv,rmiChart:rmi,chartTimeAxis:axis,candleTime:document.createElement('div'),range:document.createElement('div'),rmiSignalReadyLabel:document.createElement('span')};
+ const rightStagePanel=document.createElement('span');rightStagePanel.id='dualDisparityStageInspector';rightStagePanel.hidden=true;
+ rightStagePanel.style.cssText='position:absolute;z-index:9;display:none;left:7px;background:#091729ec;border:1px solid #6787a2;border-radius:5px;padding:4px 5px;color:#dce8f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;font:600 10px sans-serif;pointer-events:none';
+ if(document.documentElement.id==='hanine-windows'){rightStagePanel.style.fontSize='16px';rightStagePanel.style.fontWeight='700';rightStagePanel.style.lineHeight='1.25';}
+ panel.append(rightStagePanel);
  host.appendChild(panel);
  const style=document.createElement('style');style.textContent=`#dualChartToggle{width:auto!important;min-width:94px!important;flex:0 0 auto!important;padding:5px 10px!important;white-space:nowrap!important;font-size:13px!important} .chart-panel.dual-live-open{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:6px!important;align-items:stretch!important} .dual-live-open>#combinedChart{grid-column:1!important;grid-row:1!important;min-width:0!important;width:100%!important;max-width:100%!important} #dualChartPanel[hidden]{display:none!important} .dual-live-open>#dualChartPanel:not([hidden]){display:flex!important;flex-direction:column!important;grid-column:2!important;grid-row:1!important;min-width:0!important;min-height:0!important;height:100%!important;margin:0!important;overflow:hidden!important} #dualChartCanvas{flex:1 1 0!important;min-height:0!important;height:0!important;width:100%!important} #dualChartPanel>div{flex:0 0 auto} #dualChartToggle{position:absolute!important;right:0;bottom:calc(100% + 5px);z-index:60} #dualChartPanel,#dualChartCanvas,#dualRmiCanvas,#dualChartAxis{background:#101113!important} #dualChartPanel>div:first-child{position:absolute;top:4px;right:80px;left:4px;z-index:5;background:#101113d9} #dualChartPanel{position:relative} #dualRmiCanvas{flex:0 0 auto} #dualChartSlots label{white-space:nowrap;font-size:11px}`;style.textContent+=` .dual-live-open{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important} .dual-live-open>#combinedChart,.dual-live-open>#dualChartPanel{position:relative!important;inset:auto!important;min-width:0!important;max-width:100%!important} #dualChartAxis{flex:0 0 24px;position:relative;overflow:hidden;font-size:10px;color:#a8a8ad} #dualChartAxis .chart-time-tick{position:absolute;top:4px;transform:translateX(-50%);white-space:nowrap;pointer-events:none} #dualChartPanel>div:first-child{left:0;right:0;top:0;background:transparent!important;justify-content:center;padding:0!important;pointer-events:none} #dualChartSlots{gap:4px!important;background:#101113d9} #dualChartSlots label{display:flex;align-items:center;gap:3px;margin:0;pointer-events:auto} #dualChartSlots input{width:auto!important;margin:0;padding:0} .dual-dock{position:absolute;right:4px;bottom:calc(var(--dual-indicator-height,130px) + 24px);display:flex;gap:4px;z-index:10} .dual-dock select,.dual-dock button,#dualLeftTf{font-size:11px;padding:3px 6px;min-width:0;width:auto} #dualLeftTf{position:absolute;top:4px;left:70px;z-index:12} .dual-rmi-divider{height:6px;flex:0 0 6px;background:#40536a;cursor:ns-resize;touch-action:none} .dual-chart-active #expandedChartTf{display:none!important} .dual-chart-active #tf{visibility:hidden} .dual-chart-active #dualLeftTf,.dual-chart-active #dualChartTf{visibility:visible} #dualChartPanel #dualChartStatus{pointer-events:none} `;document.head.append(style);
  const originalCss=Array.from(document.querySelectorAll('style')).filter(x=>x!==style).map(x=>x.textContent).join('\n');style.textContent+=Array.from(originalCss.matchAll(/#forecastSlotChecks[^{}]*\{[^{}]*\}/g),m=>m[0].replaceAll('#forecastSlotChecks','#dualChartSlots')).join('\n');style.textContent+=`#dualChartSlots{position:absolute!important;top:0!important;left:50%!important;transform:translateX(-50%)!important;pointer-events:auto!important} #dualChartPanel>div:first-child{position:static!important} #dualChartTf{position:absolute;top:4px;left:70px;z-index:50;font-size:11px;padding:3px 6px;width:auto} #dualChartLatest{position:absolute;top:4px;left:4px;z-index:50;font-size:11px;padding:3px 6px;width:auto} .dual-drawing-menu{position:absolute;top:44px;left:8px;z-index:80;background:#102033;padding:8px;border:1px solid #6787a2;border-radius:6px;display:grid;gap:4px} .dual-drawing-menu[hidden]{display:none!important} .dual-drawing-menu button{font-size:12px;padding:8px;text-align:left}`;
@@ -18575,6 +18597,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  }
  function paint(){
   if(panel.hidden||!chartCanvasVisible(cv))return;
+  rightStagePanel.hidden=true;rightStagePanel.style.display='none';
   const tf=select.value,status=$('dualChartStatus'),a=pinData();
   if(pinTime!==null&&(!a||dualPinIndex(a,tf,pinTime)<0)){showPinWaiting(status);void loadPinData();return;}
   if(!a)return;
@@ -18586,6 +18609,8 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    panel.style.setProperty('--dual-indicator-height',rmi.style.height);
    dualRenderScope={nodes,selected,volumeFraction,...(pinTime!==null||pinRows?.tf===tf?{rightPinnedBars:a}:{})};viewCount=count;viewOffset=offset;verticalZoom=zoom;verticalPan=pan;chartRangeAnchor=rangeAnchor;chartVolumeAnchor=volumeAnchor;chartJumpSegment=null;crosshairIndex=inspect!==null&&inspect<a.length?inspect:null;crosshairPrice=hoverPrice;futureCrosshairSlot=inspect!==null&&inspect>=a.length?inspect-a.length:null;
    const pinnedIndex=pinTime===null?-1:dualPinIndex(a,tf,pinTime);
+   dualRenderScope.rightStagePanel=rightStagePanel;
+   dualRenderScope.rightStageIndex=pinnedIndex>=0?pinnedIndex:null;
    viewCount=mainChartClampedCount(a,count);count=viewCount;
    if(pinnedIndex>=0){
     if(pinCenter){offset=dualPinOffset(a.length,pinnedIndex,count,visibleFutureSlots(count));pinCenter=false;}
