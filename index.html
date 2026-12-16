@@ -13184,7 +13184,7 @@ function priceMeasurePoint(g,r,x,y,clamp=false){
 function priceMeasureValues(a,b){if(!a||!b||!(a.p>0&&b.p>0))return null;const diff=b.p-a.p;return {diff,pct:diff/a.p*100};}
 function priceMeasureNum(n){return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function priceMeasureSigned(n){return (n>0?'+':'')+priceMeasureNum(n);}
-function priceMeasureText(a,b){const v=priceMeasureValues(a,b);return v?(v.pct>0?'상승 ':v.pct<0?'하락 ':'변동 없음 ')+priceMeasureSigned(v.pct)+'% · '+priceMeasureSigned(v.diff)+' USDT':'';}
+function priceMeasureText(a,b){const v=priceMeasureValues(a,b);return v?priceMeasureSigned(v.diff)+' ('+priceMeasureSigned(v.pct)+'%)':'';}
 function priceMeasurePosition(cv,m){
  const r=cv.getBoundingClientRect(),win=cv.ownerDocument.defaultView;
  m.style.display=r.width&&r.height&&cv.isConnected&&cv.getClientRects().length?'grid':'none';
@@ -13197,7 +13197,7 @@ function priceMeasurePanel(cv,title){
  const h=doc.createElement('strong');h.textContent=title;m.append(h);doc.body.append(m);priceMeasurePosition(cv,m);return m;
 }
 function priceMeasureButton(m,label,action){
- const b=m.ownerDocument.createElement('button');b.type='button';b.textContent=label;b.style.cssText='background:#20364e;color:#e7edf8;border:1px solid #526d89;border-radius:5px;padding:5px 7px;font:inherit;cursor:pointer';b.addEventListener('click',e=>{e.stopPropagation();action();});m.append(b);
+ const b=m.ownerDocument.createElement('button');b.type='button';b.textContent=label;b.style.cssText='background:#20364e;color:#e7edf8;border:1px solid #526d89;border-radius:5px;padding:5px 7px;font:inherit;cursor:pointer;pointer-events:auto';b.addEventListener('click',e=>{e.stopPropagation();action();});m.append(b);
 }
 function priceMeasureExit(cv,repaint=true){
  if(!cv)return;
@@ -13211,72 +13211,97 @@ function priceMeasureChooseHistorical(cv,reset){
  const outside=e=>{if(!m.contains(e.target))close();};
  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}};
  cv.priceMeasureChoice={close,menu:m};
- priceMeasureButton(m,'↕ 가격 등락률 측정',()=>{close();priceMeasureStart(cv,renderPatternComparison);});
+ priceMeasureButton(m,'↕ 가격 범위',()=>{close();priceMeasureStart(cv,renderPatternComparison);});
  priceMeasureButton(m,'기존 차트 보기 초기화',()=>{close();reset();});priceMeasureButton(m,'닫기',close);
  win.addEventListener('pointerdown',outside,true);win.addEventListener('keydown',key,true);
 }
+function priceMeasureXY(g,p){return {x:g.left+(drawingTimeIndex(g.bars,p.t,g.tf)+p.f-g.first)*g.pw/g.slots,y:g.top+(g.hi-p.p)/(g.hi-g.lo)*(g.bottom-g.top)};}
 function priceMeasureStart(cv,repaint){
  if(!cv?.priceMeasureGeometry)return;
  priceMeasureExit(cv,false);
- const owner=cv.ownerDocument.defaultView;
- if(owner.btcActivePriceRuler&&owner.btcActivePriceRuler!==cv)priceMeasureExit(owner.btcActivePriceRuler);
- const doc=cv.ownerDocument,win=doc.defaultView,m=priceMeasurePanel(cv,'가격 등락률 측정'),oldCursor=cv.style.cursor;
- const s={tf:cv.priceMeasureGeometry.tf,a:null,b:null,complete:false,gesture:null,timer:null,repaint,menu:m};
- cv.priceMeasureState=s;win.btcActivePriceRuler=cv;cv.style.cursor='crosshair';
- const status=doc.createElement('div');status.setAttribute('role','status');status.style.cssText='white-space:pre-line;line-height:1.45;color:#c5d8eb;font-size:11px';m.append(status);
- const stop=e=>{e.preventDefault();e.stopImmediatePropagation();},active=()=>cv.priceMeasureState===s;
+ const win=cv.ownerDocument.defaultView,doc=cv.ownerDocument;
+ if(win.btcActivePriceRuler&&win.btcActivePriceRuler!==cv)priceMeasureExit(win.btcActivePriceRuler);
+ const m=priceMeasurePanel(cv,'↕ 가격 범위'),oldCursor=cv.style.cursor,oldTouch=cv.style.touchAction;
+ m.style.pointerEvents='none';m.style.padding='4px';m.style.gap='3px';m.style.background='#171b22e8';
+ const s={tf:cv.priceMeasureGeometry.tf,a:null,b:null,complete:false,gesture:null,timer:null,frame:null,repaint,menu:m};
+ cv.priceMeasureState=s;win.btcActivePriceRuler=cv;cv.style.cursor='crosshair';cv.style.touchAction='none';
+ const status=doc.createElement('div');status.setAttribute('role','status');status.style.cssText='color:#c5d8eb;font-size:11px;pointer-events:none';m.append(status);
+ const stop=e=>{if(e.cancelable!==false)e.preventDefault();e.stopImmediatePropagation();},active=()=>cv.priceMeasureState===s;
  const point=(e,clamp=false)=>priceMeasurePoint(cv.priceMeasureGeometry,cv.getBoundingClientRect(),e.clientX,e.clientY,clamp);
- const update=()=>{
+ const update=(immediate=false)=>{
   if(!active())return;const v=priceMeasureValues(s.a,s.b);
-  status.textContent=!s.a?'시작 가격을 왼쪽 클릭하세요.':s.gesture?.button===2&&!s.gesture.armed?'오른쪽 버튼 2초 유지…':v?
-   priceMeasureNum(s.a.p)+' → '+priceMeasureNum(s.b.p)+' USDT\n'+priceMeasureText(s.a,s.b)+(s.complete?'\n완료 · 새 시작점 클릭 또는 종료':'\n드래그 후 오른쪽 버튼 놓기'):
-   '시작 '+priceMeasureNum(s.a.p)+' USDT\n오른쪽 버튼을 2초 누른 후 드래그하세요.';
-  status.style.color=v?(v.pct<0?'#ff8c9c':v.pct>0?'#62e2b1':'#c5d8eb'):'#c5d8eb';repaint();
+  status.textContent=!s.a?'시작점 클릭':s.gesture?.button===2&&!s.gesture.armed?'우클릭 2초 유지…':s.complete?'완료 · 점 이동 가능':v?priceMeasureText(s.a,s.b)+' · 끝점 클릭':'끝점 클릭 또는 드래그';
+  status.style.color=v?(v.pct<0?'#ff8c9c':v.pct>0?'#62e2b1':'#c5d8eb'):'#c5d8eb';
+  if(immediate){if(s.frame!==null)win.cancelAnimationFrame(s.frame);s.frame=null;repaint();}
+  else if(s.frame===null)s.frame=win.requestAnimationFrame(()=>{s.frame=null;if(active())repaint();});
  };
  const release=()=>{
   if(s.timer!==null)win.clearTimeout(s.timer);s.timer=null;
   const g=s.gesture;s.gesture=null;if(g)try{if(cv.hasPointerCapture(g.id))cv.releasePointerCapture(g.id);}catch(_){}return g;
  };
- const cancel=()=>{const g=release();if(g?.button===2&&!s.complete)s.b=null;if(g)update();};
+ const cancel=()=>{const g=release();if(!g)return;s.a=g.oldA;s.b=g.oldB;s.complete=g.oldComplete;update(true);};
+ const handleAt=e=>{
+  if(!s.complete||!s.a||!s.b||!cv.priceMeasureGeometry)return null;
+  const r=cv.getBoundingClientRect(),g=cv.priceMeasureGeometry,x=(e.clientX-r.left)*g.width/r.width,y=(e.clientY-r.top)*g.height/r.height;
+  const a=priceMeasureXY(g,s.a),b=priceMeasureXY(g,s.b),da=Math.hypot(x-a.x,y-a.y),db=Math.hypot(x-b.x,y-b.y);
+  return Math.min(da,db)<=12?(da<=db?'a':'b'):null;
+ };
  const down=e=>{
   if(!active()||e.target!==cv)return;stop(e);
-  if(e.pointerType!=='mouse'||e.isPrimary===false||s.gesture||![0,2].includes(e.button))return;
+  if(e.isPrimary===false||s.gesture||![0,2].includes(e.button))return;
   const p=point(e);if(!p||e.button===2&&(!s.a||s.complete))return;
-  const g=s.gesture={id:e.pointerId,button:e.button,x:e.clientX,y:e.clientY,armed:false};
+  const handle=e.button===0?handleAt(e):null;
+  const mode=e.button===2?'right':handle?'edit':!s.a||s.complete?'start':'end';
+  const g=s.gesture={id:e.pointerId,button:e.button,x:e.clientX,y:e.clientY,mode,handle,oldA:s.a,oldB:s.b,oldComplete:s.complete,armed:e.button===0,moved:false};
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
-  if(e.button===0){s.a=p;s.b=null;s.complete=false;update();return;}
-  s.timer=win.setTimeout(()=>{s.timer=null;if(!active()||s.gesture!==g)return;g.armed=true;s.b=point({clientX:g.x,clientY:g.y},true);update();},2000);update();
+  if(mode==='start'){s.a=p;s.b=null;s.complete=false;}
+  else if(mode==='end')s.b=p;
+  else if(mode==='right'){
+   s.timer=win.setTimeout(()=>{s.timer=null;if(!active()||s.gesture!==g)return;g.armed=true;const q=point({clientX:g.x,clientY:g.y},true);if(q)s.b=q;update(true);},2000);
+  }
+  update(true);
  };
  const move=e=>{
   if(!active())return;const g=s.gesture;
-  if(!g){if(e.target===cv)stop(e);return;}if(e.pointerId!==g.id)return;stop(e);
-  if(!(e.buttons&(g.button===2?2:1))){cancel();return;}if(g.button!==2)return;
-  if(!g.armed){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>8)cancel();return;}
-  const p=point(e,true);if(p){s.b=p;update();}
+  if(!g){
+   if(e.target!==cv)return;stop(e);
+   if(s.a&&!s.complete){const p=point(e);if(p){s.b=p;update();}}return;
+  }
+  if(e.pointerId!==g.id)return;stop(e);
+  if(e.pointerType==='mouse'&&!(e.buttons&(g.button===2?2:1))){cancel();return;}
+  if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>3)g.moved=true;
+  if(!g.armed){g.x=e.clientX;g.y=e.clientY;return;}
+  if(g.mode==='start'&&!g.moved)return;
+  const p=point(e,true);if(!p)return;
+  if(g.mode==='edit')s[g.handle]=p;else s.b=p;update();
  };
  const finish=e=>{
   if(!active())return;const g=s.gesture;
   if(!g||g.id!==e.pointerId){if(e.target===cv)stop(e);return;}stop(e);
-  if(e.type==='pointerup'&&g.button===2&&g.armed){const p=point(e,true);if(p)s.b=p;s.complete=!!s.b;}
-  else if(g.button===2){s.b=null;s.complete=false;}release();update();
+  if(e.type!=='pointerup'){cancel();return;}
+  const p=point(e,true);
+  if(g.mode==='edit'){if(p)s[g.handle]=p;s.complete=true;}
+  else if(g.mode==='end'||g.mode==='right'&&g.armed||g.mode==='start'&&(g.moved||Math.hypot(e.clientX-g.x,e.clientY-g.y)>3)){if(p)s.b=p;s.complete=!!s.b;}
+  else if(g.mode==='right')s.b=g.oldB;
+  release();update(true);
  };
  const compat=e=>{if(active()&&e.target===cv)stop(e);};
- const key=e=>{if(active()&&e.key==='Escape'){stop(e);priceMeasureExit(cv);}};
+ const key=e=>{if(!active())return;if(e.key==='Escape'){stop(e);priceMeasureExit(cv);}else if((e.key==='Delete'||e.key==='Backspace')&&!['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)&&!e.target?.isContentEditable){stop(e);release();s.a=s.b=null;s.complete=false;update(true);}};
  const cap={capture:true,passive:false},listeners=[];
  const on=(target,t,fn,opts=cap)=>{target.addEventListener(t,fn,opts);listeners.push([target,t,fn,opts]);};
  on(win,'pointerdown',down);on(win,'pointermove',move);
  for(const t of ['pointerup','pointercancel','lostpointercapture'])on(win,t,finish);
  for(const t of ['mousedown','mousemove','mouseup','click','auxclick','dblclick','contextmenu','touchstart','touchmove','touchend','touchcancel'])on(win,t,compat);
  on(win,'wheel',e=>{if(s.gesture&&e.target===cv)stop(e);});on(win,'keydown',key);on(win,'blur',cancel);on(doc,'visibilitychange',()=>{if(doc.hidden)cancel();});on(win,'pagehide',()=>priceMeasureExit(cv,false));
- s.dispose=()=>{release();for(const [target,t,fn,opts] of listeners)target.removeEventListener(t,fn,opts);m.remove();cv.style.cursor=oldCursor;if(win.btcActivePriceRuler===cv)win.btcActivePriceRuler=null;};
- const actions=doc.createElement('div');actions.style.cssText='display:flex;gap:5px;flex-wrap:wrap';m.append(actions);
- priceMeasureButton(actions,'범위 지우기',()=>{release();s.a=s.b=null;s.complete=false;update();});priceMeasureButton(actions,'측정 종료',()=>priceMeasureExit(cv));update();
+ s.dispose=()=>{release();if(s.frame!==null)win.cancelAnimationFrame(s.frame);for(const [target,t,fn,opts] of listeners)target.removeEventListener(t,fn,opts);m.remove();cv.style.cursor=oldCursor;cv.style.touchAction=oldTouch;if(win.btcActivePriceRuler===cv)win.btcActivePriceRuler=null;};
+ const actions=doc.createElement('div');actions.style.cssText='display:flex;gap:4px;flex-wrap:wrap';m.append(actions);
+ priceMeasureButton(actions,'지우기',()=>{release();s.a=s.b=null;s.complete=false;update(true);});priceMeasureButton(actions,'종료',()=>priceMeasureExit(cv));update(true);
 }
 function paintPriceMeasure(ctx,cv,g){
  cv.priceMeasureGeometry=g;if(cv.priceMeasureChoice)priceMeasurePosition(cv,cv.priceMeasureChoice.menu);
  const s=cv.priceMeasureState;if(!s)return;if(s.tf!==g.tf){priceMeasureExit(cv,false);return;}priceMeasurePosition(cv,s.menu);
  if(!s.a||!g.bars?.length||!(g.hi>g.lo&&g.slots>0&&g.pw>0&&g.bottom>g.top))return;
- const xy=p=>({x:g.left+(drawingTimeIndex(g.bars,p.t,g.tf)+p.f-g.first)*g.pw/g.slots,y:g.top+(g.hi-p.p)/(g.hi-g.lo)*(g.bottom-g.top)});
+ const xy=p=>priceMeasureXY(g,p);
  const a=xy(s.a),b=s.b?xy(s.b):null,right=g.left+g.pw;
  if(![a.x,a.y,...(b?[b.x,b.y]:[])].every(Number.isFinite))return;
  if(!b&&(a.x<g.left||a.x>right||a.y<g.top||a.y>g.bottom))return;
@@ -13284,14 +13309,14 @@ function paintPriceMeasure(ctx,cv,g){
  const v=priceMeasureValues(s.a,s.b),color=v?v.pct<0?'#f05c75':v.pct>0?'#27c996':'#91c8f5':'#91c8f5';
  ctx.save();ctx.beginPath();ctx.rect(g.left,g.top,g.pw,g.bottom-g.top);ctx.clip();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.4;
  if(b){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.max(1,Math.abs(b.x-a.x)),h=Math.max(1,Math.abs(b.y-a.y));ctx.globalAlpha=.16;ctx.fillRect(x,y,w,h);ctx.globalAlpha=1;ctx.strokeRect(x,y,w,h);
-  ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
-  if(Math.abs(b.y-a.y)>8){const d=Math.sign(b.y-a.y);ctx.beginPath();ctx.moveTo(b.x-4,b.y-d*7);ctx.lineTo(b.x,b.y);ctx.lineTo(b.x+4,b.y-d*7);ctx.stroke();}
+  const mid=(a.x+b.x)/2;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(mid,a.y);ctx.lineTo(mid,b.y);ctx.stroke();
+  if(Math.abs(b.y-a.y)>8){const d=Math.sign(b.y-a.y);ctx.beginPath();ctx.moveTo(mid-5,b.y-d*8);ctx.lineTo(mid,b.y);ctx.lineTo(mid+5,b.y-d*8);ctx.stroke();}
  }
- for(const p of b?[a,b]:[a]){ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();}
+ for(const p of b?[a,b]:[a]){ctx.beginPath();ctx.arc(p.x,p.y,s.complete?4:3,0,Math.PI*2);ctx.fillStyle='#111722';ctx.fill();ctx.strokeStyle=color;ctx.stroke();}
  const labels=b?[priceMeasureText(s.a,s.b),priceMeasureNum(s.a.p)+' → '+priceMeasureNum(s.b.p)+' USDT']:['시작 '+priceMeasureNum(s.a.p)+' USDT'];
  ctx.font='bold 11px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
  const bw=Math.min(g.pw-4,Math.max(...labels.map(t=>ctx.measureText(t).width))+14),bh=labels.length*15+8;
- if(bw>14&&g.bottom-g.top>=bh){const x=Math.max(g.left+2,Math.min(right-bw-2,(b?(a.x+b.x)/2:a.x)-bw/2)),y=Math.max(g.top+2,Math.min(g.bottom-bh-2,Math.min(a.y,b?.y??a.y)-bh-5));ctx.fillStyle='#102033';ctx.fillRect(x,y,bw,bh);ctx.strokeStyle=color;ctx.strokeRect(x+.5,y+.5,bw-1,bh-1);labels.forEach((t,i)=>{ctx.fillStyle=i?'#e7edf8':color;ctx.fillText(t,x+7,y+15+i*15,bw-14);});}
+ if(bw>14&&g.bottom-g.top>=bh){const x=Math.max(g.left+2,Math.min(right-bw-2,(b?(a.x+b.x)/2:a.x)-bw/2)),y=Math.max(g.top+2,Math.min(g.bottom-bh-2,Math.min(a.y,b?.y??a.y)-bh-5));ctx.fillStyle=color;ctx.fillRect(x,y,bw,bh);labels.forEach((t,i)=>{ctx.fillStyle='#ffffff';ctx.fillText(t,x+7,y+15+i*15,bw-14);});}
  ctx.restore();
 }
 
@@ -13303,9 +13328,9 @@ function drawingChooser(){
   {label:'━ 가로 가격선 그리기',action:()=>drawingStartTool('horizontal')},
   {label:'🔷 A·B·C·D·E 패턴 그리기',action:()=>drawingStartTool('abcde')},
   {label:'↔ 날짜 범위 측정',action:mainChartDateRangeStart},
-  {label:'↕ 가격 등락률 측정',action:()=>{drawingAbort();priceMeasureStart($('chart'),draw);}},
+  {label:'↕ 가격 범위',action:()=>{mainChartDateRangeExit();drawingAbort();priceMeasureStart($('chart'),draw);}},
   {label:'닫기',action:drawingCloseMenu}
- ],'가로 가격선은 한 점, 추세선은 두 점, ABCDE는 다섯 점을 선택해.');
+ ],'가격 범위: 시작점 클릭 → 마우스 이동 → 끝점 클릭.');
  draw();
 }
 function drawSavedChartShapes(ctx,bars,left,count,plotW,top,bottom,options=null){
@@ -13706,9 +13731,9 @@ function compareDrawingChoose(){
   {label:'━ 가로 가격선 그리기',action:()=>compareDrawingStart('horizontal')},
   {label:'🔷 A·B·C·D·E 패턴 그리기',action:()=>compareDrawingStart('abcde')},
   {label:'↔ 날짜 범위 측정',action:compareRangeStart},
-  {label:'↕ 가격 등락률 측정',action:()=>{compareDrawingReset(true);priceMeasureStart($('patternCompareCurrentCanvas'),renderPatternComparison);}},
+  {label:'↕ 가격 범위',action:()=>{compareDrawingReset(true);priceMeasureStart($('patternCompareCurrentCanvas'),renderPatternComparison);}},
   {label:'닫기',action:()=>compareDrawingReset(true)}
- ],'추세선·가로선·ABCDE는 메인 차트와 공유 · 날짜 범위는 현재 비교차트에서 측정.');
+ ],'가격 범위: 시작점 클릭 → 마우스 이동 → 끝점 클릭. 기존 그리기는 메인과 공유.');
  redrawComparisonDrawings();
 }
 function compareDrawingStart(kind){
@@ -19005,8 +19030,8 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  function openMenu(){
   if(rightDateRange.active)return;
   menu.replaceChildren();
-  for(const [kind,label] of [['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['abcde','🔷 A·B·C·D·E 패턴 그리기'],['date','↔ 날짜 범위 측정'],['range','가격 범위 측정'],['pricePct','↕ 가격 등락률 측정'],['close','닫기']]){
-   rightDateButton(label,()=>{if(kind==='date'){rightDateRangeStart();return;}if(kind==='pricePct'){tool=null;points=[];drag=null;pinTap=null;menu.hidden=true;priceMeasureStart(cv,paint);return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;menu.hidden=true;paint();});
+  for(const [kind,label] of [['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['abcde','🔷 A·B·C·D·E 패턴 그리기'],['date','↔ 날짜 범위 측정'],['pricePct','↕ 가격 범위'],['range','가격·봉수 측정 (기존)'],['close','닫기']]){
+   rightDateButton(label,()=>{if(kind==='date'){rightDateRangeStart();return;}if(kind==='pricePct'){rightDateRangeExit(false);tool=null;points=[];drag=null;pinTap=null;menu.hidden=true;priceMeasureStart(cv,paint);return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;menu.hidden=true;paint();});
   }
   menu.hidden=false;
  }
@@ -19296,7 +19321,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   count=Math.max(10,Math.min(1000,Math.round(count*(e.deltaY<0?.85:1.18))));paint();
   const next=cv.dualGeometry;if(next){offset-=Math.round(anchor-next.first-ratio*next.slots);paint();}
  },{passive:false});
- const menu=doc.createElement('div');menu.className='dual-drawing-menu';menu.hidden=true;panel.append(menu);function openMenu(){menu.replaceChildren();for(const [kind,label] of [['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['abcde','🔷 A·B·C·D·E 패턴 그리기'],['range','범위 측정'],['pricePct','↕ 가격 등락률 측정'],['close','닫기']]){const b=doc.createElement('button');b.textContent=label;b.onclick=()=>{if(kind==='pricePct'){tool=null;points=[];drag=null;menu.hidden=true;priceMeasureStart(cv,paint);return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;menu.hidden=true;paint();};menu.append(b);}menu.hidden=false;}
+ const menu=doc.createElement('div');menu.className='dual-drawing-menu';menu.hidden=true;panel.append(menu);function openMenu(){menu.replaceChildren();for(const [kind,label] of [['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['abcde','🔷 A·B·C·D·E 패턴 그리기'],['pricePct','↕ 가격 범위'],['range','가격·봉수 측정 (기존)'],['close','닫기']]){const b=doc.createElement('button');b.textContent=label;b.onclick=()=>{if(kind==='pricePct'){tool=null;points=[];drag=null;menu.hidden=true;priceMeasureStart(cv,paint);return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;menu.hidden=true;paint();};menu.append(b);}menu.hidden=false;}
  cv.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();openMenu();});
  cv.style.touchAction='none';cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;const g=cv.dualGeometry;if(!g)return;const rect=cv.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,sc=g.scale;if(tool&&x<g.pw&&y>=sc.top&&y<=sc.priceBottom){const a=rows(),i=Math.max(0,Math.floor(g.first+x/g.pw*g.slots)),t=i<a.length?a[i].t:nextCandleTime(select.value,a.at(-1).t,i-a.length+1),p=sc.hi-(y-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);points.push({t,p});const n=tool==='range'?2:drawingPointCount(tool);if(points.length>=n){if(tool==='range')measurement=points.slice();else{drawings.push({id:'shape-dual-'+Date.now(),tf:select.value,kind:tool,color:drawingNextColor(tool),points:points.slice()});drawSave();}tool=null;points=[];paint();draw();}return;}e.preventDefault();drag={x:e.clientX,y:e.clientY,offset,zoom,pan,scale:{...sc},slots:g.slots,pw:g.pw,mode:x>g.pw?'price':Math.abs(y-sc.priceBottom)<14?'volume':'pan'};cv.setPointerCapture(e.pointerId);});
  cv.addEventListener('pointermove',e=>{const g=cv.dualGeometry;if(!g)return;if(drag){if(drag.mode==='price')zoom=Math.max(.12,Math.min(20,drag.zoom*Math.exp((drag.y-e.clientY)/110)));else if(drag.mode==='volume')volumeFraction=Math.max(.07,Math.min(.4,(cv.getBoundingClientRect().bottom-e.clientY)/cv.clientHeight));else {offset=Math.max(-1000,Math.min(Math.max(0,rows().length-count),drag.offset+(e.clientX-drag.x)*drag.slots/Math.max(1,drag.pw)));const sc=drag.scale;if(Number.isFinite(sc.hi-sc.lo))pan=drag.pan+(e.clientY-drag.y)*(sc.hi-sc.lo)/Math.max(1,sc.priceBottom-sc.top);}}else{inspect=Math.floor(g.first+(e.offsetX-g.left)*g.slots/g.pw);if(inspect<0||e.offsetX>g.pw)inspect=null;const sc=g.scale;hoverPrice=sc.hi-(Math.max(sc.top,Math.min(sc.priceBottom,e.offsetY))-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);}paint();});
