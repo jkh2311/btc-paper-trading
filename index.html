@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-btcdom-weekly-reference-v2"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-all-chart-date-range-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -6346,29 +6346,28 @@ function renderChartTimeAxis(bars,left,count,plotW){
  * Limit auto-pan to keep at least several genuine candles on screen.
  */
 let dateRangeMode=false,dateRangeStage=0,dateRangeAnchorTime=null,dateRangeSelection=null;
-let dualLeftDateRangeActive=false,dualLeftDateRangePointer=null;
+let mainChartDateRangeActive=false,mainChartDateRangePointer=null;
 let dateRangeHolding=false,dateRangeDragging=false,dateRangeHoldTimer=null,dateRangePanTimer=null;
 let dateRangePointerX=0,dateRangePointerY=0,dateRangeStartX=0,dateRangeIsTouch=false;
 const DATE_RANGE_HOLD_MS=500,DATE_RANGE_MAX_FUTURE=10000;
-let dateRangeVolumeCache=null;
+const dateRangeVolumeCache=new WeakMap();
 function dateRangeVolumePrefix(bars){
- const last=bars.at(-1),cached=dateRangeVolumeCache;
- if(cached?.bars===bars&&cached.length===bars.length&&cached.lastTime===last?.t&&
+ const last=bars.at(-1),cached=dateRangeVolumeCache.get(bars);
+ if(cached?.length===bars.length&&cached.lastTime===last?.t&&
     cached.lastVolume===last?.v)return cached.values;
  const values=new Float64Array(bars.length+1);
  for(let i=0;i<bars.length;i++)values[i+1]=values[i]+Math.max(0,Number(bars[i].v)||0);
- dateRangeVolumeCache={bars,length:bars.length,lastTime:last?.t,lastVolume:last?.v,values};
+ dateRangeVolumeCache.set(bars,{length:bars.length,lastTime:last?.t,lastVolume:last?.v,values});
  return values;
 }
-function dateRangeTimeAtIndex(bars,index){
+function dateRangeTimeAtIndex(bars,index,tf=$('tf').value){
  if(!bars?.length||!Number.isFinite(index)||index<0)return null;
  if(index<bars.length)return bars[index]?.t??null;
- const tf=$('tf').value;
  return tf==='1M'?nextCandleTime(tf,bars.at(-1).t,index-bars.length+1):bars.at(-1).t+(index-bars.length+1)*(candleDuration[tf]||60000);
 }
-function dateRangeIndexForTime(bars,time){
+function dateRangeIndexForTime(bars,time,tf=$('tf').value){
  if(!bars?.length||!Number.isFinite(time))return -1;
- const tf=$('tf').value,duration=candleDuration[tf]||60000;
+ const duration=candleDuration[tf]||60000;
  if(time>bars.at(-1).t){
   const last=bars.at(-1).t,steps=tf==='1M'?(new Date(time).getUTCFullYear()-new Date(last).getUTCFullYear())*12+new Date(time).getUTCMonth()-new Date(last).getUTCMonth():(time-last)/duration;
   return Number.isInteger(steps)&&steps>0&&steps<=DATE_RANGE_MAX_FUTURE&&(tf!=='1M'||nextCandleTime(tf,last,steps)===time)?
@@ -6405,10 +6404,10 @@ function dateRangeSummary(bars,a,b,tf=$('tf').value,elapsedOverride=null){
   volume>=1000?(volume/1000).toFixed(2)+'K':volume.toFixed(2);
  return {count,period,volume,volumeText,low,high,future};
 }
-function dateRangeResult(){
- const bars=chartViewBars(),sel=dateRangeSelection;
- if(!bars?.length||!sel||sel.tf!==$('tf').value)return null;
- const start=dateRangeIndexForTime(bars,sel.start),end=dateRangeIndexForTime(bars,sel.end);
+function dateRangeResult(){return dateRangeResultFor(chartViewBars(),dateRangeSelection,$('tf').value);}
+function dateRangeResultFor(bars,sel,tf){
+ if(!bars?.length||!sel||sel.tf!==tf)return null;
+ const start=dateRangeIndexForTime(bars,sel.start,tf),end=dateRangeIndexForTime(bars,sel.end,tf);
  const elapsed=sel.tf==='1M'?nextCandleTime(sel.tf,Math.max(sel.start,sel.end),1)-Math.min(sel.start,sel.end):null;
  return dateRangeSummary(bars,start,end,sel.tf,elapsed);
 }
@@ -6418,19 +6417,18 @@ function dateRangeDateTime(time){
   year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',
   hour12:false}).format(new Date(time));
 }
+function dateRangeStatusText(bars,tf,state){
+ const sel=state.selection,summary=dateRangeResultFor(bars,sel,tf);
+ if(summary&&(state.holding||state.stage===2))return '시작 '+dateRangeDateTime(sel.start)+'\n끝 '+dateRangeDateTime(sel.end)+
+  '\n'+summary.count+'봉 · '+summary.period+' · 실제 거래량 '+summary.volumeText+' BTC'+(summary.future?' · 미래 '+summary.future+'봉(거래량 없음)':'');
+ if(state.active&&state.stage===1&&Number.isFinite(state.anchor))return '시작 '+dateRangeDateTime(state.anchor)+'\n끝점을 0.5초 꾹 눌러 범위를 확정해';
+ return state.active?'시작점을 한 번 클릭 또는 터치해':'';
+}
 function updateDateRangeStatus(){
- const el=$('chartDateRangeStatus');if(!el)return;
- const summary=dateRangeResult(),sel=dateRangeSelection;
- if(summary&&dateRangeStage===2){
-  el.textContent='시작 '+dateRangeDateTime(sel.start)+'\n끝 '+dateRangeDateTime(sel.end)+
-   '\n'+summary.count+'봉 · '+summary.period+' · 실제 거래량 '+summary.volumeText+
-   ' BTC'+(summary.future?' · 미래 '+summary.future+'봉(거래량 없음)':'');
- }else if(dateRangeMode&&dateRangeStage===1&&Number.isFinite(dateRangeAnchorTime)){
-  el.textContent='시작 '+dateRangeDateTime(dateRangeAnchorTime)+
-   '\n끝점을 0.5초 꾹 눌러 범위를 확정해';
- }else el.textContent=dateRangeMode?'시작점을 한 번 터치해':'';
- const menuStatus=dualLeftDateRangeActive?document.getElementById('dualLeftDateRangeStatus'):null;
- if(menuStatus)menuStatus.textContent=el.textContent;
+ const value=dateRangeStatusText(chartViewBars(),$('tf').value,{active:dateRangeMode,stage:dateRangeStage,anchor:dateRangeAnchorTime,selection:dateRangeSelection,holding:dateRangeHolding});
+ const el=$('chartDateRangeStatus');if(el)el.textContent=value;
+ const menuStatus=mainChartDateRangeActive?document.getElementById('mainChartDateRangeStatus'):null;
+ if(menuStatus)menuStatus.textContent=value;
 }
 function dateRangeClearTimers(){
  clearTimeout(dateRangeHoldTimer);clearInterval(dateRangePanTimer);
@@ -6467,7 +6465,7 @@ function dateRangeStart(clientX,clientY,isTouch){
    const renderWidth=Math.max(260,rect.width),width=Math.max(1,renderWidth-80);
    if(!rect.width)return;
    const x=(dateRangePointerX-rect.left)*renderWidth/rect.width;
-   const direction=x>=width-27&&x<=width+25?1:dualLeftDateRangeActive&&x>=-25&&x<=24?-1:0;
+   const direction=x>=width-27&&x<=width+25?1:mainChartDateRangeActive&&x>=-25&&x<=24?-1:0;
    if(!direction)return;
    const bars=chartViewBars();if(!bars?.length)return;
    const maxLeft=Math.max(0,bars.length-4);
@@ -6548,12 +6546,12 @@ function initChartDateRangeTool(){
  updateDateRangeStatus();
 }
 function drawChartDateRange(ctx,bars,left,count,plotW,top,bottom){
- if(dualRenderScope||!bars?.length||(!dateRangeMode&&!dateRangeSelection))return;
- const px=plotW/count;
- const anchorIndex=dateRangeIndexForTime(bars,dateRangeAnchorTime);
- const summary=dateRangeResult();
- const selection=dateRangeSelection;
- const showEnd=!!summary&&(dateRangeHolding||dateRangeStage===2);
+ const state=dualRenderScope?dualRenderScope.dateRange:{active:dateRangeMode,stage:dateRangeStage,anchor:dateRangeAnchorTime,selection:dateRangeSelection,holding:dateRangeHolding};
+ if(!state||!bars?.length||(!state.active&&!state.selection)||!(count>0&&plotW>8&&bottom>top))return;
+ const tf=$('tf').value,px=plotW/count;
+ const anchorIndex=dateRangeIndexForTime(bars,state.anchor,tf);
+ const selection=state.selection,summary=dateRangeResultFor(bars,selection,tf);
+ const showEnd=!!summary&&(state.holding||state.stage===2);
  const first=showEnd?summary.low:anchorIndex;
  const last=showEnd?summary.high:anchorIndex;
  if(first<0||last<0)return;
@@ -6580,16 +6578,16 @@ function drawChartDateRange(ctx,bars,left,count,plotW,top,bottom){
   const boxY=Math.max(top+49,Math.min(bottom-47,cy-40));
   ctx.fillStyle='rgba(12,23,39,.93)';ctx.fillRect(boxX,boxY,boxW,40);
   ctx.strokeStyle='#3983ed';ctx.strokeRect(boxX,boxY,boxW,40);
-  ctx.fillStyle='#e7f1ff';ctx.fillText(label,boxX+8,boxY+16);
-  ctx.font='10px sans-serif';ctx.fillText(info,boxX+8,boxY+32);
+  ctx.fillStyle='#e7f1ff';ctx.fillText(label,boxX+8,boxY+16,Math.max(1,boxW-16));
+  ctx.font='10px sans-serif';ctx.fillText(info,boxX+8,boxY+32,Math.max(1,boxW-16));
  }
  // Starting on the FIRST tap: immediately show the original crosshair-like
  // vertical ruler and its full date/time, even without a completed range.
  // Once finished, keep BOTH start and end rulers visible.
  const endpoints=showEnd?
-  [{time:selection.start,index:dateRangeIndexForTime(bars,selection.start),name:'시작',color:'#78d7ff'},
-   {time:selection.end,index:dateRangeIndexForTime(bars,selection.end),name:'끝',color:'#ffcd76'}]:
-  [{time:dateRangeAnchorTime,index:anchorIndex,name:'시작',color:'#78d7ff'}];
+  [{time:selection.start,index:dateRangeIndexForTime(bars,selection.start,tf),name:'시작',color:'#78d7ff'},
+   {time:selection.end,index:dateRangeIndexForTime(bars,selection.end,tf),name:'끝',color:'#ffcd76'}]:
+  [{time:state.anchor,index:anchorIndex,name:'시작',color:'#78d7ff'}];
  const labelRows=endpoints.length>1&&Math.abs(
   (endpoints[0].index-endpoints[1].index)*px)<195?2:1;
  endpoints.forEach((point,i)=>{
@@ -6605,7 +6603,7 @@ function drawChartDateRange(ctx,bars,left,count,plotW,top,bottom){
   const boxY=top+5+(labelRows===2?i*26:0);
   ctx.fillStyle='rgba(15,31,49,.96)';ctx.fillRect(boxX,boxY,boxW,21);
   ctx.strokeStyle=point.color;ctx.lineWidth=1;ctx.strokeRect(boxX,boxY,boxW,21);
-  ctx.fillStyle=point.color;ctx.fillText(caption,boxX+6,boxY+14);
+  ctx.fillStyle=point.color;ctx.fillText(caption,boxX+6,boxY+14,Math.max(1,boxW-12));
  });
  ctx.restore();
 }
@@ -13096,7 +13094,7 @@ function drawingHitInView(bars,left,count,scale,x,y,tf,linesOnly=false,allowBefo
 }
 function drawingMenu(title,options,help=''){
  let el=$('chartDrawingMenu');
- if(!el&&document.body.classList.contains('dual-chart-active')){
+ if(!el){
   const root=$('combinedChart');if(!root)return;
   el=document.createElement('div');el.id='chartDrawingMenu';el.hidden=true;root.append(el);
  }
@@ -13168,7 +13166,7 @@ function drawingChooser(){
   {label:'📈 추세선 그리기',action:()=>drawingStartTool('line')},
   {label:'━ 가로 가격선 그리기',action:()=>drawingStartTool('horizontal')},
   {label:'🔷 A·B·C·D·E 패턴 그리기',action:()=>drawingStartTool('abcde')},
-  ...(document.body.classList.contains('dual-chart-active')?[{label:'↔ 날짜 범위 측정',action:dualLeftDateRangeStart}]:[]),
+  {label:'↔ 날짜 범위 측정',action:mainChartDateRangeStart},
   {label:'닫기',action:drawingCloseMenu}
  ],'가로 가격선은 한 점, 추세선은 두 점, ABCDE는 다섯 점을 선택해.');
  draw();
@@ -13343,7 +13341,7 @@ function initChartDrawingGestures(){
  },true);
  root.addEventListener('dblclick',e=>{
   if(e.target!==canvas||dateRangeMode)return;
-  stop(e);if(!ipadExpanded()||document.body.classList.contains('dual-chart-active'))drawingChooser();
+  stop(e);drawingChooser();
  },true);
  $('tf')?.addEventListener('change',()=>{drawingTool=null;drawingDraft=[];
   drawingSelected=null;drawingEditing=false;drawingCloseMenu();});
@@ -13730,56 +13728,54 @@ function initReservationLineHold(){
   },{capture:true,passive:false});
  }
 }
-// The left split is the real main canvas; the right/quad charts temporarily
-// reuse draw() with dualRenderScope. Keep the date ruler and its input
-// exclusively on the left, and intercept only while measurement is active.
-function dualLeftDateRangeStart(){
- if(!document.body.classList.contains('dual-chart-active'))return;
- drawingAbort();dualLeftDateRangeActive=true;dateRangeMode=true;
+// Single and left-split views share the main canvas and measurement state.
+// The right split owns its own date range; quad rendering has none.
+function mainChartDateRangeStart(){
+ drawingAbort();mainChartDateRangeActive=true;dateRangeMode=true;
  const input=$('chartDateRangeTool');if(input)input.checked=true;
  $('chart').classList.add('date-range-picking');
  hideCrosshair();
  drawingMenu('날짜 범위 측정',[
-  {label:'범위 지우기',action:()=>{dualLeftDateRangePointer=null;dateRangeStop();}},
-  {label:'측정 종료',action:dualLeftDateRangeExit}
+  {label:'범위 지우기',action:()=>{mainChartDateRangePointer=null;dateRangeStop();}},
+  {label:'측정 종료',action:mainChartDateRangeExit}
  ],'시작점을 한 번 클릭하세요.');
  const help=$('chartDrawingMenu')?.querySelector('.drawing-menu-help');
- if(help){help.id='dualLeftDateRangeStatus';help.style.whiteSpace='pre-line';help.setAttribute('role','status');}
+ if(help){help.id='mainChartDateRangeStatus';help.style.whiteSpace='pre-line';help.setAttribute('role','status');}
  dateRangeStop();
 }
-function dualLeftDateRangeExit(){
- if(!dualLeftDateRangeActive)return;
- dualLeftDateRangeActive=false;dualLeftDateRangePointer=null;dateRangeMode=false;
+function mainChartDateRangeExit(){
+ if(!mainChartDateRangeActive)return;
+ mainChartDateRangeActive=false;mainChartDateRangePointer=null;dateRangeMode=false;
  const input=$('chartDateRangeTool');if(input)input.checked=false;
  $('chart').classList.remove('date-range-picking');
  drawingCloseMenu();dateRangeStop();
 }
-function initDualLeftDateRange(){
+function initMainChartDateRange(){
  const canvas=$('chart');if(!canvas)return;
- $('chartDateRangeTool')?.addEventListener('change',e=>{if(dualLeftDateRangeActive&&!e.target.checked)dualLeftDateRangeExit();});
- $('clearChartDateRange')?.addEventListener('click',()=>{if(dualLeftDateRangeActive){dualLeftDateRangePointer=null;dateRangeStop();}});
+ $('chartDateRangeTool')?.addEventListener('change',e=>{if(e.target.checked)mainChartDateRangeStart();else mainChartDateRangeExit();});
+ $('clearChartDateRange')?.addEventListener('click',()=>{if(mainChartDateRangeActive){mainChartDateRangePointer=null;dateRangeStop();}});
  const stop=e=>{e.preventDefault();e.stopImmediatePropagation();};
- const active=()=>dualLeftDateRangeActive&&document.body.classList.contains('dual-chart-active');
+ const active=()=>mainChartDateRangeActive;
  const capture={capture:true,passive:false};
  window.addEventListener('pointerdown',e=>{
   if(!active()||e.target!==canvas)return;
   stop(e);
-  if(e.button!==0||e.isPrimary===false||dualLeftDateRangePointer!==null)return;
+  if(e.button!==0||e.isPrimary===false||mainChartDateRangePointer!==null)return;
   const rect=canvas.getBoundingClientRect(),w=Math.max(260,rect.width),h=Math.max(65,rect.height),scale=chartPriceScale;
   if(!scale||!rect.width||!rect.height)return;
   const x=(e.clientX-rect.left)*w/rect.width,y=(e.clientY-rect.top)*h/rect.height;
   if(x<0||x>=scale.plotW||y<scale.top||y>scale.priceBottom)return;
-  dualLeftDateRangePointer=e.pointerId;
+  mainChartDateRangePointer=e.pointerId;
   try{canvas.setPointerCapture(e.pointerId)}catch(_){}
   dateRangeStart(e.clientX,e.clientY,e.pointerType==='touch');
  },capture);
  window.addEventListener('pointermove',e=>{
-  if(!active()||e.pointerId!==dualLeftDateRangePointer)return;
+  if(!active()||e.pointerId!==mainChartDateRangePointer)return;
   stop(e);dateRangeMove(e.clientX,e.clientY);
  },capture);
  const finish=e=>{
-  if(!active()||e.pointerId!==dualLeftDateRangePointer)return;
-  stop(e);dualLeftDateRangePointer=null;
+  if(!active()||e.pointerId!==mainChartDateRangePointer)return;
+  stop(e);mainChartDateRangePointer=null;
   if(e.type==='pointerup'&&dateRangeHolding)dateRangeExtend(e.clientX);
   else if(e.type!=='pointerup'&&dateRangeHolding){dateRangeSelection=null;dateRangeHolding=false;}
   dateRangeFinish();
@@ -13791,14 +13787,14 @@ function initDualLeftDateRange(){
   window.addEventListener(type,e=>{if(active()&&e.target===canvas)stop(e);},capture);
  window.addEventListener('blur',()=>{
   if(!active())return;
-  dualLeftDateRangePointer=null;
+  mainChartDateRangePointer=null;
   if(dateRangeHolding){dateRangeSelection=null;dateRangeHolding=false;}
   dateRangeFinish();
  });
- $('tf')?.addEventListener('change',dualLeftDateRangeExit);
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&active()){stop(e);dualLeftDateRangeExit();}},true);
+ $('tf')?.addEventListener('change',mainChartDateRangeExit);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&active()){stop(e);mainChartDateRangeExit();}},true);
 }
-initDualLeftDateRange();
+initMainChartDateRange();
 initChartDrawingGestures();
 initReservationLineHold();
 
@@ -18535,6 +18531,10 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  select.value='1h';
  let count=65,offset=0,zoom=1,rightPriceViewport=null,drag=null,timer=0,inspect=null,indicatorHeight=Math.max(52,$('rmiChart').getBoundingClientRect().height||130),ratio=rmiDisparityRatio,rz=rmiValueZoom,dz=disparityValueZoom;
  let volumeFraction=normalVolumeFraction,hoverPrice=null,rangeAnchor=null,volumeAnchor=null,tool=null,points=[],measurement=null;
+ const rightDateRange={active:false,stage:0,anchor:null,selection:null,holding:false,pointer:null,holdTimer:null,panTimer:null,x:0,startX:0};
+ const menu=document.createElement('div');menu.className='dual-drawing-menu';menu.hidden=true;panel.append(menu);
+ menu.style.maxWidth='calc(100% - 16px)';menu.style.boxSizing='border-box';
+ let rightDateStatus=null;
  let pinTime=null,pinCenter=false,pinRows=null,pinRequest=0,pinPending=false,pinRetryAt=0,pinError='',pinLast=null,pinTap=null;
  const pinCache=new Map();
  let dualSaveMenu=null;
@@ -18756,7 +18756,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    rmiDisparityRatio=ratio;rmiValueZoom=rz;disparityValueZoom=dz;
    rmi.style.height=(indicatorHeight??Math.max(52,$('rmiChart').getBoundingClientRect().height))+'px';
    panel.style.setProperty('--dual-indicator-height',rmi.style.height);
-   dualRenderScope={nodes,selected,volumeFraction,rightPriceViewport,...(pinTime!==null||pinRows?.tf===tf?{rightPinnedBars:a}:{})};viewCount=count;viewOffset=offset;verticalZoom=1;verticalPan=0;chartRangeAnchor=rangeAnchor;chartVolumeAnchor=volumeAnchor;chartJumpSegment=null;crosshairIndex=inspect!==null&&inspect<a.length?inspect:null;crosshairPrice=hoverPrice;futureCrosshairSlot=inspect!==null&&inspect>=a.length?inspect-a.length:null;
+   dualRenderScope={nodes,selected,volumeFraction,rightPriceViewport,rightPinnedBars:a,dateRange:rightDateRange};viewCount=count;viewOffset=offset;verticalZoom=1;verticalPan=0;chartRangeAnchor=rangeAnchor;chartVolumeAnchor=volumeAnchor;chartJumpSegment=null;crosshairIndex=inspect!==null&&inspect<a.length?inspect:null;crosshairPrice=hoverPrice;futureCrosshairSlot=inspect!==null&&inspect>=a.length?inspect-a.length:null;
    const pinnedIndex=pinTime===null?-1:dualPinIndex(a,tf,pinTime);
    dualRenderScope.rightStagePanel=rightStagePanel;
    dualRenderScope.rightStageIndex=pinnedIndex>=0?pinnedIndex:null;
@@ -18784,6 +18784,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
     }else pinLabel.remove();
    }else pinLabel.remove();
    status.textContent='';alignDocks();
+   if(rightDateRange.active&&rightDateStatus)rightDateStatus.textContent=dateRangeStatusText(a,tf,rightDateRange);
   }catch(e){status.textContent='차트 표시 오류: '+e.message;console.error(e);}
   finally{dualRenderScope=null;({viewCount,viewOffset,verticalZoom,verticalPan,chartRangeAnchor,chartVolumeAnchor,chartJumpSegment,crosshairIndex,crosshairPrice,futureCrosshairSlot,chartPriceScale,disparityStageHitboxes,rmiDisparityRatio,rmiValueZoom,disparityValueZoom}=saved);}
 
@@ -18798,7 +18799,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   const enabled=splitState[mode];
   panel.hidden=!enabled;leftTf.hidden=!enabled;leftTf.value=mainTf.value;
   document.body.classList.toggle('dual-chart-active',enabled);
-  if(!enabled)dualLeftDateRangeExit();
+  if(!enabled)rightDateRangeExit(false);
   target.classList.toggle('dual-live-open',enabled);
   button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'2분할 해제':'2분할 차트';
   clearInterval(timer);if(!enabled){drag=null;pinTap=null;closeDualSaveMenu();dualLeftForecastPreview=null;saveButton.disabled=true;}requestAnimationFrame(()=>{draw();drawRmi();if(!panel.hidden)paint();});
@@ -18809,8 +18810,8 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  splitObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
  style.textContent+=`#expandedChartOverlay .chart-panel.dual-live-open{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important} #expandedChartOverlay .chart-panel.dual-live-open>#combinedChart{grid-column:1!important;grid-row:1!important} #expandedChartOverlay .chart-panel.dual-live-open>#dualChartPanel:not([hidden]){grid-column:2!important;grid-row:1!important}`;
  syncSplitMode();
- select.onchange=()=>{cancelPinRequest();drag=null;offset=0;zoom=1;rightPriceViewport=null;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;pinCenter=pinTime!==null;paint();};
- $('dualChartLatest').onclick=()=>{clearPin();drag=null;offset=0;zoom=1;rightPriceViewport=null;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
+ select.onchange=()=>{rightDateRangeExit(false);cancelPinRequest();drag=null;offset=0;zoom=1;rightPriceViewport=null;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;pinCenter=pinTime!==null;paint();};
+ $('dualChartLatest').onclick=()=>{rightDateRangeExit(false);clearPin();drag=null;offset=0;zoom=1;rightPriceViewport=null;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
  divider.addEventListener('pointerdown',e=>{e.preventDefault();divider.setPointerCapture(e.pointerId);const y=e.clientY,h=rmi.clientHeight;divider.onpointermove=v=>{indicatorHeight=Math.max(52,Math.min(panel.clientHeight-100,h+y-v.clientY));paint();};divider.onpointerup=divider.onpointercancel=()=>{divider.onpointermove=null;};});
  rmi.addEventListener('pointerdown',e=>{const rect=rmi.getBoundingClientRect(),y=e.clientY-rect.top,axisHit=e.clientX-rect.left>rect.width-80;if(!axisHit&&Math.abs(y-rect.height*ratio)>12)return;e.preventDefault();rmi.setPointerCapture(e.pointerId);const base=y<rect.height*ratio?rz:dz;rmi.onpointermove=v=>{if(axisHit){const z=Math.max(.35,Math.min(8,base*Math.exp((e.clientY-v.clientY)/110)));if(y<rect.height*ratio)rz=z;else dz=z;}else ratio=Math.max(.2,Math.min(.85,(v.clientY-rect.top)/rect.height));paint();};rmi.onpointerup=rmi.onpointercancel=()=>{rmi.onpointermove=null;};});
  cv.addEventListener('wheel',e=>{
@@ -18828,7 +18829,113 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   }finally{dualRenderScope=null;viewCount=savedCount;viewOffset=savedOffset;}
   paint();
  },{passive:false});
- const menu=document.createElement('div');menu.className='dual-drawing-menu';menu.hidden=true;panel.append(menu);function openMenu(){menu.replaceChildren();for(const [kind,label] of [['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['abcde','🔷 A·B·C·D·E 패턴 그리기'],['range','범위 측정'],['close','닫기']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;menu.hidden=true;paint();};menu.append(b);}menu.hidden=false;}
+ function rightDateButton(label,action){
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;menu.append(b);
+ }
+ function rightDateClearTimers(){
+  clearTimeout(rightDateRange.holdTimer);clearInterval(rightDateRange.panTimer);
+  rightDateRange.holdTimer=rightDateRange.panTimer=null;
+ }
+ function rightDateReset(){
+  rightDateClearTimers();
+  const pointer=rightDateRange.pointer;
+  Object.assign(rightDateRange,{stage:0,anchor:null,selection:null,holding:false,pointer:null});
+  if(pointer!==null)try{if(cv.hasPointerCapture(pointer))cv.releasePointerCapture(pointer)}catch(_){}
+ }
+ function rightDateRangeExit(repaint=true){
+  if(!rightDateRange.active)return;
+  rightDateReset();rightDateRange.active=false;rightDateStatus=null;
+  cv.style.cursor='';menu.hidden=true;if(repaint)paint();
+ }
+ function rightDateRangeStart(){
+  rightDateReset();rightDateRange.active=true;
+  tool=null;points=[];measurement=null;drag=null;pinTap=null;inspect=null;hoverPrice=null;
+  cv.style.cursor='crosshair';menu.replaceChildren();
+  const heading=document.createElement('strong');heading.textContent='날짜 범위 측정';menu.append(heading);
+  rightDateStatus=document.createElement('div');rightDateStatus.setAttribute('role','status');
+  rightDateStatus.style.cssText='white-space:pre-line;font-size:11px;line-height:1.4;color:#b9d1e9;overflow-wrap:anywhere';
+  rightDateStatus.textContent='시작점을 한 번 클릭 또는 터치해';menu.append(rightDateStatus);
+  rightDateButton('범위 지우기',()=>{rightDateReset();paint();});
+  rightDateButton('측정 종료',()=>rightDateRangeExit());
+  menu.hidden=false;paint();
+ }
+ function openMenu(){
+  if(rightDateRange.active)return;
+  menu.replaceChildren();
+  for(const [kind,label] of [['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['abcde','🔷 A·B·C·D·E 패턴 그리기'],['date','↔ 날짜 범위 측정'],['range','가격 범위 측정'],['close','닫기']]){
+   rightDateButton(label,()=>{if(kind==='date'){rightDateRangeStart();return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;menu.hidden=true;paint();});
+  }
+  menu.hidden=false;
+ }
+ function rightDatePoint(clientX,clientY,requireInside=false){
+  const g=cv.dualGeometry,a=pinData(),rect=cv.getBoundingClientRect();
+  if(!g||!a?.length||!rect.width||!rect.height||!(g.pw>0&&g.slots>0))return null;
+  const x=(clientX-rect.left)*Math.max(260,rect.width)/rect.width,y=(clientY-rect.top)*Math.max(65,rect.height)/rect.height;
+  if(requireInside&&(x<g.left||x>=g.left+g.pw||y<g.scale.top||y>g.scale.priceBottom))return null;
+  const index=Math.max(0,Math.min(a.length-1+DATE_RANGE_MAX_FUTURE,Math.floor(g.first+Math.max(0,Math.min(g.pw-.1,x-g.left))/g.pw*g.slots)));
+  return dateRangeTimeAtIndex(a,index,select.value);
+ }
+ function rightDateExtend(){
+  const end=rightDatePoint(rightDateRange.x,0);
+  if(end===null||rightDateRange.anchor===null)return;
+  rightDateRange.selection={tf:select.value,start:rightDateRange.anchor,end};paint();
+ }
+ function rightDatePan(){
+  if(!rightDateRange.holding||panel.hidden)return;
+  const g=cv.dualGeometry,a=pinData(),rect=cv.getBoundingClientRect();
+  if(!g||!a?.length||!rect.width)return;
+  const x=(rightDateRange.x-rect.left)*Math.max(260,rect.width)/rect.width;
+  const direction=x>=g.pw-27&&x<=g.pw+25?1:x>=-25&&x<=24?-1:0;
+  if(!direction)return;
+  const next=rightBoundOffset(a.length,count,visibleFutureSlots(count),offset-direction*2);
+  if(next===offset)return;
+  offset=next;paint();rightDateExtend();
+ }
+ const dateCapture={capture:true,passive:false};
+ const stopRightDate=e=>{e.preventDefault();e.stopImmediatePropagation();};
+ window.addEventListener('pointerdown',e=>{
+  if(!rightDateRange.active||panel.hidden||e.target!==cv)return;
+  stopRightDate(e);
+  if(e.button!==0||e.isPrimary===false||rightDateRange.pointer!==null)return;
+  const time=rightDatePoint(e.clientX,e.clientY,true);if(time===null)return;
+  rightDateClearTimers();rightDateRange.pointer=e.pointerId;rightDateRange.x=rightDateRange.startX=e.clientX;
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(rightDateRange.stage!==1){
+   Object.assign(rightDateRange,{stage:1,anchor:time,selection:null,holding:false});paint();return;
+  }
+  rightDateRange.holdTimer=setTimeout(()=>{
+   if(!rightDateRange.active||rightDateRange.pointer===null||rightDateRange.stage!==1)return;
+   rightDateRange.holding=true;rightDateExtend();
+   rightDateRange.panTimer=setInterval(rightDatePan,110);
+  },DATE_RANGE_HOLD_MS);
+ },dateCapture);
+ window.addEventListener('pointermove',e=>{
+  if(!rightDateRange.active||panel.hidden)return;
+  if(rightDateRange.pointer===null){if(e.target===cv)stopRightDate(e);return;}
+  if(e.pointerId!==rightDateRange.pointer)return;
+  stopRightDate(e);rightDateRange.x=e.clientX;
+  if(rightDateRange.holding)rightDateExtend();
+  else if(Math.abs(e.clientX-rightDateRange.startX)>14)clearTimeout(rightDateRange.holdTimer);
+ },dateCapture);
+ function rightDateFinish(e){
+  if(!rightDateRange.active||e.pointerId!==rightDateRange.pointer)return;
+  stopRightDate(e);rightDateRange.pointer=null;rightDateClearTimers();
+  if(rightDateRange.holding){
+   if(e.type==='pointerup'){rightDateRange.x=e.clientX;rightDateExtend();if(rightDateRange.selection)rightDateRange.stage=2;}
+   else rightDateRange.selection=null;
+  }
+  rightDateRange.holding=false;paint();
+ }
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,rightDateFinish,dateCapture);
+ for(const type of ['mousedown','mouseup','click','dblclick','touchstart','touchmove','touchend','touchcancel','contextmenu'])
+  window.addEventListener(type,e=>{if(rightDateRange.active&&e.target===cv)stopRightDate(e);},dateCapture);
+ window.addEventListener('blur',()=>{
+  if(!rightDateRange.active)return;
+  rightDateClearTimers();rightDateRange.pointer=null;
+  if(rightDateRange.holding)rightDateRange.selection=null;
+  rightDateRange.holding=false;paint();
+ });
+ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&rightDateRange.active)rightDateRangeExit();},true);
  cv.addEventListener('contextmenu',e=>{
   e.preventDefault();
   if(e.button!==2||e.pointerType&&e.pointerType!=='mouse')return;
