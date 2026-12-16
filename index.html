@@ -12717,7 +12717,11 @@ if(levels.length&&verticalZoom===1&&Math.abs(verticalPan)<1e-9&&levelsNearHistor
   base.hi=Math.max(base.hi,...levels);
   const pad=Math.max(10,(base.hi-base.lo)*.035);
   base.lo-=pad;base.hi+=pad;
-}let center=(base.hi+base.lo)/2+verticalPan,half=(base.hi-base.lo)/2/verticalZoom,lo=center-half,hi=center+half;let y=p=>top+(hi-p)/(hi-lo)*(priceBottom-top),bw=plotW/count;chartPriceScale={lo,hi,top,priceBottom,plotW};if(!dualRenderScope)window.btcLiveScale=isSpotSecondsTf()?null:{lo,hi,top,priceBottom,plotW};
+}
+ // Manual right-pane navigation uses the displayed price range, not a new autoscale anchor.
+ const rightViewport=dualRenderScope?.rightPriceViewport;
+ if(rightViewport&&Number.isFinite(rightViewport.lo)&&Number.isFinite(rightViewport.hi)&&rightViewport.hi>rightViewport.lo){base.lo=rightViewport.lo;base.hi=rightViewport.hi;}
+ let center=(base.hi+base.lo)/2+verticalPan,half=(base.hi-base.lo)/2/verticalZoom,lo=center-half,hi=center+half;let y=p=>top+(hi-p)/(hi-lo)*(priceBottom-top),bw=plotW/count;chartPriceScale={lo,hi,top,priceBottom,plotW};if(!dualRenderScope)window.btcLiveScale=isSpotSecondsTf()?null:{lo,hi,top,priceBottom,plotW};
 const weekendRegions=chartIndicators.weekendBoxes!==false?
  chartWeekendRegions(a,$('tf').value,start,Math.ceil(left+count),left,bw,plotW):[];
 if(chartIndicators.fib)drawAutoFibChannel(ctx,a,start,end,left,bw,y,top,priceBottom,plotW);
@@ -18393,7 +18397,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  const allowed=['1m','3m','5m','10m','15m','30m','45m','1h','2h','4h','6h','12h','1d','2d','3d','1w','1M'];
  for(const opt of $('tf').options)if(allowed.includes(opt.value))select.append(opt.cloneNode(true));
  select.value='1h';
- let count=65,offset=0,zoom=1,pan=0,drag=null,timer=0,inspect=null,indicatorHeight=Math.max(52,$('rmiChart').getBoundingClientRect().height||130),ratio=rmiDisparityRatio,rz=rmiValueZoom,dz=disparityValueZoom;
+ let count=65,offset=0,zoom=1,rightPriceViewport=null,drag=null,timer=0,inspect=null,indicatorHeight=Math.max(52,$('rmiChart').getBoundingClientRect().height||130),ratio=rmiDisparityRatio,rz=rmiValueZoom,dz=disparityValueZoom;
  let volumeFraction=normalVolumeFraction,hoverPrice=null,rangeAnchor=null,volumeAnchor=null,tool=null,points=[],measurement=null;
  let pinTime=null,pinCenter=false,pinRows=null,pinRequest=0,pinPending=false,pinRetryAt=0,pinError='',pinLast=null,pinTap=null;
  const pinCache=new Map();
@@ -18427,6 +18431,15 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   const target=candleOpenTime(tf,time);let lo=0,hi=a.length;
   while(lo<hi){const mid=(lo+hi)>>1;if(a[mid].t<target)lo=mid+1;else hi=mid;}
   return a[lo]?.t===target?lo:-1;
+ }
+ // Capture the actual price span at pointer-down; do not rebase onto live prices.
+ function rightDragPriceRange(scale,dy,zoomFactor=1){
+  const span=scale.hi-scale.lo,center=(scale.hi+scale.lo)/2+dy*span/Math.max(1,scale.priceBottom-scale.top),half=span/2/zoomFactor;
+  return {lo:center-half,hi:center+half};
+ }
+ function rightBoundOffset(length,count,blank,value){
+  const minBars=Math.min(5,length,count),minOffset=blank-count+minBars,maxOffset=Math.max(0,length-count+blank);
+  return Math.max(minOffset,Math.min(maxOffset,value));
  }
  function dualPinOffset(length,index,count,blank){
   const left=Math.max(0,index+.5-count/2);
@@ -18607,7 +18620,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    rmiDisparityRatio=ratio;rmiValueZoom=rz;disparityValueZoom=dz;
    rmi.style.height=(indicatorHeight??Math.max(52,$('rmiChart').getBoundingClientRect().height))+'px';
    panel.style.setProperty('--dual-indicator-height',rmi.style.height);
-   dualRenderScope={nodes,selected,volumeFraction,...(pinTime!==null||pinRows?.tf===tf?{rightPinnedBars:a}:{})};viewCount=count;viewOffset=offset;verticalZoom=zoom;verticalPan=pan;chartRangeAnchor=rangeAnchor;chartVolumeAnchor=volumeAnchor;chartJumpSegment=null;crosshairIndex=inspect!==null&&inspect<a.length?inspect:null;crosshairPrice=hoverPrice;futureCrosshairSlot=inspect!==null&&inspect>=a.length?inspect-a.length:null;
+   dualRenderScope={nodes,selected,volumeFraction,rightPriceViewport,...(pinTime!==null||pinRows?.tf===tf?{rightPinnedBars:a}:{})};viewCount=count;viewOffset=offset;verticalZoom=1;verticalPan=0;chartRangeAnchor=rangeAnchor;chartVolumeAnchor=volumeAnchor;chartJumpSegment=null;crosshairIndex=inspect!==null&&inspect<a.length?inspect:null;crosshairPrice=hoverPrice;futureCrosshairSlot=inspect!==null&&inspect>=a.length?inspect-a.length:null;
    const pinnedIndex=pinTime===null?-1:dualPinIndex(a,tf,pinTime);
    dualRenderScope.rightStagePanel=rightStagePanel;
    dualRenderScope.rightStageIndex=pinnedIndex>=0?pinnedIndex:null;
@@ -18617,9 +18630,14 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
     else if(pinLast?.tf===tf)offset+=a.length-pinLast.length-(pinnedIndex-pinLast.index);
     viewOffset=offset;pinLast={tf,length:a.length,index:pinnedIndex};
    }
-   draw();drawRmi();
+   const blank=visibleFutureSlots(count);
+   if(drag?.mode==='pan'&&Number.isFinite(drag.targetLeft))offset=a.length-count+blank-drag.targetLeft;
+   viewOffset=offset=rightBoundOffset(a.length,count,blank,offset);
+   chartPriceScale=null;draw();drawRmi();
    count=viewCount;offset=viewOffset;
-   const w=visibleWindow(a);rangeAnchor=chartRangeAnchor;volumeAnchor=chartVolumeAnchor;cv.dualGeometry={first:w.left,slots:w.count,left:0,pw:chartPriceScale?.plotW||cv.clientWidth-80,scale:{...chartPriceScale}};
+   const w=visibleWindow(a);rangeAnchor=chartRangeAnchor;volumeAnchor=chartVolumeAnchor;
+   if(!chartPriceScale){cv.dualGeometry=null;pinLabel.remove();return;}
+   cv.dualGeometry={first:w.left,slots:w.count,left:0,pw:chartPriceScale.plotW,scale:{...chartPriceScale}};
    if(measurement){const ctx=cv.getContext('2d'),p=measurement[0],q=measurement[1],u=drawCanvasCoords(p,a,w.left,w.count,chartPriceScale,tf,true),v=drawCanvasCoords(q,a,w.left,w.count,chartPriceScale,tf,true);if(u&&v){ctx.save();ctx.fillStyle='#68b8ff33';ctx.fillRect(u.x,u.y,v.x-u.x,v.y-u.y);ctx.fillStyle='#bce2ff';ctx.font='12px sans-serif';ctx.fillText(((q.p/p.p-1)*100).toFixed(2)+'% · '+Math.round((q.t-p.t)/(candleDuration[tf]||60000))+'봉',Math.min(u.x,v.x),Math.min(u.y,v.y)-5);ctx.restore();}}
    if(pinnedIndex>=0){
     const g=cv.dualGeometry,x=g.left+(pinnedIndex+.5-g.first)*g.pw/g.slots;
@@ -18646,7 +18664,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   document.body.classList.toggle('dual-chart-active',enabled);
   target.classList.toggle('dual-live-open',enabled);
   button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'2분할 해제':'2분할 차트';
-  clearInterval(timer);if(!enabled){closeDualSaveMenu();dualLeftForecastPreview=null;saveButton.disabled=true;}requestAnimationFrame(()=>{draw();drawRmi();if(!panel.hidden)paint();});
+  clearInterval(timer);if(!enabled){drag=null;pinTap=null;closeDualSaveMenu();dualLeftForecastPreview=null;saveButton.disabled=true;}requestAnimationFrame(()=>{draw();drawRmi();if(!panel.hidden)paint();});
   if(enabled)timer=setInterval(paint,500);
  }
  button.onclick=()=>{const mode=document.body.classList.contains('chart-focus-mode')?'expanded':'main';splitState[mode]=!splitState[mode];syncSplitMode();};
@@ -18654,8 +18672,8 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  splitObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
  style.textContent+=`#expandedChartOverlay .chart-panel.dual-live-open{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important} #expandedChartOverlay .chart-panel.dual-live-open>#combinedChart{grid-column:1!important;grid-row:1!important} #expandedChartOverlay .chart-panel.dual-live-open>#dualChartPanel:not([hidden]){grid-column:2!important;grid-row:1!important}`;
  syncSplitMode();
- select.onchange=()=>{cancelPinRequest();offset=0;zoom=1;pan=0;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;pinCenter=pinTime!==null;paint();};
- $('dualChartLatest').onclick=()=>{clearPin();offset=0;zoom=1;pan=0;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
+ select.onchange=()=>{cancelPinRequest();drag=null;offset=0;zoom=1;rightPriceViewport=null;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;pinCenter=pinTime!==null;paint();};
+ $('dualChartLatest').onclick=()=>{clearPin();drag=null;offset=0;zoom=1;rightPriceViewport=null;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
  divider.addEventListener('pointerdown',e=>{e.preventDefault();divider.setPointerCapture(e.pointerId);const y=e.clientY,h=rmi.clientHeight;divider.onpointermove=v=>{indicatorHeight=Math.max(52,Math.min(panel.clientHeight-100,h+y-v.clientY));paint();};divider.onpointerup=divider.onpointercancel=()=>{divider.onpointermove=null;};});
  rmi.addEventListener('pointerdown',e=>{const rect=rmi.getBoundingClientRect(),y=e.clientY-rect.top,axisHit=e.clientX-rect.left>rect.width-80;if(!axisHit&&Math.abs(y-rect.height*ratio)>12)return;e.preventDefault();rmi.setPointerCapture(e.pointerId);const base=y<rect.height*ratio?rz:dz;rmi.onpointermove=v=>{if(axisHit){const z=Math.max(.35,Math.min(8,base*Math.exp((e.clientY-v.clientY)/110)));if(y<rect.height*ratio)rz=z;else dz=z;}else ratio=Math.max(.2,Math.min(.85,(v.clientY-rect.top)/rect.height));paint();};rmi.onpointerup=rmi.onpointercancel=()=>{rmi.onpointermove=null;};});
  cv.addEventListener('wheel',e=>{
@@ -18692,9 +18710,32 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   return Math.abs(x-px)<=6||Math.floor(g.first+(x-g.left)*g.slots/g.pw)===index;
  }
  cv.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();openMenu();});
- cv.style.touchAction='none';cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;const g=cv.dualGeometry;if(!g)return;pinTap=!tool&&pinHit(e)?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;const rect=cv.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,sc=g.scale;if(tool&&x<g.pw&&y>=sc.top&&y<=sc.priceBottom){const a=pinData()||rows(),i=Math.max(0,Math.floor(g.first+x/g.pw*g.slots)),t=i<a.length?a[i].t:nextCandleTime(select.value,a.at(-1).t,i-a.length+1),p=sc.hi-(y-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);points.push({t,p});const n=tool==='range'?2:drawingPointCount(tool);if(points.length>=n){if(tool==='range')measurement=points.slice();else{drawings.push({id:'shape-dual-'+Date.now(),tf:select.value,kind:tool,color:drawingNextColor(tool),points:points.slice()});drawSave();}tool=null;points=[];paint();draw();}return;}e.preventDefault();drag={x:e.clientX,y:e.clientY,offset,zoom,pan,scale:{...sc},slots:g.slots,pw:g.pw,mode:x>g.pw?'price':Math.abs(y-sc.priceBottom)<14?'volume':'pan'};cv.setPointerCapture(e.pointerId);});
- cv.addEventListener('pointermove',e=>{const g=cv.dualGeometry;if(!g)return;if(drag){if(pinTap&&Math.hypot(e.clientX-pinTap.x,e.clientY-pinTap.y)<5)return;pinTap=null;if(drag.mode==='price')zoom=Math.max(.12,Math.min(20,drag.zoom*Math.exp((drag.y-e.clientY)/110)));else if(drag.mode==='volume')volumeFraction=Math.max(.07,Math.min(.4,(cv.getBoundingClientRect().bottom-e.clientY)/cv.clientHeight));else {offset=Math.max(-Math.max(count,1000),Math.min(Math.max(0,(pinData()||rows()).length-count+Math.ceil(count*.32)),drag.offset+(e.clientX-drag.x)*drag.slots/Math.max(1,drag.pw)));const sc=drag.scale;if(Number.isFinite(sc.hi-sc.lo))pan=drag.pan+(e.clientY-drag.y)*(sc.hi-sc.lo)/Math.max(1,sc.priceBottom-sc.top);}}else{inspect=Math.floor(g.first+(e.offsetX-g.left)*g.slots/g.pw);if(inspect<0||e.offsetX>g.pw)inspect=null;const sc=g.scale;hoverPrice=sc.hi-(Math.max(sc.top,Math.min(sc.priceBottom,e.offsetY))-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);}paint();});
+ cv.style.touchAction='none';cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;const g=cv.dualGeometry;if(!g)return;pinTap=!tool&&pinHit(e)?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;const rect=cv.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,sc=g.scale;if(tool&&x<g.pw&&y>=sc.top&&y<=sc.priceBottom){const a=pinData()||rows(),i=Math.max(0,Math.floor(g.first+x/g.pw*g.slots)),t=i<a.length?a[i].t:nextCandleTime(select.value,a.at(-1).t,i-a.length+1),p=sc.hi-(y-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);points.push({t,p});const n=tool==='range'?2:drawingPointCount(tool);if(points.length>=n){if(tool==='range')measurement=points.slice();else{drawings.push({id:'shape-dual-'+Date.now(),tf:select.value,kind:tool,color:drawingNextColor(tool),points:points.slice()});drawSave();}tool=null;points=[];paint();draw();}return;}if(!Number.isFinite(sc.lo)||!Number.isFinite(sc.hi)||sc.hi<=sc.lo)return;e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,first:g.first,zoom,scale:{...sc},slots:g.slots,pw:g.pw,started:false,targetLeft:null,mode:x>=g.pw?'price':Math.abs(y-sc.priceBottom)<14?'volume':'pan'};cv.setPointerCapture(e.pointerId);});
+ cv.addEventListener('pointermove',e=>{
+  const g=cv.dualGeometry;if(!g)return;
+  if(drag){
+   if(e.pointerId!==drag.id)return;
+   if(e.pointerType==='mouse'&&!(e.buttons&1)){drag=null;pinTap=null;return;}
+   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+   if(!drag.started&&Math.hypot(dx,dy)<5)return;
+   drag.started=true;pinTap=null;inspect=null;hoverPrice=null;
+   if(drag.mode==='price'){
+    zoom=Math.max(.12,Math.min(20,drag.zoom*Math.exp(-dy/110)));
+    rightPriceViewport=rightDragPriceRange(drag.scale,0,zoom/drag.zoom);
+   }else if(drag.mode==='volume'){
+    volumeFraction=Math.max(.07,Math.min(.4,(cv.getBoundingClientRect().bottom-e.clientY)/cv.clientHeight));
+   }else{
+    drag.targetLeft=drag.first-dx*drag.slots/Math.max(1,drag.pw);
+    rightPriceViewport=rightDragPriceRange(drag.scale,dy);
+   }
+  }else{
+   inspect=Math.floor(g.first+(e.offsetX-g.left)*g.slots/g.pw);if(inspect<0||e.offsetX>g.pw)inspect=null;
+   const sc=g.scale;hoverPrice=sc.hi-(Math.max(sc.top,Math.min(sc.priceBottom,e.offsetY))-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);
+  }
+  paint();
+ });
  cv.addEventListener('pointerup',e=>{
+  if(drag&&e.pointerId!==drag.id)return;
   if(pinTap&&e.pointerId===pinTap.id&&Math.hypot(e.clientX-pinTap.x,e.clientY-pinTap.y)<5&&pinHit(e)){
    // Keep historical data/view when unpinning: do not jump to live price.
    const a=pinData(),history=pinRows;clearPin();
@@ -18704,8 +18745,8 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   }
   pinTap=null;drag=null;
  });
- for(const name of ['pointercancel','lostpointercapture'])cv.addEventListener(name,()=>{pinTap=null;drag=null;});
- cv.addEventListener('pointerleave',()=>{inspect=null;hoverPrice=null;paint();});
+ for(const name of ['pointercancel','lostpointercapture'])cv.addEventListener(name,e=>{if(!drag||drag.id===e.pointerId){pinTap=null;drag=null;}});
+ cv.addEventListener('pointerleave',()=>{if(drag)return;inspect=null;hoverPrice=null;paint();});
 })();
 
 
