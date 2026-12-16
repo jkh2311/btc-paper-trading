@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-dominance-history-fix"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-dominance-controls-v2"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -8312,7 +8312,10 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  const {visible,ma,maPeriods,bb,rmi,disp,working,offset}=row,n=visible.length;
  const show={...(visibleIndicators||{}),bb:indicators.bb!==false,rmi:indicators.rmi!==false,disparity:indicators.disparity!==false};
  const maVisible=period=>indicators['ma'+period]!==false;
- const left=6,right=70,pw=width-right-left,pt=7,pb=Math.round(height*.61),volB=Math.round(height*.70),rt=volB+12,rb=Math.round(height*.84),dt=rb+12,db=height-19;
+ const left=6,right=70,pw=width-right-left,pt=7;
+ const layout=dominance?dominancePanelLayout(height,priceView.splits):null;
+ const pb=layout?.pb??Math.round(height*.61),volB=layout?.volB??Math.round(height*.70),rt=volB+12,rb=layout?.rb??Math.round(height*.84),dt=rb+12,db=height-19;
+ if(dominance)priceView.geometry={left,right,pw,pt,pb,volB,rt,rb,dt,db,width,height};
  // Historical candles use a frozen past-only snapshot. The separate
  // continuation is actual post-match history, never today's candles.
  const futureEnabled=!dominance&&priceView?.futureEnabled===true;
@@ -8540,7 +8543,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  ctx.save();ctx.beginPath();ctx.rect(left,pb+4,pw,volB-pb-4);ctx.clip();
  visible.forEach((bar,i)=>{
   if(dominance&&(!indicators.volume||!Number.isFinite(bar.v)))return;
-  const vh=(Number(bar.v)||0)/maxVolume*(volB-pb-9);
+  const vh=(Number(bar.v)||0)/maxVolume*(volB-pb-9)*(dominance?(priceView.volumeScale||1):1);
   ctx.fillStyle=bar.c>=bar.o?'rgba(52,206,156,.7)':'rgba(240,92,107,.7)';
   ctx.fillRect(X(i)-Math.max(.8,pw/slots*.24),volB-3-vh,Math.max(1.5,pw/slots*.48),vh);
  });
@@ -8556,15 +8559,17 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  for(let i=0;i<=3;i++){const value=low+(high-low)*i/3;ctx.fillText(axisValue(value),width-right+3,Y(value)+3)}
  ctx.strokeStyle='#59718f';ctx.lineWidth=.9;
  for(const y of [pb,rt-9,dt-6]){ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(width-3,y);ctx.stroke()}
- const yr=v=>rt+(100-v)/100*(rb-rt);
+ const rmiScale=dominance?(priceView.rmiScale||1):1;
+ const yr=v=>dominance?(rt+rb)/2+(50-v)*rmiScale*(rb-rt)/100:rt+(100-v)/100*(rb-rt);
  ctx.setLineDash([3,4]);ctx.strokeStyle='#4b5a77';
- for(const threshold of (show.rmi?[15,20,50,85,90]:[])){const y=yr(threshold);ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(left+pw,y);ctx.stroke()}ctx.setLineDash([]);
+ for(const threshold of (show.rmi?[15,20,50,85,90]:[])){const y=yr(threshold);if(dominance&&(y<rt||y>rb))continue;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(left+pw,y);ctx.stroke()}ctx.setLineDash([]);
  if(show.rmi!==false)trace(rmi,'#ff6069',yr,rt,rb,1.7);
  const dv=disp.flat().filter(Number.isFinite),range=Math.max(1,...dv.map(x=>Math.abs(x)))*1.2;
- const yd=v=>(dt+db)/2-v/range*(db-dt)/2;
+ const dispScale=dominance?(priceView.dispScale||1):1;
+ const yd=v=>(dt+db)/2-v/range*(db-dt)/2*dispScale;
  if(show.disparity){ctx.strokeStyle='#4a6275';ctx.beginPath();ctx.moveTo(left,yd(0));ctx.lineTo(left+pw,yd(0));ctx.stroke();}
  if(show.disparity!==false)['#35dd87','#3f75fa','#fd4e65'].forEach((color,i)=>trace(disp[i],color,yd,dt,db));
- ctx.fillStyle='#d5e0ee';ctx.textAlign='left';ctx.fillText(dominance?(indicators.volume?'전체 시장 24h 거래액 (USD · 종가 스냅샷)':'거래량 OFF'):'Vol',left+3,pb+12);if(document.documentElement.id==='hanine-windows'&&show.rmi!==false&&
+ ctx.fillStyle='#d5e0ee';ctx.textAlign='left';ctx.fillText(dominance?(indicators.volume?'전체 시장 24h 거래액 (USD · 종가 스냅샷)':'거래량 OFF'):'Vol',left+3,pb+12);if((dominance||document.documentElement.id==='hanine-windows')&&show.rmi!==false&&
     (Number.isInteger(inspectIndex)||Number.isInteger(priceView?.inspectFutureOffset))){
   const value=Number.isInteger(inspectIndex)?rmi[inspectIndex-(index-n+1)]:null;
   const label=Number.isFinite(value)?'RMI '+value.toFixed(1):'RMI —';
@@ -8575,10 +8580,10 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  }else if(show.rmi)ctx.fillText('RMI',left+3,rt+10);if(show.disparity)ctx.fillText('이격도',left+3,dt+9);
  const formatter=new Intl.DateTimeFormat('ko-KR',(id==='patternCompareHistoricalCanvas'&&tf==='1w'||patternFullBrowseTf(tf))?{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}:{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
  ctx.fillStyle='#afc1d2';ctx.textAlign='center';ctx.font='10px -apple-system,sans-serif';
- for(const i of [0,Math.floor((n-1)/2),n-1])
+ for(const i of (dominance?[...new Set(Array.from({length:Math.min(8,Math.max(2,Math.floor(pw/125)))},(_,j)=>Math.round(j*(n-1)/(Math.min(8,Math.max(2,Math.floor(pw/125)))-1))))]:[0,Math.floor((n-1)/2),n-1]))
   if(X(i)>=left+18&&X(i)<=left+pw-18)
    ctx.fillText(formatter.format(new Date(visible[i].t)),X(i),height-4,
-    Math.max(60,pw/3-6));
+    Math.max(60,dominance?110:pw/3-6));
  if(futureEnabled){
   // Future-only views need a real forecast TIME axis rather than keeping
   // the final historical candle's old timestamp at the right edge.
@@ -8677,7 +8682,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
    ctx.save();ctx.strokeStyle='#f0f4ff';ctx.lineWidth=1;
    ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(x,pt);ctx.lineTo(x,db);
    ctx.stroke();ctx.setLineDash([]);
-   const pc=document.documentElement.id==='hanine-windows';
+   const pc=dominance||document.documentElement.id==='hanine-windows';
    const details=[];
    if(pc&&show.rmi!==false&&Number.isFinite(rmi[j]))details.push('RMI '+rmi[j].toFixed(1));
    if(pc&&show.disparity!==false)disp.forEach((line,i)=>{
@@ -8722,6 +8727,24 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
    ctx.textAlign='left';ctx.fillText(v,width-right+4,py+4,right-10);
    ctx.restore();
   }
+ }
+ if(dominance){
+  ctx.save();ctx.font='11px system-ui';ctx.textAlign='left';ctx.fillStyle='#aabbd0';
+  if(show.rmi)for(const v of [0,30,50,70,100]){const y=yr(v);if(y>=rt+3&&y<=rb)ctx.fillText(String(v),left+pw+4,y);}
+  if(show.disparity)for(const v of [-range/dispScale,0,range/dispScale]){const y=yd(v);if(y>=dt+3&&y<=db)ctx.fillText(v.toFixed(2)+'%',left+pw+4,y);}
+  if(indicators.volume){ctx.fillText((maxVolume/(priceView.volumeScale||1)/1e9).toFixed(1)+'B',left+pw+4,pb+15);ctx.fillText('0',left+pw+4,volB-4);}
+  for(const y of [pb,volB+3,rb+5]){ctx.fillStyle='#38506a';ctx.fillRect(left+pw-20,y-3,20,6);ctx.fillStyle='#b5c4d4';for(let k=0;k<3;k++)ctx.fillRect(left+pw-16+k*5,y-1,3,2);}
+  const jj=Number.isInteger(inspectIndex)?inspectIndex-(index-n+1):n-1;
+  if(jj>=0&&jj<n){
+   const v=visible[jj],rv=rmi[jj],ds=disp.map(a=>a[jj]);
+   priceView.readout={t:v.t,rmi:Number.isFinite(rv)?rv:null,disp:ds.map(x=>Number.isFinite(x)?x:null),stage:indicators.disparityStages!==false?patternCompareStageAt(bars,config,index-n+1+jj,priceView)?.label||null:null};
+   if(Number.isInteger(inspectIndex)){
+    if(show.rmi&&Number.isFinite(rv)&&yr(rv)>=rt&&yr(rv)<=rb){ctx.fillStyle='#ffadb9';ctx.beginPath();ctx.arc(X(jj),yr(rv),3,0,Math.PI*2);ctx.fill();}
+    if(show.disparity)ds.forEach((v,k)=>{if(Number.isFinite(v)&&yd(v)>=dt&&yd(v)<=db){ctx.fillStyle=['#35dd87','#3f75fa','#fd4e65'][k];ctx.beginPath();ctx.arc(X(jj),yd(v),3,0,Math.PI*2);ctx.fill();}});
+   }
+  }
+  if(Number.isFinite(priceView.guideY)&&priceView.guideY>pb&&priceView.guideY<db){ctx.strokeStyle='#f0f4ff';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(left,priceView.guideY);ctx.lineTo(left+pw,priceView.guideY);ctx.stroke();}
+  ctx.restore();
  }
  drawPatternComparisonLivePrice(ctx,comparisonQuote,Y,left,pw,pt,pb,width,right,priceView?.inspectPrice);
 
@@ -18859,12 +18882,20 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
 })();
 </script><script>
 
+function dominancePanelLayout(height,splits){
+ const h=Math.max(240,height),a=Array.isArray(splits)&&splits.length===3&&splits.every(Number.isFinite)?splits:[.61,.70,.84];
+ const clamp=(v,l,u)=>Math.min(u,Math.max(l,v));
+ const pb=clamp(Math.round(h*a[0]),75,h-145);
+ const volB=clamp(Math.round(h*a[1]),pb+34,h-111);
+ const rb=clamp(Math.round(h*a[2]),volB+46,h-65);
+ return {pb,volB,rb};
+}
 // Read-only dominance data and settings never enter BTC trading state.
 (()=>{
 'use strict';
 const toggle=document.getElementById('dominanceChartToggle');if(!toggle)return;
-const KEY='hanine.dominance.v1',PREF='hanine.dominance.indicators.v1',H=3600000,D=24*H,MAX=5000;
-const frames={'5m':300000,'15m':900000,'30m':1800000,'1h':H,'4h':4*H,'1d':D,'1w':7*D};
+const KEY='hanine.dominance.v2',OLD_KEY='hanine.dominance.v1',PREF='hanine.dominance.indicators.v1',H=3600000,D=24*H,MAX=20000;
+const frames={'1m':60000,'3m':180000,'5m':300000,'15m':900000,'30m':1800000,'1h':H,'2h':2*H,'4h':4*H,'6h':6*H,'8h':8*H,'12h':12*H,'1d':D,'1w':7*D};
 const keys=['ma5','ma10','ma20','ma40','ma60','ma90','ma120','ma160','ma200','bb','fib','rmi','disparity','disparityStages','weekendBoxes','volume'];
 const labels=['5 이동평균선','10 이동평균선','20 이동평균선','40 이동평균선','60 이동평균선','90 이동평균선','120 이동평균선','160 이동평균선','200 이동평균선','볼린저밴드','오토 피보나치','RMI','이격도','이격도 추세','주말 박스','전체시장 거래액'];
 const indicators=Object.fromEntries(keys.map(k=>[k,k==='volume'||chartIndicators[k]!==false]));
@@ -18879,11 +18910,19 @@ function marketTime(v){
  const n=Number(v);
  return Number.isFinite(n)?Math.round(n<1e11?n*1000:n):Date.parse(v);
 }
+function bitcomparePercent(rows,fields){
+ const clean=rows.filter(b=>fields.every(k=>Number.isFinite(b[k])&&b[k]>0&&b[k]<=100));
+ const vals=clean.flatMap(b=>fields.map(k=>b[k]));
+ if(!vals.length)return [];
+ const ratio=vals.every(v=>v<=1),percent=vals.every(v=>v>1);
+ if(!ratio&&!percent)throw Error('도미넌스 단위 혼재');
+ return clean.map(b=>({...b,...Object.fromEntries(fields.map(k=>[k,b[k]*(ratio?100:1)]))}));
+}
 function parseHistory(raw,metric,step,now=Date.now()){
  const d=raw?.data;if(d?.metricType!==metric||d.granularity!==(step===H?'hourly':'daily')||!Array.isArray(d.ohlc))throw Error('OHLC 응답 형식 불일치');
  const rows=d.ohlc.filter(b=>b&&[b.timestamp,b.open,b.high,b.low,b.close].every(x=>x!=null&&x!=='')).map(b=>({t:marketTime(b.timestamp),o:Number(b.open),h:Number(b.high),l:Number(b.low),c:Number(b.close),v:null}));
  const ok=b=>Number.isSafeInteger(b.t)&&b.t>0&&b.t<=now+60000&&(metric==='btc_dominance'?validBar(b):[b.o,b.h,b.l,b.c].every(x=>Number.isFinite(x)&&x>=0)&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c));
- const observed=merge([],rows,ok),out=aggregate(observed,step,step);
+ const observed=merge([],metric==='btc_dominance'?bitcomparePercent(rows,['o','h','l','c']):rows,ok),out=aggregate(observed,step,step);
  if(!out.length)throw Error('과거 OHLC 없음 (응답 '+d.ohlc.length+'개 / 유효 '+observed.length+'개)');
  return out;
 }
@@ -18891,7 +18930,7 @@ function parseSamples(raw,metric,now=Date.now()){
  const d=raw?.data;if(d?.metricType!==metric||!Array.isArray(d.history))throw Error('과거 관측 응답 형식 불일치');
  const valid=x=>Number.isSafeInteger(x.t)&&x.t>0&&x.t<=now+60000&&Number.isFinite(x.p)&&x.p>=0&&(metric!=='btc_dominance'||x.p>0&&x.p<=100);
  const rows=d.history.filter(b=>b&&b.value!=null&&b.value!=='').map(b=>({t:marketTime(b.timestamp),p:Number(b.value),v:null}));
- const out=merge([],rows,valid);if(!out.length)throw Error('과거 관측값 없음 (응답 '+d.history.length+'개)');
+ const out=merge([],metric==='btc_dominance'?bitcomparePercent(rows.filter(valid),['p']):rows,valid);if(!out.length)throw Error('과거 관측값 없음 (응답 '+d.history.length+'개)');
  return out;
 }
 function snapshot(raw,now=Date.now()){
@@ -18909,7 +18948,38 @@ function aggregate(rows,step,base,points=false){
  return [...map.values()].filter(b=>points||b.n>=step/base).sort((a,b)=>a.t-b.t);
 }
 function readCache(){
- try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return {hour:merge([],Array.isArray(x?.hour)?x.hour:[]),day:merge([],Array.isArray(x?.day)?x.day:[]),points:merge([],Array.isArray(x?.points)?x.points:[],validPoint),hourSamples:merge([],Array.isArray(x?.hourSamples)?x.hourSamples:[],validPoint),daySamples:merge([],Array.isArray(x?.daySamples)?x.daySamples:[],validPoint)}}catch(_){return {hour:[],day:[],points:[],hourSamples:[],daySamples:[]}}
+ const empty={hour:[],day:[],points:[],hourSamples:[],daySamples:[]};
+ try{
+  const saved=localStorage.getItem(KEY),x=JSON.parse(saved||localStorage.getItem(OLD_KEY)||'null');
+  for(const k of Object.keys(empty)){
+   let rows=Array.isArray(x?.[k])?x[k]:[],point=k==='points'||k.endsWith('Samples');
+   rows=rows.filter(point?validPoint:validBar);
+   if(!saved&&k!=='points'&&rows.length)try{rows=bitcomparePercent(rows,point?['p']:['o','h','l','c'])}catch(_){rows=[]}
+   empty[k]=merge([],rows,point?validPoint:validBar);
+  }
+ }catch(_){}
+ return empty;
+}
+function importDominanceCsv(raw,tf,now=Date.now()){
+ if(typeof raw!=='string'||raw.length>18000000)throw Error('CSV 최대 18MB');
+ const lines=raw.replace(/^\uFEFF/,'').trim().split(/\r?\n/),cells=l=>l.split(',').map(v=>v.trim().replace(/^"|"$/g,''));
+ const head=cells(lines.shift()||'').map(v=>v.toLowerCase());
+ const col=k=>head.indexOf(k),ti=Math.max(col('time'),col('timestamp'),col('date'));
+ const oi=col('open'),hi=col('high'),li=col('low'),ci=col('close');
+ if([ti,oi,hi,li,ci].some(i=>i<0))throw Error('time, open, high, low, close 열이 필요합니다.');
+ const step=frames[tf],rows=[];
+ for(const l of lines){const v=cells(l);if([ti,oi,hi,li,ci].some(i=>v[i]==null||v[i]===''))continue;
+  const b={t:marketTime(v[ti]),o:Number(v[oi]),h:Number(v[hi]),l:Number(v[li]),c:Number(v[ci]),v:null};
+  if(validBar(b)&&b.c>1&&b.t<=now+60000)rows.push(b);}
+ const out=merge([],rows);if(out.length<2)throw Error('유효한 BTC.D 퍼센트 봉 2개 이상 필요');
+ const gaps=out.slice(1).map((b,i)=>b.t-out[i].t);
+ if(!gaps.some(x=>x===step)||gaps.some(x=>x<step||x%step!==0))throw Error('CSV 시간봉과 선택 시간봉이 일치하지 않습니다.');
+ return out;
+}
+function openImportDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('hanine-dominance-import-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('frames');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function importedFrame(tf,rows){
+ const db=await openImportDb();
+ try{return await new Promise((resolve,reject)=>{const tx=db.transaction('frames',rows?'readwrite':'readonly'),store=tx.objectStore('frames'),req=rows?store.put(rows,tf):store.get(tf);tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error||Error('CSV 저장 실패'));tx.onerror=()=>{}})}finally{db.close()}
 }
 function open(){
  if(popup&&!popup.closed){popup.focus();return}
@@ -18922,26 +18992,33 @@ function open(){
  doc.body.replaceChildren();
  const head=el('header',doc.body);el('h1',head,'BTC 도미넌스 (%)');const price=el('span',head,'—');price.id='domPrice';
  const select=(parent,opts)=>{const s=el('select',parent);for(const [v,t] of opts){const o=el('option',s,t);o.value=v}return s};
- const source=select(head,[['history','과거 OHLC · Bitcompare'],['live','실시간 관측 · CoinPaprika']]),frame=select(head,[]);
+ const source=select(head,[['history','과거 OHLC · Bitcompare'],['live','실시간 관측 · CoinPaprika'],['import','BTC.D 과거 CSV (장기 이력)']]),frame=select(head,[]);
  const btn=(t,fn)=>{const b=el('button',head,t);b.type='button';b.onclick=fn;return b};
- btn('최신 차트',()=>{follow=true;end=bars.length-1;count=120;inspect=null;render()});btn('−',()=>zoom(1.25,.5));btn('+',()=>zoom(.8,.5));
+ btn('최신 차트',()=>{follow=true;end=bars.length-1;count=120;allView=false;inspect=null;resetAxes();render()});
+ btn('전체 차트',()=>{allView=true;follow=true;end=bars.length-1;count=Math.max(1,bars.length);inspect=null;resetAxes();render()});
+ btn('축 초기화',()=>{resetAxes();render()});btn('−',()=>zoom(1.25,.5));btn('+',()=>zoom(.8,.5));
  const menu=el('details',head);el('summary',menu,'⚙ 지표');const checks=el('div',menu);
  for(let i=0;i<keys.length;i++){const k=keys[i],l=el('label',checks),b=el('input',l);b.type='checkbox';b.checked=indicators[k];l.append(doc.createTextNode(' '+labels[i]));b.onchange=()=>{indicators[k]=b.checked;try{localStorage.setItem(PREF,JSON.stringify(indicators))}catch(_){}render()}}
  btn('창 닫기',()=>win.close());
+ const file=el('input',head);file.type='file';file.accept='.csv,text/csv';file.hidden=true;
+ btn('BTC.D CSV 가져오기',()=>{if(source.value!=='import'){source.value='import';change(true)}file.click()});
  const info=(t)=>{const n=el('div',doc.body,t);n.className='dom-info';return n};
  const status=info('데이터 조회 준비 중');status.setAttribute('role','status');const caption=info(''),inspectText=info('마우스 휠 확대·축소 / 드래그 과거 이동');
  const main=el('main',doc.body),canvas=el('canvas',main);canvas.setAttribute('aria-label','BTC 시가총액 비중 차트');
  const fallback=el('a',head,'BTC.D 원본 차트 열기');fallback.href='https://kr.tradingview.com/symbols/BTC.D/';fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.hidden=true;
- const footer=el('footer',doc.body,'읽기 전용 · BTCUSDT 주문/미래예측과 독립 · 거래액은 24시간 누적 스냅샷 (봉별 거래량 아님) · ');
+ const footer=el('footer',doc.body,'읽기 전용 · Bitcompare 최대 7일 시간봉/30일 일봉 · 장기 이력은 BTC.D CSV · 휠 확대 · 축 드래그 · Shift+가격축 드래그 이동 · 거래액은 24h 스냅샷 · ');
  for(const [name,url] of [['Powered by Bitcompare','https://bitcompare.net'],[' · CoinPaprika','https://coinpaprika.com']]){const a=el('a',footer,name);a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
- let cache=readCache(),bars=[],dataKind='',end=0,count=120,follow=true,inspect=null,drag=null,closed=false,generation=0,inflight=null,timer=0,backoff=0,nextAllowed=0;
- const view={dominanceCanvas:canvas,indicators,futureEnabled:false,priceZoom:1,pricePan:0};
+ let cache=readCache(),bars=[],imports={},dataKind='',end=0,count=120,allView=true,follow=true,inspect=null,drag=null,closed=false,generation=0,inflight=null,timer=0,backoff=0,nextAllowed=0,raf=0;
+ const view={dominanceCanvas:canvas,indicators,futureEnabled:false,priceZoom:1,pricePan:0,splits:[.61,.70,.84],rmiScale:1,dispScale:1,volumeScale:1};
+ try{const a=JSON.parse(localStorage.getItem('hanine.dominance.panels.v1'));if(Array.isArray(a)&&a.length===3&&a.every(Number.isFinite))view.splits=a}catch(_){}
+ function resetAxes(){Object.assign(view,{priceZoom:1,pricePan:0,rmiScale:1,dispScale:1,volumeScale:1,inspectPrice:null,guideY:null})}
+ function queueRender(){if(raf||closed)return;raf=win.requestAnimationFrame(()=>{raf=0;render()})}
  const fmt=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
- function save(){try{localStorage.setItem(KEY,JSON.stringify(cache))}catch(_){status.textContent+=' · 관측 기록 저장 실패'}}
+ function save(){try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(Object.entries(cache).map(([k,v])=>[k,v.slice(-5000)]))))}catch(_){status.textContent+=' · 관측 기록 저장 실패'}}
  function choices(){
-  const opts=source.value==='history'?['1h','4h','1d','1w']:['5m','15m','30m','1h','4h','1d','1w'];
+  const opts=source.value==='history'?['1h','2h','4h','6h','8h','12h','1d','1w']:source.value==='live'?Object.keys(frames).filter(k=>frames[k]>=300000):Object.keys(frames);
   const old=frame.value;frame.replaceChildren();
-  for(const k of opts){const o=el('option',frame,({'5m':'5분','15m':'15분','30m':'30분','1h':'1시간','4h':'4시간','1d':'일봉','1w':'주봉'})[k]);o.value=k}
+  for(const k of opts){const o=el('option',frame,({'1m':'1분','3m':'3분','5m':'5분','15m':'15분','30m':'30분','1h':'1시간','2h':'2시간','4h':'4시간','6h':'6시간','8h':'8시간','12h':'12시간','1d':'일봉','1w':'주봉'})[k]);o.value=k}
   frame.value=opts.includes(old)?old:'1h';
  }
  const baseKey=()=>['1d','1w'].includes(frame.value)?'day':'hour';
@@ -18954,10 +19031,11 @@ function open(){
    // Never mix two providers or substitute observed points for true OHLC.
    if(actual.length>=2||actual.length&&actual.length>=sampled.length){bars=actual;dataKind='제공 OHLC'}
    else{bars=sampled;dataKind='Bitcompare 과거 관측값 OHLC (봉 내부 전체 움직임 아님)'}
-  }else{bars=aggregate(cache.points,step,0,true);dataKind='CoinPaprika 관측값 OHLC (봉 내부 전체 움직임 아님)'}
+  }else if(source.value==='import'){bars=imports[frame.value]||[];dataKind='사용자 BTC.D CSV · 원본 OHLC'}else{bars=aggregate(cache.points,step,0,true);dataKind='CoinPaprika 관측값 OHLC (봉 내부 전체 움직임 아님)'}
   fallback.hidden=bars.length>=2;
   if(!keep||follow||!old)end=bars.length-1;else{const i=bars.findIndex(b=>b.t>=old);end=i<0?bars.length-1:i}
-  inspect=null;render();
+  if(allView)count=Math.max(1,bars.length);
+  inspect=null;view.inspectPrice=null;view.guideY=null;render();
  }
  function render(){
   if(closed||doc.hidden)return;
@@ -18965,18 +19043,44 @@ function open(){
   end=Math.max(0,Math.min(bars.length-1,end));const n=Math.min(count,end+1),last=bars.at(-1);
   price.textContent=last.c.toFixed(3)+'%';
   const gaps=bars.some((b,i)=>i&&b.t-bars[i-1].t!==frames[frame.value]);
-  caption.textContent='최근 봉 '+fmt(last.t)+' KST · '+bars.length.toLocaleString()+'봉 · '+dataKind+(gaps?' · 미수집 시간 공백 있음':'')+(end+1<200?' · 장기 이평 자료 부족':'')+(bars.every(b=>!Number.isFinite(b.v))?' · 거래액 미확보':'');
+  caption.textContent='전체 보유 '+fmt(bars[0].t)+' ~ '+fmt(last.t)+' KST · '+bars.length.toLocaleString()+'봉 · 화면 '+n.toLocaleString()+'봉 · '+dataKind+(Date.now()-last.t>Math.max(2*frames[frame.value],2*H)?' · 최신 데이터 지연':'')+(gaps?' · 미수집 시간 공백 있음':'')+(end+1<200?' · 장기 이평 자료 부족':'')+(bars.every(b=>!Number.isFinite(b.v))?' · 거래액 미확보':'');
   paintPatternCompareCanvas('dominanceCanvas',bars,frame.value,end,{window:n,bb:20,rmiLength:14,rmiMomentum:5,disparity:[20,50,200]},inspect,null,view);
+  const b=bars[Number.isInteger(inspect)?inspect:end],d=view.readout;
+  if(b)inspectText.textContent=fmt(b.t)+' KST · O '+b.o.toFixed(3)+'% · H '+b.h.toFixed(3)+'% · L '+b.l.toFixed(3)+'% · C '+b.c.toFixed(3)+'%'+(Number.isFinite(b.v)?' · 전체 24h 거래액 USD '+Math.round(b.v).toLocaleString('en-US'):' · 거래액 없음')+(d?.t===b.t?' · RMI '+(d.rmi?.toFixed(1)??'—')+' · 이격도 '+d.disp.map((v,i)=>[20,50,200][i]+'봉 '+(v==null?'—':v.toFixed(2)+'%')).join(' / ')+(d.stage?' · '+d.stage:''):'');
  }
- function zoom(f,frac){if(!bars.length)return;const n=Math.min(count,end+1),anchor=end-n+1+frac*Math.max(0,n-1),next=Math.max(8,Math.min(600,Math.round(count*f)));count=next;end=Math.max(Math.min(next-1,bars.length-1),Math.min(bars.length-1,Math.round(anchor+(1-frac)*(next-1))));follow=end===bars.length-1;inspect=null;render()}
- canvas.addEventListener('wheel',e=>{e.preventDefault();const r=canvas.getBoundingClientRect(),frac=Math.max(0,Math.min(1,(e.clientX-r.left-6)/Math.max(1,r.width-76)));zoom(e.deltaY>0?1.16:.86,frac)},{passive:false});
- canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,end};canvas.setPointerCapture(e.pointerId)});
- canvas.addEventListener('pointermove',e=>{if(!bars.length)return;const r=canvas.getBoundingClientRect(),n=Math.min(count,end+1),width=Math.max(1,r.width-76);if(drag){end=Math.max(Math.min(count-1,bars.length-1),Math.min(bars.length-1,drag.end-Math.round((e.clientX-drag.x)*n/width)));follow=end===bars.length-1;inspect=null}else{const j=Math.floor((e.clientX-r.left-6)*n/width);inspect=j>=0&&j<n?end-n+1+j:null}const b=bars[inspect];inspectText.textContent=b?fmt(b.t)+' KST · O '+b.o.toFixed(3)+'% · H '+b.h.toFixed(3)+'% · L '+b.l.toFixed(3)+'% · C '+b.c.toFixed(3)+'%'+(Number.isFinite(b.v)?' · 전체 24h 거래액 USD '+Math.round(b.v).toLocaleString('en-US'):''):'마우스 휠 확대·축소 / 드래그 과거 이동';render()});
- for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{drag=null});
- canvas.addEventListener('pointerleave',()=>{if(!drag){inspect=null;render()}});
+ function zoom(f,frac){
+  if(!bars.length)return;const n=Math.min(count,end+1),anchor=end-n+1+frac*Math.max(0,n-1),next=Math.max(Math.min(8,bars.length),Math.min(bars.length,Math.round(n*f)));
+  count=next;allView=next===bars.length;end=Math.max(next-1,Math.min(bars.length-1,Math.round(anchor+(1-frac)*(next-1))));follow=end===bars.length-1;inspect=null;view.inspectPrice=null;view.guideY=null;queueRender()
+ }
+ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+ const coords=e=>{const r=canvas.getBoundingClientRect(),g=view.geometry;return {x:(e.clientX-r.left)*(g?.width||r.width)/Math.max(1,r.width),y:(e.clientY-r.top)*(g?.height||r.height)/Math.max(1,r.height),g}};
+ function hit(x,y,g){
+  if(!g)return '';
+  const edges=[g.pb,g.volB+3,g.rb+5];for(let i=0;i<3;i++)if(Math.abs(y-edges[i])<=6)return 'split'+i;
+  if(x>=g.left+g.pw){if(y<g.pb)return 'price';if(y<g.volB)return 'volume';if(y<g.rb+5)return 'rmi';return 'disp'}
+  return 'pan';
+ }
+ canvas.addEventListener('wheel',e=>{e.preventDefault();const {x,y,g}=coords(e);if(!g)return;const k=hit(x,y,g),f=e.deltaY>0?.88:1.14;if(k==='price'){view.priceZoom=clamp(view.priceZoom*f,.12,20);queueRender()}else if(['rmi','disp','volume'].includes(k)){const key=k+'Scale';view[key]=clamp(view[key]*f,.2,20);queueRender()}else zoom(e.deltaY>0?1.16:.86,clamp((x-g.left)/g.pw,0,1))},{passive:false});
+ canvas.addEventListener('pointerdown',e=>{if(e.button!==0||!bars.length)return;const {x,y,g}=coords(e);if(!g)return;drag={x,y,end,kind:hit(x,y,g),zoom:view.priceZoom,pan:view.pricePan,scale:1,splits:[g.pb/g.height,g.volB/g.height,g.rb/g.height],g,shift:e.shiftKey};if(['rmi','disp','volume'].includes(drag.kind))drag.scale=view[drag.kind+'Scale'];canvas.setPointerCapture(e.pointerId)});
+ canvas.addEventListener('pointermove',e=>{
+  if(!bars.length)return;const {x,y,g}=coords(e);if(!g)return;const n=Math.min(count,end+1),k=hit(x,y,g);
+  canvas.style.cursor=k.startsWith('split')||['price','volume','rmi','disp'].includes(k)?'ns-resize':drag?'grabbing':'crosshair';
+  if(drag){const dy=y-drag.y;
+   if(drag.kind.startsWith('split')){const i=Number(drag.kind.slice(-1)),a=[...drag.splits];a[i]+=dy/drag.g.height;const l=dominancePanelLayout(drag.g.height,a);view.splits=[l.pb/drag.g.height,l.volB/drag.g.height,l.rb/drag.g.height]}
+   else if(drag.kind==='price'){if(drag.shift)view.pricePan=clamp(drag.pan+dy/(drag.g.pb-drag.g.pt)/drag.zoom,-5,5);else view.priceZoom=clamp(drag.zoom*Math.exp(-dy/Math.max(65,drag.g.pb*.65)),.12,20)}
+   else if(['rmi','disp','volume'].includes(drag.kind))view[drag.kind+'Scale']=clamp(drag.scale*Math.exp(-dy/90),.2,20);
+   else{end=clamp(drag.end-Math.round((x-drag.x)*n/g.pw),Math.min(n-1,bars.length-1),bars.length-1);follow=end===bars.length-1;allView=n===bars.length;}
+   inspect=null;view.inspectPrice=null;view.guideY=null;
+  }else{const j=Math.floor((x-g.left)*n/g.pw);inspect=j>=0&&j<n?end-n+1+j:null;const a=view.priceAxisRange;view.inspectPrice=inspect!==null&&a&&y>=a.top&&y<=a.bottom?a.high-(y-a.top)/(a.bottom-a.top)*(a.high-a.low):null;view.guideY=inspect!==null?y:null}
+  queueRender();
+ });
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{if(drag?.kind.startsWith('split'))try{localStorage.setItem('hanine.dominance.panels.v1',JSON.stringify(view.splits))}catch(_){}drag=null});
+ canvas.addEventListener('pointerleave',()=>{if(!drag){inspect=null;view.inspectPrice=null;view.guideY=null;queueRender()}});
+ canvas.addEventListener('dblclick',e=>{const {x,y,g}=coords(e),k=hit(x,y,g);if(k==='price'){view.priceZoom=1;view.pricePan=0}else if(['rmi','disp','volume'].includes(k))view[k+'Scale']=1;else if(k.startsWith('split'))view.splits=[.61,.70,.84];queueRender()});
+ file.onchange=async()=>{const f=file.files?.[0],tf=frame.value;if(!f)return;file.value='';try{if(f.size>18000000)throw Error('CSV 최대 18MB');const rows=importDominanceCsv(await f.text(),tf);if(closed)return;imports[tf]=rows;let stored=true;try{await importedFrame(tf,rows)}catch(_){stored=false}if(!closed&&source.value==='import'&&frame.value===tf){allView=true;follow=true;resetAxes();rebuild(false);status.textContent='CSV '+rows.length+'봉 적용 · 사용자 제공 BTC.D 자료 · 실시간 자동 연결 없음'+(stored?'':' · 장기 저장 실패')}}catch(e){if(!closed)status.textContent='CSV 오류 · '+e.message}};
  async function get(url,signal){const res=await fetch(url,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal});if(!res.ok){if(res.status===429)backoff=Date.now()+900000;throw Error('HTTP '+res.status)}return res.json()}
  async function refresh(){
-  if(closed||doc.hidden||inflight||Date.now()<backoff||Date.now()<nextAllowed)return;
+  if(closed||doc.hidden||source.value==='import'||inflight||Date.now()<backoff||Date.now()<nextAllowed)return;
   const token=++generation,mode=source.value,key=baseKey(),step=key==='day'?D:H,ctl=new AbortController();inflight=ctl;nextAllowed=Date.now()+(mode==='history'?600000:300000);
   const deadline=setTimeout(()=>ctl.abort(),45000);status.textContent='도미넌스 데이터 조회 중…';
   try{
@@ -19020,10 +19124,10 @@ function open(){
   }catch(e){if(!closed&&generation===token){status.textContent='데이터 조회 실패 · '+(e.name==='AbortError'?'시간 초과':String(e.message||e))+' · 기존 확인 데이터만 표시'+(mode==='history'?' · 실시간 관측 모드 선택 가능':'');fallback.hidden=false;render()}}
   finally{clearTimeout(deadline);if(inflight===ctl)inflight=null}
  }
- function change(rebuildChoices){generation++;if(inflight){inflight.abort();inflight=null}nextAllowed=0;follow=true;count=120;if(rebuildChoices)choices();rebuild(false);void refresh()}
+ function change(rebuildChoices){generation++;if(inflight){inflight.abort();inflight=null}nextAllowed=0;follow=true;allView=true;count=120;resetAxes();if(rebuildChoices)choices();rebuild(false);if(source.value==='import'){const tf=frame.value,token=generation;status.textContent='선택 시간봉 BTC.D CSV 가져오기 · 최대 20,000봉';void importedFrame(tf).then(rows=>{if(closed||generation!==token||!Array.isArray(rows)||imports[tf])return;imports[tf]=merge([],rows);rebuild(false);status.textContent='저장된 CSV '+imports[tf].length+'봉 · 실시간 자동 연결 없음'}).catch(()=>{});}else void refresh()}
  source.onchange=()=>change(true);frame.onchange=()=>change(false);
- btn('새로 조회',()=>{if(Date.now()<Math.max(backoff,nextAllowed)){status.textContent='다음 조회 가능 '+fmt(Math.max(backoff,nextAllowed))+' KST';return}void refresh()});
- function cleanup(){if(closed)return;closed=true;generation++;clearInterval(timer);if(inflight)inflight.abort();canvas.width=1;canvas.height=1;if(popup===win){popup=null;stop=null;toggle.checked=false}}
+ btn('새로 조회',()=>{if(source.value==='import'){change(false);return}if(Date.now()<Math.max(backoff,nextAllowed)){status.textContent='다음 조회 가능 '+fmt(Math.max(backoff,nextAllowed))+' KST';return}void refresh()});
+ function cleanup(){if(closed)return;closed=true;generation++;clearInterval(timer);if(raf)win.cancelAnimationFrame(raf);if(inflight)inflight.abort();canvas.width=1;canvas.height=1;if(popup===win){popup=null;stop=null;toggle.checked=false}}
  stop=()=>{cleanup();try{win.close()}catch(_){}};
  win.addEventListener('pagehide',cleanup,{once:true});win.addEventListener('resize',render);
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden){render();void refresh()}});
