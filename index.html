@@ -11107,7 +11107,11 @@ function initPatternComparison(){
    if(!pointers.size){tapX=null;tapY=null;dragMode='time';}
    if(!openedReferenceMenu&&pcMouse(e)&&e.type==='pointerup')hover(e);
   };
-  canvas.addEventListener('dblclick',e=>{
+  priceMeasureDoubleTap(canvas,e=>{
+    if(which==='current'){if(!compareDrawingActive())compareDrawingChoose();}
+    else if(!canvas.priceMeasureChoice){const view=patternCompareView(which);if(view)priceMeasureChooseHistorical(canvas,()=>{if(patternComparison.manualReference){view.priceZoom=1;view.pricePan=0;}else{view.count=patternComparison.config.window;view.index=view.baseIndex;view.futureShift=0;view.pastReveal=0;}renderPatternComparison();});}
+   },e=>!!patternComparison&&!!$('patternCompareEntryModal')?.hidden&&(which==='current'?!compareDrawingActive()&&!comparisonDrawingHit(canvas,e.clientX,e.clientY)&&!compareDrawingOrderHit(canvas,e.clientX,e.clientY):!patternReferenceLineHit(canvas,e.clientX,e.clientY)));
+   canvas.addEventListener('dblclick',e=>{
    if(!patternComparison||!$('patternCompareEntryModal')?.hidden)return;
    const view=patternCompareView(which);if(!view)return;
    const rect=canvas.getBoundingClientRect();
@@ -13216,13 +13220,29 @@ function priceMeasureChooseHistorical(cv,reset){
  win.addEventListener('pointerdown',outside,true);win.addEventListener('keydown',key,true);
 }
 function priceMeasureXY(g,p){return {x:g.left+(drawingTimeIndex(g.bars,p.t,g.tf)+p.f-g.first)*g.pw/g.slots,y:g.top+(g.hi-p.p)/(g.hi-g.lo)*(g.bottom-g.top)};}
+// Native dblclick can be suppressed by pointer capture. Detect two stationary
+// left mouse taps too, without stealing the ordinary first click or order lines.
+function priceMeasureDoubleTap(cv,open,allowed=()=>true){
+ let down=null,last=null,nativeAt=0;
+ const eligible=e=>e.button===0&&e.isPrimary!==false&&e.pointerType==='mouse'&&!cv.priceMeasureState&&!!priceMeasurePoint(cv.priceMeasureGeometry,cv.getBoundingClientRect(),e.clientX,e.clientY)&&allowed(e);
+ cv.addEventListener('pointerdown',e=>{down=eligible(e)?{id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now()}:null;if(!down)last=null;},true);
+ cv.addEventListener('pointercancel',()=>{down=last=null;},true);
+ cv.addEventListener('pointerup',e=>{
+  const d=down;down=null;if(!d||d.id!==e.pointerId||!eligible(e)||Date.now()-d.t>450||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6){last=null;return;}
+  const t={x:e.clientX,y:e.clientY,t:Date.now()};
+  if(last&&t.t-last.t<=450&&Math.hypot(t.x-last.x,t.y-last.y)<=18){
+   last=null;const win=cv.ownerDocument.defaultView;win.setTimeout(()=>{if(cv.isConnected&&!cv.priceMeasureState&&Date.now()-nativeAt>250&&allowed(e))open(e);},0);
+  }else last=t;
+ },true);
+ cv.addEventListener('dblclick',()=>{nativeAt=Date.now();last=null;},true);
+}
 function priceMeasureStart(cv,repaint){
  if(!cv?.priceMeasureGeometry)return;
  priceMeasureExit(cv,false);
  const win=cv.ownerDocument.defaultView,doc=cv.ownerDocument;
  if(win.btcActivePriceRuler&&win.btcActivePriceRuler!==cv)priceMeasureExit(win.btcActivePriceRuler);
  const m=priceMeasurePanel(cv,'↕ 가격 범위'),oldCursor=cv.style.cursor,oldTouch=cv.style.touchAction;
- m.style.pointerEvents='none';m.style.padding='4px';m.style.gap='3px';m.style.background='#171b22e8';
+ m.style.pointerEvents='none';m.style.padding='4px';m.style.gap='3px';m.style.background='#171b22e8';m.style.gridTemplateColumns='auto auto';m.style.alignItems='center';
  const s={tf:cv.priceMeasureGeometry.tf,a:null,b:null,complete:false,gesture:null,timer:null,frame:null,repaint,menu:m};
  cv.priceMeasureState=s;win.btcActivePriceRuler=cv;cv.style.cursor='crosshair';cv.style.touchAction='none';
  const status=doc.createElement('div');status.setAttribute('role','status');status.style.cssText='color:#c5d8eb;font-size:11px;pointer-events:none';m.append(status);
@@ -13294,7 +13314,7 @@ function priceMeasureStart(cv,repaint){
  for(const t of ['mousedown','mousemove','mouseup','click','auxclick','dblclick','contextmenu','touchstart','touchmove','touchend','touchcancel'])on(win,t,compat);
  on(win,'wheel',e=>{if(s.gesture&&e.target===cv)stop(e);});on(win,'keydown',key);on(win,'blur',cancel);on(doc,'visibilitychange',()=>{if(doc.hidden)cancel();});on(win,'pagehide',()=>priceMeasureExit(cv,false));
  s.dispose=()=>{release();if(s.frame!==null)win.cancelAnimationFrame(s.frame);for(const [target,t,fn,opts] of listeners)target.removeEventListener(t,fn,opts);m.remove();cv.style.cursor=oldCursor;cv.style.touchAction=oldTouch;if(win.btcActivePriceRuler===cv)win.btcActivePriceRuler=null;};
- const actions=doc.createElement('div');actions.style.cssText='display:flex;gap:4px;flex-wrap:wrap';m.append(actions);
+ const actions=doc.createElement('div');actions.style.cssText='display:flex;gap:4px;flex-wrap:wrap;grid-column:1 / -1';m.append(actions);
  priceMeasureButton(actions,'지우기',()=>{release();s.a=s.b=null;s.complete=false;update(true);});priceMeasureButton(actions,'종료',()=>priceMeasureExit(cv));update(true);
 }
 function paintPriceMeasure(ctx,cv,g){
@@ -13501,7 +13521,8 @@ function initChartDrawingGestures(){
   const hit=drawingHit(e.clientX,e.clientY);
   if(hit){stop(e);if(!drawingEditing&&!mouseMoved)drawingSelect(hit.id);}
  },true);
- root.addEventListener('dblclick',e=>{
+ priceMeasureDoubleTap(canvas,()=>{if(!drawingMenuOpen)drawingChooser();},e=>!dateRangeMode&&!drawingTool&&!drawingEditing&&!drawingHit(e.clientX,e.clientY)&&!window.btcRealProtectionHit?.(e.clientX,e.clientY)&&!focusVolumeDividerHit(e.clientX,e.clientY));
+  root.addEventListener('dblclick',e=>{
   if(e.target!==canvas||dateRangeMode)return;
   stop(e);drawingChooser();
  },true);
@@ -19121,7 +19142,8 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   const px=g.left+(index+.5-g.first)*g.pw/g.slots;
   return Math.abs(x-px)<=6||Math.floor(g.first+(x-g.left)*g.slots/g.pw)===index;
  }
- cv.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();openMenu();});
+ priceMeasureDoubleTap(cv,()=>{if(menu.hidden)openMenu();},e=>!rightDateRange.active&&!tool&&!pinHit(e));
+  cv.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();openMenu();});
  cv.style.touchAction='none';cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;const g=cv.dualGeometry;if(!g)return;pinTap=!tool&&pinHit(e)?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;const rect=cv.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,sc=g.scale;if(tool&&x<g.pw&&y>=sc.top&&y<=sc.priceBottom){const a=pinData()||rows(),i=Math.max(0,Math.floor(g.first+x/g.pw*g.slots)),t=i<a.length?a[i].t:nextCandleTime(select.value,a.at(-1).t,i-a.length+1),p=sc.hi-(y-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);points.push({t,p});const n=tool==='range'?2:drawingPointCount(tool);if(points.length>=n){if(tool==='range')measurement=points.slice();else{drawings.push({id:'shape-dual-'+Date.now(),tf:select.value,kind:tool,color:drawingNextColor(tool),points:points.slice()});drawSave();}tool=null;points=[];paint();draw();}return;}if(!Number.isFinite(sc.lo)||!Number.isFinite(sc.hi)||sc.hi<=sc.lo)return;e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,first:g.first,zoom,scale:{...sc},slots:g.slots,pw:g.pw,started:false,targetLeft:null,mode:x>=g.pw?'price':Math.abs(y-sc.priceBottom)<14?'volume':'pan'};cv.setPointerCapture(e.pointerId);});
  cv.addEventListener('pointermove',e=>{
   const g=cv.dualGeometry;if(!g)return;
@@ -19322,7 +19344,8 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   const next=cv.dualGeometry;if(next){offset-=Math.round(anchor-next.first-ratio*next.slots);paint();}
  },{passive:false});
  const menu=doc.createElement('div');menu.className='dual-drawing-menu';menu.hidden=true;panel.append(menu);function openMenu(){menu.replaceChildren();for(const [kind,label] of [['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['abcde','🔷 A·B·C·D·E 패턴 그리기'],['pricePct','↕ 가격 범위'],['range','가격·봉수 측정 (기존)'],['close','닫기']]){const b=doc.createElement('button');b.textContent=label;b.onclick=()=>{if(kind==='pricePct'){tool=null;points=[];drag=null;menu.hidden=true;priceMeasureStart(cv,paint);return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;menu.hidden=true;paint();};menu.append(b);}menu.hidden=false;}
- cv.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();openMenu();});
+ priceMeasureDoubleTap(cv,()=>{if(menu.hidden)openMenu();},()=>!tool);
+  cv.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();openMenu();});
  cv.style.touchAction='none';cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;const g=cv.dualGeometry;if(!g)return;const rect=cv.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,sc=g.scale;if(tool&&x<g.pw&&y>=sc.top&&y<=sc.priceBottom){const a=rows(),i=Math.max(0,Math.floor(g.first+x/g.pw*g.slots)),t=i<a.length?a[i].t:nextCandleTime(select.value,a.at(-1).t,i-a.length+1),p=sc.hi-(y-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);points.push({t,p});const n=tool==='range'?2:drawingPointCount(tool);if(points.length>=n){if(tool==='range')measurement=points.slice();else{drawings.push({id:'shape-dual-'+Date.now(),tf:select.value,kind:tool,color:drawingNextColor(tool),points:points.slice()});drawSave();}tool=null;points=[];paint();draw();}return;}e.preventDefault();drag={x:e.clientX,y:e.clientY,offset,zoom,pan,scale:{...sc},slots:g.slots,pw:g.pw,mode:x>g.pw?'price':Math.abs(y-sc.priceBottom)<14?'volume':'pan'};cv.setPointerCapture(e.pointerId);});
  cv.addEventListener('pointermove',e=>{const g=cv.dualGeometry;if(!g)return;if(drag){if(drag.mode==='price')zoom=Math.max(.12,Math.min(20,drag.zoom*Math.exp((drag.y-e.clientY)/110)));else if(drag.mode==='volume')volumeFraction=Math.max(.07,Math.min(.4,(cv.getBoundingClientRect().bottom-e.clientY)/cv.clientHeight));else {offset=Math.max(-1000,Math.min(Math.max(0,rows().length-count),drag.offset+(e.clientX-drag.x)*drag.slots/Math.max(1,drag.pw)));const sc=drag.scale;if(Number.isFinite(sc.hi-sc.lo))pan=drag.pan+(e.clientY-drag.y)*(sc.hi-sc.lo)/Math.max(1,sc.priceBottom-sc.top);}}else{inspect=Math.floor(g.first+(e.offsetX-g.left)*g.slots/g.pw);if(inspect<0||e.offsetX>g.pw)inspect=null;const sc=g.scale;hoverPrice=sc.hi-(Math.max(sc.top,Math.min(sc.priceBottom,e.offsetY))-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);}paint();});
  for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,()=>{drag=null;});
