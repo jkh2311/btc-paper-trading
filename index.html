@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-binance-dominance"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-btcdom-date-compare"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2147,7 +2147,7 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
  </section>
 <div class="chart-panel"><button id="chartCrosshairPriceTap" type="button" hidden aria-label="선택한 차트 가격으로 예약 진입 설정"></button><button id="dailyHistoryJump" type="button" title="일봉 2017년 과거 기록 / 최신으로 이동">⟵ 2017</button><button id="intradayHistoryJump" type="button" title="선택한 시간봉의 과거 기록 / 최신으로 이동">⟵ 과거</button><button id="thirtyOlderHistory" type="button" hidden title="현재 과거 기록보다 이전 7일의 실제 선물 체결 데이터 조회">이전 7일 불러오기</button><div id="combinedChart"><div id="forecastSlotChecks" role="group" aria-label="저장한 미래예측 표시"><label data-slot="1"><input type="checkbox" id="forecastSlotCheck1">미래예측 1</label><label data-slot="2"><input type="checkbox" id="forecastSlotCheck2">미래예측 2</label><label data-slot="3"><input type="checkbox" id="forecastSlotCheck3">미래예측 3</label><label data-slot="4"><input type="checkbox" id="forecastSlotCheck4">순위예측</label></div><div id="chartDrawingMenu" class="chart-drawing-menu" hidden role="group" aria-label="차트 그리기 메뉴"></div><canvas id="chart"></canvas><div id="chartTimeAxisRow"><div id="chartTimeAxis" role="img" aria-label="차트 시간 눈금 · 한국시간"></div><div id="chartIndicatorsDock"><select id="candleDimensionMode" aria-label="캔들 입체 표시 방식">
 <option value="2d">2D</option><option value="6d">6D 입체</option>
-</select><button id="dualChartToggle" type="button" aria-pressed="false">2분할 차트</button><button id="chartIndicatorToggle" type="button" aria-expanded="false" aria-controls="chartIndicatorMenu" aria-label="차트 지표 표시 설정">⚙ 지표</button><div id="chartIndicatorMenu" hidden role="group" aria-label="차트 지표 표시 선택"><strong>차트 지표 표시</strong><label><input type="checkbox" id="dominanceChartToggle">도미넌스 차트 보기 (독립창)</label><label><input type="checkbox" data-chart-indicator="ma5" checked>5 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma10" checked>10 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma20" checked>20 이동평균선 · 연두색</label><label><input type="checkbox" data-chart-indicator="ma40" checked>40 이동평균선 · 흰색</label><label><input type="checkbox" data-chart-indicator="ma60" checked>60 이동평균선 · 파랑</label><label><input type="checkbox" data-chart-indicator="ma90" checked>90 이동평균선 · 하늘색</label><label><input type="checkbox" data-chart-indicator="ma120" checked>120 이동평균선 · 빨강</label><label><input type="checkbox" data-chart-indicator="ma160" checked>160 이동평균선 · 보라</label><label><input type="checkbox" data-chart-indicator="ma200" checked>200 이동평균선 · 주황</label><label><input type="checkbox" data-chart-indicator="bb" checked>볼린저밴드</label><label><input type="checkbox" data-chart-indicator="weekendBoxes" checked>주말 박스 표시 (토·일 · 한국시간)</label><label><input type="checkbox" data-chart-indicator="bbForecast">미래 볼린저밴드 예상 · 상단/중심/하단 점선</label>
+</select><button id="dualChartToggle" type="button" aria-pressed="false">2분할 차트</button><button id="chartIndicatorToggle" type="button" aria-expanded="false" aria-controls="chartIndicatorMenu" aria-label="차트 지표 표시 설정">⚙ 지표</button><div id="chartIndicatorMenu" hidden role="group" aria-label="차트 지표 표시 선택"><strong>차트 지표 표시</strong><label><input type="checkbox" id="dominanceChartToggle">도미넌스·BTC 날짜 비교 (독립창)</label><label><input type="checkbox" data-chart-indicator="ma5" checked>5 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma10" checked>10 이동평균선</label><label><input type="checkbox" data-chart-indicator="ma20" checked>20 이동평균선 · 연두색</label><label><input type="checkbox" data-chart-indicator="ma40" checked>40 이동평균선 · 흰색</label><label><input type="checkbox" data-chart-indicator="ma60" checked>60 이동평균선 · 파랑</label><label><input type="checkbox" data-chart-indicator="ma90" checked>90 이동평균선 · 하늘색</label><label><input type="checkbox" data-chart-indicator="ma120" checked>120 이동평균선 · 빨강</label><label><input type="checkbox" data-chart-indicator="ma160" checked>160 이동평균선 · 보라</label><label><input type="checkbox" data-chart-indicator="ma200" checked>200 이동평균선 · 주황</label><label><input type="checkbox" data-chart-indicator="bb" checked>볼린저밴드</label><label><input type="checkbox" data-chart-indicator="weekendBoxes" checked>주말 박스 표시 (토·일 · 한국시간)</label><label><input type="checkbox" data-chart-indicator="bbForecast">미래 볼린저밴드 예상 · 상단/중심/하단 점선</label>
 <label><input id="dailyConvergenceToggle" type="checkbox">일봉 볼밴 수렴 예측 · 3가지 경로 ON/OFF</label>
 <div id="dailyConvergenceStatus" class="ma-forecast-hint" style="white-space:pre-wrap;line-height:1.6;padding:4px 0 10px 24px" role="status">기본 OFF · 일봉에서 켜면 과거 유사 패턴 분석 결과를 표시해요</div><label><input type="checkbox" data-chart-indicator="fib" checked>오토 피보나치</label><label><input type="checkbox" data-chart-indicator="maForecast">미래 예상 이평선 · 최근 추세 점선 (20·40·60·90·120·160·200)</label>
 <div class="ma-forecast-horizon">
@@ -18893,306 +18893,152 @@ function dominancePanelLayout(height,splits){
  const rb=clamp(Math.round(h*a[2]),volB+46,h-65);
  return {pb,volB,rb};
 }
-// Read-only dominance data and settings never enter BTC trading state.
+
+// Read-only static BTC.D reference plus independent Coinbase BTC/USD daily chart.
+// No access to BTC orders, forecast slots, exchange credentials or trading state.
 (()=>{
 'use strict';
 const toggle=document.getElementById('dominanceChartToggle');if(!toggle)return;
-const KEY='hanine.dominance.v2',OLD_KEY='hanine.dominance.v1',PREF='hanine.dominance.indicators.v1',H=3600000,D=24*H,MAX=20000;
-const frames={'1m':60000,'3m':180000,'5m':300000,'15m':900000,'30m':1800000,'1h':H,'2h':2*H,'4h':4*H,'6h':6*H,'8h':8*H,'12h':12*H,'1d':D,'1w':7*D};
-const BINANCE_INITIAL=5000,BINANCE_MAX=20000;
-const keys=['ma5','ma10','ma20','ma40','ma60','ma90','ma120','ma160','ma200','bb','fib','rmi','disparity','disparityStages','weekendBoxes','volume'];
-const labels=['5 이동평균선','10 이동평균선','20 이동평균선','40 이동평균선','60 이동평균선','90 이동평균선','120 이동평균선','160 이동평균선','200 이동평균선','볼린저밴드','오토 피보나치','RMI','이격도','이격도 추세','주말 박스','전체시장 거래액'];
-const indicators=Object.fromEntries(keys.map(k=>[k,k==='volume'||chartIndicators[k]!==false]));
-try{const s=JSON.parse(localStorage.getItem(PREF)||'null');for(const k of keys)if(typeof s?.[k]==='boolean')indicators[k]=s[k]}catch(_){}
+const DAY=86400000,W=2048,HEIGHT=1026,LEFT=9,AXIS_RIGHT=1990,REF_X=1837;
+const FIRST=Date.UTC(2015,0,1),REF_DATE=Date.UTC(2027,0,1),CAPTURE=Date.UTC(2026,11,16);
+const PX_PER_DAY=(REF_X-LEFT)/((REF_DATE-FIRST)/DAY);
+const dateX=t=>LEFT+(t-FIRST)/DAY*PX_PER_DAY;
+const xDate=x=>FIRST+Math.round((x-LEFT)/PX_PER_DAY)*DAY;
+const iso=t=>new Date(t).toISOString().slice(0,10);
+const percentY=y=>110-(y-23)*87.5/919;
+const money=v=>Number.isFinite(v)?'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+const key='hanine-btcdom-reference-v1',DATA_KEY='coinbase-daily';
 let popup=null,stop=null;
-const validBar=b=>b&&Number.isSafeInteger(b.t)&&b.t>0&&[b.o,b.h,b.l,b.c].every(v=>Number.isFinite(v)&&v>0&&v<=100)&&b.l<=Math.min(b.o,b.c)&&b.h>=Math.max(b.o,b.c)&&b.h>=b.l;
-const validPoint=x=>x&&Number.isSafeInteger(x.t)&&x.t>0&&Number.isFinite(x.p)&&x.p>0&&x.p<=100;
-function merge(a,b,valid=validBar){const m=new Map();for(const v of [...a,...b])if(valid(v))m.set(v.t,v);return [...m.values()].sort((x,y)=>x.t-y.t).slice(-MAX)}
-// Providers can report bucket time in seconds, milliseconds or ISO format.
-function marketTime(v){
- if(v==null||v==='')return NaN;
- const n=Number(v);
- return Number.isFinite(n)?Math.round(n<1e11?n*1000:n):Date.parse(v);
-}
-function bitcomparePercent(rows,fields){
- const clean=rows.filter(b=>fields.every(k=>Number.isFinite(b[k])&&b[k]>0&&b[k]<=100));
- const vals=clean.flatMap(b=>fields.map(k=>b[k]));
- if(!vals.length)return [];
- const ratio=vals.every(v=>v<=1),percent=vals.every(v=>v>1);
- if(!ratio&&!percent)throw Error('도미넌스 단위 혼재');
- return clean.map(b=>({...b,...Object.fromEntries(fields.map(k=>[k,b[k]*(ratio?100:1)]))}));
-}
-function parseHistory(raw,metric,step,now=Date.now()){
- const d=raw?.data;if(d?.metricType!==metric||d.granularity!==(step===H?'hourly':'daily')||!Array.isArray(d.ohlc))throw Error('OHLC 응답 형식 불일치');
- const rows=d.ohlc.filter(b=>b&&[b.timestamp,b.open,b.high,b.low,b.close].every(x=>x!=null&&x!=='')).map(b=>({t:marketTime(b.timestamp),o:Number(b.open),h:Number(b.high),l:Number(b.low),c:Number(b.close),v:null}));
- const ok=b=>Number.isSafeInteger(b.t)&&b.t>0&&b.t<=now+60000&&(metric==='btc_dominance'?validBar(b):[b.o,b.h,b.l,b.c].every(x=>Number.isFinite(x)&&x>=0)&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c));
- const observed=merge([],metric==='btc_dominance'?bitcomparePercent(rows,['o','h','l','c']):rows,ok),out=aggregate(observed,step,step);
- if(!out.length)throw Error('과거 OHLC 없음 (응답 '+d.ohlc.length+'개 / 유효 '+observed.length+'개)');
- return out;
-}
-function parseSamples(raw,metric,now=Date.now()){
- const d=raw?.data;if(d?.metricType!==metric||!Array.isArray(d.history))throw Error('과거 관측 응답 형식 불일치');
- const valid=x=>Number.isSafeInteger(x.t)&&x.t>0&&x.t<=now+60000&&Number.isFinite(x.p)&&x.p>=0&&(metric!=='btc_dominance'||x.p>0&&x.p<=100);
- const rows=d.history.filter(b=>b&&b.value!=null&&b.value!=='').map(b=>({t:marketTime(b.timestamp),p:Number(b.value),v:null}));
- const out=merge([],metric==='btc_dominance'?bitcomparePercent(rows.filter(valid),['p']):rows,valid);if(!out.length)throw Error('과거 관측값 없음 (응답 '+d.history.length+'개)');
- return out;
-}
-function snapshot(raw,now=Date.now()){
- const t=marketTime(raw?.last_updated),p=Number(raw?.bitcoin_dominance_percentage),v=raw?.volume_24h_usd==null?NaN:Number(raw.volume_24h_usd);
- if(!Number.isSafeInteger(t)||t<=0||t>now+60000||!Number.isFinite(p)||p<=0||p>100)throw Error('현재 도미넌스 응답 형식 오류');
- return {t,p,v:Number.isFinite(v)&&v>=0?v:null};
-}
-function bucket(t,step){const offset=step===7*D?4*D:0;return Math.floor((t-offset)/step)*step+offset}
-function aggregate(rows,step,base,points=false){
- const map=new Map();
- for(const b of rows){const t=bucket(b.t,step),o=points?b.p:b.o,h=points?b.p:b.h,l=points?b.p:b.l,c=points?b.p:b.c;
-  let g=map.get(t);if(!g){g={t,o,h,l,c,v:b.v??null,n:0};map.set(t,g)}
-  g.h=Math.max(g.h,h);g.l=Math.min(g.l,l);g.c=c;g.v=b.v??null;g.n++;
- }
- return [...map.values()].filter(b=>points||b.n>=step/base).sort((a,b)=>a.t-b.t);
-}
-// Actual USD-M contract candles, not market-cap percentage observations.
-const validBinanceBar=b=>b&&Number.isSafeInteger(b.t)&&b.t>0&&[b.o,b.h,b.l,b.c].every(v=>Number.isFinite(v)&&v>0)&&b.l<=Math.min(b.o,b.c)&&b.h>=Math.max(b.o,b.c)&&Number.isFinite(b.v)&&b.v>=0;
-function parseBinanceKlines(raw,now=Date.now()){
- if(!Array.isArray(raw))throw Error('바이낸스 캔들 응답 오류');
- const rows=raw.filter(b=>Array.isArray(b)&&b.length>=8&&[0,1,2,3,4,7].every(i=>b[i]!=null&&b[i]!=='')).map(b=>({t:Number(b[0]),o:Number(b[1]),h:Number(b[2]),l:Number(b[3]),c:Number(b[4]),v:Number(b[7])}));
- const out=merge([],rows.filter(b=>b.t<=now+60000),validBinanceBar);
- if(raw.length&&!out.length)throw Error('유효한 BTCDOMUSDT 캔들 없음');
- return out;
-}
-function mergeBinance(a,b){return merge(a,b,validBinanceBar)}
-function readCache(){
- const empty={hour:[],day:[],points:[],hourSamples:[],daySamples:[]};
- try{
-  const saved=localStorage.getItem(KEY),x=JSON.parse(saved||localStorage.getItem(OLD_KEY)||'null');
-  for(const k of Object.keys(empty)){
-   let rows=Array.isArray(x?.[k])?x[k]:[],point=k==='points'||k.endsWith('Samples');
-   rows=rows.filter(point?validPoint:validBar);
-   if(!saved&&k!=='points'&&rows.length)try{rows=bitcomparePercent(rows,point?['p']:['o','h','l','c'])}catch(_){rows=[]}
-   empty[k]=merge([],rows,point?validPoint:validBar);
-  }
- }catch(_){}
- return empty;
-}
-function importDominanceCsv(raw,tf,now=Date.now()){
- if(typeof raw!=='string'||raw.length>18000000)throw Error('CSV 최대 18MB');
- const lines=raw.replace(/^\uFEFF/,'').trim().split(/\r?\n/),cells=l=>l.split(',').map(v=>v.trim().replace(/^"|"$/g,''));
- const head=cells(lines.shift()||'').map(v=>v.toLowerCase());
- const col=k=>head.indexOf(k),ti=Math.max(col('time'),col('timestamp'),col('date'));
- const oi=col('open'),hi=col('high'),li=col('low'),ci=col('close');
- if([ti,oi,hi,li,ci].some(i=>i<0))throw Error('time, open, high, low, close 열이 필요합니다.');
- const step=frames[tf],rows=[];
- for(const l of lines){const v=cells(l);if([ti,oi,hi,li,ci].some(i=>v[i]==null||v[i]===''))continue;
-  const b={t:marketTime(v[ti]),o:Number(v[oi]),h:Number(v[hi]),l:Number(v[li]),c:Number(v[ci]),v:null};
-  if(validBar(b)&&b.c>1&&b.t<=now+60000)rows.push(b);}
- const out=merge([],rows);if(out.length<2)throw Error('유효한 BTC.D 퍼센트 봉 2개 이상 필요');
- const gaps=out.slice(1).map((b,i)=>b.t-out[i].t);
- if(!gaps.some(x=>x===step)||gaps.some(x=>x<step||x%step!==0))throw Error('CSV 시간봉과 선택 시간봉이 일치하지 않습니다.');
- return out;
-}
-function openImportDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('hanine-dominance-import-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('frames');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
-async function importedFrame(tf,rows){
- const db=await openImportDb();
- try{return await new Promise((resolve,reject)=>{const tx=db.transaction('frames',rows?'readwrite':'readonly'),store=tx.objectStore('frames'),req=rows?store.put(rows,tf):store.get(tf);tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error||Error('CSV 저장 실패'));tx.onerror=()=>{}})}finally{db.close()}
-}
+function validBar(b){return b&&Number.isSafeInteger(b.t)&&b.t%DAY===0&&b.t>=FIRST&&b.t<=Date.now()+DAY&&[b.o,b.h,b.l,b.c].every(v=>Number.isFinite(v)&&v>0)&&b.l<=Math.min(b.o,b.c)&&b.h>=Math.max(b.o,b.c)&&Number.isFinite(b.v)&&b.v>=0}
+function merge(a,b){const m=new Map();for(const x of [...a,...b])if(validBar(x))m.set(x.t,x);return [...m.values()].sort((a,b)=>a.t-b.t)}
+function parseRows(raw,start,end){if(!Array.isArray(raw))throw Error('BTC/USD 캔들 응답 오류');return merge([],raw.filter(x=>Array.isArray(x)&&x.length>=6&&x.slice(0,6).every(v=>v!=null&&v!=='')).map(x=>({t:Number(x[0])*1000,l:Number(x[1]),h:Number(x[2]),o:Number(x[3]),c:Number(x[4]),v:Number(x[5])})).filter(b=>b.t>=start&&b.t<end))}
+function dbOpen(){return new Promise((resolve,reject)=>{const q=indexedDB.open(key,1);q.onupgradeneeded=()=>q.result.createObjectStore('data');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
+async function dbOp(k,value){const db=await dbOpen();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('data',value===undefined?'readonly':'readwrite'),s=tx.objectStore('data'),q=value===undefined?s.get(k):s.put(value,k);tx.oncomplete=()=>resolve(q.result);tx.onabort=()=>reject(tx.error||Error('저장 실패'));tx.onerror=()=>{}})}finally{db.close()}}
 function open(){
  if(popup&&!popup.closed){popup.focus();return}
- let win;try{win=window.open('about:blank','hanine-dominance','popup=yes,resizable=yes,scrollbars=yes,width=1320,height=900')}catch(_){}
- if(!win||win.closed){toggle.checked=false;alert('도미넌스 독립창 팝업을 허용한 뒤 다시 켜 주세요.');return}
- popup=win;const doc=win.document;doc.title='한이네 프로그램 · BTC 도미넌스';doc.documentElement.lang='ko';
- const el=(tag,parent,txt)=>{const n=doc.createElement(tag);if(txt!=null)n.textContent=txt;if(parent)parent.append(n);return n};
- const style=el('style',doc.head);style.textContent='*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#080f19;color:#dce8f7;font:13px system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}header{padding:10px 12px;border-bottom:1px solid #34465e;background:#102033;display:flex;align-items:center;gap:8px;flex-wrap:wrap}button,select,summary{font:inherit;color:#eaf2ff;background:#233b55;border:1px solid #526e8d;border-radius:6px;padding:7px;cursor:pointer}h1{font-size:18px;margin:0 10px 0 0}#domPrice{font-size:24px;font-weight:800;color:#48d4af}.dom-info{padding:6px 12px;font-size:12px;color:#b6c8df;overflow-wrap:anywhere}details{position:relative}details>div{position:absolute;right:0;top:100%;background:#15263b;border:1px solid #526e8d;padding:10px;width:230px;z-index:5;max-height:65vh;overflow:auto}label{display:block;margin:4px 0}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}main{min-height:330px;height:calc(100vh - 175px)}footer{padding:6px 12px;color:#a6b8cf;font-size:11px}a{color:#9ed3ff}';
- const meta=el('meta',doc.head);meta.name='viewport';meta.content='width=device-width, initial-scale=1';
- doc.body.replaceChildren();
- const head=el('header',doc.body);el('h1',head,'BTC 도미넌스 (%)');const price=el('span',head,'—');price.id='domPrice';
- const select=(parent,opts)=>{const s=el('select',parent);for(const [v,t] of opts){const o=el('option',s,t);o.value=v}return s};
- const source=select(head,[['binance','바이낸스 BTCDOMUSDT · 선물 지수'],['history','과거 OHLC · Bitcompare'],['live','실시간 관측 · CoinPaprika'],['import','BTC.D 과거 CSV (장기 이력)']]),frame=select(head,[]);
- const btn=(t,fn)=>{const b=el('button',head,t);b.type='button';b.onclick=fn;return b};
- const more=btn('과거 5,000봉 추가',()=>{if(source.value!=='binance'||inflight)return;const tf=frame.value;if(binanceExhausted.has(tf)){status.textContent='바이낸스 제공 시작 구간에 도달했습니다.';return}if((binanceData[tf]?.length||0)>=BINANCE_MAX){status.textContent='시간봉별 최대 '+BINANCE_MAX.toLocaleString()+'봉 보유 중';return}binanceTargets[tf]=Math.min(BINANCE_MAX,(binanceData[tf]?.length||0)+5000);nextAllowed=0;void refresh()});
- btn('최신 차트',()=>{follow=true;end=bars.length-1;count=120;allView=false;inspect=null;resetAxes();render()});
- btn('전체 차트',()=>{allView=true;follow=true;end=bars.length-1;count=Math.max(1,bars.length);inspect=null;resetAxes();render()});
- btn('축 초기화',()=>{resetAxes();render()});btn('−',()=>zoom(1.25,.5));btn('+',()=>zoom(.8,.5));
- const menu=el('details',head);el('summary',menu,'⚙ 지표');const checks=el('div',menu);
- for(let i=0;i<keys.length;i++){const k=keys[i],l=el('label',checks),b=el('input',l);b.type='checkbox';b.checked=indicators[k];l.append(doc.createTextNode(' '+labels[i]));b.onchange=()=>{indicators[k]=b.checked;try{localStorage.setItem(PREF,JSON.stringify(indicators))}catch(_){}render()}}
- btn('창 닫기',()=>win.close());
- const file=el('input',head);file.type='file';file.accept='.csv,text/csv';file.hidden=true;
- btn('BTC.D CSV 가져오기',()=>{if(source.value!=='import'){source.value='import';change(true)}file.click()});
- const info=(t)=>{const n=el('div',doc.body,t);n.className='dom-info';return n};
- const status=info('데이터 조회 준비 중');status.setAttribute('role','status');const caption=info(''),inspectText=info('마우스 휠 확대·축소 / 드래그 과거 이동');
- const main=el('main',doc.body),canvas=el('canvas',main);canvas.setAttribute('aria-label','BTC 시가총액 비중 차트');
- const fallback=el('a',head,'BTC.D 원본 차트 열기');fallback.href='https://kr.tradingview.com/symbols/BTC.D/';fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.hidden=true;
- const footer=el('footer',doc.body,'읽기 전용 · BTCDOMUSDT는 BTC.D 비중(%)과 다른 선물 지수 · 휠 확대 · 축 드래그 · Shift+가격축 드래그 이동 · ');
- for(const [name,url] of [['바이낸스 BTCDOMUSDT','https://www.binance.com/en/futures/BTCDOMUSDT'],[' · Powered by Bitcompare','https://bitcompare.net'],[' · CoinPaprika','https://coinpaprika.com']]){const a=el('a',footer,name);a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
- let cache=readCache(),bars=[],imports={},binanceData={},binanceTargets={},binanceLoaded=new Set(),binanceExhausted=new Set(),binanceSaved={},dataKind='',end=0,count=120,allView=true,follow=true,inspect=null,drag=null,closed=false,generation=0,inflight=null,timer=0,backoff=0,nextAllowed=0,raf=0;
- const view={dominanceCanvas:canvas,indicators,futureEnabled:false,priceZoom:1,pricePan:0,splits:[.61,.70,.84],rmiScale:1,dispScale:1,volumeScale:1};
- try{const a=JSON.parse(localStorage.getItem('hanine.dominance.panels.v1'));if(Array.isArray(a)&&a.length===3&&a.every(Number.isFinite))view.splits=a}catch(_){}
- function resetAxes(){Object.assign(view,{priceZoom:1,pricePan:0,rmiScale:1,dispScale:1,volumeScale:1,inspectPrice:null,guideY:null})}
- function queueRender(){if(raf||closed)return;raf=win.requestAnimationFrame(()=>{raf=0;render()})}
- const fmt=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
- function save(){try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(Object.entries(cache).map(([k,v])=>[k,v.slice(-5000)]))))}catch(_){status.textContent+=' · 관측 기록 저장 실패'}}
- function choices(){
-  const opts=source.value==='binance'?Object.keys(frames):source.value==='history'?['1h','2h','4h','6h','8h','12h','1d','1w']:source.value==='live'?Object.keys(frames).filter(k=>frames[k]>=300000):Object.keys(frames);
-  const old=frame.value;frame.replaceChildren();
-  for(const k of opts){const o=el('option',frame,({'1m':'1분','3m':'3분','5m':'5분','15m':'15분','30m':'30분','1h':'1시간','2h':'2시간','4h':'4시간','6h':'6시간','8h':'8시간','12h':'12시간','1d':'일봉','1w':'주봉'})[k]);o.value=k}
-  frame.value=opts.includes(old)?old:(source.value==='binance'?'5m':'1h');
-  more.hidden=source.value!=='binance';
- }
- const baseKey=()=>['1d','1w'].includes(frame.value)?'day':'hour';
- function rebuild(keep=true){
-  const old=bars[end]?.t,step=frames[frame.value];
-  if(source.value==='binance'){bars=binanceData[frame.value]||[];dataKind='바이낸스 BTCDOMUSDT 실제 선물 OHLC · USDT'}
-  else if(source.value==='history'){
-   const key=baseKey(),base=key==='day'?D:H;
-   const actual=step===base?cache[key].slice():aggregate(cache[key],step,base);
-   const sampled=aggregate(cache[key+'Samples'],step,0,true);
-   // Never mix two providers or substitute observed points for true OHLC.
-   if(actual.length>=2||actual.length&&actual.length>=sampled.length){bars=actual;dataKind='제공 OHLC'}
-   else{bars=sampled;dataKind='Bitcompare 과거 관측값 OHLC (봉 내부 전체 움직임 아님)'}
-  }else if(source.value==='import'){bars=imports[frame.value]||[];dataKind='사용자 BTC.D CSV · 원본 OHLC'}else{bars=aggregate(cache.points,step,0,true);dataKind='CoinPaprika 관측값 OHLC (봉 내부 전체 움직임 아님)'}
-  fallback.hidden=bars.length>=2;
-  fallback.href=source.value==='binance'?'https://www.binance.com/en/futures/BTCDOMUSDT':'https://kr.tradingview.com/symbols/BTC.D/';fallback.textContent=source.value==='binance'?'BTCDOMUSDT 원본 차트':'BTC.D 원본 차트 열기';
-  view.dominanceUnit=source.value==='binance'?'USDT':'percent';canvas.setAttribute('aria-label',source.value==='binance'?'BTCDOMUSDT 선물 지수 차트':'BTC 시가총액 비중 차트');head.querySelector('h1').textContent=source.value==='binance'?'BTCDOMUSDT · 도미넌스 선물':'BTC 도미넌스 (%)';
-  if(!keep||follow||!old)end=bars.length-1;else{const i=bars.findIndex(b=>b.t>=old);end=i<0?bars.length-1:i}
-  if(allView)count=Math.max(1,bars.length);
-  inspect=null;view.inspectPrice=null;view.guideY=null;render();
+ const win=window.open('about:blank','hanine-dominance','popup=yes,resizable=yes,scrollbars=yes,width=1450,height=950');
+ if(!win||win.closed){toggle.checked=false;alert('도미넌스 독립창 팝업을 허용해 주세요.');return}
+ popup=win;const doc=win.document;doc.title='한이네 · BTC.D / BTC 날짜 비교';
+ const el=(tag,parent,t)=>{const n=doc.createElement(tag);if(t!=null)n.textContent=t;if(parent)parent.append(n);return n};
+ const css=el('style',doc.head);css.textContent='*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#080f19;color:#dce7f5;font:13px system-ui,sans-serif}header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#122337;padding:8px 10px;border-bottom:1px solid #38516b}h1{margin:0;font-size:16px}button,input,select{font:inherit;background:#20374e;color:#e8f1fa;border:1px solid #536c86;padding:6px;border-radius:5px}button{cursor:pointer}.meta{padding:5px 10px;font-size:12px;color:#b6c7dd;overflow-wrap:anywhere}.section{padding:5px 10px;background:#152338;font-weight:700;display:flex;justify-content:space-between;gap:10px}canvas{display:block;width:100%;cursor:crosshair;touch-action:pan-y}.upper{height:46vh;min-height:230px;background:#000}.lower{height:33vh;min-height:200px}a{color:#9dd1ff}footer{padding:7px 10px;color:#a8b9cf;font-size:11px}';
+ doc.body.replaceChildren();const head=el('header',doc.body);el('h1',head,'BTC.D / 비트코인 날짜 비교');
+ const btn=(t,f)=>{const b=el('button',head,t);b.type='button';b.onclick=f;return b};
+ const input=el('input',head);input.type='file';input.accept='image/webp,image/png,image/jpeg';input.hidden=true;
+ btn('첨부 BTC.D 사진 선택',()=>input.click());
+ const date=el('input',head);date.type='date';date.min=iso(FIRST);date.max=iso(CAPTURE);date.value=iso(CAPTURE);
+ const mode=el('select',head);for(const [v,t] of [['log','BTC 로그축'],['linear','BTC 일반축']]){const o=el('option',mode,t);o.value=v}
+ const shape=el('select',head);for(const [v,t] of [['line','종가선'],['candles','일봉 캔들']]){const o=el('option',shape,t);o.value=v}
+ btn('최신 날짜',()=>{selected=CAPTURE;locked=false;manualY=null;render()});
+ btn('선택 고정 해제',()=>{locked=false;manualY=null;render()});
+ btn('BTC 다시 조회',()=>{void history(true);void latest()});
+ btn('닫기',()=>win.close());
+ const read=el('div',doc.body,'날짜를 선택하거나 두 차트 위에 마우스를 올려 비교하세요.');read.className='meta';
+ const status=el('div',doc.body,'BTC 일봉 조회 준비 중');status.className='meta';status.setAttribute('role','status');
+ const a=el('div',doc.body);a.className='section';el('span',a,'위 · TradingView CRYPTOCAP:BTC.D (첨부 원본 고정 이미지)');const imStatus=el('span',a,'사진 선택 필요');
+ const upper=el('canvas',doc.body);upper.className='upper';upper.setAttribute('aria-label','고정 BTC.D 이미지');
+ const b=el('div',doc.body);b.className='section';el('span',b,'아래 · Coinbase BTC/USD 현물 일봉 · 같은 날짜축');const liveLabel=el('span',b,'현재가 조회 중');
+ const lower=el('canvas',doc.body);lower.className='lower';lower.setAttribute('aria-label','실제 BTC USD 일봉');
+ const foot=el('footer',doc.body,'UTC 일봉 · 날짜 정렬은 첨부 이미지 눈금 기준 근사 · 이미지 도미넌스는 원본 OHLC가 아님 · 사진 캡처 이후 값 없음 · Coinbase 현물 USD (BTCUSDT 선물과 다를 수 있음) · 클릭 날짜 고정 · ');
+ const tv=el('a',foot,'TradingView BTC.D 원본');tv.href='https://kr.tradingview.com/symbols/BTC.D/';tv.target='_blank';tv.rel='noopener noreferrer';
+ let img=null,pixels=null,bars=[],byDay=new Map(),selected=CAPTURE,locked=false,manualY=null,closed=false,busy=false,quoteBusy=false,quote=null,frame=0,interval=0,requests=new Set(),coverage=null;
+ const currentDay=()=>Math.floor(Date.now()/DAY)*DAY;
+ const clamp=(v,l,u)=>Math.min(u,Math.max(l,v));
+ function setBars(rows){bars=merge([],rows);byDay=new Map(bars.map(b=>[b.t,b]));queue()}
+ function queue(){if(!closed&&!frame)frame=win.requestAnimationFrame(()=>{frame=0;render()})}
+ function canvasSize(can){const r=can.getBoundingClientRect(),w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height)),d=Math.min(2,win.devicePixelRatio||1,4096/Math.max(w,h));const ctx=resetChartCanvas(can,w,h,d);return {ctx,w,h}}
+ // The image is the user's original capture, not a digitized OHLC feed.
+ // Report only a broad visual estimate when candle-colored pixels are clustered.
+ function visualEstimate(t){
+  if(!pixels||t>CAPTURE)return null;
+  const x=Math.round(dateX(t));if(x<5||x>dateX(CAPTURE))return null;
+  const ys=[];
+  for(let y=80;y<835;y++)for(let xx=x-1;xx<=x+1;xx++){
+   const i=(y*W+xx)*4,r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+   if((r>g+15&&r>b+9&&r>55)||(g>r+12&&g>b+3&&g>50))ys.push(y);
+  }
+  if(ys.length<3)return null;
+  ys.sort((a,b)=>a-b);const lo=ys[Math.floor(ys.length*.15)],hi=ys[Math.floor(ys.length*.85)];
+  if(hi-lo>55)return null;return {low:Math.max(0,percentY(hi)-.4),high:Math.min(100,percentY(lo)+.4)};
  }
  function render(){
   if(closed||doc.hidden)return;
-  if(!bars.length){view.readout=null;view.geometry=null;inspectText.textContent='마우스 휠 확대·축소 / 드래그 과거 이동';price.textContent='—';caption.textContent='확인된 캔들 없음 · 조회 중 또는 제공 제한';const r=canvas.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height),ctx=resetChartCanvas(canvas,w,h,chartRenderRatio(canvas,w,h));if(ctx){ctx.fillStyle='#080f19';ctx.fillRect(0,0,w,h);ctx.fillStyle='#aabbd0';ctx.font='14px system-ui';ctx.fillText('도미넌스 데이터 확보 대기',16,30)}return}
-  end=Math.max(0,Math.min(bars.length-1,end));const n=Math.min(count,end+1),last=bars.at(-1);
-  const futures=source.value==='binance',unit=v=>futures?v.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+' USDT':v.toFixed(3)+'%';
-  price.textContent=unit(last.c);
-  const gaps=bars.some((b,i)=>i&&b.t-bars[i-1].t!==frames[frame.value]);
-  caption.textContent='전체 보유 '+fmt(bars[0].t)+' ~ '+fmt(last.t)+' KST · '+bars.length.toLocaleString()+'봉 · 화면 '+n.toLocaleString()+'봉 · '+dataKind+(Date.now()-last.t>Math.max(2*frames[frame.value],2*H)?' · 최신 데이터 지연':'')+(gaps?' · 미수집 시간 공백 있음':'')+(end+1<200?' · 장기 이평 자료 부족':'')+(bars.every(b=>!Number.isFinite(b.v))?' · 거래액 미확보':'');
-  paintPatternCompareCanvas('dominanceCanvas',bars,frame.value,end,{window:n,bb:20,rmiLength:14,rmiMomentum:5,disparity:[20,50,200]},inspect,null,view);
-  const b=bars[Number.isInteger(inspect)?inspect:end],d=view.readout;
-  if(b)inspectText.textContent=fmt(b.t)+' KST · O '+unit(b.o)+' · H '+unit(b.h)+' · L '+unit(b.l)+' · C '+unit(b.c)+(Number.isFinite(b.v)?(futures?' · 봉 거래대금 USDT ':' · 전체 24h 거래액 USD ')+Math.round(b.v).toLocaleString('en-US'):' · 거래액 없음')+(d?.t===b.t?' · RMI '+(d.rmi?.toFixed(1)??'—')+' · 이격도 '+d.disp.map((v,i)=>[20,50,200][i]+'봉 '+(v==null?'—':v.toFixed(2)+'%')).join(' / ')+(d.stage?' · '+d.stage:''):'');
+  const top=canvasSize(upper),bot=canvasSize(lower);if(!top.ctx||!bot.ctx)return;
+  const {ctx:u,w:uw,h:uh}=top,{ctx:l,w:lw,h:lh}=bot;
+  const sx=(x,w)=>x/W*w,px=(t,w)=>sx(dateX(t),w),yTop=y=>y/HEIGHT*uh;
+  u.fillStyle='#000';u.fillRect(0,0,uw,uh);
+  if(img)u.drawImage(img,0,0,uw,uh);else{u.fillStyle='#a9bbd0';u.font='15px system-ui';u.fillText('상단 버튼에서 첨부한 BTC.D 사진(2048×1026)을 선택해 주세요.',15,35)}
+  l.fillStyle='#080f19';l.fillRect(0,0,lw,lh);
+  const topY=15,bottomY=lh-27,right=sx(AXIS_RIGHT,lw),left=sx(LEFT,lw),rows=bars.filter(b=>dateX(b.t)<=AXIS_RIGHT);
+  let ymin=Infinity,ymax=-Infinity;for(const v of rows){ymin=Math.min(ymin,v.l);ymax=Math.max(ymax,v.h)}
+  if(quote&&dateX(currentDay())<=AXIS_RIGHT){ymin=Math.min(ymin,quote.p);ymax=Math.max(ymax,quote.p)}
+  const log=mode.value==='log',f=v=>log?Math.log10(v):v;
+  if(Number.isFinite(ymin)&&ymax>=ymin){let lo=f(ymin),hi=f(ymax);if(hi===lo)hi=lo+1;const pad=(hi-lo)*.07;lo-=pad;hi+=pad;
+   const Y=v=>topY+(hi-f(v))/(hi-lo)*(bottomY-topY);
+   l.font='10px system-ui';l.textAlign='left';l.lineWidth=.7;
+   for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=bottomY-(bottomY-topY)*i/4;l.strokeStyle='#2b3a4b';l.beginPath();l.moveTo(left,y);l.lineTo(right,y);l.stroke();l.fillStyle='#aabbd0';l.fillText('$'+Math.round(log?10**v:v).toLocaleString('en-US'),right+3,y+3,Math.max(25,lw-right-3))}
+   l.save();l.beginPath();l.rect(left,topY,right-left,bottomY-topY);l.clip();
+   if(shape.value==='candles'){const bw=Math.max(.55,PX_PER_DAY/W*lw*.72);for(const v of rows){const x=px(v.t,lw);l.strokeStyle=l.fillStyle=v.c>=v.o?'#25b398':'#ef6465';l.lineWidth=.8;l.beginPath();l.moveTo(x,Y(v.h));l.lineTo(x,Y(v.l));l.stroke();l.fillRect(x-bw/2,Math.min(Y(v.o),Y(v.c)),bw,Math.max(1,Math.abs(Y(v.o)-Y(v.c))))}}
+   else{l.strokeStyle='#65d9c3';l.lineWidth=1.4;l.beginPath();let last=0;for(const v of rows){const x=px(v.t,lw),y=Y(v.c);if(!last||v.t-last>DAY*1.01)l.moveTo(x,y);else l.lineTo(x,y);last=v.t}l.stroke()}
+   if(quote&&dateX(currentDay())<=AXIS_RIGHT){const x=px(currentDay(),lw),y=Y(quote.p);l.fillStyle='#ffd37a';l.beginPath();l.arc(x,y,3.5,0,Math.PI*2);l.fill()}
+   const candle=byDay.get(selected);if(candle){l.fillStyle='#fff';l.beginPath();l.arc(px(selected,lw),Y(candle.c),3.5,0,Math.PI*2);l.fill()}
+   l.restore();
+  }else{l.fillStyle='#aabbd0';l.font='14px system-ui';l.fillText('BTC 실제 일봉 데이터 조회 중 / 데이터 없음',12,34)}
+  l.font='10px system-ui';l.textAlign='center';for(let yr=2015;yr<=2028;yr++){const x=px(Date.UTC(yr,0,1),lw);if(x<10||x>right-8)continue;l.strokeStyle='#25364a';l.beginPath();l.moveTo(x,topY);l.lineTo(x,bottomY);l.stroke();l.fillStyle='#b4c2d4';l.fillText(String(yr),x,lh-9)}
+  const mark=(ctx,x,h)=>{ctx.save();ctx.strokeStyle='#f1d28b';ctx.lineWidth=1;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();ctx.restore()};
+  const ux=px(selected,uw),lx=px(selected,lw);if(ux>=0&&ux<=sx(AXIS_RIGHT,uw)){mark(u,ux,uh);mark(l,lx,lh-20)}
+  if(img&&manualY!=null){u.save();u.strokeStyle='#f1d28b';u.setLineDash([4,4]);u.beginPath();u.moveTo(0,yTop(manualY));u.lineTo(sx(AXIS_RIGHT,uw),yTop(manualY));u.stroke();u.restore()}
+  date.value=iso(selected);const candle=byDay.get(selected),estimate=visualEstimate(selected);
+  const dom=selected>CAPTURE?'캡처 이후 자료 없음':manualY!=null&&img?'커서 높이 약 '+percentY(manualY).toFixed(1)+'% (직접 읽기)':estimate?'사진 추정 약 '+estimate.low.toFixed(1)+'~'+estimate.high.toFixed(1)+'%':'사진의 실제 선과 교차점 확인';
+  read.textContent=(locked?'고정 · ':'')+iso(selected)+' UTC · BTC.D '+dom+' · BTC/USD '+(candle?'종가 '+money(candle.c)+' · 시가 '+money(candle.o)+' · 고가 '+money(candle.h)+' · 저가 '+money(candle.l)+(selected===currentDay()?' (진행 중)':''):'해당 날짜 실제 일봉 없음');
+  liveLabel.textContent=quote?'현재 BTC '+money(quote.p)+' · '+new Date(quote.t).toLocaleTimeString('ko-KR',{hour12:false,timeZone:'Asia/Seoul'})+' KST':'현재가 미수신';
  }
- function zoom(f,frac){
-  if(!bars.length)return;const n=Math.min(count,end+1),anchor=end-n+1+frac*Math.max(0,n-1),next=Math.max(Math.min(8,bars.length),Math.min(bars.length,Math.round(n*f)));
-  count=next;allView=next===bars.length;end=Math.max(next-1,Math.min(bars.length-1,Math.round(anchor+(1-frac)*(next-1))));follow=end===bars.length-1;inspect=null;view.inspectPrice=null;view.guideY=null;queueRender()
+ function point(e,can,click=false){if(locked&&!click)return;const r=can.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*HEIGHT;if(x<LEFT||x>AXIS_RIGHT)return;selected=clamp(xDate(x),FIRST,Math.max(CAPTURE,currentDay()));manualY=can===upper&&y>=23&&y<=942&&selected<=CAPTURE?y:null;if(click)locked=true;queue()}
+ for(const can of [upper,lower]){can.addEventListener('pointermove',e=>point(e,can));can.addEventListener('click',e=>point(e,can,true))}
+ date.max=iso(Math.max(CAPTURE,currentDay()));date.onchange=()=>{const t=Date.parse(date.value+'T00:00:00Z');if(Number.isFinite(t)&&t>=FIRST&&t<=Math.max(CAPTURE,currentDay())){selected=t;manualY=null;locked=true;queue()}};
+ mode.onchange=shape.onchange=queue;
+ async function loadImage(blob,save){
+  if(!(blob instanceof Blob)||blob.size>12000000)throw Error('사진 크기 제한 12MB');
+  const url=URL.createObjectURL(blob);try{
+   const candidate=new Image();await new Promise((res,rej)=>{candidate.onload=res;candidate.onerror=()=>rej(Error('이미지를 열 수 없습니다.'));candidate.src=url});
+   if(candidate.naturalWidth!==W||candidate.naturalHeight!==HEIGHT)throw Error('첨부한 원본 2048×1026 사진을 선택해 주세요. 다른 축은 날짜가 맞지 않습니다.');
+   if(closed)return;const off=doc.createElement('canvas');off.width=W;off.height=HEIGHT;const ox=off.getContext('2d',{willReadFrequently:true});ox.drawImage(candidate,0,0);pixels=ox.getImageData(0,0,W,HEIGHT).data;img=candidate;imStatus.textContent='고정 원본 · 2026-12-16 캡처';
+   if(save)try{await dbOp('reference-image',blob)}catch(_){imStatus.textContent+=' · 사진 자동 저장 실패'}queue();
+  }finally{URL.revokeObjectURL(url)}
  }
- const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
- const coords=e=>{const r=canvas.getBoundingClientRect(),g=view.geometry;return {x:(e.clientX-r.left)*(g?.width||r.width)/Math.max(1,r.width),y:(e.clientY-r.top)*(g?.height||r.height)/Math.max(1,r.height),g}};
- function hit(x,y,g){
-  if(!g)return '';
-  const edges=[g.pb,g.volB+3,g.rb+5];for(let i=0;i<3;i++)if(Math.abs(y-edges[i])<=6)return 'split'+i;
-  if(x>=g.left+g.pw){if(y<g.pb)return 'price';if(y<g.volB)return 'volume';if(y<g.rb+5)return 'rmi';return 'disp'}
-  return 'pan';
- }
- canvas.addEventListener('wheel',e=>{e.preventDefault();const {x,y,g}=coords(e);if(!g)return;const k=hit(x,y,g),f=e.deltaY>0?.88:1.14;if(k==='price'){view.priceZoom=clamp(view.priceZoom*f,.12,20);queueRender()}else if(['rmi','disp','volume'].includes(k)){const key=k+'Scale';view[key]=clamp(view[key]*f,.2,20);queueRender()}else zoom(e.deltaY>0?1.16:.86,clamp((x-g.left)/g.pw,0,1))},{passive:false});
- canvas.addEventListener('pointerdown',e=>{if(e.button!==0||!bars.length)return;const {x,y,g}=coords(e);if(!g)return;drag={x,y,end,kind:hit(x,y,g),zoom:view.priceZoom,pan:view.pricePan,scale:1,splits:[g.pb/g.height,g.volB/g.height,g.rb/g.height],g,shift:e.shiftKey};if(['rmi','disp','volume'].includes(drag.kind))drag.scale=view[drag.kind+'Scale'];canvas.setPointerCapture(e.pointerId)});
- canvas.addEventListener('pointermove',e=>{
-  if(!bars.length)return;const {x,y,g}=coords(e);if(!g)return;const n=Math.min(count,end+1),k=hit(x,y,g);
-  canvas.style.cursor=k.startsWith('split')||['price','volume','rmi','disp'].includes(k)?'ns-resize':drag?'grabbing':'crosshair';
-  if(drag){const dy=y-drag.y;
-   if(drag.kind.startsWith('split')){const i=Number(drag.kind.slice(-1)),a=[...drag.splits];a[i]+=dy/drag.g.height;const l=dominancePanelLayout(drag.g.height,a);view.splits=[l.pb/drag.g.height,l.volB/drag.g.height,l.rb/drag.g.height]}
-   else if(drag.kind==='price'){if(drag.shift)view.pricePan=clamp(drag.pan+dy/(drag.g.pb-drag.g.pt)/drag.zoom,-5,5);else view.priceZoom=clamp(drag.zoom*Math.exp(-dy/Math.max(65,drag.g.pb*.65)),.12,20)}
-   else if(['rmi','disp','volume'].includes(drag.kind))view[drag.kind+'Scale']=clamp(drag.scale*Math.exp(-dy/90),.2,20);
-   else{end=clamp(drag.end-Math.round((x-drag.x)*n/g.pw),Math.min(n-1,bars.length-1),bars.length-1);follow=end===bars.length-1;allView=n===bars.length;}
-   inspect=null;view.inspectPrice=null;view.guideY=null;
-  }else{const j=Math.floor((x-g.left)*n/g.pw);inspect=j>=0&&j<n?end-n+1+j:null;const a=view.priceAxisRange;view.inspectPrice=inspect!==null&&a&&y>=a.top&&y<=a.bottom?a.high-(y-a.top)/(a.bottom-a.top)*(a.high-a.low):null;view.guideY=inspect!==null?y:null}
-  queueRender();
- });
- for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{if(drag?.kind.startsWith('split'))try{localStorage.setItem('hanine.dominance.panels.v1',JSON.stringify(view.splits))}catch(_){}drag=null});
- canvas.addEventListener('pointerleave',()=>{if(!drag){inspect=null;view.inspectPrice=null;view.guideY=null;queueRender()}});
- canvas.addEventListener('dblclick',e=>{const {x,y,g}=coords(e),k=hit(x,y,g);if(k==='price'){view.priceZoom=1;view.pricePan=0}else if(['rmi','disp','volume'].includes(k))view[k+'Scale']=1;else if(k.startsWith('split'))view.splits=[.61,.70,.84];queueRender()});
- file.onchange=async()=>{const f=file.files?.[0],tf=frame.value;if(!f)return;file.value='';try{if(f.size>18000000)throw Error('CSV 최대 18MB');const rows=importDominanceCsv(await f.text(),tf);if(closed)return;imports[tf]=rows;let stored=true;try{await importedFrame(tf,rows)}catch(_){stored=false}if(!closed&&source.value==='import'&&frame.value===tf){allView=true;follow=true;resetAxes();rebuild(false);status.textContent='CSV '+rows.length+'봉 적용 · 사용자 제공 BTC.D 자료 · 실시간 자동 연결 없음'+(stored?'':' · 장기 저장 실패')}}catch(e){if(!closed)status.textContent='CSV 오류 · '+e.message}};
- async function get(url,signal){const res=await fetch(url,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal});if(!res.ok){if(res.status===429||res.status===418)backoff=Date.now()+900000;throw Error('HTTP '+res.status)}return res.json()}
- async function binanceKlines(tf,limit,signal,endTime){
-  const params=new URLSearchParams({symbol:'BTCDOMUSDT',interval:tf,limit:String(limit)});
-  if(Number.isSafeInteger(endTime))params.set('endTime',String(endTime));
-  const raw=await get('https://fapi.binance.com/fapi/v1/klines?'+params,signal);
-  return parseBinanceKlines(raw);
- }
- async function refreshBinance(token,ctl){
-  const tf=frame.value,alive=()=>!closed&&generation===token&&!ctl.signal.aborted;
-  if(!binanceLoaded.has(tf)){
-   try{const cached=await importedFrame('binance-btcdom-'+tf);if(alive()&&Array.isArray(cached))binanceData[tf]=mergeBinance([],cached)}catch(_){}
-   if(!alive())return;binanceLoaded.add(tf);rebuild();
-  }
-  const previous=binanceData[tf]||[];
-  // Refresh a recent page first; 1,000 bars also repairs ordinary offline gaps.
-  const last=previous.at(-1)?.t||0,step=frames[tf],stale=!last||Date.now()-last>step*90;
-  const latest=await binanceKlines(tf,stale?1000:100,ctl.signal);
-  if(!alive())return;
-  if(!latest.length)throw Error('바이낸스에 조회 가능한 캔들이 없습니다.');
-  let rows=mergeBinance(previous,latest);binanceData[tf]=rows;rebuild();
-  const target=Math.min(BINANCE_MAX,binanceTargets[tf]||BINANCE_INITIAL);
-  // Sequential bounded pages. Do not invent bars on missing dates.
-  // A partial failure leaves all successful pages available.
-  let pages=0;
-  while(alive()&&rows.length<target&&!binanceExhausted.has(tf)&&pages<5){
-   const earliest=rows[0]?.t;if(!earliest)break;
-   status.textContent='BTCDOMUSDT 과거 조회 '+rows.length.toLocaleString()+' / '+target.toLocaleString()+'봉';
-   const older=await binanceKlines(tf,Math.min(1000,target-rows.length),ctl.signal,earliest-1);
-   if(!alive())return;
-   const valid=older.filter(b=>b.t<earliest);
-   if(!valid.length){binanceExhausted.add(tf);break}
-   rows=mergeBinance(valid,rows);binanceData[tf]=rows;pages++;
-   if(older.length<Math.min(1000,target-(rows.length-valid.length)))binanceExhausted.add(tf);
-  }
-  if(!alive())return;
-  rebuild();nextAllowed=Date.now()+10000;
-  status.textContent='바이낸스 실제 캔들 '+rows.length.toLocaleString()+'봉 · 10초 간격 조회'+(binanceExhausted.has(tf)?' · 제공 시작 구간 도달':rows.length>=BINANCE_MAX?' · 저장 한도 도달':' · 과거 추가 조회 가능');
-  if(!binanceSaved[tf]||Date.now()-binanceSaved[tf]>60000||pages){
-   try{await importedFrame('binance-btcdom-'+tf,rows);binanceSaved[tf]=Date.now()}catch(_){if(alive())status.textContent+=' · 브라우저 저장 실패'}
-  }
- }
- async function refresh(){
-  if(closed||doc.hidden||source.value==='import'||inflight||Date.now()<backoff||Date.now()<nextAllowed)return;
-  const token=++generation,mode=source.value,key=baseKey(),step=key==='day'?D:H,ctl=new AbortController();inflight=ctl;nextAllowed=Date.now()+(mode==='binance'?10000:mode==='history'?600000:300000);
-  const deadline=setTimeout(()=>ctl.abort(),45000);status.textContent='도미넌스 데이터 조회 중…';
+ input.onchange=async()=>{const f=input.files?.[0];input.value='';if(!f)return;try{await loadImage(f,true)}catch(e){imStatus.textContent=e.message}};
+ async function get(url){const ctl=new AbortController();requests.add(ctl);const timer=setTimeout(()=>ctl.abort(),15000);try{const res=await fetch(url,{signal:ctl.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('Coinbase HTTP '+res.status);return await res.json()}finally{clearTimeout(timer);requests.delete(ctl)}}
+ async function page(start,end){const params=new URLSearchParams({granularity:'86400',start:new Date(start).toISOString(),end:new Date(end).toISOString()});return parseRows(await get('https://api.exchange.coinbase.com/products/BTC-USD/candles?'+params),start,end)}
+ async function history(force=false){
+  if(busy||closed)return;busy=true;
   try{
-   if(mode==='binance'){await refreshBinance(token,ctl);return;}
-   if(mode==='history'){
-    const base='https://api.bitcompare.net/api/v1/global-stats/metrics/',period=key==='day'?'30d':'7d';
-    let data=[],volumes=new Map(),why='';
-    try{
-     const [dom,vol]=await Promise.allSettled([get(base+'ohlc/btc_dominance?period='+period,ctl.signal),get(base+'ohlc/total_volume_24h?period='+period,ctl.signal)]);
-     if(dom.status!=='fulfilled')throw dom.reason;
-     data=parseHistory(dom.value,'btc_dominance',step);
-     if(vol.status==='fulfilled')try{volumes=new Map(parseHistory(vol.value,'total_volume_24h',step).map(b=>[b.t,b.c]))}catch(_){}
-     if(closed||generation!==token)return;
-     const old=new Map(cache[key].map(b=>[b.t,b.v]));
-     cache[key]=merge(cache[key],data.map(b=>({...b,v:volumes.get(b.t)??old.get(b.t)??null})));
-    }catch(e){why=String(e.message||e)}
-    if(closed||generation!==token)return;
-    const available=frames[frame.value]===step?cache[key].length:aggregate(cache[key],frames[frame.value],step).length;
-    if(available<2&&Date.now()>=backoff&&!ctl.signal.aborted){
-     try{
-      const [dom,vol]=await Promise.allSettled([get(base+'history/btc_dominance?period='+period,ctl.signal),get(base+'history/total_volume_24h?period='+period,ctl.signal)]);
-      if(dom.status!=='fulfilled')throw dom.reason;
-      const points=parseSamples(dom.value,'btc_dominance');
-      let values=new Map();if(vol.status==='fulfilled')try{values=new Map(parseSamples(vol.value,'total_volume_24h').map(x=>[bucket(x.t,step),x.p]))}catch(_){}
-      if(closed||generation!==token)return;
-      cache[key+'Samples']=merge(cache[key+'Samples'],points.map(x=>({...x,v:values.get(bucket(x.t,step))??null})),validPoint);
-     }catch(e){why+=(why?' / ':'')+String(e.message||e)}
-    }
-    if(closed||generation!==token)return;
-    // If neither history endpoint provides any data, switch explicitly to
-    // the already-supported public current snapshot source; keep caches apart.
-    if(!cache[key].length&&!cache[key+'Samples'].length){
-     if(Date.now()<backoff||ctl.signal.aborted)throw Error(why||'과거 제공 제한');
-     const x=snapshot(await get('https://api.coinpaprika.com/v1/global',ctl.signal));
-     if(closed||generation!==token)return;
-     cache.points=merge(cache.points,[x],validPoint);
-     source.value='live';choices();status.textContent='과거 조회 실패 ('+(why||'자료 부족')+') · CoinPaprika 관측 모드 자동 전환 · 과거 원본은 상단 BTC.D 링크에서 확인';
-     nextAllowed=Date.now()+300000;save();rebuild(false);return;
-    }
-   }else{const x=snapshot(await get('https://api.coinpaprika.com/v1/global',ctl.signal));if(closed||generation!==token)return;cache.points=merge(cache.points,[x],validPoint)}
-   save();rebuild();status.textContent='조회 완료 '+fmt(Date.now())+' KST · '+dataKind+' · '+(mode==='history'?'10분':'5분')+' 간격 · 제공자 갱신 시각 기준'+(bars.length<2?' · 이력 부족, 상단 BTC.D 원본 차트 확인 가능':'');
-  }catch(e){if(!closed&&generation===token){status.textContent='데이터 조회 실패 · '+(e.name==='AbortError'?'시간 초과':String(e.message||e))+' · 기존 확인 데이터만 표시'+(mode==='history'?' · 실시간 관측 모드 선택 가능':'');fallback.hidden=false;render()}}
-  finally{clearTimeout(deadline);if(inflight===ctl)inflight=null}
+   const end=currentDay()+DAY;
+   // First load recent actual data, then backfill bounded 290-day pages.
+   const recent=await page(end-290*DAY,end);if(closed)return;setBars(merge(bars,recent));
+   let cursor=coverage?.end===end&&Number.isFinite(coverage.cursor)?coverage.cursor:coverage?.cursor===FIRST&&!force?FIRST:end-290*DAY;
+   if(force)cursor=end-290*DAY;
+   for(let i=0;i<17&&cursor>FIRST&&!closed;i++){
+    const start=Math.max(FIRST,cursor-290*DAY);status.textContent='BTC 실제 과거 일봉 조회 · '+iso(start)+' ~ '+iso(cursor)+' · '+bars.length.toLocaleString()+'봉';
+    const rows=await page(start,cursor);if(closed)return;setBars(merge(bars,rows));cursor=start;coverage={end,cursor};
+    try{await dbOp(DATA_KEY,{bars,coverage})}catch(_){}
+    if(cursor>FIRST)await new Promise(r=>setTimeout(r,300));
+   }
+   if(closed)return;coverage={end,cursor};try{await dbOp(DATA_KEY,{bars,coverage})}catch(_){}
+   status.textContent='Coinbase BTC/USD · '+(bars.length?iso(bars[0].t)+' ~ '+iso(bars.at(-1).t):'데이터 없음')+' · '+bars.length.toLocaleString()+' 실제 일봉'+(cursor>FIRST?' · 일부 조회, 다시 조회 가능':' · 제공 이력 조회 완료')+' · 2015년 초기 미제공 일자는 비워 둠';
+  }catch(e){if(!closed){status.textContent='BTC 조회 일부 실패 · '+e.message+' · 확보된 데이터만 표시, BTC 다시 조회로 재시도';try{await dbOp(DATA_KEY,{bars,coverage})}catch(_){}}}finally{busy=false}
  }
- function change(rebuildChoices){generation++;if(inflight){inflight.abort();inflight=null}nextAllowed=0;follow=true;allView=true;count=120;resetAxes();if(rebuildChoices)choices();rebuild(false);if(source.value==='import'){const tf=frame.value,token=generation;status.textContent='선택 시간봉 BTC.D CSV 가져오기 · 최대 20,000봉';void importedFrame(tf).then(rows=>{if(closed||generation!==token||!Array.isArray(rows)||imports[tf])return;imports[tf]=merge([],rows);rebuild(false);status.textContent='저장된 CSV '+imports[tf].length+'봉 · 실시간 자동 연결 없음'}).catch(()=>{});}else void refresh()}
- source.onchange=()=>change(true);frame.onchange=()=>change(false);
- btn('새로 조회',()=>{if(source.value==='binance'){if(!inflight&&Date.now()>=backoff){nextAllowed=0;void refresh()}return}if(source.value==='import'){change(false);return}if(Date.now()<Math.max(backoff,nextAllowed)){status.textContent='다음 조회 가능 '+fmt(Math.max(backoff,nextAllowed))+' KST';return}void refresh()});
- function cleanup(){if(closed)return;closed=true;generation++;clearInterval(timer);if(raf)win.cancelAnimationFrame(raf);if(inflight)inflight.abort();canvas.width=1;canvas.height=1;if(popup===win){popup=null;stop=null;toggle.checked=false}}
+ async function latest(){
+  if(closed||quoteBusy||doc.hidden)return;quoteBusy=true;
+  try{const raw=await get('https://api.exchange.coinbase.com/products/BTC-USD/ticker'),p=Number(raw.price),t=Date.parse(raw.time);if(!(p>0)||!Number.isFinite(t))throw Error('가격 응답 오류');if(closed)return;quote={p,t};queue()}
+  catch(e){if(!closed)liveLabel.textContent='현재가 조회 실패 · '+e.message}
+  finally{quoteBusy=false}
+ }
+ function cleanup(){if(closed)return;closed=true;clearInterval(interval);if(frame)win.cancelAnimationFrame(frame);for(const ctl of requests)ctl.abort();upper.width=lower.width=1;upper.height=lower.height=1;if(popup===win){popup=null;stop=null;toggle.checked=false}}
  stop=()=>{cleanup();try{win.close()}catch(_){}};
- win.addEventListener('pagehide',cleanup,{once:true});win.addEventListener('resize',render);
- doc.addEventListener('visibilitychange',()=>{if(!doc.hidden){render();void refresh()}});
- choices();rebuild(false);timer=setInterval(()=>{if(win.closed){cleanup();return}void refresh()},5000);void refresh();toggle.checked=true;win.focus();
+ win.addEventListener('pagehide',cleanup,{once:true});win.addEventListener('resize',queue);
+ doc.addEventListener('visibilitychange',()=>{if(!doc.hidden){queue();void latest()}});
+ interval=setInterval(()=>{if(win.closed){cleanup();return}void latest()},15000);
+ void (async()=>{try{const blob=await dbOp('reference-image');if(blob&&!closed)await loadImage(blob,false)}catch(_){}try{const cache=await dbOp(DATA_KEY);if(!closed&&Array.isArray(cache?.bars)){coverage=cache.coverage;setBars(cache.bars)}}catch(_){}if(!closed){void history();void latest()}})();
+ toggle.checked=true;render();win.focus();
 }
 toggle.addEventListener('change',()=>{if(toggle.checked)open();else if(stop)stop()});
 window.addEventListener('pagehide',()=>{if(stop)stop()},{once:true});
