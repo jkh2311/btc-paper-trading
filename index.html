@@ -6346,6 +6346,7 @@ function renderChartTimeAxis(bars,left,count,plotW){
  * Limit auto-pan to keep at least several genuine candles on screen.
  */
 let dateRangeMode=false,dateRangeStage=0,dateRangeAnchorTime=null,dateRangeSelection=null;
+let dualLeftDateRangeActive=false,dualLeftDateRangePointer=null;
 let dateRangeHolding=false,dateRangeDragging=false,dateRangeHoldTimer=null,dateRangePanTimer=null;
 let dateRangePointerX=0,dateRangePointerY=0,dateRangeStartX=0,dateRangeIsTouch=false;
 const DATE_RANGE_HOLD_MS=500,DATE_RANGE_MAX_FUTURE=10000;
@@ -6362,15 +6363,15 @@ function dateRangeVolumePrefix(bars){
 function dateRangeTimeAtIndex(bars,index){
  if(!bars?.length||!Number.isFinite(index)||index<0)return null;
  if(index<bars.length)return bars[index]?.t??null;
- const duration=candleDuration[$('tf').value]||60000;
- return bars.at(-1).t+(index-bars.length+1)*duration;
+ const tf=$('tf').value;
+ return tf==='1M'?nextCandleTime(tf,bars.at(-1).t,index-bars.length+1):bars.at(-1).t+(index-bars.length+1)*(candleDuration[tf]||60000);
 }
 function dateRangeIndexForTime(bars,time){
  if(!bars?.length||!Number.isFinite(time))return -1;
- const duration=candleDuration[$('tf').value]||60000;
+ const tf=$('tf').value,duration=candleDuration[tf]||60000;
  if(time>bars.at(-1).t){
-  const steps=(time-bars.at(-1).t)/duration;
-  return Number.isInteger(steps)&&steps>0&&steps<=DATE_RANGE_MAX_FUTURE?
+  const last=bars.at(-1).t,steps=tf==='1M'?(new Date(time).getUTCFullYear()-new Date(last).getUTCFullYear())*12+new Date(time).getUTCMonth()-new Date(last).getUTCMonth():(time-last)/duration;
+  return Number.isInteger(steps)&&steps>0&&steps<=DATE_RANGE_MAX_FUTURE&&(tf!=='1M'||nextCandleTime(tf,last,steps)===time)?
    bars.length-1+steps:-1;
  }
  let lo=0,hi=bars.length;
@@ -6380,7 +6381,9 @@ function dateRangeIndexForTime(bars,time){
 function dateRangeIndexFromX(clientX){
  const bars=chartViewBars(),rect=$('chart').getBoundingClientRect();
  if(!bars?.length)return null;
- const width=Math.max(1,rect.width-80),x=Math.max(0,Math.min(width-.1,clientX-rect.left));
+ const renderWidth=Math.max(260,rect.width),width=Math.max(1,renderWidth-80);
+ if(!rect.width)return null;
+ const x=Math.max(0,Math.min(width-.1,(clientX-rect.left)*renderWidth/rect.width));
  const {left,count}=visibleWindow(bars);
  const index=Math.max(0,Math.floor(left+x/width*count));
  return Math.min(bars.length-1+DATE_RANGE_MAX_FUTURE,index);
@@ -6406,7 +6409,8 @@ function dateRangeResult(){
  const bars=chartViewBars(),sel=dateRangeSelection;
  if(!bars?.length||!sel||sel.tf!==$('tf').value)return null;
  const start=dateRangeIndexForTime(bars,sel.start),end=dateRangeIndexForTime(bars,sel.end);
- return dateRangeSummary(bars,start,end);
+ const elapsed=sel.tf==='1M'?nextCandleTime(sel.tf,Math.max(sel.start,sel.end),1)-Math.min(sel.start,sel.end):null;
+ return dateRangeSummary(bars,start,end,sel.tf,elapsed);
 }
 function dateRangeDateTime(time){
  if(!Number.isFinite(time))return '시간 확인 불가';
@@ -6425,6 +6429,8 @@ function updateDateRangeStatus(){
   el.textContent='시작 '+dateRangeDateTime(dateRangeAnchorTime)+
    '\n끝점을 0.5초 꾹 눌러 범위를 확정해';
  }else el.textContent=dateRangeMode?'시작점을 한 번 터치해':'';
+ const menuStatus=dualLeftDateRangeActive?document.getElementById('dualLeftDateRangeStatus'):null;
+ if(menuStatus)menuStatus.textContent=el.textContent;
 }
 function dateRangeClearTimers(){
  clearTimeout(dateRangeHoldTimer);clearInterval(dateRangePanTimer);
@@ -6458,13 +6464,16 @@ function dateRangeStart(clientX,clientY,isTouch){
   dateRangePanTimer=setInterval(()=>{
    if(!dateRangeHolding)return;
    const rect=$('chart').getBoundingClientRect();
-   const width=Math.max(1,rect.width-80),x=dateRangePointerX-rect.left;
-   if(x<width-27||x>width+25)return;
+   const renderWidth=Math.max(260,rect.width),width=Math.max(1,renderWidth-80);
+   if(!rect.width)return;
+   const x=(dateRangePointerX-rect.left)*renderWidth/rect.width;
+   const direction=x>=width-27&&x<=width+25?1:dualLeftDateRangeActive&&x>=-25&&x<=24?-1:0;
+   if(!direction)return;
    const bars=chartViewBars();if(!bars?.length)return;
-   const maxLeft=bars.length-4;
+   const maxLeft=Math.max(0,bars.length-4);
    const left=visibleWindow(bars).left;
-   if(left>=maxLeft)return;
-   viewOffset=Math.max(-1000000,viewOffset-2);
+   if(direction>0&&left>=maxLeft||direction<0&&left<=0)return;
+   viewOffset=Math.max(-1000000,Math.min(bars.length,viewOffset-direction*2));
    dateRangeExtend(dateRangePointerX);
   },110);
  },DATE_RANGE_HOLD_MS);
@@ -6539,7 +6548,7 @@ function initChartDateRangeTool(){
  updateDateRangeStatus();
 }
 function drawChartDateRange(ctx,bars,left,count,plotW,top,bottom){
- if(!bars?.length||(!dateRangeMode&&!dateRangeSelection))return;
+ if(dualRenderScope||!bars?.length||(!dateRangeMode&&!dateRangeSelection))return;
  const px=plotW/count;
  const anchorIndex=dateRangeIndexForTime(bars,dateRangeAnchorTime);
  const summary=dateRangeResult();
@@ -13086,7 +13095,12 @@ function drawingHitInView(bars,left,count,scale,x,y,tf,linesOnly=false,allowBefo
  return result;
 }
 function drawingMenu(title,options,help=''){
- const el=$('chartDrawingMenu');if(!el)return;
+ let el=$('chartDrawingMenu');
+ if(!el&&document.body.classList.contains('dual-chart-active')){
+  const root=$('combinedChart');if(!root)return;
+  el=document.createElement('div');el.id='chartDrawingMenu';el.hidden=true;root.append(el);
+ }
+ if(!el)return;
  el.replaceChildren();const heading=document.createElement('strong');
  heading.textContent=title;el.appendChild(heading);
  if(help){const desc=document.createElement('div');desc.className='drawing-menu-help';desc.textContent=help;el.appendChild(desc)}
@@ -13154,6 +13168,7 @@ function drawingChooser(){
   {label:'📈 추세선 그리기',action:()=>drawingStartTool('line')},
   {label:'━ 가로 가격선 그리기',action:()=>drawingStartTool('horizontal')},
   {label:'🔷 A·B·C·D·E 패턴 그리기',action:()=>drawingStartTool('abcde')},
+  ...(document.body.classList.contains('dual-chart-active')?[{label:'↔ 날짜 범위 측정',action:dualLeftDateRangeStart}]:[]),
   {label:'닫기',action:drawingCloseMenu}
  ],'가로 가격선은 한 점, 추세선은 두 점, ABCDE는 다섯 점을 선택해.');
  draw();
@@ -13328,7 +13343,7 @@ function initChartDrawingGestures(){
  },true);
  root.addEventListener('dblclick',e=>{
   if(e.target!==canvas||dateRangeMode)return;
-  stop(e);if(!ipadExpanded())drawingChooser();
+  stop(e);if(!ipadExpanded()||document.body.classList.contains('dual-chart-active'))drawingChooser();
  },true);
  $('tf')?.addEventListener('change',()=>{drawingTool=null;drawingDraft=[];
   drawingSelected=null;drawingEditing=false;drawingCloseMenu();});
@@ -13715,6 +13730,75 @@ function initReservationLineHold(){
   },{capture:true,passive:false});
  }
 }
+// The left split is the real main canvas; the right/quad charts temporarily
+// reuse draw() with dualRenderScope. Keep the date ruler and its input
+// exclusively on the left, and intercept only while measurement is active.
+function dualLeftDateRangeStart(){
+ if(!document.body.classList.contains('dual-chart-active'))return;
+ drawingAbort();dualLeftDateRangeActive=true;dateRangeMode=true;
+ const input=$('chartDateRangeTool');if(input)input.checked=true;
+ $('chart').classList.add('date-range-picking');
+ hideCrosshair();
+ drawingMenu('날짜 범위 측정',[
+  {label:'범위 지우기',action:()=>{dualLeftDateRangePointer=null;dateRangeStop();}},
+  {label:'측정 종료',action:dualLeftDateRangeExit}
+ ],'시작점을 한 번 클릭하세요.');
+ const help=$('chartDrawingMenu')?.querySelector('.drawing-menu-help');
+ if(help){help.id='dualLeftDateRangeStatus';help.style.whiteSpace='pre-line';help.setAttribute('role','status');}
+ dateRangeStop();
+}
+function dualLeftDateRangeExit(){
+ if(!dualLeftDateRangeActive)return;
+ dualLeftDateRangeActive=false;dualLeftDateRangePointer=null;dateRangeMode=false;
+ const input=$('chartDateRangeTool');if(input)input.checked=false;
+ $('chart').classList.remove('date-range-picking');
+ drawingCloseMenu();dateRangeStop();
+}
+function initDualLeftDateRange(){
+ const canvas=$('chart');if(!canvas)return;
+ $('chartDateRangeTool')?.addEventListener('change',e=>{if(dualLeftDateRangeActive&&!e.target.checked)dualLeftDateRangeExit();});
+ $('clearChartDateRange')?.addEventListener('click',()=>{if(dualLeftDateRangeActive){dualLeftDateRangePointer=null;dateRangeStop();}});
+ const stop=e=>{e.preventDefault();e.stopImmediatePropagation();};
+ const active=()=>dualLeftDateRangeActive&&document.body.classList.contains('dual-chart-active');
+ const capture={capture:true,passive:false};
+ window.addEventListener('pointerdown',e=>{
+  if(!active()||e.target!==canvas)return;
+  stop(e);
+  if(e.button!==0||e.isPrimary===false||dualLeftDateRangePointer!==null)return;
+  const rect=canvas.getBoundingClientRect(),w=Math.max(260,rect.width),h=Math.max(65,rect.height),scale=chartPriceScale;
+  if(!scale||!rect.width||!rect.height)return;
+  const x=(e.clientX-rect.left)*w/rect.width,y=(e.clientY-rect.top)*h/rect.height;
+  if(x<0||x>=scale.plotW||y<scale.top||y>scale.priceBottom)return;
+  dualLeftDateRangePointer=e.pointerId;
+  try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+  dateRangeStart(e.clientX,e.clientY,e.pointerType==='touch');
+ },capture);
+ window.addEventListener('pointermove',e=>{
+  if(!active()||e.pointerId!==dualLeftDateRangePointer)return;
+  stop(e);dateRangeMove(e.clientX,e.clientY);
+ },capture);
+ const finish=e=>{
+  if(!active()||e.pointerId!==dualLeftDateRangePointer)return;
+  stop(e);dualLeftDateRangePointer=null;
+  if(e.type==='pointerup'&&dateRangeHolding)dateRangeExtend(e.clientX);
+  else if(e.type!=='pointerup'&&dateRangeHolding){dateRangeSelection=null;dateRangeHolding=false;}
+  dateRangeFinish();
+ };
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,finish,capture);
+ // Prevent compatibility mouse/touch/click events from reaching the
+ // existing order-line, drawing, or pan handlers during measurement.
+ for(const type of ['mousedown','mouseup','click','dblclick','touchstart','touchmove','touchend','touchcancel','contextmenu'])
+  window.addEventListener(type,e=>{if(active()&&e.target===canvas)stop(e);},capture);
+ window.addEventListener('blur',()=>{
+  if(!active())return;
+  dualLeftDateRangePointer=null;
+  if(dateRangeHolding){dateRangeSelection=null;dateRangeHolding=false;}
+  dateRangeFinish();
+ });
+ $('tf')?.addEventListener('change',dualLeftDateRangeExit);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&active()){stop(e);dualLeftDateRangeExit();}},true);
+}
+initDualLeftDateRange();
 initChartDrawingGestures();
 initReservationLineHold();
 
@@ -18714,6 +18798,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   const enabled=splitState[mode];
   panel.hidden=!enabled;leftTf.hidden=!enabled;leftTf.value=mainTf.value;
   document.body.classList.toggle('dual-chart-active',enabled);
+  if(!enabled)dualLeftDateRangeExit();
   target.classList.toggle('dual-live-open',enabled);
   button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'2분할 해제':'2분할 차트';
   clearInterval(timer);if(!enabled){drag=null;pinTap=null;closeDualSaveMenu();dualLeftForecastPreview=null;saveButton.disabled=true;}requestAnimationFrame(()=>{draw();drawRmi();if(!panel.hidden)paint();});
