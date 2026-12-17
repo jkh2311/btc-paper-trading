@@ -18407,7 +18407,6 @@ html.avgcalc-popup body{overflow:auto}
 #avgCalcDialog .avgcalc-leg .avgcalc-section-head strong{color:#adc3d9;font-size:11px;font-weight:650}
 #avgCalcDialog .avgcalc-leg .avgcalc-section-head strong::before{display:none}
 #avgCalcDialog .avgcalc-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-#avgCalcDialog .avgcalc-unit-select{width:auto;max-width:122px;height:29px;min-height:29px;margin:0;padding:3px 5px;font-size:11px;line-height:1.2;font-weight:600;border-radius:7px}
 #avgCalcDialog .avgcalc-note{font-size:11px;line-height:1.56;color:#8fa6bd;margin:7px 0 0}
 #avgCalcDialog #avgCalcAccountNote{color:#a8c6d2}
 #avgCalcDialog .avgcalc-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}
@@ -18514,7 +18513,7 @@ html.avgcalc-popup body{overflow:auto}
   <div class="avgcalc-base">
    <div class="avgcalc-grid">
     <label>기존 평단가 (USDT)<input id="avgCalcEntry" type="number" min="0" step="1" inputmode="numeric" placeholder="기존 진입가"></label>
-    <label>기존 진입금액 (USDT)<input id="avgCalcNotional" type="number" min="0" step="1" inputmode="numeric" placeholder="명목금액"></label>
+    <label>기존 증거금 (USDT)<input id="avgCalcMargin" type="number" min="0" step="1" inputmode="numeric" placeholder="증거금"></label>
    </div>
    <p id="avgCalcAccountNote" class="avgcalc-note" role="status">기존 포지션이 없으면 비워두세요.</p>
   </div>
@@ -18523,7 +18522,7 @@ html.avgcalc-popup body{overflow:auto}
   <div class="avgcalc-results" aria-live="polite">
    <div class="avgcalc-result avgcalc-main"><span>예상 평단가</span><output id="avgCalcAverage"><span class="avgcalc-number">—</span><small class="avgcalc-unit" hidden>USDT</small></output></div>
    <div class="avgcalc-result avgcalc-liq"><span>예상 청산가</span><output id="avgCalcLiquidation"><span class="avgcalc-number">—</span><small class="avgcalc-unit" hidden>USDT</small></output></div>
-   <div class="avgcalc-result avgcalc-total"><span>총 진입 USDT</span><output id="avgCalcTotalNotional"><span class="avgcalc-number">—</span><small class="avgcalc-unit" hidden>USDT</small></output></div>
+   <div class="avgcalc-result avgcalc-total"><span>총 증거금</span><output id="avgCalcTotalMargin"><span class="avgcalc-number">—</span><small class="avgcalc-unit" hidden>USDT</small></output></div>
   </div>
   <p id="avgCalcError" role="status"></p>
   <details><summary>청산가 계산 설정 (격리)</summary>
@@ -18533,7 +18532,7 @@ html.avgcalc-popup body{overflow:auto}
    </div>
    <p class="avgcalc-note">0.4%·0 USDT는 예시입니다. 거래소의 실제 유지증거금 구간에 맞춰 수정하세요.</p>
   </details>
-  <p class="avgcalc-note">USDT는 명목금액이며 정수 표시·원값 계산을 적용합니다. 청산가는 격리 기준 추정치입니다.</p>
+  <p class="avgcalc-note">모든 금액은 증거금 USDT 기준입니다. 레버리지는 내부 계산에 적용하며 청산가는 격리 기준 추정치입니다.</p>
   </section>
   <section id="positionCalcDialog" aria-labelledby="positionCalcTitle" data-linked="false">
    <div class="pcalc-head"><strong id="positionCalcTitle">선물 손익 계산기</strong><div class="pcalc-tools"><label class="pcalc-link"><input id="pcalcAutoLink" type="checkbox" checked>평단가 자동 연동</label><button id="pcalcUsePrice" type="button">현재가 입력</button></div></div>
@@ -18574,33 +18573,30 @@ html.avgcalc-popup body{overflow:auto}
  'use strict';
  const positive=x=>Number.isFinite(x)&&x>0;
  const validLev=x=>Number.isInteger(x)&&x>=1&&x<=125;
- function averageEntryLeg(price,amount,unit,leverage){
-  if(price==null&&amount==null)return {empty:true};
-  if(!positive(price)||!positive(amount))return {error:'진입가와 금액을 양수로 입력하세요.'};
-  if(!['qty','notional','margin'].includes(unit))return {error:'입력 단위를 선택하세요.'};
-  if(unit==='margin'&&!validLev(leverage))return {error:'증거금 입력에는 1~125배 정수 레버리지가 필요합니다.'};
-  const notional=unit==='qty'?price*amount:unit==='margin'?amount*leverage:amount;
-  const qty=unit==='qty'?amount:notional/price;
-  return positive(notional)&&positive(qty)?{qty,notional}:{error:'계산 범위를 초과했습니다.'};
+ function averageEntryLeg(price,margin,leverage){
+  if(price==null&&margin==null)return {empty:true};
+  if(!positive(price)||!positive(margin))return {error:'진입가와 증거금을 양수로 입력하세요.'};
+  if(!validLev(leverage))return {error:'증거금 입력에는 1~125배 정수 레버리지가 필요합니다.'};
+  const notional=margin*leverage,qty=notional/price;
+  return positive(notional)&&positive(qty)?{qty,notional,margin}:{error:'계산 범위를 초과했습니다.'};
  }
- function calculateAverageEntry({basePrice,baseNotional,legs,side,leverage,mmr,deduct}){
-  const base=basePrice==null&&(baseNotional==null||baseNotional===0)?{empty:true}:averageEntryLeg(basePrice,baseNotional,'notional',leverage);
-  const entries=legs.map(v=>averageEntryLeg(v.price,v.amount,v.unit,leverage));
+ function calculateAverageEntry({basePrice,baseMargin,legs,side,leverage,mmr,deduct}){
+  const base=basePrice==null&&(baseMargin==null||baseMargin===0)?{empty:true}:averageEntryLeg(basePrice,baseMargin,leverage);
+  const entries=legs.map(v=>averageEntryLeg(v.price,v.margin,leverage));
   const errors=[];
   if(base.error)errors.push('기존 포지션: '+base.error);
   for(const [i,r] of entries.entries())if(r.error)errors.push('추가 진입 '+(i+1)+': '+r.error);
   if(errors.length)return {errors};
   const qty=(base.qty||0)+entries.reduce((sum,r)=>sum+(r.qty||0),0);
-  const notional=(base.notional||0)+entries.reduce((sum,r)=>sum+(r.notional||0),0);
+  const margin=(base.margin||0)+entries.reduce((sum,r)=>sum+(r.margin||0),0);
   if(qty===0)return {errors};
-  const average=notional/qty;
-  if(!positive(qty)||!positive(notional)||!positive(average))return {errors:['합산 값이 계산 범위를 초과했습니다.']};
-  const result={qty,notional,average,errors};
+  const notional=margin*leverage,average=notional/qty;
+  if(!positive(qty)||!positive(margin)||!positive(notional)||!positive(average))return {errors:['합산 값이 계산 범위를 초과했습니다.']};
+  const result={qty,margin,notional,average,errors};
   if(!['LONG','SHORT'].includes(side)||!validLev(leverage)){errors.push('청산가 계산: 방향 및 1~125배 레버리지를 확인하세요.');return result;}
   if(!Number.isFinite(mmr)||mmr<0||mmr>50||!Number.isFinite(deduct)||deduct<0||deduct>notional*mmr/100){errors.push('청산가 설정의 유지증거금률·차감액을 확인하세요.');return result;}
-  const sign=side==='LONG'?1:-1,rate=mmr/100,margin=notional/leverage;
-  // Isolated, single-sided linear contract:
-  // margin + side * qty * (mark - average) = qty * mark * rate - deduct.
+  const sign=side==='LONG'?1:-1,rate=mmr/100;
+  // The entered margin is collateral on entry; quantity is derived once using leverage.
   if(margin<=notional*rate-deduct){errors.push('입력 조건에서 증거금이 유지증거금 이하이므로 청산가를 표시할 수 없습니다.');return result;}
   const liquidation=(sign*notional-margin-deduct)/(qty*(sign-rate));
   if(Number.isFinite(liquidation)&&liquidation>0)result.liquidation=liquidation;
@@ -18650,10 +18646,8 @@ html.avgcalc-popup body{overflow:auto}
  }
 
  function averageLinkValues(result,settings){
-  if(!positive(result?.average)||!positive(result?.notional)||!validLev(settings?.leverage)||!['LONG','SHORT'].includes(settings?.side))return null;
-  const margin=result.notional/settings.leverage;
-  if(!positive(margin))return null;
-  return {entry:result.average,margin,lev:settings.leverage,side:settings.side,mmr:settings.mmr,deduct:settings.deduct};
+  if(!positive(result?.average)||!positive(result?.margin)||!positive(result?.notional)||!validLev(settings?.leverage)||!['LONG','SHORT'].includes(settings?.side))return null;
+  return {entry:result.average,margin:result.margin,lev:settings.leverage,side:settings.side,mmr:settings.mmr,deduct:settings.deduct};
  }
  function accountAveragePosition(snapshot,side,now){
   if(!snapshot||!Number.isFinite(snapshot.at)||now-snapshot.at<0||now-snapshot.at>30000||!Array.isArray(snapshot.data?.positions))return {error:'최신 실계좌 정보가 없습니다. 계좌 조회 후 다시 누르거나 직접 입력하세요.'};
@@ -18663,7 +18657,10 @@ html.avgcalc-popup body{overflow:auto}
   if(matches.length!==1)return {error:matches.length?'동일 방향 포지션을 하나로 확인할 수 없습니다. 직접 입력하세요.':'해당 방향의 보유 포지션이 없습니다.'};
   const p=matches[0],price=Number(p.entryPrice),qty=Math.abs(Number(p.positionAmt)),notional=price*qty,leverage=Number(p.leverage);
   if(!positive(price)||!positive(qty)||!positive(notional))return {error:'계좌의 진입가·금액 확인 불가'};
-  return {price,notional,leverage:validLev(leverage)?leverage:null,at:snapshot.at};
+  if(!validLev(leverage))return {error:'계좌 레버리지를 확인할 수 없습니다. 증거금을 직접 입력하세요.'};
+  const margin=notional/leverage;
+  if(!positive(margin))return {error:'계좌 진입 증거금을 계산할 수 없습니다.'};
+  return {price,notional,margin,leverage,at:snapshot.at};
  }
  // Keep raw precision separate from the rounded USDT displayed in number inputs.
  function createUsdtDisplay(){
@@ -18787,16 +18784,16 @@ html.avgcalc-popup body{overflow:auto}
   };
  }
  function mount(doc,win,root,close){
-  const el=id=>root.querySelector('#'+id),side=el('avgCalcSide'),leverage=el('avgCalcLeverage'),basePrice=el('avgCalcEntry'),baseNotional=el('avgCalcNotional'),legsHost=el('avgCalcLegs'),accountNote=el('avgCalcAccountNote'),error=el('avgCalcError');
-  const rows=[];let importedSide=null;
+  const el=id=>root.querySelector('#'+id),side=el('avgCalcSide'),leverage=el('avgCalcLeverage'),basePrice=el('avgCalcEntry'),baseMargin=el('avgCalcMargin'),legsHost=el('avgCalcLegs'),accountNote=el('avgCalcAccountNote'),error=el('avgCalcError');
+  const rows=[];let importedSide=null,importedPosition=null;
   const configured=Number(mainDoc.getElementById('lev')?.value);if(validLev(configured))leverage.value=String(configured);
   const usdt=createUsdtDisplay(),num=usdt.read,upper=el('avgCalcUpper'),positionCalc=mountPositionCalculator(root,win,usdt);
-  function bindUsdt(field,enabled=()=>true){
+  function bindUsdt(field){
    const clear=()=>usdt.forget(field);
    field.addEventListener('input',clear);
-   field.addEventListener('change',()=>{const value=num(field);if(enabled()&&Number.isFinite(value))usdt.show(field,value);});
+   field.addEventListener('change',()=>{const value=num(field);if(Number.isFinite(value))usdt.show(field,value);});
   }
-  bindUsdt(basePrice);bindUsdt(baseNotional);
+  bindUsdt(basePrice);bindUsdt(baseMargin);
   function setOutput(id,value,fallback='—'){
    const output=el(id),finite=Number.isFinite(value);
    output.querySelector('.avgcalc-number').textContent=finite?formatUsdt(value):fallback;
@@ -18809,14 +18806,13 @@ html.avgcalc-popup body{overflow:auto}
   };
   const btn=(label,action)=>{const b=doc.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b};
   function clearImported(){
-   if(importedSide){usdt.forget(basePrice);usdt.forget(baseNotional);basePrice.value='';baseNotional.value='';importedSide=null;}
+   if(importedSide){usdt.forget(basePrice);usdt.forget(baseMargin);basePrice.value='';baseMargin.value='';importedSide=null;importedPosition=null;}
   }
   function loadPosition(showError=true){
    const p=accountAveragePosition(snapshot(),side.value,Date.now());
    if(p.error){if(importedSide){clearImported();render();}if(showError)accountNote.textContent=p.error;return false;}
-   usdt.show(basePrice,p.price);usdt.show(baseNotional,p.notional);importedSide=side.value;
-   if(p.leverage!==null)leverage.value=String(p.leverage);
-   accountNote.textContent=(side.value==='LONG'?'롱':'숏')+' 실제 포지션 · '+new Date(p.at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'})+' 조회 기준';
+   usdt.show(basePrice,p.price);usdt.show(baseMargin,p.margin);importedSide=side.value;importedPosition=p;
+   leverage.value=String(p.leverage);
    render();return true;
   }
   function syncRows(){
@@ -18830,38 +18826,37 @@ html.avgcalc-popup body{overflow:auto}
    const title=doc.createElement('strong'),actions=doc.createElement('div');actions.className='avgcalc-actions';
    const grid=doc.createElement('div');grid.className='avgcalc-grid';
    const price=input('추가 진입가 (USDT)','예상 체결가');
-   const amount=input('추가 진입금액 (USDT)','명목금액');
-   const unit=doc.createElement('select');unit.setAttribute('aria-label','추가 진입금액 입력 방식');
-   for(const [v,label] of [['notional','진입 USDT'],['margin','증거금 USDT'],['qty','BTC 수량']]){
-    const opt=doc.createElement('option');opt.value=v;opt.textContent=label;unit.append(opt);
-   }
-   unit.className='avgcalc-unit-select';bindUsdt(price.field);bindUsdt(amount.field,()=>unit.value!=='qty');
-   const item={row,title,price:price.field,amount:amount.field,unit};
-   actions.append(unit,btn('현재가',()=>{const p=marketPrice();if(!positive(p)){error.textContent='최신 BTCUSDT 시세가 없습니다. 진입가를 직접 입력하세요.';return;}usdt.show(price.field,p);render();}),btn('삭제',()=>{const i=rows.indexOf(item);if(i>=0)rows.splice(i,1);row.remove();syncRows();render();}));
+   const margin=input('추가 증거금 (USDT)','증거금');
+   bindUsdt(price.field);bindUsdt(margin.field);
+   const item={row,title,price:price.field,margin:margin.field};
+   actions.append(btn('현재가',()=>{const p=marketPrice();if(!positive(p)){error.textContent='최신 BTCUSDT 시세가 없습니다. 진입가를 직접 입력하세요.';return;}usdt.show(price.field,p);render();}),btn('삭제',()=>{const i=rows.indexOf(item);if(i>=0)rows.splice(i,1);row.remove();syncRows();render();}));
    top.append(title,actions);grid.append(price.wrap,amount.wrap);row.append(top,grid);
-   unit.addEventListener('change',()=>{
-    usdt.forget(amount.field);amount.field.value='';amount.field.step=unit.value==='qty'?'any':'1';amount.field.inputMode=unit.value==='qty'?'decimal':'numeric';amount.wrap.firstChild.nodeValue=unit.value==='qty'?'추가 수량 (BTC)':unit.value==='margin'?'추가 증거금 (USDT)':'추가 진입금액 (USDT)';
-    amount.field.placeholder=unit.value==='qty'?'0.01':unit.value==='margin'?'증거금':'명목금액';render();
-   });
    legsHost.append(row);rows.push(item);syncRows();render();
   }
   function render(){
    const settings={side:side.value,leverage:num(leverage),mmr:num(el('avgCalcMmr')),deduct:num(el('avgCalcDeduct'))};
-   const result=calculateAverageEntry({basePrice:num(basePrice),baseNotional:num(baseNotional),legs:rows.map(r=>({price:num(r.price),amount:num(r.amount),unit:r.unit.value})),...settings});
+   if(importedPosition&&importedSide&&validLev(settings.leverage)){
+    // A real existing position retains its entry quantity when the scenario leverage changes.
+    // Recalculate its margin, not its quantity, under the new assumed leverage.
+    usdt.show(baseMargin,importedPosition.notional/settings.leverage);
+    const basis=settings.leverage===importedPosition.leverage?'실제 포지션':'실제 포지션 · 가정 레버리지';
+    accountNote.textContent=(importedSide==='LONG'?'롱':'숏')+' '+basis+' '+settings.leverage+'배 기준 증거금';
+   }
+   const result=calculateAverageEntry({basePrice:num(basePrice),baseMargin:num(baseMargin),legs:rows.map(r=>({price:num(r.price),margin:num(r.margin)})),...settings});
    root.dataset.side=side.value;
    setOutput('avgCalcAverage',result.average);
    setOutput('avgCalcLiquidation',result.liquidation,result.liquidationNone?'양수 청산가 없음':'—');
-   setOutput('avgCalcTotalNotional',result.notional);
+   setOutput('avgCalcTotalMargin',result.margin);
    error.textContent=result.errors.join('\n');
    positionCalc.sync(result,settings);
   }
-  function markManual(){importedSide=null;accountNote.textContent='직접 입력한 가상 포지션';}
-  basePrice.addEventListener('input',markManual);baseNotional.addEventListener('input',markManual);
+  function markManual(){importedSide=null;importedPosition=null;accountNote.textContent='직접 입력한 가상 포지션';}
+  basePrice.addEventListener('input',markManual);baseMargin.addEventListener('input',markManual);
   side.addEventListener('change',()=>{if(importedSide){clearImported();loadPosition();}render();});
   el('avgCalcLoad').onclick=()=>loadPosition();
   el('avgCalcAdd').onclick=addLeg;
   el('avgCalcReset').onclick=()=>{
-   importedSide=null;usdt.forget(basePrice);usdt.forget(baseNotional);basePrice.value='';baseNotional.value='';accountNote.textContent='기존 포지션이 없으면 비워두세요.';
+   importedSide=null;importedPosition=null;usdt.forget(basePrice);usdt.forget(baseMargin);basePrice.value='';baseMargin.value='';accountNote.textContent='기존 포지션이 없으면 비워두세요.';
    for(const r of rows)r.row.remove();rows.length=0;addLeg();render();
   };
   el('avgCalcClose').onclick=close;
