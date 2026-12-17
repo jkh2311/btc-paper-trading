@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261216-all-chart-date-range-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261217-quad-mini-forecast-fix-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -19222,26 +19222,78 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  miniExpand.onclick=()=>{miniExpanded=!miniExpanded;layoutMini();paint();savePane();};
  miniTitle.style.paddingRight='130px';miniCanvas.style.touchAction='none';
  let miniKey='',miniTf='',miniCenter=null,miniCount=61,miniOffset=0,miniHover=null,miniDrag=null,miniPick=null,miniGeom=null;
- miniSelect.onchange=()=>{miniTf=miniSelect.value;miniOffset=0;miniPick=null;miniHover=null;paintMini();};
+ miniSelect.onchange=()=>{miniTf=miniSelect.value;miniOffset=0;miniPick=null;miniPickSource=null;miniHover=null;if(!miniSaving)miniMessage='';paintMini();};
  miniCanvas.addEventListener('wheel',e=>{e.preventDefault();miniCount=Math.max(12,Math.min(300,Math.round(miniCount*(e.deltaY>0?1.2:.83))));paintMini();},{passive:false});
  miniCanvas.onpointerdown=e=>{if(e.button!==0)return;miniDrag={x:e.clientX,y:e.clientY,offset:miniOffset,zoom:miniZoom,pan:miniPan,rmiAxis:!!miniGeom&&e.offsetX>=miniGeom.pw&&e.offsetY>=miniGeom.ph,rmiZoom:miniRmiZoom,axis:!!miniGeom&&e.offsetX>=miniGeom.pw,span:miniGeom?.span||0,ph:miniGeom?.ph||1};miniCanvas.setPointerCapture(e.pointerId);};
  miniCanvas.onpointermove=e=>{const r=miniCanvas.getBoundingClientRect();miniHover={x:e.clientX-r.left,y:e.clientY-r.top};if(miniDrag&&miniGeom){if(miniDrag.rmiAxis)miniRmiZoom=Math.max(.35,Math.min(8,miniDrag.rmiZoom*Math.exp((miniDrag.y-e.clientY)/100)));else if(miniDrag.axis)miniZoom=Math.max(.15,Math.min(20,miniDrag.zoom*Math.exp((miniDrag.y-e.clientY)/100)));else {miniOffset=Math.max(-150,Math.min(150,miniDrag.offset-Math.round((e.clientX-miniDrag.x)/miniGeom.step)));miniPan=miniDrag.pan+(e.clientY-miniDrag.y)*miniDrag.span/Math.max(1,miniDrag.ph);}}paintMini();};
  miniCanvas.onpointerup=miniCanvas.onpointercancel=()=>{miniDrag=null;};
  miniCanvas.onpointerleave=()=>{miniHover=null;paintMini();};
- miniCanvas.oncontextmenu=e=>{e.preventDefault();if(!miniGeom)return;const x=e.clientX-miniCanvas.getBoundingClientRect().left;miniPick=miniGeom.rows[Math.max(0,Math.min(miniGeom.rows.length-1,Math.floor((x-6)/miniGeom.step)))]?.t;paintMini();};
- let miniSaving=false,miniMessage='';
- miniCanvas.ondblclick=async()=>{
+ // Mini selections are pane-local. Capture the exact displayed source for reuse.
+ let miniSaving=false,miniMessage='',miniPickSource=null;
+ miniCanvas.oncontextmenu=e=>{
+  e.preventDefault();if(!miniGeom||miniSaving)return;
+  const x=e.clientX-miniCanvas.getBoundingClientRect().left;
+  if(x<0||x>=miniGeom.pw)return;
+  miniPick=miniGeom.rows[Math.max(0,Math.min(miniGeom.rows.length-1,Math.floor((x-6)/miniGeom.step)))]?.t;
+  miniPickSource={tf:miniTf,bars:miniGeom.source};miniMessage='';paintMini();
+ };
+ // A native confirm on the opener can wait invisibly behind this popup.
+ // Keep confirmation inside the pane and never block the opener/render loop.
+ function confirmMiniChange(message){
+  return new Promise(resolve=>{
+   const overlay=make('div');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','미래예측 변경 확인');
+   overlay.style.cssText='position:absolute;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:12px;background:#080f19dd';
+   const box=make('div');box.style.cssText='width:min(340px,100%);background:#15273c;border:1px solid #718ba6;border-radius:8px;padding:14px;color:#e5efff;white-space:pre-line;line-height:1.6;font-size:13px';
+   const label=make('div');label.textContent=message;box.append(label);
+   const buttons=make('div');buttons.style.cssText='display:flex;gap:8px;justify-content:flex-end;margin-top:12px';
+   const cancel=make('button'),ok=make('button');cancel.type=ok.type='button';cancel.textContent='취소';ok.textContent='변경 저장';ok.style.cssText='background:#285f9a;color:white;font-weight:bold';
+   buttons.append(cancel,ok);box.append(buttons);overlay.append(box);
+   let done=false;
+   const finish=value=>{if(done)return;done=true;win.removeEventListener('pagehide',close);doc.removeEventListener('keydown',key,true);overlay.remove();resolve(value);};
+   const close=()=>finish(false),key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(false);}};
+   cancel.onclick=close;ok.onclick=()=>finish(true);
+   win.addEventListener('pagehide',close,{once:true});doc.addEventListener('keydown',key,true);
+   panel.append(overlay);cancel.focus();
+  });
+ }
+ function miniStatus(message){miniMessage=message;miniTitle.textContent=message;miniTitle.title=message;}
+ // Use the already displayed candles when they cover the needed warm-up and
+ // forecast range. Otherwise load only the bounded reference request.
+ function cachedMiniRange(source,tf,market,anchor,start,last){
+  if(source?.tf!==tf||!Array.isArray(source.bars))return null;
+  const bars=source.bars.filter(b=>b.t>=start&&b.t<=last);
+  const i=bars.findIndex(b=>b.t===anchor);
+  if(i<0||bars[i+1]?.t!==nextCandleTime(tf,anchor,1)||bars.at(-1)?.t!==last)return null;
+  if(i<265&&bars[0]?.t>start)return null;
+  for(let j=1;j<bars.length;j++)if(bars[j].t!==nextCandleTime(tf,bars[j-1].t,1))return null;
+  if(bars.some(b=>patternManualMarket(tf,b.t)!==market))return null;
+  return bars;
+ }
+ miniCanvas.ondblclick=async e=>{
+  e?.preventDefault();e?.stopPropagation();
   if(miniPick==null||miniSaving)return;
-  const n=selected.has(index+1)?index+1:[...selected][0],old=readForecastSlot(n),time=miniPick;
-  const tf=old?.snapshot?.forecast?.tf;
-  if(!old?.snapshot)return;
-  const revision=JSON.stringify(readForecastSlotRevision(n));
-  miniSaving=true;miniMessage='예측 변경 중…';paintMini();
+  miniSaving=true;
   try{
+   miniStatus('예측 변경 중…');
+   const n=selected.has(index+1)?index+1:[...selected][0],old=readForecastSlot(n),time=miniPick,source=miniPickSource;
+   if(!old?.snapshot)throw Error('저장된 예측을 먼저 선택하세요');
+   const tf=old.snapshot.forecast.tf,revision=JSON.stringify(readForecastSlotRevision(n));
    const market=patternManualMarket(tf,time),anchor=candleOpenTime(tf,time),native=historySourceTf(tf);
    const horizon=old.snapshot.selection.forecastBars,start=Math.max(market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START,nextCandleTime(tf,anchor,-500)),end=Math.min(candleOpenTime(tf,Date.now())-1,nextCandleTime(tf,anchor,horizon+1)-1);
-   let raw=[];for(let cursor=start;cursor<=end;){const part=await fetchPatternManualCandles(market,native,cursor,end);if(!part.length)break;raw=raw.concat(part);const next=nextCandleTime(native,part.at(-1).t,1);if(next<=cursor)break;cursor=next;}
-   const history=aggregateChartSource(tf,raw),i=history.findIndex(v=>v.t===anchor);
+   const last=candleOpenTime(tf,end);
+   let history=cachedMiniRange(source,tf,market,anchor,start,last);
+   if(!history){
+    const deadline=Date.now()+30000;let raw=[];
+    for(let cursor=start;cursor<=end;){
+     if(win.closed)return;
+     const remaining=deadline-Date.now();if(remaining<=0)throw Error('과거 캔들 조회 시간 초과 · 다시 시도');
+     let timer;
+     const part=await Promise.race([fetchPatternManualCandles(market,native,cursor,end),new Promise((_,reject)=>{timer=win.setTimeout(()=>reject(Error('과거 캔들 조회 시간 초과 · 다시 시도')),remaining);})]).finally(()=>win.clearTimeout(timer));
+     if(!part.length)break;raw=raw.concat(part);const next=nextCandleTime(native,part.at(-1).t,1);if(next<=cursor)break;cursor=next;
+    }
+    history=aggregateChartSource(tf,raw);
+   }
+   const i=history.findIndex(v=>v.t===anchor);
    if(i<0||history[i+1]?.t!==nextCandleTime(tf,anchor,1))throw Error('이후 실제 캔들 부족');
    const current=rowsForMini(tf),tail=current.at(-1);if(!tail||current.length<21)throw Error('현재 시간봉 자료 부족');
    const selection={...old.snapshot.selection,time,market,rank:null,manualStart:Date.now(),anchor:{time:tail.t,price:tail.c},forecastSignals:null};
@@ -19250,13 +19302,23 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    if(!forecast)throw Error('예측 계산 실패');
    selection.forecastSignals=patternForecastSignalSource(state,tf,forecast.time,nextCandleTime(tf,forecast.time,forecast.scenario.prices.length-1));
    const snapshot={version:1,selection,forecast:{...forecast,rank:null}};
+   if(win.closed)return;
    if(JSON.stringify(readForecastSlotRevision(n))!==revision)throw Error('다른 창에서 변경됨 · 다시 선택하세요');
-   if(!window.confirm(forecastSlotName(n)+'을 선택한 날짜로 변경해 저장할까요?'))return;
-   applyForecastSlot(n,{version:1,snapshot,enabled:old.enabled});
-   if(patternComparison?.forecastEditSlot===n&&!$('patternCompare')?.hidden){patternComparison.forecastLock=null;await recallPatternForecastSlot(n);}
-   miniCenter=time;miniOffset=0;miniPick=null;miniMessage='변경 완료';
-  }catch(e){miniMessage=String(e.message||e);}
-  finally{miniSaving=false;paint();}
+   miniStatus('변경 확인 대기 중…');
+   const stamp=new Date(time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
+   if(!await confirmMiniChange(forecastSlotName(n)+'을 선택한 날짜로 변경해 저장할까요?\n'+stamp)){miniStatus('변경 취소');return;}
+   if(win.closed)return;
+   // Another pane may have saved the same slot while confirmation was open.
+   if(JSON.stringify(readForecastSlotRevision(n))!==revision)throw Error('다른 창에서 변경됨 · 다시 선택하세요');
+   if(!selected.has(n))throw Error('예측 선택 변경됨 · 다시 선택하세요');
+   if(!applyForecastSlot(n,{version:1,snapshot,enabled:old.enabled}))throw Error('예측 저장 실패');
+   miniCenter=time;miniOffset=0;miniPick=null;miniPickSource=null;miniStatus('변경 완료');
+   // The comparison window refresh must not hold up the quad pane.
+   if(patternComparison?.forecastEditSlot===n&&!$('patternCompare')?.hidden){
+    patternComparison.forecastLock=null;void recallPatternForecastSlot(n).catch(err=>console.warn('비교창 갱신 실패',err));
+   }
+  }catch(e){miniStatus('변경 실패 · '+String(e?.message||e));}
+  finally{miniSaving=false;if(!win.closed)paint();}
  };
  function rowsForMini(tf){if(tf==='10m')syncTenMinuteCandles();if(tf==='45m')syncFortyFiveMinuteCandles();return isMultiDayChart(tf)?buildMultiDayChart(candles['1d'],tf):tf==='1m'&&minuteChartArchive?.length?minuteChartArchive:candles[tf]||[];}
  function paintMini(){
@@ -19279,7 +19341,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  const line=(arr,color,map=Y)=>{c.strokeStyle=color;c.lineWidth=.8;c.beginPath();let started=false;arr.forEach((v,i)=>{if(!Number.isFinite(v)){started=false;return;}if(started)c.lineTo(X(i),map(v));else{c.moveTo(X(i),map(v));started=true;}});c.stroke();};
  if(data){c.save();c.beginPath();c.rect(0,0,pw,ph);c.clip();data.ma.forEach((v,i)=>line(v,MA_FORECAST_PERIODS.find(m=>m[0]===data.maPeriods[i])?.[1]||'#aaa'));for(const k of ['upper','mid','lower'])line(data.bb.map(b=>b?.[k]),'#63b6a8');c.restore();c.save();c.beginPath();c.rect(0,ph,pw,h-ph);c.clip();line(data.rmi,'#ed6577',v=>(ph+h)/2+(50-v)/100*(h-ph-4)*miniRmiZoom);c.restore();c.fillStyle='#aab8cd';c.font='9px sans-serif';c.fillText('RMI',2,ph+9);}
 
- miniGeom={rows,step,pw,span,ph};c.save();c.beginPath();c.rect(0,0,pw,ph);c.clip();
+ miniGeom={rows,step,pw,span,ph,source:rec.bars};c.save();c.beginPath();c.rect(0,0,pw,ph);c.clip();
  rows.forEach((v,i)=>{const x=6+(i+.5)*step;c.strokeStyle=c.fillStyle=v.c>=v.o?'#35cba1':'#ed6577';c.beginPath();c.moveTo(x,Y(v.h));c.lineTo(x,Y(v.l));c.stroke();c.fillRect(x-step*.32,Math.min(Y(v.o),Y(v.c)),Math.max(1,step*.64),Math.max(1,Math.abs(Y(v.o)-Y(v.c))));if(v.t===candleOpenTime(tf,time)||v.t===miniPick){c.strokeStyle='#ffd780';c.setLineDash([3,3]);c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();c.setLineDash([]);}});
  c.restore();
  if(data){for(const mark of patternCompareSignalEvents(rec.bars,tf,first,last)){const v=rec.bars[mark.i],up=mark.side==='LONG',x=X(mark.i-first),y=Math.max(8,Math.min(ph-3,Y(up?v.l:v.h)+(up?8:-4)));c.fillStyle=up?'#56e9a4':'#ff829a';c.font='bold 8px sans-serif';c.fillText(up?'▲L':'▼S',x-4,y);}}
