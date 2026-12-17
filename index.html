@@ -18532,59 +18532,98 @@ resumeState();renderState();
 #avgCalcOpen{white-space:nowrap;touch-action:manipulation;width:auto!important;min-width:0!important;padding-inline:6px!important}
 #hanine-windows .pc-chart-actions>#avgCalcOpen{flex:0 0 auto!important;width:auto!important;min-width:72px!important;height:32px;padding:0 9px!important;font-size:12px!important}
 @media(max-width:520px){html:not(#hanine-windows) #avgCalcOpen .avgcalc-button-suffix{display:none}}
-html.avgcalc-popup,html.avgcalc-popup body{margin:0;min-height:100%;background:#0c192a;color-scheme:dark}
-#avgCalcDialog{color-scheme:dark;box-sizing:border-box;width:100%;padding:12px;background:#14243a;color:#e6efff;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
-#avgCalcDialog.avgcalc-float{position:fixed;z-index:2147483000;left:12px;top:12px;width:min(440px,calc(100vw - 16px));max-height:calc(100dvh - 16px);border:1px solid #597591;border-radius:10px;overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 45px #0009}
+html.avgcalc-popup,html.avgcalc-popup body{margin:0;min-height:100%;background:#080f1d;color-scheme:dark}
+html.avgcalc-popup body{overflow:auto}
+#avgCalcDialog{--ac-bg:#0b1423;--ac-panel:#101d30;--ac-border:#263c54;--ac-fg:#edf5ff;--ac-muted:#98afc7;--ac-accent:#5eead4;--ac-accent-rgb:94,234,212;--ac-shadow:rgba(0,0,0,.32);box-sizing:border-box;color-scheme:dark;width:100%;min-height:100vh;padding:17px 16px 14px;background:radial-gradient(ellipse at 12% 0%,rgba(19,113,125,.19),transparent 42%),radial-gradient(ellipse at 100% 80%,rgba(44,78,150,.14),transparent 50%),linear-gradient(153deg,#101c2e 0%,#0a1321 45%,#080f1d 100%);color:var(--ac-fg);font:13px/1.4 system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.12px;isolation:isolate}
+#avgCalcDialog[data-side="SHORT"]{--ac-accent:#ff9bae;--ac-accent-rgb:255,155,174}
+#avgCalcDialog *,#avgCalcDialog *::before,#avgCalcDialog *::after{box-sizing:border-box}
+#avgCalcDialog.avgcalc-float{position:fixed;z-index:2147483000;left:12px;top:12px;min-height:0;width:min(470px,calc(100vw - 16px));max-height:calc(100dvh - 16px);border:1px solid #3c5b71;border-radius:16px;overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 84px #000b,0 0 28px rgba(61,193,222,.09)}
 #avgCalcDialog [hidden]{display:none!important}
-#avgCalcDialog .avgcalc-head,#avgCalcDialog .avgcalc-section-head{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
-#avgCalcDialog .avgcalc-head{padding:4px 0 9px;border-bottom:1px solid #385069;margin:0 0 10px}
+#avgCalcDialog .avgcalc-head,#avgCalcDialog .avgcalc-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#avgCalcDialog .avgcalc-head{position:relative;padding:0 0 15px;margin:0 0 14px;border-bottom:1px solid var(--ac-border)}
+#avgCalcDialog .avgcalc-head::after{content:"";position:absolute;bottom:-1px;left:0;width:70px;height:1px;background:linear-gradient(90deg,#5eead4,transparent)}
 #avgCalcDialog.avgcalc-float .avgcalc-head{cursor:move;touch-action:none;user-select:none}
-#avgCalcDialog .avgcalc-head strong{font-size:15px}
-#avgCalcDialog .avgcalc-section-head{margin:9px 0 6px}
-#avgCalcDialog .avgcalc-section-head strong{font-size:12px;color:#c9daed}
-#avgCalcDialog .avgcalc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 9px}
-#avgCalcDialog label{display:block;min-width:0;color:#b8c9dd;font-size:11px;margin:0}
-#avgCalcDialog input,#avgCalcDialog select{display:block;width:100%;min-width:0;box-sizing:border-box;margin:3px 0 0;padding:6px 7px;min-height:31px;font:14px system-ui,sans-serif;background:#203952;color:#f0f5fc;border:1px solid #57728e;border-radius:6px}
-#avgCalcDialog button{min-height:26px;width:auto;margin:0;padding:4px 8px;background:#294863;border:1px solid #6284a3;color:#eff6ff;border-radius:6px;font:11px system-ui,sans-serif;touch-action:manipulation;cursor:pointer}
-#avgCalcDialog button:disabled{opacity:.45;cursor:default}
-#avgCalcDialog .avgcalc-base,#avgCalcDialog .avgcalc-leg{box-sizing:border-box;border:1px solid #385069;border-radius:7px;background:#102036;min-width:0;padding:8px;margin:0 0 7px}
-#avgCalcDialog .avgcalc-leg .avgcalc-section-head{margin:0 0 6px}
-#avgCalcDialog .avgcalc-actions{display:flex;align-items:center;gap:4px}
-#avgCalcDialog .avgcalc-note{font-size:11px;line-height:1.5;color:#a9bdd4;margin:6px 0 0}
-#avgCalcDialog .avgcalc-results{display:grid;grid-template-columns:1fr;gap:5px;margin-top:10px}
-#avgCalcDialog .avgcalc-result{display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:#0b1929;border:1px solid #30485e;border-radius:6px;padding:8px;min-width:0}
-#avgCalcDialog .avgcalc-result span{flex:0 0 auto;font-size:12px;color:#adc2da}
-#avgCalcDialog output{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right}
-#avgCalcDialog .avgcalc-main{border-color:#398b81;background:#102d35}
-#avgCalcDialog .avgcalc-main output{color:#70e4c2;font-size:20px}
-#avgCalcDialog .avgcalc-liq output{color:#f6bf91}
-#avgCalcDialog #avgCalcError{font-size:11px;line-height:1.5;color:#ffd180;white-space:pre-line;margin:6px 0 0}
+#avgCalcDialog .avgcalc-brand{display:flex;align-items:center;gap:10px;min-width:0}
+#avgCalcDialog .avgcalc-symbol{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid #396c77;border-radius:12px;background:linear-gradient(145deg,#173d45,#0b202d);box-shadow:inset 0 0 15px #58dbc113;color:#7ef7e2;font:700 27px/1 system-ui,sans-serif}
+#avgCalcDialog .avgcalc-title{display:flex;flex-direction:column;gap:2px}
+#avgCalcDialog .avgcalc-title strong{font:750 19px/1.12 system-ui,sans-serif;letter-spacing:.5px;color:#f1fbff}
+#avgCalcDialog .avgcalc-title span{font-size:11px;font-weight:550;color:#a8bdce;letter-spacing:.1px}
+#avgCalcDialog .avgcalc-section-head{margin:12px 0 7px}
+#avgCalcDialog .avgcalc-section-head strong{font-size:12px;font-weight:700;color:#d5e4f2;display:inline-flex;align-items:center;gap:7px}
+#avgCalcDialog .avgcalc-section-head strong::before{content:"";width:3px;height:12px;background:#56d7c7;border-radius:3px}
+#avgCalcDialog .avgcalc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+#avgCalcDialog .avgcalc-setup{padding:10px 11px;border-radius:11px;border:1px solid #263e55;background:linear-gradient(135deg,#16263a,#101c2d);box-shadow:0 4px 12px var(--ac-shadow)}
+#avgCalcDialog label{display:block;min-width:0;color:#a6bad0;font-size:11px;font-weight:600;margin:0}
+#avgCalcDialog input,#avgCalcDialog select{display:block;width:100%;min-width:0;box-sizing:border-box;margin:5px 0 0;padding:8px 9px;height:37px;font:600 14px/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;background:#091422;color:#eaf5ff;border:1px solid #30485f;border-radius:8px;outline:none;transition:border-color .15s,box-shadow .15s,background .15s}
+#avgCalcDialog input::placeholder{color:#668198;font-weight:450}
+#avgCalcDialog input:focus,#avgCalcDialog select:focus{background:#0b1929;border-color:#54c9cc;box-shadow:0 0 0 3px rgba(84,201,204,.13)}
+#avgCalcDialog input[type="number"]{appearance:textfield;-moz-appearance:textfield}
+#avgCalcDialog input::-webkit-inner-spin-button,#avgCalcDialog input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#avgCalcDialog #avgCalcSide{color:var(--ac-accent);border-color:rgba(var(--ac-accent-rgb),.36);background-color:#0b1926;font-weight:750}
+#avgCalcDialog select option{color:#eaf5ff;background:#122338}
+#avgCalcDialog button{display:inline-flex;align-items:center;justify-content:center;min-height:29px;width:auto;margin:0;padding:5px 9px;background:linear-gradient(180deg,#1f354a,#142437);border:1px solid #38546b;color:#dfeefc;border-radius:7px;font:600 11px/1.25 system-ui,sans-serif;touch-action:manipulation;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s,transform .15s}
+#avgCalcDialog button:hover:not(:disabled){border-color:#65bbc3;color:#fff;background:#233c51}
+#avgCalcDialog button:active:not(:disabled){transform:translateY(1px)}
+#avgCalcDialog button:focus-visible,#avgCalcDialog summary:focus-visible{outline:2px solid #6bdde1;outline-offset:2px}
+#avgCalcDialog button:disabled{opacity:.42;cursor:default}
+#avgCalcDialog .avgcalc-load,#avgCalcDialog .avgcalc-add{border-color:#367c78;color:#98f1de;background:linear-gradient(180deg,#194744,#112d35)}
+#avgCalcDialog .avgcalc-load:hover:not(:disabled),#avgCalcDialog .avgcalc-add:hover:not(:disabled){border-color:#69e7d2;background:#20514e}
+#avgCalcDialog .avgcalc-close{font-size:20px;font-weight:400;width:29px;height:29px;line-height:1;padding:0}
+#avgCalcDialog .avgcalc-base,#avgCalcDialog .avgcalc-leg{box-sizing:border-box;border:1px solid #263e55;border-radius:11px;background:linear-gradient(145deg,#15253a,#101c2c);min-width:0;padding:10px 11px;margin:0 0 7px;box-shadow:0 4px 13px var(--ac-shadow)}
+#avgCalcDialog .avgcalc-leg .avgcalc-section-head{margin:0 0 8px}
+#avgCalcDialog .avgcalc-leg .avgcalc-section-head strong{color:#adc3d9;font-size:11px;font-weight:650}
+#avgCalcDialog .avgcalc-leg .avgcalc-section-head strong::before{display:none}
+#avgCalcDialog .avgcalc-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#avgCalcDialog .avgcalc-unit-select{width:auto;max-width:122px;height:29px;min-height:29px;margin:0;padding:3px 5px;font-size:11px;line-height:1.2;font-weight:600;border-radius:7px}
+#avgCalcDialog .avgcalc-note{font-size:11px;line-height:1.56;color:#8fa6bd;margin:7px 0 0}
+#avgCalcDialog #avgCalcAccountNote{color:#a8c6d2}
+#avgCalcDialog .avgcalc-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}
+#avgCalcDialog .avgcalc-result{position:relative;min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:5px;background:linear-gradient(150deg,#142338,#0c1726);border:1px solid #32465d;border-radius:11px;padding:11px 12px;box-shadow:0 4px 15px #0004}
+#avgCalcDialog .avgcalc-result>span{font-size:11px;font-weight:650;color:#a9bfd3}
+#avgCalcDialog .avgcalc-result output{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:4px;row-gap:1px;max-width:100%;min-width:0;line-height:1.12;text-align:left;font-variant-numeric:tabular-nums}
+#avgCalcDialog .avgcalc-result .avgcalc-number{font-size:21px;font-weight:780;letter-spacing:-.6px;color:#edf5ff;overflow-wrap:anywhere;min-width:0}
+#avgCalcDialog .avgcalc-result .avgcalc-unit{font-size:10px;font-weight:600;color:#819ab2;letter-spacing:.25px}
+#avgCalcDialog .avgcalc-main{grid-column:1/-1;min-height:91px;padding:13px 15px;border-color:rgba(var(--ac-accent-rgb),.52);background:radial-gradient(ellipse at 100% 0%,rgba(var(--ac-accent-rgb),.13),transparent 58%),linear-gradient(130deg,#18353d,#102331 55%,#111f33)}
+#avgCalcDialog .avgcalc-main::after{content:"";position:absolute;right:0;top:0;width:120px;height:100%;background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(var(--ac-accent-rgb),.038) 10px 11px);pointer-events:none}
+#avgCalcDialog .avgcalc-main>span{color:#b0d3d6;font-size:12px}
+#avgCalcDialog .avgcalc-main .avgcalc-number{color:var(--ac-accent);font-size:31px;letter-spacing:-.9px;text-shadow:0 0 18px rgba(var(--ac-accent-rgb),.18)}
+#avgCalcDialog .avgcalc-main .avgcalc-unit{color:#a4cbc8;font-size:12px}
+#avgCalcDialog .avgcalc-liq{border-color:#5b4752;background:linear-gradient(145deg,#292536,#101d2b)}
+#avgCalcDialog .avgcalc-liq .avgcalc-number{color:#f8b19b}
+#avgCalcDialog .avgcalc-total .avgcalc-number{color:#9ec9ff}
+#avgCalcDialog #avgCalcError{font-size:11px;line-height:1.5;color:#ffd180;white-space:pre-line;margin:9px 0 0;padding:7px 9px;background:#362a1c;border:1px solid #705437;border-radius:7px}
 #avgCalcDialog #avgCalcError:empty{display:none}
-#avgCalcDialog details{margin:8px 0;color:#b8c9dd;font-size:11px}
-#avgCalcDialog details summary{cursor:pointer}
-#avgCalcDialog details .avgcalc-grid{margin-top:7px}
+#avgCalcDialog details{margin:10px 0 0;padding:8px 10px;border:1px solid #2a3c51;border-radius:8px;background:#0d1928;color:#a7bed2;font-size:11px}
+#avgCalcDialog details summary{cursor:pointer;font-weight:600}
+#avgCalcDialog details .avgcalc-grid{margin-top:9px}
+#avgCalcDialog .avgcalc-foot{margin:10px 0 0;padding-top:9px;border-top:1px solid #26384c;color:#839ab1}
+@media(max-width:400px){#avgCalcDialog{padding:12px 10px}#avgCalcDialog .avgcalc-symbol{width:36px;height:36px;font-size:23px}#avgCalcDialog .avgcalc-title strong{font-size:17px}#avgCalcDialog .avgcalc-result .avgcalc-number{font-size:19px}#avgCalcDialog .avgcalc-main .avgcalc-number{font-size:27px}#avgCalcDialog .avgcalc-result{padding:10px}#avgCalcDialog .avgcalc-base,#avgCalcDialog .avgcalc-leg{padding:8px}#avgCalcDialog .avgcalc-grid{gap:7px}}
+@media(prefers-reduced-motion:reduce){#avgCalcDialog *{transition:none!important}}
 </style>
 <template id="avgCalcTemplate">
  <section id="avgCalcDialog" role="dialog" aria-modal="false" aria-labelledby="avgCalcTitle">
-  <div class="avgcalc-head"><strong id="avgCalcTitle">BTCUSDT 평단가 계산기</strong><div class="avgcalc-actions"><button id="avgCalcReset" type="button">초기화</button><button id="avgCalcClose" type="button">닫기</button></div></div>
-  <div class="avgcalc-grid">
+  <div class="avgcalc-head">
+   <div class="avgcalc-brand"><span class="avgcalc-symbol" aria-hidden="true">₿</span><div id="avgCalcTitle" class="avgcalc-title"><strong>BTCUSDT</strong><span>선물 평단가 계산기</span></div></div>
+   <div class="avgcalc-actions"><button id="avgCalcReset" type="button">초기화</button><button id="avgCalcClose" class="avgcalc-close" type="button" aria-label="닫기" title="닫기">×</button></div>
+  </div>
+  <div class="avgcalc-grid avgcalc-setup">
    <label>포지션 방향<select id="avgCalcSide"><option value="LONG">롱 (LONG)</option><option value="SHORT">숏 (SHORT)</option></select></label>
    <label>레버리지 (배)<input id="avgCalcLeverage" type="number" min="1" max="125" step="1" inputmode="numeric" value="20"></label>
   </div>
-  <div class="avgcalc-section-head"><strong>기존 포지션</strong><button id="avgCalcLoad" type="button">실제 포지션 불러오기</button></div>
+  <div class="avgcalc-section-head"><strong>기존 포지션</strong><button id="avgCalcLoad" class="avgcalc-load" type="button">실제 포지션 불러오기</button></div>
   <div class="avgcalc-base">
    <div class="avgcalc-grid">
-    <label>기존 평단가 (USDT)<input id="avgCalcEntry" type="number" min="0" step="any" inputmode="decimal" placeholder="기존 진입가"></label>
-    <label>기존 진입금액 (USDT)<input id="avgCalcNotional" type="number" min="0" step="any" inputmode="decimal" placeholder="명목금액"></label>
+    <label>기존 평단가 (USDT)<input id="avgCalcEntry" type="number" min="0" step="1" inputmode="numeric" placeholder="기존 진입가"></label>
+    <label>기존 진입금액 (USDT)<input id="avgCalcNotional" type="number" min="0" step="1" inputmode="numeric" placeholder="명목금액"></label>
    </div>
    <p id="avgCalcAccountNote" class="avgcalc-note" role="status">기존 포지션이 없으면 비워두세요.</p>
   </div>
-  <div class="avgcalc-section-head"><strong>추가 진입</strong><button id="avgCalcAdd" type="button">＋ 추가</button></div>
+  <div class="avgcalc-section-head"><strong>추가 진입</strong><button id="avgCalcAdd" class="avgcalc-add" type="button">＋ 추가</button></div>
   <div id="avgCalcLegs"></div>
   <div class="avgcalc-results" aria-live="polite">
-   <div class="avgcalc-result avgcalc-main"><span>평단가</span><output id="avgCalcAverage">—</output></div>
-   <div class="avgcalc-result avgcalc-liq"><span>예상 청산가</span><output id="avgCalcLiquidation">—</output></div>
-   <div class="avgcalc-result"><span>총 진입 USDT</span><output id="avgCalcTotalNotional">—</output></div>
+   <div class="avgcalc-result avgcalc-main"><span>예상 평단가</span><output id="avgCalcAverage"><span class="avgcalc-number">—</span><small class="avgcalc-unit" hidden>USDT</small></output></div>
+   <div class="avgcalc-result avgcalc-liq"><span>예상 청산가</span><output id="avgCalcLiquidation"><span class="avgcalc-number">—</span><small class="avgcalc-unit" hidden>USDT</small></output></div>
+   <div class="avgcalc-result avgcalc-total"><span>총 진입 USDT</span><output id="avgCalcTotalNotional"><span class="avgcalc-number">—</span><small class="avgcalc-unit" hidden>USDT</small></output></div>
   </div>
   <p id="avgCalcError" role="status"></p>
   <details><summary>청산가 계산 설정 (격리)</summary>
@@ -18594,7 +18633,7 @@ html.avgcalc-popup,html.avgcalc-popup body{margin:0;min-height:100%;background:#
    </div>
    <p class="avgcalc-note">0.4%·0 USDT는 예시입니다. 거래소의 실제 유지증거금 구간에 맞춰 수정하세요.</p>
   </details>
-  <p class="avgcalc-note">진입 USDT는 레버리지 적용 후 명목금액입니다. 청산가는 격리·동일 레버리지·마크가격 기준 추정치이며 교차증거금, 추가 증거금, 수수료·펀딩비는 반영하지 않습니다.</p>
+  <p class="avgcalc-note avgcalc-foot">USDT 금액은 정수로 표시하며 원래 값으로 계산합니다. 진입금액은 레버리지 적용 후 명목금액입니다. 청산가는 격리·동일 레버리지·마크가격 기준 추정치이며 교차증거금, 추가 증거금, 수수료·펀딩비는 제외합니다.</p>
  </section>
 </template>
 <script>
@@ -18646,6 +18685,25 @@ html.avgcalc-popup,html.avgcalc-popup body{margin:0;min-height:100%;background:#
   if(!positive(price)||!positive(qty)||!positive(notional))return {error:'계좌의 진입가·금액 확인 불가'};
   return {price,notional,leverage:validLev(leverage)?leverage:null,at:snapshot.at};
  }
+ // Keep raw precision separate from the rounded USDT displayed in number inputs.
+ function createUsdtDisplay(){
+  const rawValues=new WeakMap();
+  function read(field){
+   if(field.validity?.badInput)return NaN;
+   const text=field.value.trim();
+   if(text==='')return null;
+   const saved=rawValues.get(field);
+   return saved&&saved.text===text?saved.value:Number(text);
+  }
+  function show(field,value){
+   if(!Number.isFinite(value))return;
+   field.value=String(Math.round(value));
+   rawValues.set(field,{text:field.value.trim(),value});
+  }
+  function forget(field){rawValues.delete(field);}
+  return {read,show,forget};
+ }
+ const formatUsdt=x=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0}):'—';
  const mainDoc=document,button=mainDoc.getElementById('avgCalcOpen'),template=mainDoc.getElementById('avgCalcTemplate'),style=mainDoc.getElementById('avgCalcStyle');
  if(!button||!template||!style)return;
  let active=null;
@@ -18658,21 +18716,31 @@ html.avgcalc-popup,html.avgcalc-popup body{margin:0;min-height:100%;background:#
   const el=id=>root.querySelector('#'+id),side=el('avgCalcSide'),leverage=el('avgCalcLeverage'),basePrice=el('avgCalcEntry'),baseNotional=el('avgCalcNotional'),legsHost=el('avgCalcLegs'),accountNote=el('avgCalcAccountNote'),error=el('avgCalcError');
   const rows=[];let importedSide=null;
   const configured=Number(mainDoc.getElementById('lev')?.value);if(validLev(configured))leverage.value=String(configured);
-  const num=input=>input.validity?.badInput?NaN:input.value.trim()===''?null:Number(input.value);
-  const fmt=x=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT':'—';
+  const usdt=createUsdtDisplay(),num=usdt.read;
+  function bindUsdt(field,enabled=()=>true){
+   const clear=()=>usdt.forget(field);
+   field.addEventListener('input',clear);
+   field.addEventListener('change',()=>{const value=num(field);if(enabled()&&Number.isFinite(value))usdt.show(field,value);});
+  }
+  bindUsdt(basePrice);bindUsdt(baseNotional);
+  function setOutput(id,value,fallback='—'){
+   const output=el(id),finite=Number.isFinite(value);
+   output.querySelector('.avgcalc-number').textContent=finite?formatUsdt(value):fallback;
+   output.querySelector('.avgcalc-unit').hidden=!finite;
+  }
   const input=(label,placeholder)=>{
    const wrap=doc.createElement('label'),field=doc.createElement('input');
-   field.type='number';field.min='0';field.step='any';field.inputMode='decimal';field.placeholder=placeholder||'';wrap.append(doc.createTextNode(label),field);
+   field.type='number';field.min='0';field.step='1';field.inputMode='numeric';field.placeholder=placeholder||'';wrap.append(doc.createTextNode(label),field);
    return {wrap,field};
   };
   const btn=(label,action)=>{const b=doc.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b};
   function clearImported(){
-   if(importedSide){basePrice.value='';baseNotional.value='';importedSide=null;}
+   if(importedSide){usdt.forget(basePrice);usdt.forget(baseNotional);basePrice.value='';baseNotional.value='';importedSide=null;}
   }
   function loadPosition(showError=true){
    const p=accountAveragePosition(snapshot(),side.value,Date.now());
    if(p.error){if(importedSide){clearImported();render();}if(showError)accountNote.textContent=p.error;return false;}
-   basePrice.value=String(p.price);baseNotional.value=String(Number(p.notional.toPrecision(15)));importedSide=side.value;
+   usdt.show(basePrice,p.price);usdt.show(baseNotional,p.notional);importedSide=side.value;
    if(p.leverage!==null)leverage.value=String(p.leverage);
    accountNote.textContent=(side.value==='LONG'?'롱':'숏')+' 실제 포지션 · '+new Date(p.at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'})+' 조회 기준';
    render();return true;
@@ -18693,21 +18761,22 @@ html.avgcalc-popup,html.avgcalc-popup body{margin:0;min-height:100%;background:#
    for(const [v,label] of [['notional','진입 USDT'],['margin','증거금 USDT'],['qty','BTC 수량']]){
     const opt=doc.createElement('option');opt.value=v;opt.textContent=label;unit.append(opt);
    }
-   unit.style.width='auto';unit.style.margin='0';unit.style.fontSize='11px';unit.style.minHeight='26px';unit.style.padding='3px';
+   unit.className='avgcalc-unit-select';bindUsdt(price.field);bindUsdt(amount.field,()=>unit.value!=='qty');
    const item={row,title,price:price.field,amount:amount.field,unit};
-   actions.append(unit,btn('현재가',()=>{const p=marketPrice();if(!positive(p)){error.textContent='최신 BTCUSDT 시세가 없습니다. 진입가를 직접 입력하세요.';return;}price.field.value=String(p);render();}),btn('삭제',()=>{const i=rows.indexOf(item);if(i>=0)rows.splice(i,1);row.remove();syncRows();render();}));
+   actions.append(unit,btn('현재가',()=>{const p=marketPrice();if(!positive(p)){error.textContent='최신 BTCUSDT 시세가 없습니다. 진입가를 직접 입력하세요.';return;}usdt.show(price.field,p);render();}),btn('삭제',()=>{const i=rows.indexOf(item);if(i>=0)rows.splice(i,1);row.remove();syncRows();render();}));
    top.append(title,actions);grid.append(price.wrap,amount.wrap);row.append(top,grid);
    unit.addEventListener('change',()=>{
-    amount.field.value='';amount.wrap.firstChild.nodeValue=unit.value==='qty'?'추가 수량 (BTC)':unit.value==='margin'?'추가 증거금 (USDT)':'추가 진입금액 (USDT)';
+    usdt.forget(amount.field);amount.field.value='';amount.field.step=unit.value==='qty'?'any':'1';amount.field.inputMode=unit.value==='qty'?'decimal':'numeric';amount.wrap.firstChild.nodeValue=unit.value==='qty'?'추가 수량 (BTC)':unit.value==='margin'?'추가 증거금 (USDT)':'추가 진입금액 (USDT)';
     amount.field.placeholder=unit.value==='qty'?'0.01':unit.value==='margin'?'증거금':'명목금액';render();
    });
    legsHost.append(row);rows.push(item);syncRows();render();
   }
   function render(){
    const result=calculateAverageEntry({basePrice:num(basePrice),baseNotional:num(baseNotional),legs:rows.map(r=>({price:num(r.price),amount:num(r.amount),unit:r.unit.value})),side:side.value,leverage:num(leverage),mmr:num(el('avgCalcMmr')),deduct:num(el('avgCalcDeduct'))});
-   el('avgCalcAverage').textContent=fmt(result.average);
-   el('avgCalcLiquidation').textContent=result.liquidationNone?'양수 청산가 없음':fmt(result.liquidation);
-   el('avgCalcTotalNotional').textContent=fmt(result.notional);
+   root.dataset.side=side.value;
+   setOutput('avgCalcAverage',result.average);
+   setOutput('avgCalcLiquidation',result.liquidation,result.liquidationNone?'양수 청산가 없음':'—');
+   setOutput('avgCalcTotalNotional',result.notional);
    error.textContent=result.errors.join('\n');
   }
   function markManual(){importedSide=null;accountNote.textContent='직접 입력한 가상 포지션';}
@@ -18716,7 +18785,7 @@ html.avgcalc-popup,html.avgcalc-popup body{margin:0;min-height:100%;background:#
   el('avgCalcLoad').onclick=()=>loadPosition();
   el('avgCalcAdd').onclick=addLeg;
   el('avgCalcReset').onclick=()=>{
-   importedSide=null;basePrice.value='';baseNotional.value='';accountNote.textContent='기존 포지션이 없으면 비워두세요.';
+   importedSide=null;usdt.forget(basePrice);usdt.forget(baseNotional);basePrice.value='';baseNotional.value='';accountNote.textContent='기존 포지션이 없으면 비워두세요.';
    for(const r of rows)r.row.remove();rows.length=0;addLeg();render();
   };
   el('avgCalcClose').onclick=close;
@@ -18749,7 +18818,7 @@ html.avgcalc-popup,html.avgcalc-popup body{margin:0;min-height:100%;background:#
   if(active){if(active.kind==='popup'&&!active.win.closed){active.win.focus();return;}if(active.kind==='float'&&active.root.isConnected){active.root.querySelector('input')?.focus();return;}active=null;}
   let win=null;
   try{
-   win=window.open('about:blank','hanineAvgCalc','popup=yes,resizable=yes,scrollbars=yes,width=440,height=620');
+   win=window.open('about:blank','hanineAvgCalc','popup=yes,resizable=yes,scrollbars=yes,width=470,height=720');
    if(!win||win.closed)throw Error('popup blocked');
    const doc=win.document;doc.open();doc.write('<!doctype html><html lang="ko" class="avgcalc-popup"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>한이네 · 평단가 계산기</title></head><body></body></html>');doc.close();
    doc.head.append(doc.importNode(style,true));
