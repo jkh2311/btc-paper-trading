@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261217-quad-mini-forecast-fix-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261217-quad-native-timeframe-v2"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -19191,14 +19191,18 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  const splitCss=document.createElement('style');splitCss.textContent=`#chartSplitButtons{position:absolute!important;right:0!important;bottom:28px!important;display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:4px;white-space:nowrap;pointer-events:auto!important} #chartSplitButtons>button{position:static!important;inset:auto!important;transform:none!important;margin:0!important;width:auto!important;min-width:94px!important;min-height:27px!important;padding:3px 8px!important;font-size:13px!important;white-space:nowrap!important;flex:0 0 auto!important} #dualChartAxis .chart-time-tick{position:absolute;top:4px;transform:translateX(-50%);white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;font-size:10px}`;document.head.append(splitCss);
  let popup=null,refresh=0;
  const miniHistory=new Map();let miniGeneration=0;
- function miniReference(snapshot){
+ // Seed the new reference with genuine, same-market candles already in
+ // the selected mini chart. Fill the new browsing window in the background.
+ function miniReference(snapshot,seed=null){
  const tf=snapshot.forecast.tf,time=snapshot.selection.time,market=patternManualMarket(tf,time),anchor=candleOpenTime(tf,time),key=[market,tf,anchor].join(':');
- let rec=miniHistory.get(key);if(rec)return rec;
- rec={bars:null,error:false};miniHistory.set(key,rec);while(miniHistory.size>12)miniHistory.delete(miniHistory.keys().next().value);const generation=miniGeneration;
- const cached=patternManualCache.get(key);if(cached?.bars?.length){rec.bars=cached.bars;return rec;}
+ const seeded=seed?.tf===tf&&seed.market===market&&Array.isArray(seed.bars)?seed.bars.filter(b=>b.t>=nextCandleTime(tf,anchor,-500)&&b.t<nextCandleTime(tf,anchor,181)):null;
+ let rec=miniHistory.get(key);
+ if(rec){if(seeded?.length)rec.bars=mergeDailyCandles(rec.bars,seeded);return rec;}
+ rec={bars:seeded?.length?seeded:null,error:false};miniHistory.set(key,rec);while(miniHistory.size>12)miniHistory.delete(miniHistory.keys().next().value);const generation=miniGeneration;
+ const cached=patternManualCache.get(key);if(cached?.bars?.length){rec.bars=mergeDailyCandles(rec.bars,cached.bars);return rec;}
  const native=historySourceTf(tf),start=Math.max(market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START,nextCandleTime(tf,anchor,-500)),end=Math.min(Date.now(),nextCandleTime(tf,anchor,181)-1);
  if(demo||Date.now()<patternManualRetry){rec.error=true;return rec;}
- void (async()=>{try{let rows=[];for(let cursor=start;cursor<=end&&generation===miniGeneration;){const part=await fetchPatternManualCandles(market,native,cursor,end);if(generation!==miniGeneration||!part.length)break;rows=rows.concat(part);const next=nextCandleTime(native,part.at(-1).t,1);if(next<=cursor)break;cursor=next;}rec.bars=aggregateChartSource(tf,rows);}catch(_){rec.error=true;}})();return rec;
+ void (async()=>{try{let rows=[];for(let cursor=start;cursor<=end&&generation===miniGeneration;){const part=await fetchPatternManualCandles(market,native,cursor,end);if(generation!==miniGeneration||!part.length)break;rows=rows.concat(part);const next=nextCandleTime(native,part.at(-1).t,1);if(next<=cursor)break;cursor=next;}if(generation===miniGeneration)rec.bars=mergeDailyCandles(rec.bars,aggregateChartSource(tf,rows));}catch(_){rec.error=true;}})();return rec;
  }
  function createPane(win,root,initialTf,index){
  const storageKey='hanine.quad.pane.v1.'+index;
@@ -19221,8 +19225,11 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  function layoutMini(){panel.classList.toggle('quad-mini-expanded',miniExpanded&&!mini.hidden);miniExpand.textContent=miniExpanded?'축소':'확대';}
  miniExpand.onclick=()=>{miniExpanded=!miniExpanded;layoutMini();paint();savePane();};
  miniTitle.style.paddingRight='130px';miniCanvas.style.touchAction='none';
- let miniKey='',miniTf='',miniCenter=null,miniCount=61,miniOffset=0,miniHover=null,miniDrag=null,miniPick=null,miniGeom=null;
- miniSelect.onchange=()=>{miniTf=miniSelect.value;miniOffset=0;miniPick=null;miniPickSource=null;miniHover=null;if(!miniSaving)miniMessage='';paintMini();};
+ let miniKey='',miniTf='',miniTfManual=false,miniCenter=null,miniCount=61,miniOffset=0,miniHover=null,miniDrag=null,miniPick=null,miniGeom=null;
+ miniSelect.onchange=()=>{
+  if(miniSaving){miniSelect.value=miniTf;return;}
+  miniTf=miniSelect.value;miniTfManual=miniTf!==select.value;miniOffset=0;miniPick=null;miniPickSource=null;miniHover=null;miniMessage='';paintMini();savePane();
+ };
  miniCanvas.addEventListener('wheel',e=>{e.preventDefault();miniCount=Math.max(12,Math.min(300,Math.round(miniCount*(e.deltaY>0?1.2:.83))));paintMini();},{passive:false});
  miniCanvas.onpointerdown=e=>{if(e.button!==0)return;miniDrag={x:e.clientX,y:e.clientY,offset:miniOffset,zoom:miniZoom,pan:miniPan,rmiAxis:!!miniGeom&&e.offsetX>=miniGeom.pw&&e.offsetY>=miniGeom.ph,rmiZoom:miniRmiZoom,axis:!!miniGeom&&e.offsetX>=miniGeom.pw,span:miniGeom?.span||0,ph:miniGeom?.ph||1};miniCanvas.setPointerCapture(e.pointerId);};
  miniCanvas.onpointermove=e=>{const r=miniCanvas.getBoundingClientRect();miniHover={x:e.clientX-r.left,y:e.clientY-r.top};if(miniDrag&&miniGeom){if(miniDrag.rmiAxis)miniRmiZoom=Math.max(.35,Math.min(8,miniDrag.rmiZoom*Math.exp((miniDrag.y-e.clientY)/100)));else if(miniDrag.axis)miniZoom=Math.max(.15,Math.min(20,miniDrag.zoom*Math.exp((miniDrag.y-e.clientY)/100)));else {miniOffset=Math.max(-150,Math.min(150,miniDrag.offset-Math.round((e.clientX-miniDrag.x)/miniGeom.step)));miniPan=miniDrag.pan+(e.clientY-miniDrag.y)*miniDrag.span/Math.max(1,miniDrag.ph);}}paintMini();};
@@ -19235,7 +19242,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   const x=e.clientX-miniCanvas.getBoundingClientRect().left;
   if(x<0||x>=miniGeom.pw)return;
   miniPick=miniGeom.rows[Math.max(0,Math.min(miniGeom.rows.length-1,Math.floor((x-6)/miniGeom.step)))]?.t;
-  miniPickSource={tf:miniTf,bars:miniGeom.source};miniMessage='';paintMini();
+  miniPickSource={tf:miniTf,market:miniGeom.market,bars:miniGeom.source};miniMessage='';paintMini();
  };
  // A native confirm on the opener can wait invisibly behind this popup.
  // Keep confirmation inside the pane and never block the opener/render loop.
@@ -19260,7 +19267,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  // Use the already displayed candles when they cover the needed warm-up and
  // forecast range. Otherwise load only the bounded reference request.
  function cachedMiniRange(source,tf,market,anchor,start,last){
-  if(source?.tf!==tf||!Array.isArray(source.bars))return null;
+  if(source?.tf!==tf||source.market!==market||!Array.isArray(source.bars))return null;
   const bars=source.bars.filter(b=>b.t>=start&&b.t<=last);
   const i=bars.findIndex(b=>b.t===anchor);
   if(i<0||bars[i+1]?.t!==nextCandleTime(tf,anchor,1)||bars.at(-1)?.t!==last)return null;
@@ -19277,7 +19284,10 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    miniStatus('예측 변경 중…');
    const n=selected.has(index+1)?index+1:[...selected][0],old=readForecastSlot(n),time=miniPick,source=miniPickSource;
    if(!old?.snapshot)throw Error('저장된 예측을 먼저 선택하세요');
-   const tf=old.snapshot.forecast.tf,revision=JSON.stringify(readForecastSlotRevision(n));
+   // Calculate and store the native timeframe of THIS pane, not the old
+   // slot's interval. This gives the main chart an immediately usable forecast.
+   const tf=select.value,pickedTf=miniTf,revision=JSON.stringify(readForecastSlotRevision(n));
+   if(!Object.hasOwn(SIMILAR_PATTERN_LABELS,tf))throw Error('지원하지 않는 시간봉');
    const market=patternManualMarket(tf,time),anchor=candleOpenTime(tf,time),native=historySourceTf(tf);
    const horizon=old.snapshot.selection.forecastBars,start=Math.max(market==='spot'?MANUAL_SPOT_START:FUTURES_DAILY_START,nextCandleTime(tf,anchor,-500)),end=Math.min(candleOpenTime(tf,Date.now())-1,nextCandleTime(tf,anchor,horizon+1)-1);
    const last=candleOpenTime(tf,end);
@@ -19310,12 +19320,19 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    if(win.closed)return;
    // Another pane may have saved the same slot while confirmation was open.
    if(JSON.stringify(readForecastSlotRevision(n))!==revision)throw Error('다른 창에서 변경됨 · 다시 선택하세요');
-   if(!selected.has(n))throw Error('예측 선택 변경됨 · 다시 선택하세요');
+   if(!selected.has(n)||select.value!==tf||miniTf!==pickedTf)throw Error('차트 또는 예측 선택 변경됨 · 다시 선택하세요');
    if(!applyForecastSlot(n,{version:1,snapshot,enabled:old.enabled}))throw Error('예측 저장 실패');
-   miniCenter=time;miniOffset=0;miniPick=null;miniPickSource=null;miniStatus('변경 완료');
-   // The comparison window refresh must not hold up the quad pane.
+   // The saved reference changes, but the user's mini interval and zoom do not.
+   // Reuse the selected mini candles immediately and backfill any extra range.
+   const miniMarket=patternManualMarket(pickedTf,time);
+   let seedBars=source?.tf===pickedTf&&source.market===miniMarket?source.bars:null;
+   if(tf===pickedTf&&market===miniMarket)seedBars=mergeDailyCandles(seedBars,history);
+   miniReference({...snapshot,forecast:{...snapshot.forecast,tf:pickedTf}}, {tf:pickedTf,market:miniMarket,bars:seedBars});
+   miniKey=n+':'+time+':'+tf;miniCenter=time;miniOffset=0;miniPick=null;miniPickSource=null;miniHover=null;restoreMini=false;
+   miniStatus('변경 완료');
+   // Repaint the quad pane in finally before refreshing any comparison window.
    if(patternComparison?.forecastEditSlot===n&&!$('patternCompare')?.hidden){
-    patternComparison.forecastLock=null;void recallPatternForecastSlot(n).catch(err=>console.warn('비교창 갱신 실패',err));
+    window.setTimeout(()=>{if(patternComparison?.forecastEditSlot===n&&!$('patternCompare')?.hidden){patternComparison.forecastLock=null;void recallPatternForecastSlot(n).catch(err=>console.warn('비교창 갱신 실패',err));}},0);
    }
   }catch(e){miniStatus('변경 실패 · '+String(e?.message||e));}
   finally{miniSaving=false;if(!win.closed)paint();}
@@ -19324,7 +19341,24 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  function paintMini(){
  const n=selected.has(index+1)?index+1:[...selected][0],snap=n?readForecastSlot(n)?.snapshot:null;mini.hidden=!snap||miniClosed;miniOpen.hidden=!miniClosed;layoutMini();if(!snap||miniClosed)return;
  const key=n+':'+snap.selection.time+':'+snap.forecast.tf;
- if(key!==miniKey){miniKey=key;miniTf=snap.forecast.tf;miniCenter=snap.selection.time;miniOffset=0;miniPick=null;if(restoreMini&&prefs.miniKey===key){if([...miniSelect.options].some(o=>o.value===prefs.miniTf))miniTf=prefs.miniTf;miniCenter=num('miniCenter',miniCenter,1,Date.now());miniCount=num('miniCount',61,12,300);miniOffset=num('miniOffset',0,-150,150);}restoreMini=false;miniSelect.value=miniTf;}
+ // Older pane prefs inherited the slot's original interval, even when the
+ // main chart was already changed to 5m. Migrate that inherited value only.
+ if(!miniTf){
+  const valid=[...miniSelect.options].some(o=>o.value===prefs.miniTf);
+  miniTfManual=valid&&prefs.miniTf!==select.value&&(prefs.miniTfManual===true||(prefs.miniTfManual===undefined&&prefs.miniTf!==snap.forecast.tf&&prefs.miniKey===key));
+  miniTf=miniTfManual?prefs.miniTf:select.value;
+ }
+ if(!miniTfManual&&miniTf!==select.value){miniTf=select.value;miniOffset=0;miniPick=null;miniPickSource=null;miniHover=null;}
+ if(key!==miniKey){
+  miniKey=key;miniCenter=snap.selection.time;miniOffset=0;miniPick=null;miniPickSource=null;miniHover=null;
+  if(restoreMini&&prefs.miniKey===key){
+   miniCount=num('miniCount',61,12,300);
+   if(prefs.miniTf===miniTf){miniCenter=num('miniCenter',miniCenter,1,Date.now());miniOffset=num('miniOffset',0,-150,150);}
+  }
+  restoreMini=false;
+  if(!miniSaving)miniMessage='';
+ }
+ miniSelect.value=miniTf;
  const tf=miniTf,time=miniCenter,rec=miniReference({...snap,forecast:{...snap.forecast,tf},selection:{...snap.selection,time}}),stamp=new Date(time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
  miniTitle.textContent=miniMessage||forecastSlotName(n)+' 과거 · '+stamp;
  const w=miniCanvas.clientWidth,h=miniCanvas.clientHeight;if(!w||!h)return;const d=Math.min(2,win.devicePixelRatio||1),bw=Math.round(w*d),bh=Math.round(h*d);if(miniCanvas.width!==bw)miniCanvas.width=bw;if(miniCanvas.height!==bh)miniCanvas.height=bh;const c=miniCanvas.getContext('2d');c.setTransform(d,0,0,d,0,0);c.fillStyle='#0b1420';c.fillRect(0,0,w,h);
@@ -19341,7 +19375,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  const line=(arr,color,map=Y)=>{c.strokeStyle=color;c.lineWidth=.8;c.beginPath();let started=false;arr.forEach((v,i)=>{if(!Number.isFinite(v)){started=false;return;}if(started)c.lineTo(X(i),map(v));else{c.moveTo(X(i),map(v));started=true;}});c.stroke();};
  if(data){c.save();c.beginPath();c.rect(0,0,pw,ph);c.clip();data.ma.forEach((v,i)=>line(v,MA_FORECAST_PERIODS.find(m=>m[0]===data.maPeriods[i])?.[1]||'#aaa'));for(const k of ['upper','mid','lower'])line(data.bb.map(b=>b?.[k]),'#63b6a8');c.restore();c.save();c.beginPath();c.rect(0,ph,pw,h-ph);c.clip();line(data.rmi,'#ed6577',v=>(ph+h)/2+(50-v)/100*(h-ph-4)*miniRmiZoom);c.restore();c.fillStyle='#aab8cd';c.font='9px sans-serif';c.fillText('RMI',2,ph+9);}
 
- miniGeom={rows,step,pw,span,ph,source:rec.bars};c.save();c.beginPath();c.rect(0,0,pw,ph);c.clip();
+ miniGeom={rows,step,pw,span,ph,source:rec.bars,market:patternManualMarket(tf,time)};c.save();c.beginPath();c.rect(0,0,pw,ph);c.clip();
  rows.forEach((v,i)=>{const x=6+(i+.5)*step;c.strokeStyle=c.fillStyle=v.c>=v.o?'#35cba1':'#ed6577';c.beginPath();c.moveTo(x,Y(v.h));c.lineTo(x,Y(v.l));c.stroke();c.fillRect(x-step*.32,Math.min(Y(v.o),Y(v.c)),Math.max(1,step*.64),Math.max(1,Math.abs(Y(v.o)-Y(v.c))));if(v.t===candleOpenTime(tf,time)||v.t===miniPick){c.strokeStyle='#ffd780';c.setLineDash([3,3]);c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();c.setLineDash([]);}});
  c.restore();
  if(data){for(const mark of patternCompareSignalEvents(rec.bars,tf,first,last)){const v=rec.bars[mark.i],up=mark.side==='LONG',x=X(mark.i-first),y=Math.max(8,Math.min(ph-3,Y(up?v.l:v.h)+(up?8:-4)));c.fillStyle=up?'#56e9a4':'#ff829a';c.font='bold 8px sans-serif';c.fillText(up?'▲L':'▼S',x-4,y);}}
@@ -19364,7 +19398,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  function savePane(){
   const a=rows(),g=cv.dualGeometry;
   const viewTime=restoreTime??(offset>0&&g&&a.length?a[Math.max(0,Math.min(a.length-1,Math.floor(g.first)))]?.t:null);
-  const value=JSON.stringify({tf:select.value,count,offset,zoom,pan,indicatorHeight,ratio,rz,dz,volumeFraction,selected:[...selected],measurement,miniKey,miniTf,miniCenter,miniCount,miniOffset,miniExpanded,miniZoom,miniPan,miniRmiZoom,miniClosed,viewTime});
+  const value=JSON.stringify({tf:select.value,count,offset,zoom,pan,indicatorHeight,ratio,rz,dz,volumeFraction,selected:[...selected],measurement,miniKey,miniTf,miniTfManual,miniCenter,miniCount,miniOffset,miniExpanded,miniZoom,miniPan,miniRmiZoom,miniClosed,viewTime});
   if(value!==lastSaved){try{localStorage.setItem(storageKey,value);lastSaved=value;}catch(_){}}
  }
  win.addEventListener('pagehide',savePane);
