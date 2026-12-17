@@ -2222,7 +2222,7 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
 <div id="indicatorPatternMatches" style="display:grid;gap:6px;margin-top:7px"></div>
 </div></div></div></div></div><div id="focusRmiDivider" role="separator" aria-label="거래량과 RMI 사이 높이 조절" aria-orientation="horizontal" tabindex="0"></div><div class="indicator-label"><span id="rmiSignalReadyLabel" style="color:#ffc857;font-weight:700;margin-left:6px" hidden>🟡 LONG 신호준비</span></div><canvas id="rmiChart" style="height:130px"></canvas><div id="disparityStageInspector" hidden style="position:absolute;z-index:9;display:none;left:7px;align-items:center;gap:5px;max-width:calc(100% - 98px);font-size:10px;pointer-events:auto"><span id="disparityStageInspectorText" style="background:#091729ec;border:1px solid #6787a2;border-radius:5px;padding:4px 5px;color:#dce8f6;white-space:nowrap"></span><button id="disparityStageSave" type="button" style="font-size:10px;min-width:35px;padding:3px 6px;background:#173c38;color:#8df3ba;border:1px solid #408876;border-radius:5px">저장</button><button id="disparityStageDelete" type="button" hidden style="font-size:10px;min-width:35px;padding:3px 6px;background:#43212d;color:#ff9eb3;border:1px solid #ad5c72;border-radius:5px">삭제</button></div></div></div>
  <div id="candleTime" class="muted candle-info"></div>
- <div class="chart-tools"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="latest">최신 차트</button><button id="expandChartBtn" type="button" aria-label="차트 크게 보기">⛶ 확대</button><button id="positionCalcOpen" type="button" aria-haspopup="dialog" aria-controls="positionCalcDialog">계산기</button><button id="avgCalcOpen" type="button" aria-haspopup="dialog" aria-controls="avgCalcDialog" aria-label="평단가 계산기">평단가<span class="avgcalc-button-suffix"> 계산기</span></button><button id="fxCalcOpen" type="button" aria-haspopup="dialog" aria-controls="fxCalcDialog">환율계산기</button></div>
+ <div class="chart-tools"><button id="zoomIn">＋</button><button id="zoomOut">－</button><button id="latest">최신 차트</button><button id="expandChartBtn" type="button" aria-label="차트 크게 보기">⛶ 확대</button><button id="positionCalcOpen" type="button" aria-haspopup="dialog" aria-controls="positionCalcDialog">계산기</button><button id="avgCalcOpen" type="button" aria-haspopup="dialog" aria-label="평단가 계산기">평단가<span class="avgcalc-button-suffix"> 계산기</span></button><button id="fxCalcOpen" type="button" aria-haspopup="dialog" aria-controls="fxCalcDialog">환율계산기</button></div>
  <section id="dualChartPanel" hidden style="margin:6px 0;border:1px solid #45627e;border-radius:8px;background:#080f19">
  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px"><strong>오른쪽 실시간 차트</strong><select id="dualChartTf" aria-label="오른쪽 차트 시간봉"></select><button id="dualChartLatest" type="button">최신</button><span id="dualChartSlots" style="display:flex;flex-wrap:wrap;gap:8px"></span><span id="dualChartStatus" class="muted"></span></div>
  <canvas id="dualChartCanvas" style="display:block;width:100%;touch-action:none"></canvas><div id="dualChartAxis" style="position:relative;height:22px;overflow:hidden"></div><canvas id="dualRmiCanvas" style="display:block;width:100%;min-height:52px"></canvas></section>
@@ -15836,7 +15836,7 @@ function showAppUpdateNotice(){
  const b=document.createElement('button');b.id='hanineAppUpdateNotice';b.type='button';b.textContent='새 버전 · 직접 업데이트';
  b.style.cssText='position:fixed;right:12px;top:12px;z-index:2147483000;background:#17334c;border:1px solid #7faed3;color:#dbeeff;padding:8px 12px;border-radius:7px;font-size:12px';
  b.onclick=async()=>{
-  if(patternComparison&&!$('patternCompare')?.hidden||chartOrderDraftOpen()||$('entrySheet')?.style.display!=='none'||$('positionCalcDialog')?.open||$('avgCalcDialog')?.open||$('fxCalcDialog')?.open){alert('비교창과 주문 확인창을 닫은 뒤 업데이트하세요.');return;}
+  if(patternComparison&&!$('patternCompare')?.hidden||chartOrderDraftOpen()||$('entrySheet')?.style.display!=='none'||$('positionCalcDialog')?.open||window.hanineAverageCalcOpen?.()||$('fxCalcDialog')?.open){alert('비교창과 주문 확인창을 닫은 뒤 업데이트하세요.');return;}
   if(!confirm('현재 화면을 저장하고 새 버전으로 새로고침할까요?'))return;
   if(!await forecastSlotsSafeForReload()){alert('미래예측 저장 확인 실패 · 백업 파일 저장 후 다시 시도하세요.');return;}
   saveLastVisibleScreen(true);savePaperState();
@@ -18528,88 +18528,113 @@ resumeState();renderState();
 })();
 </script>
 
-<style>
+<style id="avgCalcStyle">
 #avgCalcOpen{white-space:nowrap;touch-action:manipulation;width:auto!important;min-width:0!important;padding-inline:6px!important}
 #hanine-windows .pc-chart-actions>#avgCalcOpen{flex:0 0 auto!important;width:auto!important;min-width:72px!important;height:32px;padding:0 9px!important;font-size:12px!important}
 @media(max-width:520px){html:not(#hanine-windows) #avgCalcOpen .avgcalc-button-suffix{display:none}}
-#avgCalcDialog{color-scheme:dark;box-sizing:border-box;width:min(540px,calc(100% - 24px));max-width:540px;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));margin:auto;padding:16px;border:1px solid #597591;border-radius:14px;background:#14243a;color:#e6efff;overflow:auto;overscroll-behavior:contain;box-shadow:0 15px 65px #0009}
-#avgCalcDialog::backdrop{background:#030913c9}
+html.avgcalc-popup,html.avgcalc-popup body{margin:0;min-height:100%;background:#0c192a;color-scheme:dark}
+#avgCalcDialog{color-scheme:dark;box-sizing:border-box;width:100%;padding:12px;background:#14243a;color:#e6efff;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+#avgCalcDialog.avgcalc-float{position:fixed;z-index:2147483000;left:12px;top:12px;width:min(440px,calc(100vw - 16px));max-height:calc(100dvh - 16px);border:1px solid #597591;border-radius:10px;overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 45px #0009}
 #avgCalcDialog [hidden]{display:none!important}
-#avgCalcDialog .avgcalc-head,#avgCalcDialog .avgcalc-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#avgCalcDialog .avgcalc-head{margin-bottom:14px}
-#avgCalcDialog .avgcalc-head strong{font-size:17px}
-#avgCalcDialog .avgcalc-section-head{margin:12px 0 8px}
+#avgCalcDialog .avgcalc-head,#avgCalcDialog .avgcalc-section-head{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+#avgCalcDialog .avgcalc-head{padding:4px 0 9px;border-bottom:1px solid #385069;margin:0 0 10px}
+#avgCalcDialog.avgcalc-float .avgcalc-head{cursor:move;touch-action:none;user-select:none}
+#avgCalcDialog .avgcalc-head strong{font-size:15px}
+#avgCalcDialog .avgcalc-section-head{margin:9px 0 6px}
 #avgCalcDialog .avgcalc-section-head strong{font-size:12px;color:#c9daed}
-#avgCalcDialog .avgcalc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 10px}
-#avgCalcDialog label{display:block;min-width:0;color:#b8c9dd;font-size:12px;margin:0}
-#avgCalcDialog input,#avgCalcDialog select{display:block;width:100%;min-width:0;box-sizing:border-box;margin:4px 0 0;padding:8px 7px;font-size:16px;background:#203952;color:#f0f5fc;border:1px solid #57728e;border-radius:7px}
-#avgCalcDialog button{min-height:31px;width:auto;margin:0;padding:5px 10px;background:#294863;border:1px solid #6284a3;color:#eff6ff;border-radius:7px;font-size:12px;touch-action:manipulation}
+#avgCalcDialog .avgcalc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 9px}
+#avgCalcDialog label{display:block;min-width:0;color:#b8c9dd;font-size:11px;margin:0}
+#avgCalcDialog input,#avgCalcDialog select{display:block;width:100%;min-width:0;box-sizing:border-box;margin:3px 0 0;padding:6px 7px;min-height:31px;font:14px system-ui,sans-serif;background:#203952;color:#f0f5fc;border:1px solid #57728e;border-radius:6px}
+#avgCalcDialog button{min-height:26px;width:auto;margin:0;padding:4px 8px;background:#294863;border:1px solid #6284a3;color:#eff6ff;border-radius:6px;font:11px system-ui,sans-serif;touch-action:manipulation;cursor:pointer}
 #avgCalcDialog button:disabled{opacity:.45;cursor:default}
-#avgCalcDialog .avgcalc-base,#avgCalcDialog .avgcalc-leg{border:1px solid #385069;border-radius:9px;background:#102036;min-width:0;padding:10px;margin:0 0 9px}
-#avgCalcDialog .avgcalc-leg .avgcalc-section-head{margin:0 0 8px}
-#avgCalcDialog .avgcalc-leg .avgcalc-actions{display:flex;gap:5px;align-items:center}
-#avgCalcDialog .avgcalc-note,#avgCalcDialog .avgcalc-leg-result{font-size:11px;line-height:1.5;color:#a9bdd4;margin:7px 0 0}
-#avgCalcDialog .avgcalc-leg-result{color:#8ed6c1;font-variant-numeric:tabular-nums}
-#avgCalcDialog .avgcalc-result{background:#0b1929;border:1px solid #30485e;border-radius:9px;padding:10px;min-width:0}
-#avgCalcDialog .avgcalc-result span{display:block;font-size:11px;color:#adc2da}
-#avgCalcDialog output{display:block;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin:5px 0 0}
-#avgCalcDialog .avgcalc-main{grid-column:1/-1;border-color:#398b81;background:#102d35}
-#avgCalcDialog .avgcalc-main output{color:#70e4c2;font-size:25px}
-#avgCalcDialog #avgCalcError{font-size:12px;line-height:1.5;color:#ffd180;margin:8px 0;white-space:pre-line}
+#avgCalcDialog .avgcalc-base,#avgCalcDialog .avgcalc-leg{box-sizing:border-box;border:1px solid #385069;border-radius:7px;background:#102036;min-width:0;padding:8px;margin:0 0 7px}
+#avgCalcDialog .avgcalc-leg .avgcalc-section-head{margin:0 0 6px}
+#avgCalcDialog .avgcalc-actions{display:flex;align-items:center;gap:4px}
+#avgCalcDialog .avgcalc-note{font-size:11px;line-height:1.5;color:#a9bdd4;margin:6px 0 0}
+#avgCalcDialog .avgcalc-results{display:grid;grid-template-columns:1fr;gap:5px;margin-top:10px}
+#avgCalcDialog .avgcalc-result{display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:#0b1929;border:1px solid #30485e;border-radius:6px;padding:8px;min-width:0}
+#avgCalcDialog .avgcalc-result span{flex:0 0 auto;font-size:12px;color:#adc2da}
+#avgCalcDialog output{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right}
+#avgCalcDialog .avgcalc-main{border-color:#398b81;background:#102d35}
+#avgCalcDialog .avgcalc-main output{color:#70e4c2;font-size:20px}
+#avgCalcDialog .avgcalc-liq output{color:#f6bf91}
+#avgCalcDialog #avgCalcError{font-size:11px;line-height:1.5;color:#ffd180;white-space:pre-line;margin:6px 0 0}
 #avgCalcDialog #avgCalcError:empty{display:none}
-@media(max-width:420px){#avgCalcDialog{padding:12px}#avgCalcDialog .avgcalc-grid{gap:7px}#avgCalcDialog .avgcalc-base,#avgCalcDialog .avgcalc-leg{padding:8px}}
+#avgCalcDialog details{margin:8px 0;color:#b8c9dd;font-size:11px}
+#avgCalcDialog details summary{cursor:pointer}
+#avgCalcDialog details .avgcalc-grid{margin-top:7px}
 </style>
-<dialog id="avgCalcDialog" aria-labelledby="avgCalcTitle">
- <div class="avgcalc-head"><strong id="avgCalcTitle">BTCUSDT 선물 평단가 계산기</strong><button id="avgCalcClose" type="button">✕ 닫기</button></div>
- <div class="avgcalc-section-head"><strong>기존 포지션</strong><button id="avgCalcLoad" type="button">실제 포지션 불러오기</button></div>
- <div class="avgcalc-base">
-  <label>포지션 방향<select id="avgCalcSide"><option value="LONG">롱 (LONG)</option><option value="SHORT">숏 (SHORT)</option></select></label>
-  <div class="avgcalc-grid" style="margin-top:8px">
-   <label>기존 평단가 (USDT)<input id="avgCalcEntry" type="number" min="0" step="any" inputmode="decimal" placeholder="기존 진입가"></label>
-   <label>기존 수량 (BTC)<input id="avgCalcQty" type="number" min="0" step="any" inputmode="decimal" placeholder="보유 수량"></label>
+<template id="avgCalcTemplate">
+ <section id="avgCalcDialog" role="dialog" aria-modal="false" aria-labelledby="avgCalcTitle">
+  <div class="avgcalc-head"><strong id="avgCalcTitle">BTCUSDT 평단가 계산기</strong><div class="avgcalc-actions"><button id="avgCalcReset" type="button">초기화</button><button id="avgCalcClose" type="button">닫기</button></div></div>
+  <div class="avgcalc-grid">
+   <label>포지션 방향<select id="avgCalcSide"><option value="LONG">롱 (LONG)</option><option value="SHORT">숏 (SHORT)</option></select></label>
+   <label>레버리지 (배)<input id="avgCalcLeverage" type="number" min="1" max="125" step="1" inputmode="numeric" value="20"></label>
   </div>
-  <p id="avgCalcAccountNote" class="avgcalc-note" role="status">기존 포지션이 없다면 두 칸 모두 비워두세요.</p>
- </div>
- <div class="avgcalc-section-head"><strong>추가 진입 (같은 방향)</strong><button id="avgCalcAdd" type="button">＋ 진입 추가</button></div>
- <div id="avgCalcLegs"></div>
- <div class="avgcalc-grid" aria-live="polite">
-  <div class="avgcalc-result avgcalc-main"><span>추가 진입 후 예상 평단가</span><output id="avgCalcAverage">—</output></div>
-  <div class="avgcalc-result"><span>합산 수량 (BTC)</span><output id="avgCalcTotalQty">—</output></div>
-  <div class="avgcalc-result"><span>총 진입 명목금액 (USDT)</span><output id="avgCalcTotalNotional">—</output></div>
-  <div class="avgcalc-result"><span>추가 수량 (BTC)</span><output id="avgCalcAddedQty">—</output></div>
-  <div class="avgcalc-result"><span>기존 평단가 대비 변화</span><output id="avgCalcChange">—</output></div>
- </div>
- <p id="avgCalcError" role="status"></p>
- <div class="avgcalc-section-head"><p class="avgcalc-note" style="margin:0;flex:1">BTC 수량으로 가중평균합니다. 추가 증거금만 넣는 경우 평단가는 변하지 않습니다. 수수료·펀딩비·슬리피지는 제외하며 주문은 전송하지 않습니다.</p><button id="avgCalcReset" type="button">초기화</button></div>
-</dialog>
+  <div class="avgcalc-section-head"><strong>기존 포지션</strong><button id="avgCalcLoad" type="button">실제 포지션 불러오기</button></div>
+  <div class="avgcalc-base">
+   <div class="avgcalc-grid">
+    <label>기존 평단가 (USDT)<input id="avgCalcEntry" type="number" min="0" step="any" inputmode="decimal" placeholder="기존 진입가"></label>
+    <label>기존 진입금액 (USDT)<input id="avgCalcNotional" type="number" min="0" step="any" inputmode="decimal" placeholder="명목금액"></label>
+   </div>
+   <p id="avgCalcAccountNote" class="avgcalc-note" role="status">기존 포지션이 없으면 비워두세요.</p>
+  </div>
+  <div class="avgcalc-section-head"><strong>추가 진입</strong><button id="avgCalcAdd" type="button">＋ 추가</button></div>
+  <div id="avgCalcLegs"></div>
+  <div class="avgcalc-results" aria-live="polite">
+   <div class="avgcalc-result avgcalc-main"><span>평단가</span><output id="avgCalcAverage">—</output></div>
+   <div class="avgcalc-result avgcalc-liq"><span>예상 청산가</span><output id="avgCalcLiquidation">—</output></div>
+   <div class="avgcalc-result"><span>총 진입 USDT</span><output id="avgCalcTotalNotional">—</output></div>
+  </div>
+  <p id="avgCalcError" role="status"></p>
+  <details><summary>청산가 계산 설정 (격리)</summary>
+   <div class="avgcalc-grid">
+    <label>유지증거금률 (%)<input id="avgCalcMmr" type="number" min="0" max="50" step="any" value="0.4"></label>
+    <label>유지증거금 차감액 (USDT)<input id="avgCalcDeduct" type="number" min="0" step="any" value="0"></label>
+   </div>
+   <p class="avgcalc-note">0.4%·0 USDT는 예시입니다. 거래소의 실제 유지증거금 구간에 맞춰 수정하세요.</p>
+  </details>
+  <p class="avgcalc-note">진입 USDT는 레버리지 적용 후 명목금액입니다. 청산가는 격리·동일 레버리지·마크가격 기준 추정치이며 교차증거금, 추가 증거금, 수수료·펀딩비는 반영하지 않습니다.</p>
+ </section>
+</template>
 <script>
 (function(){
  'use strict';
- // Linear BTCUSDT futures: weighted entry price based on executed BTC
- // quantity. Leverage is used ONLY to convert hypothetical margin to
- // notional and quantity, never to multiply a price or an existing position.
  const positive=x=>Number.isFinite(x)&&x>0;
+ const validLev=x=>Number.isInteger(x)&&x>=1&&x<=125;
  function averageEntryLeg(price,amount,unit,leverage){
   if(price==null&&amount==null)return {empty:true};
-  if(!positive(price)||!positive(amount))return {error:'진입가와 수량·금액을 양수로 입력하세요.'};
-  if(!['qty','notional','margin'].includes(unit))return {error:'수량 단위를 선택하세요.'};
-  if(unit==='margin'&&(!Number.isInteger(leverage)||leverage<1||leverage>125))return {error:'레버리지는 1~125 정수로 입력하세요.'};
+  if(!positive(price)||!positive(amount))return {error:'진입가와 금액을 양수로 입력하세요.'};
+  if(!['qty','notional','margin'].includes(unit))return {error:'입력 단위를 선택하세요.'};
+  if(unit==='margin'&&!validLev(leverage))return {error:'증거금 입력에는 1~125배 정수 레버리지가 필요합니다.'};
   const notional=unit==='qty'?price*amount:unit==='margin'?amount*leverage:amount;
   const qty=unit==='qty'?amount:notional/price;
-  return positive(notional)&&positive(qty)?{qty,notional}:{error:'계산 가능한 범위를 초과했습니다.'};
+  return positive(notional)&&positive(qty)?{qty,notional}:{error:'계산 범위를 초과했습니다.'};
  }
- function calculateAverageEntry(basePrice,baseQty,legs){
-  const base=basePrice==null&&(baseQty==null||baseQty===0)?{empty:true}:averageEntryLeg(basePrice,baseQty,'qty',null);
-  const errors=[],rows=legs.map(v=>averageEntryLeg(v.price,v.amount,v.unit,v.leverage));
+ function calculateAverageEntry({basePrice,baseNotional,legs,side,leverage,mmr,deduct}){
+  const base=basePrice==null&&(baseNotional==null||baseNotional===0)?{empty:true}:averageEntryLeg(basePrice,baseNotional,'notional',leverage);
+  const entries=legs.map(v=>averageEntryLeg(v.price,v.amount,v.unit,leverage));
+  const errors=[];
   if(base.error)errors.push('기존 포지션: '+base.error);
-  for(const [i,r] of rows.entries())if(r.error)errors.push('추가 진입 '+(i+1)+': '+r.error);
-  if(errors.length)return {errors,rows};
-  const addedQty=rows.reduce((sum,r)=>sum+(r.qty||0),0);
-  const qty=(base.qty||0)+addedQty,notional=(base.notional||0)+rows.reduce((sum,r)=>sum+(r.notional||0),0);
-  if(qty===0)return {errors:[],rows};
+  for(const [i,r] of entries.entries())if(r.error)errors.push('추가 진입 '+(i+1)+': '+r.error);
+  if(errors.length)return {errors};
+  const qty=(base.qty||0)+entries.reduce((sum,r)=>sum+(r.qty||0),0);
+  const notional=(base.notional||0)+entries.reduce((sum,r)=>sum+(r.notional||0),0);
+  if(qty===0)return {errors};
   const average=notional/qty;
-  if(!positive(qty)||!positive(notional)||!positive(average))return {errors:['합산 값이 계산 가능한 범위를 초과했습니다.'],rows};
-  return {errors:[],rows,qty,notional,average,addedQty,change:base.qty>0?(average/basePrice-1)*100:null};
+  if(!positive(qty)||!positive(notional)||!positive(average))return {errors:['합산 값이 계산 범위를 초과했습니다.']};
+  const result={qty,notional,average,errors};
+  if(!['LONG','SHORT'].includes(side)||!validLev(leverage)){errors.push('청산가 계산: 방향 및 1~125배 레버리지를 확인하세요.');return result;}
+  if(!Number.isFinite(mmr)||mmr<0||mmr>50||!Number.isFinite(deduct)||deduct<0||deduct>notional*mmr/100){errors.push('청산가 설정의 유지증거금률·차감액을 확인하세요.');return result;}
+  const sign=side==='LONG'?1:-1,rate=mmr/100,margin=notional/leverage;
+  // Isolated, single-sided linear contract:
+  // margin + side * qty * (mark - average) = qty * mark * rate - deduct.
+  if(margin<=notional*rate-deduct){errors.push('입력 조건에서 증거금이 유지증거금 이하이므로 청산가를 표시할 수 없습니다.');return result;}
+  const liquidation=(sign*notional-margin-deduct)/(qty*(sign-rate));
+  if(Number.isFinite(liquidation)&&liquidation>0)result.liquidation=liquidation;
+  else if(Number.isFinite(liquidation)&&side==='LONG'&&liquidation<=0)result.liquidationNone=true;
+  else errors.push('예상 청산가 계산 범위를 초과했습니다.');
+  return result;
  }
  function accountAveragePosition(snapshot,side,now){
   if(!snapshot||!Number.isFinite(snapshot.at)||now-snapshot.at<0||now-snapshot.at>30000||!Array.isArray(snapshot.data?.positions))return {error:'최신 실계좌 정보가 없습니다. 계좌 조회 후 다시 누르거나 직접 입력하세요.'};
@@ -18617,106 +18642,129 @@ resumeState();renderState();
   const active=snapshot.data.positions.filter(p=>p?.symbol==='BTCUSDT'&&Number.isFinite(Number(p.positionAmt))&&Math.abs(Number(p.positionAmt))>0);
   const matches=active.filter(p=>((!p.positionSide||p.positionSide==='BOTH')?(Number(p.positionAmt)>0?'LONG':'SHORT'):p.positionSide)===side);
   if(matches.length!==1)return {error:matches.length?'동일 방향 포지션을 하나로 확인할 수 없습니다. 직접 입력하세요.':'해당 방향의 보유 포지션이 없습니다.'};
-  const p=matches[0],price=Number(p.entryPrice),qty=Math.abs(Number(p.positionAmt));
-  if(!positive(price)||!positive(qty))return {error:'계좌의 진입가·수량 확인 불가'};
-  return {price,qty,at:snapshot.at};
+  const p=matches[0],price=Number(p.entryPrice),qty=Math.abs(Number(p.positionAmt)),notional=price*qty,leverage=Number(p.leverage);
+  if(!positive(price)||!positive(qty)||!positive(notional))return {error:'계좌의 진입가·금액 확인 불가'};
+  return {price,notional,leverage:validLev(leverage)?leverage:null,at:snapshot.at};
  }
- const el=id=>document.getElementById(id),dialog=el('avgCalcDialog'),open=el('avgCalcOpen');
- if(!dialog||!open)return;
- const side=el('avgCalcSide'),basePrice=el('avgCalcEntry'),baseQty=el('avgCalcQty'),legsHost=el('avgCalcLegs'),accountNote=el('avgCalcAccountNote'),error=el('avgCalcError');
- const rows=[];let importedSide=null;
- const num=input=>input.validity?.badInput?NaN:input.value.trim()===''?null:Number(input.value);
- const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d===2?2:0,maximumFractionDigits:d}):'—';
- const input=(label,placeholder)=>{
-  const wrap=document.createElement('label'),field=document.createElement('input');
-  field.type='number';field.min='0';field.step='any';field.inputMode='decimal';field.placeholder=placeholder||'';wrap.append(document.createTextNode(label),field);
-  return {wrap,field};
- };
- const btn=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b};
+ const mainDoc=document,button=mainDoc.getElementById('avgCalcOpen'),template=mainDoc.getElementById('avgCalcTemplate'),style=mainDoc.getElementById('avgCalcStyle');
+ if(!button||!template||!style)return;
+ let active=null;
+ const snapshot=()=>typeof liveAccountSnapshot!=='undefined'?liveAccountSnapshot:null;
  function marketPrice(){
   if(typeof demo!=='undefined'&&!demo&&typeof last==='number'&&positive(last)&&typeof lastTickAt==='number'&&Date.now()-lastTickAt>=0&&Date.now()-lastTickAt<=10000)return last;
   return null;
  }
- function clearImported(){
-  if(importedSide){basePrice.value='';baseQty.value='';importedSide=null;}
- }
- function loadPosition(showError=true){
-  const snapshot=typeof liveAccountSnapshot!=='undefined'?liveAccountSnapshot:null;
-  const p=accountAveragePosition(snapshot,side.value,Date.now());
-  if(p.error){if(importedSide){clearImported();render();}if(showError)accountNote.textContent=p.error;return false;}
-  basePrice.value=String(p.price);baseQty.value=String(p.qty);importedSide=side.value;
-  accountNote.textContent=(side.value==='LONG'?'롱':'숏')+' 실제 포지션 · '+new Date(p.at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'})+' KST 조회 기준';
-  render();return true;
- }
- function syncRows(){
-  for(let i=0;i<rows.length;i++)rows[i].title.textContent='추가 진입 '+(i+1);
-  el('avgCalcAdd').disabled=rows.length>=12;
- }
- function addLeg(){
-  if(rows.length>=12)return;
-  const row=document.createElement('fieldset');row.className='avgcalc-leg';
-  const top=document.createElement('div');top.className='avgcalc-section-head';
-  const title=document.createElement('strong');title.textContent='추가 진입';
-  const buttons=document.createElement('div');buttons.className='avgcalc-actions';
-  const grid=document.createElement('div');grid.className='avgcalc-grid';
-  const price=input('추가 진입가 (USDT)','예상 체결가');
-  const mode=document.createElement('label');mode.textContent='입력 방식';
-  const unit=document.createElement('select');for(const [v,label] of [['qty','BTC 수량'],['notional','명목금액 (USDT)'],['margin','증거금 (USDT)']]){const opt=document.createElement('option');opt.value=v;opt.textContent=label;unit.append(opt);}mode.append(unit);
-  const amount=input('추가 수량 (BTC)','0.01');
-  const leverage=input('레버리지 (배)','1~125');leverage.field.min='1';leverage.field.max='125';leverage.field.step='1';leverage.field.inputMode='numeric';leverage.wrap.hidden=true;
-  const configured=Number(el('lev')?.value);if(Number.isInteger(configured)&&configured>=1&&configured<=125)leverage.field.value=String(configured);
-  const meta=document.createElement('p');meta.className='avgcalc-leg-result';meta.hidden=true;
-  const item={row,title,price:price.field,unit,amount:amount.field,leverage:leverage.field,meta};
-  buttons.append(btn('현재가',()=>{const p=marketPrice();if(!positive(p)){error.textContent='최신 BTCUSDT 시세가 없습니다. 진입가를 직접 입력하세요.';return;}price.field.value=String(p);render();}),
-   btn('삭제',()=>{const i=rows.indexOf(item);if(i>=0)rows.splice(i,1);row.remove();syncRows();render();}));
-  top.append(title,buttons);grid.append(price.wrap,mode,amount.wrap,leverage.wrap);row.append(top,grid,meta);
-  unit.addEventListener('change',()=>{
-   // Do not reinterpret an entered BTC quantity as USDT (or vice versa).
-   amount.field.value='';amount.wrap.firstChild.nodeValue=unit.value==='qty'?'추가 수량 (BTC)':unit.value==='margin'?'추가 증거금 (USDT)':'추가 명목금액 (USDT)';
-   amount.field.placeholder=unit.value==='qty'?'0.01':'금액 입력';leverage.wrap.hidden=unit.value!=='margin';render();
-  });
-  legsHost.append(row);rows.push(item);syncRows();render();
- }
- function render(){
-  const result=calculateAverageEntry(num(basePrice),num(baseQty),rows.map(r=>({price:num(r.price),amount:num(r.amount),unit:r.unit.value,leverage:num(r.leverage)})));
-  result.rows.forEach((r,i)=>{const meta=rows[i].meta;meta.hidden=!positive(r.qty);meta.textContent=positive(r.qty)?'수량 '+fmt(r.qty,8)+' BTC · 명목금액 '+fmt(r.notional)+' USDT':'';});
-  el('avgCalcAverage').textContent=positive(result.average)?fmt(result.average)+' USDT':'—';
-  el('avgCalcTotalQty').textContent=positive(result.qty)?fmt(result.qty,8)+' BTC':'—';
-  el('avgCalcTotalNotional').textContent=positive(result.notional)?fmt(result.notional)+' USDT':'—';
-  el('avgCalcAddedQty').textContent=Number.isFinite(result.addedQty)?fmt(result.addedQty,8)+' BTC':'—';
-  el('avgCalcChange').textContent=Number.isFinite(result.change)?(result.change>0?'+':'')+fmt(result.change)+'%':'—';
-  error.textContent=result.errors.join('\n');
- }
- basePrice.addEventListener('input',()=>{importedSide=null;accountNote.textContent='직접 입력한 가상 포지션';});
- baseQty.addEventListener('input',()=>{importedSide=null;accountNote.textContent='직접 입력한 가상 포지션';});
- side.addEventListener('change',()=>{if(importedSide){clearImported();loadPosition();}render();});
- el('avgCalcLoad').onclick=()=>loadPosition();
- el('avgCalcAdd').onclick=addLeg;
- el('avgCalcReset').onclick=()=>{
-  importedSide=null;basePrice.value='';baseQty.value='';accountNote.textContent='기존 포지션이 없다면 두 칸 모두 비워두세요.';
-  for(const r of rows)r.row.remove();rows.length=0;addLeg();render();
- };
- open.addEventListener('click',()=>{
-  if(dialog.open)return;
-  if(importedSide){if(!loadPosition()){clearImported();render();}}
-  else if(basePrice.value===''&&baseQty.value===''){
-   const snapshot=typeof liveAccountSnapshot!=='undefined'?liveAccountSnapshot:null,now=Date.now();
-   const long=accountAveragePosition(snapshot,'LONG',now),short=accountAveragePosition(snapshot,'SHORT',now);
-   if(!long.error&&short.error){side.value='LONG';loadPosition(false);}
-   else if(!short.error&&long.error){side.value='SHORT';loadPosition(false);}
-   else if(!long.error&&!short.error)accountNote.textContent='롱·숏 포지션이 모두 있습니다. 방향 선택 후 불러오기를 누르세요.';
+ function mount(doc,win,root,close){
+  const el=id=>root.querySelector('#'+id),side=el('avgCalcSide'),leverage=el('avgCalcLeverage'),basePrice=el('avgCalcEntry'),baseNotional=el('avgCalcNotional'),legsHost=el('avgCalcLegs'),accountNote=el('avgCalcAccountNote'),error=el('avgCalcError');
+  const rows=[];let importedSide=null;
+  const configured=Number(mainDoc.getElementById('lev')?.value);if(validLev(configured))leverage.value=String(configured);
+  const num=input=>input.validity?.badInput?NaN:input.value.trim()===''?null:Number(input.value);
+  const fmt=x=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' USDT':'—';
+  const input=(label,placeholder)=>{
+   const wrap=doc.createElement('label'),field=doc.createElement('input');
+   field.type='number';field.min='0';field.step='any';field.inputMode='decimal';field.placeholder=placeholder||'';wrap.append(doc.createTextNode(label),field);
+   return {wrap,field};
+  };
+  const btn=(label,action)=>{const b=doc.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b};
+  function clearImported(){
+   if(importedSide){basePrice.value='';baseNotional.value='';importedSide=null;}
   }
-  render();dialog.showModal();
- });
- el('avgCalcClose').onclick=()=>dialog.close();
- dialog.addEventListener('input',render);dialog.addEventListener('change',render);
- dialog.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();dialog.close();}});
- dialog.addEventListener('close',()=>open.focus({preventScroll:true}));
- document.addEventListener('btc:real-account-cleared',()=>{if(importedSide){clearImported();accountNote.textContent='실계좌 연결이 해제되었습니다. 직접 입력할 수 있습니다.';render();}});
- addLeg();
+  function loadPosition(showError=true){
+   const p=accountAveragePosition(snapshot(),side.value,Date.now());
+   if(p.error){if(importedSide){clearImported();render();}if(showError)accountNote.textContent=p.error;return false;}
+   basePrice.value=String(p.price);baseNotional.value=String(Number(p.notional.toPrecision(15)));importedSide=side.value;
+   if(p.leverage!==null)leverage.value=String(p.leverage);
+   accountNote.textContent=(side.value==='LONG'?'롱':'숏')+' 실제 포지션 · '+new Date(p.at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul'})+' 조회 기준';
+   render();return true;
+  }
+  function syncRows(){
+   rows.forEach((r,i)=>r.title.textContent='추가 진입 '+(i+1));
+   el('avgCalcAdd').disabled=rows.length>=12;
+  }
+  function addLeg(){
+   if(rows.length>=12)return;
+   const row=doc.createElement('fieldset');row.className='avgcalc-leg';
+   const top=doc.createElement('div');top.className='avgcalc-section-head';
+   const title=doc.createElement('strong'),actions=doc.createElement('div');actions.className='avgcalc-actions';
+   const grid=doc.createElement('div');grid.className='avgcalc-grid';
+   const price=input('추가 진입가 (USDT)','예상 체결가');
+   const amount=input('추가 진입금액 (USDT)','명목금액');
+   const unit=doc.createElement('select');unit.setAttribute('aria-label','추가 진입금액 입력 방식');
+   for(const [v,label] of [['notional','진입 USDT'],['margin','증거금 USDT'],['qty','BTC 수량']]){
+    const opt=doc.createElement('option');opt.value=v;opt.textContent=label;unit.append(opt);
+   }
+   unit.style.width='auto';unit.style.margin='0';unit.style.fontSize='11px';unit.style.minHeight='26px';unit.style.padding='3px';
+   const item={row,title,price:price.field,amount:amount.field,unit};
+   actions.append(unit,btn('현재가',()=>{const p=marketPrice();if(!positive(p)){error.textContent='최신 BTCUSDT 시세가 없습니다. 진입가를 직접 입력하세요.';return;}price.field.value=String(p);render();}),btn('삭제',()=>{const i=rows.indexOf(item);if(i>=0)rows.splice(i,1);row.remove();syncRows();render();}));
+   top.append(title,actions);grid.append(price.wrap,amount.wrap);row.append(top,grid);
+   unit.addEventListener('change',()=>{
+    amount.field.value='';amount.wrap.firstChild.nodeValue=unit.value==='qty'?'추가 수량 (BTC)':unit.value==='margin'?'추가 증거금 (USDT)':'추가 진입금액 (USDT)';
+    amount.field.placeholder=unit.value==='qty'?'0.01':unit.value==='margin'?'증거금':'명목금액';render();
+   });
+   legsHost.append(row);rows.push(item);syncRows();render();
+  }
+  function render(){
+   const result=calculateAverageEntry({basePrice:num(basePrice),baseNotional:num(baseNotional),legs:rows.map(r=>({price:num(r.price),amount:num(r.amount),unit:r.unit.value})),side:side.value,leverage:num(leverage),mmr:num(el('avgCalcMmr')),deduct:num(el('avgCalcDeduct'))});
+   el('avgCalcAverage').textContent=fmt(result.average);
+   el('avgCalcLiquidation').textContent=result.liquidationNone?'양수 청산가 없음':fmt(result.liquidation);
+   el('avgCalcTotalNotional').textContent=fmt(result.notional);
+   error.textContent=result.errors.join('\n');
+  }
+  function markManual(){importedSide=null;accountNote.textContent='직접 입력한 가상 포지션';}
+  basePrice.addEventListener('input',markManual);baseNotional.addEventListener('input',markManual);
+  side.addEventListener('change',()=>{if(importedSide){clearImported();loadPosition();}render();});
+  el('avgCalcLoad').onclick=()=>loadPosition();
+  el('avgCalcAdd').onclick=addLeg;
+  el('avgCalcReset').onclick=()=>{
+   importedSide=null;basePrice.value='';baseNotional.value='';accountNote.textContent='기존 포지션이 없으면 비워두세요.';
+   for(const r of rows)r.row.remove();rows.length=0;addLeg();render();
+  };
+  el('avgCalcClose').onclick=close;
+  root.addEventListener('input',render);root.addEventListener('change',render);
+  root.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close();}});
+  addLeg();
+  const now=Date.now(),long=accountAveragePosition(snapshot(),'LONG',now),short=accountAveragePosition(snapshot(),'SHORT',now);
+  if(!long.error&&short.error){side.value='LONG';loadPosition(false);}
+  else if(!short.error&&long.error){side.value='SHORT';loadPosition(false);}
+  else if(!long.error&&!short.error)accountNote.textContent='롱·숏 포지션이 모두 있습니다. 방향 선택 후 불러오기를 누르세요.';
+  render();
+  return {clearAccount(){if(importedSide){clearImported();accountNote.textContent='실계좌 연결이 해제되었습니다. 직접 입력하세요.';render();}}};
+ }
+ // A truly separate, resizable native popup, like the four-chart window.
+ // If popups are blocked, a non-modal draggable panel keeps the chart usable.
+ function fallback(){
+  const root=template.content.firstElementChild.cloneNode(true);root.classList.add('avgcalc-float');mainDoc.body.append(root);
+  const header=root.querySelector('.avgcalc-head');let drag=null;
+  const clamp=(x,y)=>{root.style.left=Math.max(4,Math.min(x,Math.max(4,window.innerWidth-root.offsetWidth-4)))+'px';root.style.top=Math.max(4,Math.min(y,Math.max(4,window.innerHeight-root.offsetHeight-4)))+'px';};
+  const resize=()=>{const r=root.getBoundingClientRect();clamp(r.left,r.top);};
+  const stop=e=>{if(drag&&drag.id===e.pointerId){drag=null;if(header.hasPointerCapture(e.pointerId))header.releasePointerCapture(e.pointerId);}};
+  header.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const r=root.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};header.setPointerCapture(e.pointerId);e.preventDefault();});
+  header.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId)clamp(e.clientX-drag.x,e.clientY-drag.y);});
+  header.addEventListener('pointerup',stop);header.addEventListener('pointercancel',stop);header.addEventListener('lostpointercapture',()=>{drag=null;});
+  window.addEventListener('resize',resize);
+  const session={kind:'float',root,win:window,close(){window.removeEventListener('resize',resize);root.remove();if(active===session)active=null;button.focus({preventScroll:true});}};
+  active=session;Object.assign(session,mount(mainDoc,window,root,session.close));clamp(window.innerWidth-root.offsetWidth-20,64);
+ }
+ function show(){
+  if(active){if(active.kind==='popup'&&!active.win.closed){active.win.focus();return;}if(active.kind==='float'&&active.root.isConnected){active.root.querySelector('input')?.focus();return;}active=null;}
+  let win=null;
+  try{
+   win=window.open('about:blank','hanineAvgCalc','popup=yes,resizable=yes,scrollbars=yes,width=440,height=620');
+   if(!win||win.closed)throw Error('popup blocked');
+   const doc=win.document;doc.open();doc.write('<!doctype html><html lang="ko" class="avgcalc-popup"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>한이네 · 평단가 계산기</title></head><body></body></html>');doc.close();
+   doc.head.append(doc.importNode(style,true));
+   const root=doc.importNode(template.content.firstElementChild,true);doc.body.append(root);
+   const session={kind:'popup',win,root,close(){if(active===session)active=null;if(!win.closed)win.close();}};
+   active=session;Object.assign(session,mount(doc,win,root,session.close));
+   win.addEventListener('pagehide',()=>{if(active===session)active=null;},{once:true});win.focus();
+  }catch(e){if(win&&!win.closed)try{win.close();}catch(_){}active=null;fallback();}
+ }
+ window.hanineAverageCalcOpen=()=>!!active&&(active.kind==='popup'?!active.win.closed:active.root.isConnected);
+ button.addEventListener('click',show);
+ mainDoc.addEventListener('btc:real-account-cleared',()=>active?.clearAccount?.());
+ window.addEventListener('pagehide',()=>active?.close?.());
 })();
 </script>
-
 <script src="./market-premium-header.js?v=20261204-1"></script>
 <style id="hanine-ipad-chart-fit-v2">/* iPad landscape desktop layout: compact the control rails and give the plot the saved height. */
 #expandedChartFullscreen,#patternCompareFullscreen{white-space:nowrap;min-height:28px!important;height:28px!important;padding:3px 7px!important;font-size:11px!important;flex:0 0 auto!important}
