@@ -12823,7 +12823,7 @@ const levels=[...liveLevels,...paperLevels,...(chartJumpSegment?[]:realReservati
 // be tens of thousands of dollars away. Do not compress historical candles
 // merely to keep that off-screen trading level in the fitted price range.
 const mainTf=$('tf').value;
-const requestedForecastLayers=dualPreview&&!chartJumpSegment?[{slot:0,selection:dualPreview.selection,original:null,lock:dualPreview.forecastFor(a,mainTf),preview:true}]:slotMode?activeSlots.map(v=>({slot:v.n,selection:v.snapshot.selection,
+const requestedForecastLayers=dualPreview&&!chartJumpSegment?[{slot:dualPreview.slot||0,selection:dualPreview.selection,original:dualPreview.original||null,lock:dualPreview.forecastFor(a,mainTf),signalSource:dualPreview.selection.forecastSignals,preview:!dualPreview.savedSnapshot}]:slotMode?activeSlots.map(v=>({slot:v.n,selection:v.snapshot.selection,
  original:v.snapshot.forecast,lock:savedSlotMainForecast(v,a,mainTf),signalSource:v.snapshot.selection.forecastSignals})):
  selectedForecast?[{slot:0,selection:selectedForecast,original:chartPeerCaptured?.forecast,lock:sharedSelectedForecast(a,mainTf)}]:[];
 const sharedLayers=requestedForecastLayers.filter(v=>v.lock)
@@ -18785,31 +18785,98 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  const menu=document.createElement('div');menu.className='dual-drawing-menu';menu.hidden=true;panel.append(menu);
  menu.style.maxWidth='calc(100% - 16px)';menu.style.boxSizing='border-box';
  let rightDateStatus=null;
- let pinTime=null,pinCenter=false,pinRows=null,pinRequest=0,pinPending=false,pinRetryAt=0,pinError='',pinLast=null,pinTap=null;
+ let pinTime=null,pinCenter=false,pinRows=null,pinRequest=0,pinPending=false,pinRetryAt=0,pinError='',pinLast=null,pinTap=null,pinAbort=null;
+ let dualRecallRequest=0,dualPendingSlot=null,dualRecallNotice='';
  const pinCache=new Map();
  let dualSaveMenu=null;
  const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent='예측 저장';saveButton.disabled=true;
- const dualForecastTools=document.createElement('div');dualForecastTools.style.cssText='position:absolute;top:4px;left:5px;z-index:70;display:flex;align-items:center;gap:4px;max-width:calc(100% - 10px)';
+ const dualForecastTools=document.createElement('div');dualForecastTools.style.cssText='position:absolute;top:30px;left:5px;z-index:70;display:flex;align-items:center;gap:4px;max-width:calc(100% - 10px)';
  const dualMirrorButton=document.createElement('button');dualMirrorButton.type='button';dualMirrorButton.id='dualForecastMirror';
  for(const b of [saveButton,dualMirrorButton])b.style.cssText='font-size:11px;padding:4px 7px;min-height:24px;background:#203953;color:#dcecff;border:1px solid #6787a2;border-radius:5px;width:auto;white-space:nowrap';
  let dualMirror=false;
  function syncDualMirror(){dualMirrorButton.textContent='반전 '+(dualMirror?'ON':'OFF');dualMirrorButton.setAttribute('aria-pressed',String(dualMirror));dualMirrorButton.title='과거 가격 방향만 반전하여 왼쪽 현재 차트에 적용 · 원본 캔들과 시간 순서 유지';dualMirrorButton.style.background=dualMirror?'#6b4b9c':'#203953';}
  syncDualMirror();dualForecastTools.append(saveButton,dualMirrorButton);panel.append(dualForecastTools);
  dualMirrorButton.onclick=()=>{
+  const p=dualLeftForecastPreview;
+  // A recalled slot is immutable. An explicit mirror click makes a new
+  // draft from the same real historical reference, never edits the slot.
+  if(p?.savedSnapshot){
+   const a=pinData(),i=dualPinIndex(a,select.value,pinTime);
+   if(i<0){setDualRecallMessage('과거 캔들 준비 후 반전할 수 있습니다');return;}
+   dualMirror=!dualMirror;syncDualMirror();closeDualSaveMenu();
+   clearDualSlotSelection();
+   if(beginDualPreview(a[i],select.value,a,i,pinTime))setDualRecallMessage('반전 방향 변경 · 새 예측 미리보기');
+   paint();return;
+  }
   dualMirror=!dualMirror;syncDualMirror();closeDualSaveMenu();
-  const p=dualLeftForecastPreview;if(!p)return;
+  if(!p)return;
   p.selection.mirrored=dualMirror;p.selection.forecastSignals=null;p.state.forecastMirror=dualMirror;
   p.state.nativeForecasts?.clear();p.state.forecastSignalCache=null;
   if(p.state.manualReference)p.state.manualReference.forecast=null;
   saveButton.textContent='예측 저장';saveButton.disabled=true;refreshDualPreview();paint();
  };
  const pinLabel=document.createElement('span');pinLabel.style.cssText='position:absolute;z-index:3;bottom:0;transform:translateX(-50%);background:#e5c477;color:#101113;padding:1px 5px;border-radius:3px;font:600 10px sans-serif;white-space:nowrap;pointer-events:none';
- const selected=new Set(forecastSlotNumbers.filter(n=>$('forecastSlotCheck'+n)?.checked));
- const group=$('dualChartSlots');panel.append(group);group.hidden=false;group.removeAttribute('style');group.setAttribute('role','group');group.setAttribute('aria-label','저장한 미래예측 표시');
+ // These four controls recall a historical reference in the right pane;
+ // main-pane visibility switches remain independent and are never overwritten.
+ const selected=new Set(),rightHistoricalOnly=new Set(),dualSlotChecks=new Map();
+ const group=$('dualChartSlots');panel.append(group);group.hidden=false;group.removeAttribute('style');group.setAttribute('role','group');group.setAttribute('aria-label','저장한 미래예측 불러오기');group.replaceChildren();
+ const dualRecallBadge=document.createElement('div');dualRecallBadge.setAttribute('role','status');dualRecallBadge.setAttribute('aria-live','polite');dualRecallBadge.hidden=true;
+ dualRecallBadge.style.cssText='position:absolute;left:5px;top:57px;z-index:69;max-width:calc(100% - 10px);background:#102033eb;color:#dcecff;border:1px solid #45627e;border-radius:4px;padding:3px 5px;font:600 10px sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none';panel.append(dualRecallBadge);
+ function setDualRecallMessage(message){dualRecallBadge.textContent=message||'';dualRecallBadge.hidden=!message;}
+ function syncDualSlotChecks(){
+  for(const [n,check] of dualSlotChecks){
+   const slot=readForecastSlot(n),time=slot?.snapshot?.selection?.time;
+   check.checked=selected.has(n);check.setAttribute('aria-busy',String(dualPendingSlot===n));
+   check.parentElement.title=Number.isFinite(time)?forecastSlotName(n)+' · '+new Date(time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST · 과거 차트와 왼쪽 예측 불러오기':forecastSlotName(n)+' 미저장';
+  }
+ }
+ function clearDualSlotSelection(){dualRecallRequest++;dualPendingSlot=null;dualRecallNotice='';selected.clear();syncDualSlotChecks();}
  for(const n of forecastSlotNumbers){
-  const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=selected.has(n);
-  check.onchange=()=>{if(check.checked)selected.add(n);else selected.delete(n);paint();};
-  label.dataset.slot=n;label.append(check,document.createTextNode(n===4?'순위예측':'미래예측 '+n));group.append(label);
+  const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=false;
+  check.setAttribute('aria-label',forecastSlotName(n)+' 불러오기');
+  check.onchange=()=>{const checked=check.checked;syncDualSlotChecks();void recallDualSlot(n,checked);};
+  label.dataset.slot=n;label.append(check,document.createTextNode(n===4?'순위예측':'미래예측 '+n));group.append(label);dualSlotChecks.set(n,check);
+ }
+ function positionDualForecastTools(){const top=Math.max(28,group.offsetHeight+4);dualForecastTools.style.top=top+'px';dualRecallBadge.style.top=(top+dualForecastTools.offsetHeight+4)+'px';}
+ function resetDualRecallViewport(){
+  priceMeasureExit(cv,false);rightDateRangeExit(false);drag=null;offset=0;zoom=1;rightPriceViewport=null;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;measurement=null;tool=null;points=[];menu.hidden=true;
+ }
+ function createDualSavedPreview(n,snapshot){
+  // Own an isolated copy. Never update storage, enabled flags, or anchor.
+  const saved=JSON.parse(JSON.stringify(snapshot)),selection=saved.selection,original=saved.forecast;
+  return {slot:n,selection,original,savedSnapshot:saved,forecastFor(source,interval){
+   if(!source?.length)return null;
+   if(original.tf===interval)return {...original,nativeSignalSource:selection.forecastSignals||null};
+   const expired=nextCandleTime(original.tf,original.time,original.scenario.prices.length-1)<=source.at(-1).t;
+   const converted=expired?null:savedSlotMainForecast({snapshot:saved},source,interval);
+   if(converted)return {...converted,nativeSignalSource:converted.nativeSignalSource||null};
+   // Immediate display of the original saved PRICE knots while the native
+   // interval is loading. Do not draw other-timeframe MAs/BB as target data.
+   return {...original,scenario:{...original.scenario,ma:[],bb:[]},fib:null,nativeSignalSource:null};
+  }};
+ }
+ async function recallDualSlot(n,checked=true){
+  if(!forecastSlotNumbers.includes(n)||panel.hidden)return false;
+  if(!checked){if(selected.has(n)){clearPin();resetDualRecallViewport();paint();}return false;}
+  const request=++dualRecallRequest;dualPendingSlot=n;dualRecallNotice='';syncDualSlotChecks();
+  setDualRecallMessage(forecastSlotName(n)+' 저장본 확인 중…');
+  try{
+   if(!forecastVaultReady)await initForecastVault();
+   if(request!==dualRecallRequest||panel.hidden)return false;
+   const record=readForecastSlot(n),snap=record?.snapshot;
+   if(!snap||!validateChartPeerForecast(snap)||!Number.isFinite(snap.selection.time)){
+    dualRecallNotice=forecastSlotName(n)+(retiredForecastBlocked.has(n)?' · 이전 저장본 보호 중':' · 저장된 예측 없음');setDualRecallMessage(dualRecallNotice);return false;
+   }
+   closeDualSaveMenu();resetDualRecallViewport();
+   cancelPinRequest();pinTime=snap.selection.time;pinCenter=true;
+   selected.clear();selected.add(n);dualMirror=!!snap.selection.mirrored;syncDualMirror();
+   dualLeftForecastPreview=createDualSavedPreview(n,snap);
+   saveButton.textContent='불러온 예측';saveButton.disabled=true;saveButton.title='저장된 예측 표시 중 · 우클릭으로 새 기준을 선택하세요';
+   chartJumpSegment=null;viewOffset=0;resetStableChartScale();crosshairIndex=null;futureCrosshairSlot=null;crosshairPrice=null;
+   setDualRecallMessage(forecastSlotName(n)+' · 왼쪽 예측 표시 · 과거 차트 조회 중…');
+   refreshDualPreview();paint();return true;
+  }catch(e){if(request===dualRecallRequest){dualRecallNotice=forecastSlotName(n)+' 불러오기 실패 · '+String(e?.message||e);setDualRecallMessage(dualRecallNotice);}return false;}
+  finally{if(request===dualRecallRequest){dualPendingSlot=null;syncDualSlotChecks();}}
  }
  const leftDock=document.createElement('div');leftDock.id='dualLeftDock';const leftLatest=document.createElement('button');leftLatest.type='button';leftLatest.textContent='최신 →';leftLatest.onclick=()=>{viewOffset=0;chartJumpSegment=null;resetStableChartScale();crosshairIndex=null;futureCrosshairSlot=null;crosshairPrice=null;draw();drawRmi();};leftDock.append(leftLatest,leftTf);plot.append(leftDock);dock.prepend($('dualChartLatest'),select);
  style.textContent+=`
@@ -18819,7 +18886,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  #dualLeftTf,#dualChartTf,#dualChartLatest{position:static!important;inset:auto!important;width:auto!important;min-width:0!important}
  #dualLeftDock button,#dualLeftTf,#dualChartTf,#dualChartLatest,.dual-dock button{font-size:11px!important;padding:3px 6px!important;min-height:25px!important;white-space:nowrap}
  .dual-dock{right:4px!important;z-index:55!important;align-items:center}
- #dualChartPanel>#dualChartSlots{display:flex!important;position:absolute!important;top:0!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;z-index:65!important;align-items:center;justify-content:center;gap:7px!important;padding:3px 7px!important;background:rgba(9,20,34,.96)!important;border:1px solid #3a526a;border-radius:6px;font:600 11px sans-serif;white-space:nowrap;max-width:calc(100% - 12px);pointer-events:auto!important}
+ #dualChartPanel>#dualChartSlots{display:flex!important;position:absolute!important;top:0!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;z-index:78!important;align-items:center;justify-content:center;flex-wrap:wrap!important;gap:5px!important;padding:3px 7px!important;background:rgba(9,20,34,.96)!important;border:1px solid #3a526a;border-radius:6px;font:600 11px sans-serif;white-space:nowrap;max-width:calc(100% - 12px);pointer-events:auto!important}
  #dualChartSlots label{color:#ffd780;display:flex!important;align-items:center;gap:3px}
  #dualChartSlots label[data-slot="2"]{color:#65d8ff} #dualChartSlots label[data-slot="3"]{color:#c7a1ff} #dualChartSlots label[data-slot="4"]{color:#ff9c68}
  #dualChartSlots input{appearance:auto!important;width:13px!important;height:13px!important;margin:0!important;accent-color:currentColor}
@@ -18856,15 +18923,15 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   }
   return null;
  }
- function cancelPinRequest(){pinRequest++;pinPending=false;pinRetryAt=0;pinError='';pinRows=null;pinLast=null;pinTap=null}
- function clearPin(){cancelPinRequest();pinTime=null;pinCenter=false;pinLabel.remove();dualLeftForecastPreview=null;saveButton.disabled=true;closeDualSaveMenu();draw();drawRmi();}
+ function cancelPinRequest(){pinRequest++;pinAbort?.abort();pinAbort=null;pinPending=false;pinRetryAt=0;pinError='';pinRows=null;pinLast=null;pinTap=null}
+ function clearPin(repaint=true){clearDualSlotSelection();cancelPinRequest();pinTime=null;pinCenter=false;pinLabel.remove();dualLeftForecastPreview=null;saveButton.textContent='예측 저장';saveButton.disabled=true;dualMirrorButton.disabled=false;setDualRecallMessage('');closeDualSaveMenu();if(repaint){draw();drawRmi();}}
  async function loadPinData(){
   if(pinTime===null||pinPending||Date.now()<pinRetryAt||demo||panel.hidden)return;
   const tf=select.value,at=pinTime,request=++pinRequest,target=candleOpenTime(tf,at);
-  pinPending=true;pinError='';
+  pinPending=true;pinError='';const controller=new AbortController();pinAbort=controller;
   try{
    // Chart-only historical data; never write into live candles or trading state.
-   const native=historySourceTf(tf),step=candleDuration[native],warm=300,after=Math.max(160,Math.min(500,count));
+   const native=historySourceTf(tf),step=candleDuration[native],warm=300,after=Math.max(160,Math.min(500,count),Math.min(1000,dualLeftForecastPreview?.selection.forecastBars||0));
    if(!step)throw Error('지원하지 않는 시간봉');
    const begin=nextCandleTime(tf,target,-warm),end=Math.min(Date.now(),nextCandleTime(tf,target,after+1)-1);
    const from=candleOpenTime(native,Math.max(Date.UTC(2017,7,17),begin)),fetched=[];
@@ -18878,7 +18945,9 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
     const until=Math.min(end,nextCandleTime(native,cursor,999)-1,spot?FUTURES_DAILY_START-1:end);
     if(until<cursor){cursor=FUTURES_DAILY_START;continue;}
     const url=endpoint+'?'+new URLSearchParams({symbol:'BTCUSDT',interval:native,startTime:String(cursor),endTime:String(until),limit:'1000'});
-    const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+    const timeout=setTimeout(()=>controller.abort(),15000);let response;
+    try{response=await fetch(url,{cache:'no-store',signal:controller.signal});}finally{clearTimeout(timeout);}
+    if(request!==pinRequest||pinTime!==at||select.value!==tf)return;
     if(!response.ok){
      if([418,429].includes(response.status)&&request===pinRequest)pinRetryAt=Date.now()+Math.max(120000,(Number(response.headers.get('Retry-After'))||0)*1000);
      throw Error('과거 조회 HTTP '+response.status);
@@ -18897,7 +18966,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    pinRows={tf,bars};pinCache.set(tf,pinRows);pinCenter=true;
   }catch(err){
    if(request===pinRequest){pinError=String(err.message||err);pinRetryAt=Math.max(pinRetryAt,Date.now()+60000)}
-  }finally{if(request===pinRequest){pinPending=false;paint();}}
+  }finally{if(request===pinRequest){pinAbort=null;pinPending=false;paint();}}
  }
  function leftSource(tf){
   return isMultiDayChart(tf)?buildMultiDayChart(candles['1d'],tf):tf==='30s'?futuresThirtyBars:tf==='1s'?spotSecondBars:tf==='1m'&&minuteChartArchive?.length?minuteChartArchive:candles[tf]||[];
@@ -18916,17 +18985,18 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   if(dualRenderScope){requestAnimationFrame(refreshDualPreview);return}
   if(chartJumpSegment){chartJumpSegment=null;viewOffset=0;resetStableChartScale();}
   draw();drawRmi();
+  if(p.savedSnapshot){saveButton.disabled=true;saveButton.title='저장된 예측 표시 중 · 우클릭으로 새 기준 선택';return;}
   saveButton.disabled=!previewSnapshot(p,leftSource(mainTf.value),mainTf.value);
   saveButton.title=saveButton.disabled?'실제 과거 캔들로 예측 준비 중':'미래예측 1·2·3 또는 순위예측 슬롯에 저장';
  }
- function beginDualPreview(bar,tf,bars,index){
+ function beginDualPreview(bar,tf,bars,index,referenceTime=bar?.t){
   if(demo||!bar||!Number.isFinite(bar.t))return false;
   if(nextCandleTime(tf,bar.t,2)>Date.now()){
    saveButton.title='이후 완료 캔들이 있는 과거 시점을 선택하세요';dualLeftForecastPreview=null;saveButton.disabled=true;draw();drawRmi();return false;
   }
   const target=leftSource(mainTf.value),latest=target?.at(-1);
   if(!(latest?.c>0))return false;
-  const time=bar.t,now=Date.now(),horizon=patternCompareFutureBars;
+  const time=referenceTime,now=Date.now(),horizon=patternCompareFutureBars;
   const market=bar.source==='spot'?'spot':patternManualMarket(tf,time);
   const selection={version:1,time,market,rank:null,manualStart:now,forecastBars:horizon,blend:!!patternCompareBlendEnabled,mirrored:dualMirror,anchor:{time:now,price:latest.c},forecastSignals:null};
   const replay=bars.slice(index,index+horizon+1);
@@ -18934,7 +19004,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   // visible data is too short, the existing native loader supplies it.
   let available=0;
   for(let k=0;k<replay.length;k++){
-   if(replay[k].t!==nextCandleTime(tf,time,k)||nextCandleTime(tf,replay[k].t,1)>now)break;
+   if(replay[k].t!==nextCandleTime(tf,bar.t,k)||nextCandleTime(tf,replay[k].t,1)>now)break;
    available++;
   }
   const local=available>=horizon+1?bars.slice(Math.max(0,index-500),index+horizon+1):null;
@@ -18968,7 +19038,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  }
  function openDualSaveMenu(){
   closeDualSaveMenu();
-  const p=dualLeftForecastPreview;if(!p||pinTime===null||p.selection.time!==pinTime)return;
+  const p=dualLeftForecastPreview;if(!p||p.savedSnapshot||pinTime===null||p.selection.time!==pinTime)return;
   const node=document.createElement('div');node.className='pattern-slot-menu';node.style.cssText='position:fixed!important;z-index:2147483647!important;display:grid!important;gap:5px;pointer-events:auto!important;visibility:visible!important;background:#102033;border:1px solid #6787a2;border-radius:6px;padding:8px;max-height:80vh;overflow:auto';
   const head=document.createElement('strong');head.textContent=new Date(pinTime).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST'+(p.selection.mirrored?' · 반전 예측':'');node.append(head);
   for(const n of forecastSlotNumbers){
@@ -18981,9 +19051,9 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
      const old=readForecastSlot(n);
      if(old?.snapshot&&JSON.stringify(old.snapshot)!==JSON.stringify(snap)&&!window.confirm(forecastSlotName(n)+'을 새 기준으로 덮어쓸까요?'))return;
      // Exactly the same durable record, peer sync and comparison recall path.
-     applyForecastSlot(n,{version:1,snapshot:snap,enabled:true});
+     if(!applyForecastSlot(n,{version:1,snapshot:snap,enabled:true}))throw Error('예측 저장 실패');
      saveButton.textContent=forecastSlotName(n)+' 저장 완료';saveButton.title='저장 완료 · 유사비교창에서 같은 슬롯을 불러올 수 있습니다';
-     closeDualSaveMenu();
+     closeDualSaveMenu();void recallDualSlot(n,true);
     }catch(err){head.textContent='저장 실패 · '+String(err.message||err)}
    };node.append(b);
   }
@@ -19011,9 +19081,15 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  }
  function paint(){
   if(panel.hidden||!chartCanvasVisible(cv))return;
+  positionDualForecastTools();
   rightStagePanel.hidden=true;rightStagePanel.style.display='none';
   const tf=select.value,status=$('dualChartStatus'),a=pinData();
-  if(pinTime!==null&&(!a||dualPinIndex(a,tf,pinTime)<0)){showPinWaiting(status);void loadPinData();return;}
+  if(pinTime!==null&&(!a||dualPinIndex(a,tf,pinTime)<0)){
+   dualMirrorButton.disabled=!!dualLeftForecastPreview?.savedSnapshot;
+   if(selected.size&&dualPendingSlot===null)setDualRecallMessage(dualRecallNotice||forecastSlotName([...selected][0])+' · '+(demo?'모의 시세 · 과거 조회 안 함':pinError?'과거 조회 실패 · '+pinError:'과거 캔들 불러오는 중…'));
+   showPinWaiting(status);void loadPinData();return;
+  }
+  dualMirrorButton.disabled=false;
   if(!a)return;
   if(!a.length){cv.priceMeasureGeometry=null;status.textContent='캔들 데이터 대기 중';const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);return;}
   const saved={viewCount,viewOffset,verticalZoom,verticalPan,chartRangeAnchor,chartVolumeAnchor,chartJumpSegment,crosshairIndex,crosshairPrice,futureCrosshairSlot,chartPriceScale,disparityStageHitboxes,rmiDisparityRatio,rmiValueZoom,disparityValueZoom};
@@ -19021,7 +19097,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    rmiDisparityRatio=ratio;rmiValueZoom=rz;disparityValueZoom=dz;
    rmi.style.height=(indicatorHeight??Math.max(52,$('rmiChart').getBoundingClientRect().height))+'px';
    panel.style.setProperty('--dual-indicator-height',rmi.style.height);
-   dualRenderScope={nodes,selected,volumeFraction,rightPriceViewport,dateRange:rightDateRange,...(pinTime!==null||pinRows?.tf===tf?{rightPinnedBars:a}:{})};viewCount=count;viewOffset=offset;verticalZoom=1;verticalPan=0;chartRangeAnchor=rangeAnchor;chartVolumeAnchor=volumeAnchor;chartJumpSegment=null;crosshairIndex=inspect!==null&&inspect<a.length?inspect:null;crosshairPrice=hoverPrice;futureCrosshairSlot=inspect!==null&&inspect>=a.length?inspect-a.length:null;
+   dualRenderScope={nodes,selected:pinTime!==null?rightHistoricalOnly:selected,volumeFraction,rightPriceViewport,dateRange:rightDateRange,...(pinTime!==null||pinRows?.tf===tf?{rightPinnedBars:a}:{})};viewCount=count;viewOffset=offset;verticalZoom=1;verticalPan=0;chartRangeAnchor=rangeAnchor;chartVolumeAnchor=volumeAnchor;chartJumpSegment=null;crosshairIndex=inspect!==null&&inspect<a.length?inspect:null;crosshairPrice=hoverPrice;futureCrosshairSlot=inspect!==null&&inspect>=a.length?inspect-a.length:null;
    const pinnedIndex=pinTime===null?-1:dualPinIndex(a,tf,pinTime);
    dualRenderScope.rightStagePanel=rightStagePanel;
    dualRenderScope.rightStageIndex=pinnedIndex>=0?pinnedIndex:null;
@@ -19049,6 +19125,12 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
     }else pinLabel.remove();
    }else pinLabel.remove();
    status.textContent='';alignDocks();
+   const recalled=dualLeftForecastPreview;
+   if(recalled?.savedSnapshot&&dualPendingSlot===null){
+    const stamp=new Date(recalled.selection.time).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+    const end=nextCandleTime(recalled.original.tf,recalled.original.time,recalled.original.scenario.prices.length-1);
+    setDualRecallMessage(dualRecallNotice||forecastSlotName(recalled.slot)+' · '+stamp+' KST'+(recalled.selection.mirrored?' · 반전':'')+(end<=Date.now()?' · 예측 기간 종료':' · 불러오기 완료'));
+   }
    if(rightDateRange.active&&rightDateStatus)rightDateStatus.textContent=dateRangeStatusText(a,tf,rightDateRange);
   }catch(e){status.textContent='차트 표시 오류: '+e.message;console.error(e);}
   finally{dualRenderScope=null;({viewCount,viewOffset,verticalZoom,verticalPan,chartRangeAnchor,chartVolumeAnchor,chartJumpSegment,crosshairIndex,crosshairPrice,futureCrosshairSlot,chartPriceScale,disparityStageHitboxes,rmiDisparityRatio,rmiValueZoom,disparityValueZoom}=saved);}
@@ -19067,7 +19149,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   if(!enabled){rightDateRangeExit(false);priceMeasureExit(cv,false);}
   target.classList.toggle('dual-live-open',enabled);
   button.setAttribute('aria-pressed',String(enabled));button.textContent=enabled?'2분할 해제':'2분할 차트';
-  clearInterval(timer);if(!enabled){drag=null;pinTap=null;closeDualSaveMenu();dualLeftForecastPreview=null;saveButton.disabled=true;}requestAnimationFrame(()=>{draw();drawRmi();if(!panel.hidden)paint();});
+  clearInterval(timer);if(!enabled){drag=null;pinTap=null;clearPin(false);}else syncDualSlotChecks();requestAnimationFrame(()=>{draw();drawRmi();if(!panel.hidden)paint();});
   if(enabled)timer=setInterval(paint,500);
  }
  button.onclick=()=>{const mode=document.body.classList.contains('chart-focus-mode')?'expanded':'main';splitState[mode]=!splitState[mode];syncSplitMode();};
@@ -19207,7 +19289,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   const g=cv.dualGeometry,a=pinData(),rect=cv.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
   if(!g||!a||x<g.left||x>=g.left+g.pw||y<g.scale.top||y>g.scale.priceBottom)return;
   const i=Math.floor(g.first+(x-g.left)*g.slots/g.pw),bar=a[i];if(!bar)return;
-  e.stopPropagation();const existingRows=pinRows;cancelPinRequest();pinRows=existingRows;
+  e.stopPropagation();clearDualSlotSelection();setDualRecallMessage('');const existingRows=pinRows;cancelPinRequest();pinRows=existingRows;
   pinTime=bar.t;pinCenter=false;pinLast={tf:select.value,length:a.length,index:i};inspect=null;hoverPrice=null;saveButton.textContent='예측 저장';closeDualSaveMenu();beginDualPreview(bar,select.value,a,i);paint();
  });
  function pinHit(e){
