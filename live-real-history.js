@@ -146,12 +146,12 @@ function renderCumulative(){
  leftValue.className=Number.isFinite(roi)?(roi>=0?'paper-stat-profit':'paper-stat-loss'):'';
  rightValue.className=Number.isFinite(net)?(net>=0?'paper-stat-profit':'paper-stat-loss'):'';
  const period=good?historyStart.value+'~'+new Date(cumulative.checkedAt).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}):'';
- lhs.querySelector('small').textContent='총 수익률';
+ lhs.querySelector('small').textContent='선택 기간 실현수익률';
  rhs.querySelector('small').textContent='누적 순실현손익';
  lhs.title=good?'기간 '+period+' · 기간 내 자금 이동을 시간가중 반영한 수정 Dietz 방식의 실현손익률 · 미실현손익 제외':'전체 누적 내역 조회가 필요합니다';
  rhs.title=good?'기간 '+period+' · 선물 USDT 실현손익·수수료·펀딩비 등 합계 (미실현손익 제외)':'전체 누적 내역 조회가 필요합니다';
  if(good&&cumulative.fills){
-  lhs.querySelector('small').textContent='USDT 기준 수익률';
+  lhs.querySelector('small').textContent='누적 실현수익률 (USDT)';
   rhs.querySelector('small').textContent='누적 순실현손익 (자산별)';
   rightValue.textContent=[won(net).replace(/^\+/,''),...cumulative.other].join(' / ');
   rightValue.className=cumulative.other.length?'':rightValue.className;
@@ -250,6 +250,257 @@ async function syncCumulative(){
  }finally{cumulativeController=null;clearTimeout(timeout);cumulativeBusy=false;cumulativeBtn.disabled=false;cumulativeBtn.textContent='누적 내역 조회';}
 }
 cumulativeBtn.onclick=syncCumulative;
+
+// Period returns (read-only). Income history supplies cash flows and realized
+// trading PnL; exchange account observations supply equity (wallet + UPNL).
+// Keep only daily aggregate cash flows and observed starting equities, encrypted
+// locally with an account-specific key. Never persist API credentials or fills.
+const returnDay=86400000,returnZone=9*3600000;
+const returnDayStart=t=>Math.floor((t+returnZone)/returnDay)*returnDay-returnZone;
+const returnDate=t=>new Date(t+returnZone).toISOString().slice(0,10);
+const returnTolerance=0.002;
+const returnRealized=new Set(['REALIZED_PNL','COMMISSION','FUNDING_FEE','INSURANCE_CLEAR','COMMISSION_REBATE','API_REBATE','FEE_RETURN','REFERRAL_KICKBACK']);
+const returnTransfers=new Set(['TRANSFER','INTERNAL_TRANSFER','CROSS_COLLATERAL_TRANSFER','ASSET_TRANSFER','DEPOSIT','WITHDRAW','CONVERT','COIN_SWAP_DEPOSIT','COIN_SWAP_WITHDRAW','ADMIN_DEPOSIT','ADMIN_WITHDRAW','WELCOME_BONUS','BONUS','TRANSFER_IN','TRANSFER_OUT']);
+function returnPeriods(at,selected){
+ const today=returnDayStart(at),d=new Date(today+returnZone);
+ return [
+  ['일간 수익률',today],
+  ['주간 수익률',today-((d.getUTCDay()+6)%7)*returnDay],
+  ['월간 수익률',Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)-returnZone],
+  ['연간 수익률',Date.UTC(d.getUTCFullYear(),0,1)-returnZone],
+  ['누적 수익률',new Date(selected+'T00:00:00+09:00').getTime()]
+ ];
+}
+function returnBlank(){return {delta:0,net:0,flow:0,flowMoment:0,unknown:0,other:0}}
+function returnRecord(buckets,x){
+ const t=Number(x.time),v=Number(x.income),asset=String(x.asset||''),type=String(x.incomeType||'');
+ if(!Number.isFinite(t)||x.income==null||x.income===''||!Number.isFinite(v)||!asset||!type||x.tranId==null)
+  throw Error('수익률 집계용 거래소 데이터 불완전');
+ const d=returnDayStart(t),r=buckets[d]??(buckets[d]=returnBlank());
+ if(!v)return;
+ if(asset!=='USDT'){r.other++;return}
+ r.delta+=v;
+ if(returnRealized.has(type))r.net+=v;
+ else if(returnTransfers.has(type)){r.flow+=v;r.flowMoment+=v*(t-d)}
+ else r.unknown++;
+}
+function returnAggregate(book,start,end){
+ const r={delta:0,net:0,flow:0,weighted:0,unknown:0,other:0};
+ for(const [key,v] of Object.entries(book.buckets)){
+  const d=Number(key);if(d<start||d>=end)continue;
+  r.delta+=v.delta;r.net+=v.net;r.flow+=v.flow;
+  r.weighted+=(v.flow*(end-d)-v.flowMoment)/(end-start);
+  r.unknown+=v.unknown;r.other+=v.other;
+ }
+ return r;
+}
+function returnDietz(begin,end,flows){
+ const capital=begin+flows.weighted;
+ return begin>=0&&capital>0&&Number.isFinite(end)?(end-begin-flows.flow)/capital:NaN;
+}
+function returnValue(book,start){
+ const end=book.end;
+ if(!Number.isFinite(start)||start>=end)return {note:'집계 기간 없음'};
+ if(start<book.coverage)return {note:'과거 기록 부족'};
+ const totals=returnAggregate(book,start,end);
+ if(totals.unknown)return {note:'자금 이동 유형 확인 필요'};
+ const beginWallet=book.wallet-totals.delta;
+ const fallback=()=>{
+  const capital=beginWallet+totals.weighted,rate=beginWallet>=-returnTolerance&&capital>0?100*totals.net/capital:NaN;
+  return Number.isFinite(rate)?{rate,mode:'실현 기준',note:'기초 순자산 미확인 · 미실현손익 제외'+(totals.other?' · 기타 자산 제외':'')}:{note:'투자원금 확인 불가'};
+ };
+ if(!book.single||totals.other){const f=fallback();if(Number.isFinite(f.rate))f.note='기타 자산 또는 다중 자산 계좌 · USDT 실현손익만 반영';return f;}
+ const validAnchor=t=>{
+  const a=book.anchors[t];if(!a||a.at<t||a.at-t>60000||!Number.isFinite(a.equity))return null;
+  const wallet=book.wallet-returnAggregate(book,t,end).delta;
+  return Math.abs(a.wallet-wallet)<=returnTolerance?a:null;
+ };
+ const first=validAnchor(start);
+ if(!first)return fallback();
+ // Link available observed equity periods geometrically. Within each segment
+ // use time-weighted cash flow capital (Modified Dietz), not leveraged ROI.
+ const points=Object.keys(book.anchors).map(Number).filter(t=>t>start&&t<end).sort((a,b)=>a-b)
+  .map(t=>({t,a:validAnchor(t)})).filter(x=>x.a);
+ let t=start,equity=first.equity,multiplier=1;
+ for(const p of [...points,{t:end,a:{equity:book.equity}}]){
+  const r=returnDietz(equity,p.a.equity,returnAggregate(book,t,p.t));
+  if(!Number.isFinite(r)||r< -1)return {note:'순자산 투자원금 확인 불가'};
+  multiplier*=1+r;t=p.t;equity=p.a.equity;
+ }
+ return {rate:100*(multiplier-1),mode:'순자산 기준',note:'미실현 포함 · 자금 이동 시간가중 · 관측 구간 복리 연결'};
+}
+const returnPanel=create('section');
+returnPanel.id='livePeriodReturns';
+returnPanel.style.cssText='margin:8px 0 10px;min-width:0';
+const returnHeading=create('div');
+returnHeading.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:7px;margin:5px 0';
+const returnTitle=create('b','기간별 수익률 · USDT 선물계좌');
+returnTitle.style.cssText='font-size:12px;color:#dcecff';
+const returnRefresh=create('button','수익률 갱신');
+returnRefresh.type='button';returnRefresh.style.cssText='font-size:10px;min-height:29px;padding:4px 8px';
+returnHeading.append(returnTitle,returnRefresh);
+const returnGrid=create('div',undefined,'paper-performance-grid paper-performance-minimal');
+const returnTiles=[];
+for(const [label] of returnPeriods(Date.now(),historyStart.value)){
+ const tile=create('div'),value=create('strong','—'),desc=create('small','확인 중');
+ const name=create('small',label);
+ desc.style.cssText='font-size:9px;line-height:1.3;white-space:normal;color:#aec5dd';
+ tile.append(name,value,desc);returnGrid.append(tile);returnTiles.push({tile,value,desc});
+}
+returnTiles[4].tile.style.gridColumn='1 / -1';
+const returnInfo=create('p','API 잠금 해제 후 자동 조회 · 기준: 한국시간, 월요일 시작','live-real-history-note');
+returnInfo.setAttribute('role','status');
+returnPanel.append(returnHeading,returnGrid,returnInfo);
+summary.insertAdjacentElement('beforebegin',returnPanel);
+let returnBook=null,returnScope=null,returnKey=null,returnLast=0,returnBusy=false,returnController=null,returnEpoch=0,returnPending={};
+function renderReturns(message){
+ const b=returnBook;
+ const periods=returnPeriods(b?.end??Date.now(),historyStart.value);
+ for(let i=0;i<periods.length;i++){
+  const [,start]=periods[i],{tile,value,desc}=returnTiles[i];
+  const result=b?returnValue(b,start):{note:'자료 조회 전'};
+  value.textContent=Number.isFinite(result.rate)?(result.rate>=0?'+':'')+result.rate.toFixed(2)+'%':'—';
+  value.className=Number.isFinite(result.rate)?(result.rate>=0?'paper-stat-profit':'paper-stat-loss'):'';
+  desc.textContent=(result.mode?result.mode+' · ':'')+(Number.isFinite(result.rate)?returnDate(start)+'부터':result.note);
+  tile.title=(Number.isFinite(start)?returnDate(start)+'부터 · ':'')+result.note;
+ }
+ if(message)returnInfo.textContent=message;
+ else if(b)returnInfo.textContent='한국시간 · 월요일 시작 · '+new Date(b.end).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+
+  ' 갱신 · 기초 순자산이 없는 기간은 실현 기준으로 별도 표시 · 순자산 기준은 자정 1분 이내 실제 관측값 사용';
+}
+function currentReturnSnapshot(){
+ // Existing signed account response already contains all USD-M assets. Do
+ // not substitute BTC-only PnL or available margin for account equity.
+ const raw=typeof liveAccountSnapshot!=='undefined'?liveAccountSnapshot:null;
+ if(!raw||!Number.isFinite(raw.at)||Date.now()-raw.at>20000||!Array.isArray(raw.data?.assets))return null;
+ const usdt=raw.data.assets.find(a=>a.asset==='USDT');
+ const read=x=>x===null||x===undefined||x===''?NaN:Number(x);
+ const wallet=read(usdt?.walletBalance),equity=read(usdt?.marginBalance);
+ if(!Number.isFinite(wallet)||!Number.isFinite(equity))return null;
+ const single=raw.data.assets.every(a=>a.asset==='USDT'||(Math.abs(read(a.walletBalance))<=1e-8&&Math.abs(read(a.unrealizedProfit))<=1e-8));
+ return {at:raw.at,wallet,equity,single};
+}
+async function returnIdentity(account){
+ const encoder=new TextEncoder();
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode('hanine-return-id-v1:'+account.apiKey)));
+ const id='hanine-return-v1:'+Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('');
+ const material=await crypto.subtle.digest('SHA-256',encoder.encode('hanine-return-encryption-v1:'+account.apiKey+':'+account.apiSecret));
+ const key=await crypto.subtle.importKey('raw',material,'AES-GCM',false,['encrypt','decrypt']);
+ return {id,key};
+}
+async function loadReturnBook(id,key){
+ try{
+  const raw=JSON.parse(localStorage.getItem(id)||'null');if(!raw)return null;
+  const bytes=a=>Uint8Array.from(atob(a),c=>c.charCodeAt(0));
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(raw.iv)},key,bytes(raw.data));
+  const b=JSON.parse(new TextDecoder().decode(plain));
+  return b.v===1&&Number.isFinite(b.end)&&Number.isFinite(b.coverage)&&Number.isFinite(b.wallet)&&b.buckets&&b.anchors?b:null;
+ }catch(_){return null}
+}
+async function saveReturnBook(id,key,book,epoch){
+ try{
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const encrypted=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(book))));
+  const b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};
+  if(epoch!==returnEpoch||id!==returnScope)return false;
+  const previous=JSON.parse(localStorage.getItem(id)||'null');
+  if(previous&&previous.end>book.end)return true;
+  localStorage.setItem(id,JSON.stringify({end:book.end,iv:b64(iv),data:b64(encrypted)}));return true;
+ }catch(_){return false}
+}
+async function syncReturns(force=false){
+ if(returnBusy||cumulativeBusy||document.hidden||(!force&&Date.now()-returnLast<60000))return;
+ const account=typeof getApiCredentials==='function'?getApiCredentials():null;
+ const snap=currentReturnSnapshot();
+ if(!account?.apiKey||!account?.apiSecret||!snap){
+  if(force)renderReturns('실제 계좌 조회 후 수익률을 갱신해 주세요.');return;
+ }
+ returnLast=Date.now();returnBusy=true;returnRefresh.disabled=true;
+ const epoch=returnEpoch,abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),90000);
+ returnController=abort;
+ try{
+  const {id,key}=await returnIdentity(account);
+  if(epoch!==returnEpoch)return;
+  if(returnScope!==id){
+   if(returnScope!==null)returnPending={};
+   returnScope=id;returnKey=key;returnBook=null;
+   returnBook=await loadReturnBook(id,key);
+   if(epoch!==returnEpoch)return;
+  }
+  // Query at most a conservative 85-day initial window (normal income API
+  // retention is limited). Subsequent queries refresh the previous and current
+  // KST days, preserving older verified daily totals on this device.
+  const cutoff=returnDayStart(snap.at-85*returnDay);
+  const old=returnBook&&returnBook.end<=snap.at&&returnBook.end>cutoff?returnBook:null;
+  const from=old?Math.max(old.coverage,cutoff,returnDayStart(old.end-1)-returnDay):cutoff;
+  const buckets=old?{...old.buckets}:{},anchors=old?{...old.anchors}:{};
+  for(const k of Object.keys(buckets))if(Number(k)>=from)delete buckets[k];
+  const seen=new Set();
+  returnInfo.textContent='기간별 수익률 · 실제 손익 기록 동기화 중…';
+  for(let begin=from;begin<snap.at;begin+=7*returnDay){
+   const until=Math.min(snap.at-1,begin+7*returnDay-1);
+   for(let p=1;p<=80;p++){
+    if(abort.signal.aborted||document.hidden||epoch!==returnEpoch)throw Error('수익률 조회 중단');
+    const rows=await signedIncome(account,begin,until,p,abort.signal);
+    for(const row of rows){
+     const t=Number(row.time);
+     if(t<begin||t>until)continue;
+     const k=String(row.tranId)+'/'+row.incomeType+'/'+row.asset+'/'+t+'/'+String(row.symbol||'');
+     if(seen.has(k))continue;seen.add(k);returnRecord(buckets,row);
+    }
+    if(rows.length<1000)break;
+    if(p===80)throw Error('손익 기록 일부 누락 가능 · 조회 중단');
+   }
+  }
+  if(epoch!==returnEpoch||abort.signal.aborted)return;
+  const latest=currentReturnSnapshot();
+  if(!latest||Math.abs(latest.wallet-snap.wallet)>returnTolerance)
+   throw Error('계좌 잔액 변경 · 다음 동기화에서 재확인');
+  const coverage=old?.coverage??from;
+  const next={v:1,coverage,end:snap.at,wallet:snap.wallet,equity:snap.equity,single:snap.single,buckets,anchors};
+  if(old){
+   const before=returnAggregate(old,from,old.end).delta,after=returnAggregate(next,from,next.end).delta;
+   if(Math.abs((snap.wallet-old.wallet)-(after-before))>returnTolerance)
+    throw Error('거래소 잔액과 손익 기록 불일치 · 다음 동기화에서 재확인');
+  }
+  // Near-midnight observation only. Never manufacture historical UPNL from
+  // current positions; absent starting equity yields explicitly realized ROI.
+  for(const [day,a] of Object.entries(returnPending)){
+   if(a.at<=snap.at&&a.single&&Number(day)>=coverage&&!anchors[day])
+    anchors[day]={at:a.at,wallet:a.wallet,equity:a.equity};
+  }
+  if(snap.single&&snap.at-returnDayStart(snap.at)<=60000&&!anchors[returnDayStart(snap.at)])
+   anchors[returnDayStart(snap.at)]={at:snap.at,wallet:snap.wallet,equity:snap.equity};
+  // Keep a bounded long-term archive; do not silently fill gaps.
+  const keep=returnDayStart(snap.at-5*366*returnDay);
+  if(coverage<keep){next.coverage=keep;for(const k of Object.keys(buckets))if(Number(k)<keep)delete buckets[k];for(const k of Object.keys(anchors))if(Number(k)<keep)delete anchors[k]}
+  returnBook=next;
+  const saved=await saveReturnBook(id,returnKey,next,epoch);
+  if(epoch!==returnEpoch)return;
+  renderReturns();
+  if(!saved)returnInfo.textContent+=' · 기기 저장 불가 (현재 세션만 유지)';
+ }catch(e){
+  if(epoch===returnEpoch){renderReturns('수익률 재조회 대기 · '+String(e?.message||e)+(returnBook?' · 이전 조회값 유지':' · 임의 수치 미표시'));}
+ }finally{
+  clearTimeout(timeout);if(returnController===abort){returnController=null;returnBusy=false;returnRefresh.disabled=false;}
+ }
+}
+returnRefresh.onclick=()=>void syncReturns(true);
+document.addEventListener('btc:real-account-updated',()=>{
+ const s=currentReturnSnapshot();
+ if(s&&s.single&&s.at-returnDayStart(s.at)<=60000){
+  const day=returnDayStart(s.at);if(!returnPending[day])returnPending[day]=s;
+  for(const k of Object.keys(returnPending))if(Number(k)<day-returnDay)delete returnPending[k];
+ }
+ void syncReturns();
+});
+document.addEventListener('btc:real-account-cleared',()=>{
+ returnEpoch++;returnController?.abort();returnController=null;returnBusy=false;returnRefresh.disabled=false;
+ returnBook=null;returnScope=null;returnKey=null;returnLast=0;returnPending={};renderReturns('API 잠금 해제 후 자동 조회');
+});
+historyStart.addEventListener('change',()=>{renderReturns();void syncReturns(true)});
+renderReturns();
+
 
 const num=v=>v===null||v===undefined||v===''?NaN:Number(v);
 const fmt=(v,d=4)=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:d}):'—';
@@ -390,12 +641,14 @@ function showRows(rows){
  const grid=create('div',undefined,'paper-performance-grid paper-performance-minimal');
  const roi=NaN; // never mislabel the latest 100 fills as total account return
  const totalReturn=create('div');
+ totalReturn.hidden=true;totalReturn.style.display='none';
  const rateLabel=Number.isFinite(roi)?(roi>=0?'+':'')+roi.toFixed(2)+'%':'—';
  const rateValue=create('strong',rateLabel);
  rateValue.className=Number.isFinite(roi)?(roi>=0?'paper-stat-profit':'paper-stat-loss'):'';
- totalReturn.append(create('small','총 수익률'),rateValue);
+ totalReturn.append(create('small','누적 실현수익률'),rateValue);
  totalReturn.title='실제 전체 조회가 끝난 경우에만 기간 총 수익률 표시';
- const totalGain=create('div'),netValue=create('strong',won(net)+(otherFee?'*':''));
+ const totalGain=create('div');totalGain.style.gridColumn='1 / -1';
+ const netValue=create('strong',won(net)+(otherFee?'*':''));
  netValue.className=net>=0?'paper-stat-profit':'paper-stat-loss';
  totalGain.append(create('small','누적 순실현손익'),netValue);
  grid.append(totalReturn,totalGain);summary.append(grid);
@@ -406,7 +659,7 @@ function showRows(rows){
  const losses=create('span','손실 '+failure+'건');losses.className='paper-stat-loss';
  count.append(wins,create('span',' · '),losses);
  summary.append(count);
- const notice=create('p','완료 거래 목록은 최근 100체결 기준 · 누적 수익률은 별도 기간 전체 조회','live-real-history-note');
+ const notice=create('p','완료 거래 목록은 최근 100체결 기준 · 기간별 수익률은 위 계좌 손익 집계 기준','live-real-history-note');
  notice.title='위 누적 손익은 거래소 소득내역을 기간별 조회하고 펀딩비와 USDT 수수료를 포함합니다. 최근 거래 목록은 최대 100체결만 보여줍니다.';
  if(period){notice.textContent='선택 기간의 BTCUSDT 청산 체결을 주문별로 집계했습니다.';notice.title='';}
  summary.append(notice);
