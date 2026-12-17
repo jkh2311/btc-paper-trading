@@ -5,7 +5,7 @@
 'use strict';
 const entryForm=document.getElementById('entrySheet');
 const $=id=>document.getElementById(id)||(entryForm?.id===id?entryForm:entryForm?.querySelector('#'+CSS.escape(id))),symbol='BTCUSDT',base='https://fapi.binance.com';
-let account=null,selected=null,busy=false,lastRequest=null,lastOrderIssue=false,refreshBusy=false;
+let account=null,accountApi=null,selected=null,busy=false,lastRequest=null,lastOrderIssue=false,refreshBusy=false;
 let confirmedLeverage=null,leverageBusy=false;
 const cred=()=>typeof getApiCredentials==='function'?getApiCredentials():null;
 const val=id=>Number($(id)?.value),fmt=n=>Number(n).toLocaleString('ko-KR',{maximumFractionDigits:8});
@@ -36,7 +36,9 @@ function message(text){
  if(result)result.textContent=text;else if(status)status.textContent=text;
 }
 function credentials(){const a=cred();if(!a?.apiKey||!a?.apiSecret)throw Error('API 키를 먼저 잠금 해제하세요.');return a;}
-function visible(){return document.visibilityState==='visible'||(typeof quadHost!=='undefined'&&quadHost&&!quadHost.closed&&quadHost.document.visibilityState==='visible');}
+function visible(){return document.visibilityState==='visible'||quadDialogVisible();}
+function sameApi(a,b){return !!(a?.apiKey&&a?.apiSecret&&a.apiKey===b?.apiKey&&a.apiSecret===b?.apiSecret);}
+function quadDialogVisible(){return typeof quadHost!=='undefined'&&!!(quadHost&&!quadHost.closed&&quadHost.document.visibilityState==='visible');}
 async function signed(method,path,fields={}){
  const a=credentials(),p=new URLSearchParams({...fields,recvWindow:'5000',timestamp:String(Date.now())});
  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(a.apiSecret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -187,8 +189,8 @@ if(leverageButton)leverageButton.onclick=async()=>{
  }catch(e){showLeverageStatus('적용 확인 실패: '+String(e?.message||e));}
  finally{leverageBusy=false;leverageButton.disabled=false;}
 };
-document.addEventListener('btc:real-account-updated',e=>{account=e.detail; if(selected){const p=account?.positions?.find(p=>p.side===selected.positionSide&&Math.abs(Number(p.amount)-Number(selected.amount))<1e-8);if(!p)selected=null;} if($('close'))$('close').disabled=!selected;updateButtons();});
-document.addEventListener('btc:real-account-cleared',()=>{account=null;selected=null;});
+document.addEventListener('btc:real-account-updated',e=>{account=e.detail;accountApi=cred(); if(selected){const p=account?.positions?.find(p=>p.side===selected.positionSide&&Math.abs(Number(p.amount)-Number(selected.amount))<1e-8);if(!p)selected=null;} if($('close'))$('close').disabled=!selected;updateButtons();});
+document.addEventListener('btc:real-account-cleared',()=>{account=null;accountApi=null;selected=null;});
 document.addEventListener('btc:real-position-selected',e=>{selected=e.detail||null;});
 // Count manual stage reservations independently of Binance's merged directional positions.
 const stageLedgerKey='btc-manual-stage-ledger-v1';
@@ -514,10 +516,11 @@ function credentialsSafe(){if(!cred()?.apiKey||!cred()?.apiSecret){message('설�
 async function enter(side){
  if(busy)return;
  // Only the adopted comparison order sheet gets an on-demand account read.
- const comparisonEntry=typeof comparisonOrderSheetVisible==='function'&&comparisonOrderSheetVisible();
+ const requestedQuadHost=quadDialogVisible()?quadHost:null;
+ const comparisonEntry=!!requestedQuadHost||(typeof comparisonOrderSheetVisible==='function'&&comparisonOrderSheetVisible());
  const initialGeneration=sheetQuoteGeneration,initialSide=entryForm.dataset.realSide;
  const initialCredentials=comparisonEntry?cred():null;
- const sameComparisonEntry=()=>comparisonEntry&&comparisonOrderSheetVisible()&&isSheetOpen()&&
+ const sameComparisonEntry=()=>comparisonEntry&&(requestedQuadHost?quadDialogVisible()&&quadHost===requestedQuadHost:typeof comparisonOrderSheetVisible==='function'&&comparisonOrderSheetVisible())&&isSheetOpen()&&
   initialGeneration===sheetQuoteGeneration&&initialSide===side&&entryForm.dataset.realSide===side&&
   !!initialCredentials?.apiKey&&cred()?.apiKey===initialCredentials.apiKey&&cred()?.apiSecret===initialCredentials.apiSecret;
  entrySubmitting=true;entryTracking=null;
@@ -678,7 +681,7 @@ async function enter(side){
   entryOrderFeedback(response);
   if(response?.orderId&&['NEW','PARTIALLY_FILLED'].includes(response.status))entryTracking={id:String(response.orderId)};
   if($('realAccountRefresh'))$('realAccountRefresh').click();
-  void updateOpenOrders();
+  quickCloseRiskRequestedAt=0;void updateOpenOrders();
   if($('paperStatsReset')){/* no paper statistics mutation */}
  });}finally{entrySubmitting=false;}
 }
@@ -960,6 +963,10 @@ function renderSwitchWatch(){
 document.addEventListener('btc:live-switch-state',renderSwitchWatch);
 renderSwitchWatch();
 let listedOrders=null,orderListError='',orderCancelBusy=false,orderReadGeneration=0;
+let orderListAt=0,orderListApi=null,orderReadTask=null,orderReadRequestedAt=0,orderReadRetryAt=0,orderReadQueued=false;
+document.addEventListener('btc:real-account-cleared',()=>{
+ orderReadGeneration++;orderListAt=0;orderListApi=null;listedOrders=null;orderListError='';orderReadRequestedAt=0;orderReadRetryAt=0;orderReadQueued=false;
+});
 let reservationLevels=[],reservationAt=0;
 function reservationLevelsFromOrders(orders,records){
  const result=[];
@@ -989,13 +996,13 @@ function formatOpenOrder(o){
 }
 function showOpenOrders(orders,error=''){
  if(error){
-  orderListError=error;
+  orderListError=error;orderListAt=0;
   clearReservationLevels();
   orderList.textContent='실제 미체결 주문 조회 실패 · 마지막 목록은 최신 정보가 아닙니다. '+error;
   return;
  }
  orderListError='';
- listedOrders=orders;
+ listedOrders=orders;orderListAt=Date.now();orderListApi=cred();
  publishReservationLevels(orders);
  orderList.replaceChildren();
  const title=document.createElement('div');
@@ -1040,14 +1047,30 @@ async function fetchOpenOrders(){
   throw Error('바이낸스 미체결 주문 데이터 확인 실패');
  return data;
 }
-async function updateOpenOrders(){
- const generation=++orderReadGeneration;
- try{
-  const data=await fetchOpenOrders();
-  if(generation===orderReadGeneration&&!orderCancelBusy)showOpenOrders(data);
- }catch(e){
-  if(generation===orderReadGeneration&&!orderCancelBusy)showOpenOrders([],String(e?.message||e));
- }
+// One signed GET at a time. A confirmed order action invalidates an older
+// in-flight read and schedules a fresh one, rather than showing false "none".
+function updateOpenOrders(force=true){
+ const api=cred(),now=Date.now();
+ if(!api?.apiKey||!api?.apiSecret||orderCancelBusy)return Promise.resolve(false);
+ if(orderReadTask){if(force){orderReadQueued=true;orderReadGeneration++;orderListAt=0;}return orderReadTask;}
+ if(now<orderReadRetryAt||(!force&&now-orderReadRequestedAt<(quadMonitorVisible()?2000:5000)))return Promise.resolve(false);
+ if(force)orderListAt=0;
+ const generation=++orderReadGeneration;orderReadRequestedAt=now;
+ const task=(async()=>{
+  try{
+   const data=await fetchOpenOrders();
+   if(generation===orderReadGeneration&&!orderCancelBusy&&sameApi(api,cred())){showOpenOrders(data);orderReadRetryAt=0;return true;}
+  }catch(e){
+   if(generation===orderReadGeneration&&!orderCancelBusy&&sameApi(api,cred())){
+    const reason=String(e?.message||e);showOpenOrders([],reason);
+    orderReadRetryAt=Date.now()+(/429|418|-1003/.test(reason)?60000:5000);
+   }
+  }
+  return false;
+ })();
+ orderReadTask=task;
+ void task.finally(()=>{if(orderReadTask===task){orderReadTask=null;if(orderReadQueued){orderReadQueued=false;void updateOpenOrders(true);}}});
+ return task;
 }
 // Only opening LIMIT orders, never reduce-only/closing/conditional orders.
 function reservationEditEligible(o){
@@ -1206,20 +1229,28 @@ async function openReservationPriceEditor(ids,preview=null){
 }
 window.btcOpenReservationPriceEditor=(ids,preview)=>void openReservationPriceEditor(ids,preview);
 // Quad window uses the existing confirmed single-order cancellation path.
-function quadEntryOrders(){return (listedOrders||[]).filter(o=>o.symbol===symbol&&o.type==='LIMIT'&&['NEW','PARTIALLY_FILLED'].includes(o.status)&&o.reduceOnly!==true&&o.reduceOnly!=='true'&&o.closePosition!==true&&o.closePosition!=='true'&&((o.positionSide==='LONG'&&o.side==='BUY')||(o.positionSide==='SHORT'&&o.side==='SELL')));}
-window.btcQuadOrderView=()=>({entry:entryResult.textContent,message:result?.textContent||'',error:orderListError||!Array.isArray(listedOrders),orders:orderListError?[]:quadEntryOrders().map(o=>({id:String(o.orderId),side:o.positionSide,price:o.price}))});
-window.btcQuadCancelEntry=id=>{if(!orderListError&&quadEntryOrders().some(o=>String(o.orderId)===String(id)))void cancelSingleOrder(id);};
-async function cancelSingleOrder(orderId){
+function quadEntryOrders(){return (listedOrders||[]).filter(reservationEditEligible);}
+window.btcQuadOrderView=()=>{
+ const locked=!credentialsSafeSilent(),valid=sameApi(orderListApi,cred())&&Array.isArray(listedOrders)&&orderListAt>0;
+ const status=locked?'locked':orderCancelBusy?'loading':orderListError?'error':!valid?'loading':Date.now()-orderListAt>7000?'stale':'ready';
+ return {entry:entryResult.textContent,message:result?.textContent||'',status,at:valid?orderListAt:0,error:status==='error'?orderListError:'',count:status==='ready'?listedOrders.length:null,
+  orders:status==='ready'?quadEntryOrders().map(o=>({id:String(o.orderId),side:o.positionSide==='BOTH'?(o.side==='BUY'?'LONG':'SHORT'):o.positionSide,price:o.price,remaining:Math.max(0,Number(o.origQty)-Number(o.executedQty||0))})):[]};
+};
+window.btcQuadCancelEntry=(id,host)=>{if(window.btcQuadOrderView().status==='ready'&&quadEntryOrders().some(o=>String(o.orderId)===String(id)))void cancelSingleOrder(id,host);};
+async function cancelSingleOrder(orderId,host=null){
  if(orderCancelBusy||busy||orderListError)return;
+ const cancelApi=cred();
  // Recheck the order directly before asking for permission to cancel it.
  orderCancelBusy=true;
  const generation=++orderReadGeneration;
  try{
   const before=await fetchOpenOrders();
+  if(!sameApi(cancelApi,cred())||host?.closed)return;
   const target=before.find(o=>String(o.orderId)===String(orderId));
   if(!target){showOpenOrders(before);return;}
   const details=formatOpenOrder(target);
-  if(!confirm('바이낸스 실제 주문 #'+orderId+'만 취소할까요?\n'+details.side+' · '+fmt(details.remaining)+' BTC · '+target.type+' @ '+fmt(details.price)+' USDT\n다른 주문은 유지됩니다.')){showOpenOrders(before);return;}
+  if(host?.closed||!(host||window).confirm('바이낸스 실제 주문 #'+orderId+'만 취소할까요?\n'+details.side+' · '+fmt(details.remaining)+' BTC · '+target.type+' @ '+fmt(details.price)+' USDT\n다른 주문은 유지됩니다.')){showOpenOrders(before);return;}
+  if(!sameApi(cancelApi,cred())||host?.closed)return;
   orderList.textContent='바이낸스 주문 #'+orderId+' 개별 취소 요청 중…';
   let response=null,requestError=null;
   try{response=await signed('DELETE','/fapi/v1/order',{symbol,orderId:String(orderId)});}
@@ -1230,7 +1261,7 @@ async function cancelSingleOrder(orderId){
    orderList.textContent='취소 결과 미확정 · 주문 #'+orderId+' · 바이낸스 앱에서 주문 상태를 확인하세요. '+String(e?.message||e);
    return;
   }
-  if(generation!==orderReadGeneration)return;
+  if(generation!==orderReadGeneration||!sameApi(cancelApi,cred()))return;
   showOpenOrders(after);
   const stillOpen=after.some(o=>String(o.orderId)===String(orderId));
   const text=stillOpen?'취소 미완료 또는 응답 지연 · 주문 #'+orderId+'가 아직 미체결 목록에 있습니다.':
@@ -1243,7 +1274,8 @@ async function cancelSingleOrder(orderId){
   orderList.textContent='개별 취소를 진행할 수 없습니다 · '+String(e?.message||e);
  }finally{
   orderCancelBusy=false;
-  // Restore per-order button state on next five-second account refresh.
+  // Restore per-order state immediately after the confirmed action.
+  void updateOpenOrders(true);
  }
 }
 if(historyContent){
@@ -1261,7 +1293,7 @@ async function refreshLoop(){
   // Do not click the manual full-history button every five seconds.
   document.dispatchEvent(new Event('btc:history-auto-refresh'));
   if(Date.now()-lastOrdersStatus>5000){
-   await updateOpenOrders();
+   await updateOpenOrders(false);
    lastOrdersStatus=Date.now();
    const note=$('realAccountUpdated');
    if(note&&Array.isArray(listedOrders)&&!orderListError)note.title='BTCUSDT 일반 미체결 '+listedOrders.length+'건 · '+new Date().toLocaleTimeString('ko-KR');
@@ -1279,10 +1311,10 @@ const quickCloseMethod=$('quickCloseMethod'),quickClosePercent=$('quickClosePerc
 const quickCloseStatus=$('quickCloseStatus');
 let quickCloseBusy=false,quickCloseUncertain=false,quickCloseQuoteBusy=false,quickCloseErrorAt=0;
 let quickCloseBook={bid:NaN,ask:NaN,at:0},quickCloseTrack=null,quickCloseTrackBusy=false;
-let quickCloseRiskSnapshot=null,quickCloseRiskBusy=false,quickCloseRiskRequestedAt=0;
+let quickCloseRiskSnapshot=null,quickCloseRiskBusy=false,quickCloseRiskRequestedAt=0,quickCloseRiskRetryAt=0,quadRiskError='';
 function quickClosePositions(){
  // Prefer a fresh signed positionRisk snapshot to avoid stale UI/account events.
- if(quickCloseRiskSnapshot&&Date.now()-quickCloseRiskSnapshot.at<=12000)
+ if(quickCloseRiskSnapshot&&sameApi(quickCloseRiskSnapshot.api,cred())&&Date.now()-quickCloseRiskSnapshot.at<=12000)
   return quickCloseRiskSnapshot.positions;
  if(!account||Date.now()-Number(account.at)>60000)return [];
  return (account.positions||[]).map(p=>{
@@ -1293,12 +1325,14 @@ function quickClosePositions(){
  }).filter(Boolean);
 }
 async function quickCloseRefreshPositions(){
- if(quickCloseRiskBusy||!visible()||!cred()?.apiKey||!cred()?.apiSecret||
-  Date.now()-quickCloseRiskRequestedAt<6500)return;
- quickCloseRiskBusy=true;quickCloseRiskRequestedAt=Date.now();
+ const api=cred(),now=Date.now();
+ if(quickCloseRiskBusy||(!visible()&&!quadMonitorVisible())||!api?.apiKey||!api?.apiSecret||
+  now<quickCloseRiskRetryAt||now-quickCloseRiskRequestedAt<(quadMonitorVisible()?3000:6500))return;
+ quickCloseRiskBusy=true;quickCloseRiskRequestedAt=now;
  try{
   const rows=await signed('GET','/fapi/v3/positionRisk',{symbol});
-  if(!Array.isArray(rows))throw Error('바이낸스 포지션 데이터 형식 오류');
+  if(!sameApi(api,cred()))return;
+  if(!Array.isArray(rows)||rows.some(p=>p?.symbol!==symbol||p.positionAmt==null||!Number.isFinite(Number(p.positionAmt))))throw Error('바이낸스 포지션 데이터 형식 오류');
   const positions=rows.filter(p=>p?.symbol===symbol&&
     Number.isFinite(Number(p.positionAmt))&&Math.abs(Number(p.positionAmt))>1e-8)
    .map(p=>({
@@ -1307,9 +1341,11 @@ async function quickCloseRefreshPositions(){
     positionSide:p.positionSide||'BOTH',
     amount:Math.abs(Number(p.positionAmt))
    }));
-  quickCloseRiskSnapshot={at:Date.now(),positions};
+  quickCloseRiskSnapshot={at:Date.now(),positions,rows,api};quadRiskError='';quickCloseRiskRetryAt=0;
   quickCloseRender();
  }catch(e){
+  if(!sameApi(api,cred()))return;
+  quadRiskError=String(e?.message||e);quickCloseRiskRetryAt=Date.now()+(/429|418|-1003/.test(quadRiskError)?60000:5000);
   if(!account||Date.now()-Number(account.at)>60000)
    quickCloseSetStatus('실전 포지션 조회 실패 · API 연결 확인: '+String(e?.message||e),true);
  }finally{quickCloseRiskBusy=false;}
@@ -1406,7 +1442,7 @@ async function quickCloseFollowOrder(){
    ' · '+state+' · 체결 '+fmt(done)+'/'+fmt(requested)+' BTC',
    state==='REJECTED'||state==='EXPIRED');
   if(state==='FILLED'||state==='CANCELED'||state==='EXPIRED'||state==='REJECTED'){
-   quickCloseTrack=null;
+   quickCloseTrack=null;quickCloseRiskRequestedAt=0;
    $('realAccountRefresh')?.click();
    void updateOpenOrders();
   }
@@ -1436,7 +1472,7 @@ async function quickCloseSubmit(side,selection){
  quickCloseSetStatus(side+' '+(method==='LIMIT'?'지정가':'시장가')+' '+pct+'% 청산 · 실계좌 검증 중…');
  try{
   if(!visible())throw Error('앱이 화면에 표시된 상태에서만 청산할 수 있습니다.');
-  credentials();
+  const closeApi=credentials(),closeHost=quadHost;
   if(quickCloseSwitchInProgress()&&window.btcLiveSwitchSnapshot?.()?.state==='REVIEW'){
    const resolution=await window.btcResolveStaleSwitchForManualClose?.(side);
    if(!resolution?.ok)throw Error(resolution?.reason||'이전 스위칭 거래소 확인 실패');
@@ -1503,8 +1539,8 @@ async function quickCloseSubmit(side,selection){
    order.price=String(price);order.timeInForce='GTX';
    quickCloseBook={bid,ask,at:Date.now()};
   }
-  if(!visible()||quickCloseSwitchInProgress())
-   throw Error('주문 전 앱 상태가 변경되었습니다. 청산 요청 중단');
+  if(!visible()||quickCloseSwitchInProgress()||!sameApi(closeApi,cred())||(closeHost&&(!quadDialogVisible()||quadHost!==closeHost)))
+   throw Error('주문 전 앱 또는 계좌 상태가 변경되었습니다. 청산 요청 중단');
   // A final signed snapshot prevents sending the reverse of a closed position.
   const latest=await signed('GET','/fapi/v3/positionRisk',{symbol});
   const final=(Array.isArray(latest)?latest:[latest]).find(x=>
@@ -1512,6 +1548,7 @@ async function quickCloseSubmit(side,selection){
    (side==='LONG'?Number(x.positionAmt)>0:Number(x.positionAmt)<0));
   if(!final||Math.abs(Math.abs(Number(final.positionAmt))-quantity)>1e-8)
    throw Error('주문 직전 포지션 수량이 변경되었습니다. 미전송');
+  if(!visible()||!sameApi(closeApi,cred())||(closeHost&&(!quadDialogVisible()||quadHost!==closeHost)))throw Error('주문 직전 창 또는 계좌 변경 · 미전송');
   // Before the final POST, retire only an untriggered app-only reversal
   // watcher. If a switch order is being sent or monitored, do not compete.
   if(typeof window.btcDisarmSwitchForManualClose!=='function')
@@ -1548,6 +1585,7 @@ async function quickCloseSubmit(side,selection){
    ' BTC (기존 손절/익절 보호주문은 거래소에서 별도 확인)');
   $('realAccountRefresh')?.click();
   void updateOpenOrders();
+  quickCloseRiskRequestedAt=0;
   if(response.status==='FILLED')void quickCloseFollowOrder();
  }catch(e){
   quickCloseErrorAt=Date.now();
@@ -1568,7 +1606,44 @@ quickCloseReview.innerHTML='<section role="dialog" aria-modal="true" aria-label=
  '<div style="font-size:11px;color:#f6c18a;line-height:1.6">표시 금액과 수익률은 예상치입니다. 최종 체결 결과에 따라 달라지며 지정가는 미체결될 수 있습니다.</div>'+
  '<div style="display:flex;gap:8px;margin-top:15px"><button type="button" id="qcrCancel" style="flex:1;background:#304660">취소</button><button type="button" id="qcrSubmit" disabled style="flex:1;background:#aa4255;color:white">실제 청산 확인</button></div></section>';
 document.body.append(quickCloseReview);
-let quadHost=null,quadOriginal=null;
+let quadHost=null,quadOriginal=null,quadMonitorHost=null,quadAccountRequestedAt=0;
+function quadMonitorVisible(){return typeof quadMonitorHost!=='undefined'&&!!(quadMonitorHost&&!quadMonitorHost.closed&&quadMonitorHost.document.visibilityState==='visible');}
+window.btcQuadMonitorTick=host=>{
+ if(!host||host.closed||host.document.visibilityState!=='visible')return;
+ if(quadMonitorHost!==host){
+  quadMonitorHost=host;quadAccountRequestedAt=0;
+  host.addEventListener('pagehide',()=>{if(quadMonitorHost===host)quadMonitorHost=null;},{once:true});
+ }
+ if(!credentialsSafeSilent()||busy||entrySubmitting||quickCloseBusy||qcrBusy||orderCancelBusy)return;
+ const now=Date.now();
+ // Only existing read endpoints; never trigger automatic/order execution.
+ void updateOpenOrders(false);void quickCloseRefreshPositions();
+ if(now-quadAccountRequestedAt>=5000&&(!account||now-Number(account.at)>=4500)){
+  quadAccountRequestedAt=now;
+  if(typeof refreshRealBinanceAccount==='function')void refreshRealBinanceAccount();
+ }
+};
+window.btcQuadPositionView=()=>{
+ if(!credentialsSafeSilent())return {status:'locked'};
+ const snap=quickCloseRiskSnapshot,now=Date.now(),api=cred();
+ const riskFresh=!!(snap&&sameApi(snap.api,api)&&Array.isArray(snap.rows)&&!quadRiskError&&now-snap.at<=9000);
+ const accountFresh=!!(account&&sameApi(accountApi,api)&&Array.isArray(account.positions)&&now-Number(account.at)<=9000);
+ let positions,at;
+ if(riskFresh&&(!accountFresh||snap.at>=Number(account.at))){
+  positions=snap.rows.filter(p=>Number(p.positionAmt)!==0).map(p=>({
+   amount:Number(p.positionAmt),entry:Number(p.entryPrice),mark:Number(p.markPrice),
+   unrealized:Number(p.unRealizedProfit??p.unrealizedProfit),margin:Number(p.positionInitialMargin??p.initialMargin)
+  }));at=snap.at;
+ }else if(accountFresh){
+  // Existing authenticated account WebSocket is the read-only fallback.
+  positions=account.positions.filter(p=>Number(p.amount)!==0).map(p=>({
+   amount:Number(p.amount),entry:Number(p.entry),mark:Number(p.mark),unrealized:Number(p.unrealized),
+   margin:Number(p.margin)>0?Number(p.margin):Number(p.leverage)>0?Math.abs(Number(p.amount))*Number(p.entry)/Number(p.leverage):NaN
+  }));at=Number(account.at);
+ }else return {status:snap||account?'stale':quadRiskError?'error':'loading'};
+ if(positions.some(p=>!Number.isFinite(p.amount)||!(p.entry>0)||!Number.isFinite(p.unrealized)))return {status:'error'};
+ return {status:'ready',at,positions};
+};
 window.btcQuadReceiveQuote=quote=>{if(!quadHost||quadHost.closed)return;receiveOrderTradeQuote({detail:quote},true);};
 window.btcQuadPaintQuote=()=>{if(!quadHost||quadHost.closed||!isSheetOpen())return;displayLiveQuote();if(limitOrderSelected()&&!sheetPriceEdited&&Date.now()-sheetQuoteLastAt>=3000)void updateLimitQuote();};
 
@@ -1580,16 +1655,21 @@ function restoreQuadDialogs(){
  quadOriginal=null;quadHost=null;
 }
 window.btcQuadShowOrder=(host,id)=>{
- if(!host||host.closed||busy||entrySubmitting||qcrBusy)return;
- if(!['long','short','quickCloseLong','quickCloseShort'].includes(id))return;
- if(quadOriginal&&quadHost!==host)return;
+ if(!host||host.closed||host.document.visibilityState!=='visible')return {ok:false,message:'4분할 창 활성화 필요'};
+ if(!['long','short','quickCloseLong','quickCloseShort'].includes(id))return {ok:false,message:'지원하지 않는 주문'};
+ if(!credentialsSafeSilent())return {ok:false,message:'실계좌 API 잠금 해제 필요'};
+ if(busy||entrySubmitting||qcrBusy||quickCloseBusy||orderCancelBusy)return {ok:false,message:'이전 주문 처리 중 · 완료 후 다시 시도'};
+ if(quadOriginal&&quadHost!==host)return {ok:false,message:'다른 창에서 주문 확인 중'};
  if(!quadOriginal){
-  if(isSheetOpen()||!quickCloseReview.hidden)return;
+  if(isSheetOpen()||!quickCloseReview.hidden)return {ok:false,message:'기존 주문 확인창을 먼저 닫아 주세요'};
   quadOriginal={parent:entryForm.parentNode,next:entryForm.nextSibling};quadHost=host;
   host.document.body.append(entryForm,quickCloseReview);
   host.addEventListener('pagehide',()=>{if(quadHost!==host)return;entryForm.style.display='none';qcrSide=null;quickCloseReview.hidden=true;quickCloseReview.style.display='none';qcrPreviewSeq++;restoreQuadDialogs();},{once:true});
  }
- host.focus();$(id)?.click();
+ host.focus();
+ // Open only the existing real-order REVIEW. Never click a paper or submit button here.
+ if(id==='long'||id==='short')showSheet(id==='long'?'LONG':'SHORT');else qcrShow(id==='quickCloseLong'?'LONG':'SHORT');
+ return {ok:true};
 };
 setInterval(()=>{if(quadOriginal&&(quadHost?.closed||(!isSheetOpen()&&quickCloseReview.hidden&&!busy&&!entrySubmitting&&!qcrBusy)))restoreQuadDialogs();},250);
 
@@ -1717,7 +1797,7 @@ document.addEventListener('btc:real-account-updated',()=>{
 });
 document.addEventListener('btc:real-account-cleared',()=>{
  quickCloseBook={bid:NaN,ask:NaN,at:0};
- quickCloseRiskSnapshot=null;quickCloseRiskRequestedAt=0;
+ quickCloseRiskSnapshot=null;quickCloseRiskRequestedAt=0;quickCloseRiskRetryAt=0;quadRiskError='';
  quickCloseRender();quickCloseSetStatus('실전 계좌 연결 필요');
 });
 document.addEventListener('btc:live-switch-state',quickCloseRender);
