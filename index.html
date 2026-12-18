@@ -4066,28 +4066,34 @@ function paintLivePrice(){
     el.classList.toggle('pnl-positive',pnl>0);el.classList.toggle('pnl-negative',pnl<0);
   }
 }
-let patternComparePaintQueued=false,lastPatternComparePaintAt=0;
+// One comparison UI clock: market/account/order processing stays on its original clocks.
+let patternComparePaintTimer=null,patternComparePaintOwner=null,lastPatternComparePaintAt=0;
+function cancelPatternLivePaint(){
+ if(patternComparePaintTimer!==null){
+  try{patternComparePaintOwner?.clearTimeout(patternComparePaintTimer);}catch(_){}
+  patternComparePaintTimer=null;patternComparePaintOwner=null;
+ }
+}
+function queuePatternLivePaint(){
+ const state=patternComparison;
+ if(!state||$('patternCompare')?.hidden||!patternWindowVisible()||patternComparePaintTimer!==null)return;
+ const owner=patternPopup&&!patternPopup.closed?patternPopup:window;
+ patternComparePaintOwner=owner;
+ patternComparePaintTimer=owner.setTimeout(()=>{
+  patternComparePaintTimer=null;patternComparePaintOwner=null;
+  if(patternComparison!==state||$('patternCompare')?.hidden||!patternWindowVisible())return;
+  lastPatternComparePaintAt=Date.now();
+  refreshPatternComparisonCandles();renderPatternComparison(true);
+ },Math.max(0,300-(Date.now()-lastPatternComparePaintAt)));
+}
 function scheduleLivePaint(){
   if(document.visibilityState==='hidden'&&!(patternPopup&&!patternPopup.closed&&patternWindowVisible()))return;
   if(!pricePaintQueued){
     pricePaintQueued=true;
     pricePaintTimer=setTimeout(paintLivePrice,Math.max(0,80-(Date.now()-lastPricePaintAt)));
   }
-  // The fullscreen comparison is its own canvas. Repaint it from the
-  // exact same websocket trade stream instead of waiting 12 seconds for
-  // an independent timer; throttle to avoid iPhone rendering overload.
-  if(patternComparison&&!$('patternCompare')?.hidden&&!patternComparePaintQueued){
-    patternComparePaintQueued=true;
-    setTimeout(()=>{
-      patternComparePaintQueued=false;
-      if(patternComparison&&!$('patternCompare')?.hidden&&
-         patternWindowVisible()){
-       lastPatternComparePaintAt=Date.now();
-       refreshPatternComparisonCandles();
-       renderPatternComparison(true);
-      }
-    },Math.max(0,150-(Date.now()-lastPatternComparePaintAt)));
-  }
+  // Coalesce rapid websocket ticks and the fallback UI poll.
+  queuePatternLivePaint();
   if($('page-chart').classList.contains('active')&&!chartPaintQueued){
     chartPaintQueued=true;
     chartPaintTimer=setTimeout(()=>{
@@ -7599,16 +7605,27 @@ async function loadIndicatorPatternHistory(tf){
 let patternComparison=null,patternCompareBodyOverflow='',patternPopupTimers=[];
 function desktopPatternWindow(){return hanineWindowsHost()&&document.documentElement.id==='hanine-windows';}
 function patternWindowVisible(){
- return patternPopup&&!patternPopup.closed?patternPopup.document.visibilityState!=='hidden':document.visibilityState!=='hidden';
+ try{return patternPopup?!patternPopup.closed&&patternPopup.document.visibilityState!=='hidden':document.visibilityState!=='hidden';}
+ catch(_){return false;}
+}
+function resetPatternCanvasResources(canvas){
+ if(!canvas)return;
+ canvas.patternCompareRowCache=null;canvas.patternCompareStageCache=null;
+ canvas.patternHistoricalHit=null;canvas.patternReferenceHit=null;
+ // Release the detached window's raster backing store on close/adoption.
+ canvas.width=1;canvas.height=1;
 }
 function releasePatternWindow(closeNative=true){
  closeForecastSlotMenu();
  const win=patternPopup;if(!win)return;
  releasePatternMainEntryPresentation();
- for(const timer of patternPopupTimers)win.clearInterval(timer);
+ cancelPatternLivePaint();
+ for(const timer of patternPopupTimers){try{win.clearInterval(timer);}catch(_){}}
  patternPopupTimers=[];
- for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas'])
-  $(id)?.dispatchEvent(new Event('pattern-window-reset'));
+ for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas']){
+  const canvas=$(id);canvas?.dispatchEvent(new Event('pattern-window-reset'));
+  resetPatternCanvasResources(canvas);
+ }
  patternPopup=null;
  for(const root of patternPopupRoots)document.body.appendChild(root);
  patternPopupRoots=[];
@@ -7652,7 +7669,11 @@ function openDesktopPatternWindow(){
    win.setInterval(()=>{if(patternPopup===win)patternPeriodicRender();},12000)
   ];
   doc.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,[contenteditable="true"]'))e.preventDefault();});
-  win.addEventListener('resize',()=>{if(patternPopup===win)win.requestAnimationFrame(renderPatternComparison);});
+  let resizeFrame=null;
+  win.addEventListener('resize',()=>{
+   if(patternPopup!==win||resizeFrame!==null)return;
+   resizeFrame=win.requestAnimationFrame(()=>{resizeFrame=null;if(patternPopup===win&&patternWindowVisible())renderPatternComparison();});
+  });
   win.addEventListener('focus',()=>{if(patternPopup===win&&patternComparison){refreshPatternComparisonCandles();renderPatternComparison();}});
   doc.addEventListener('visibilitychange',()=>{if(patternPopup===win&&patternWindowVisible()&&patternComparison){refreshPatternComparisonCandles();renderPatternComparison();}});
   win.addEventListener('blur',()=>{
@@ -7664,7 +7685,10 @@ function openDesktopPatternWindow(){
    if(patternMainEntryPresentation){e.preventDefault();return;}
    if(!$('patternCompareEntryModal').hidden)closePatternEntry();else if(compareDrawingActive())compareDrawingReset(true);else closePatternComparison();
   }});
-  win.addEventListener('pagehide',()=>{if(patternPopup===win)closePatternComparison(true);});
+  win.addEventListener('pagehide',()=>{
+   if(resizeFrame!==null){try{win.cancelAnimationFrame(resizeFrame);}catch(_){}resizeFrame=null;}
+   if(patternPopup===win)closePatternComparison(true);
+  });
   win.focus();return true;
  }catch(e){
   if(patternPopup===win)releasePatternWindow();
@@ -8022,6 +8046,15 @@ function updatePatternCompareHistorySnapshot(){
  // explicitly-labelled continuation layer.
  state.historicalBars=state.bars.slice(0,index+1);
 }
+// Rolling display-only SMA, identical period and warm-up rules.
+function patternCompareRollingSma(bars,length,offset){
+ const out=[];let sum=0;
+ for(let i=0;i<bars.length;i++){
+  sum+=bars[i].c;if(i>=length)sum-=bars[i-length].c;
+  if(i>=offset)out.push(i>=length-1?sum/length:null);
+ }
+ return out;
+}
 function patternCompareRows(bars,tf,index,config){
  const displayMa=[5,10,20,40,60,90,120,160,200];
  // Use up to 200 real preceding bars for the visible MA lines when
@@ -8032,7 +8065,7 @@ function patternCompareRows(bars,tf,index,config){
  if(offset<0||working.length<config.window)return null;
  const visible=working.slice(offset),rmi=rmiSeries(working,config.rmiLength,config.rmiMomentum).slice(offset);
  const maPeriods=[5,10,20,40,60,90,120,160,200]; // Chart colors/periods NEVER change with TF.
- const ma=maPeriods.map(length=>working.map((_,i)=>sma(working,i,length)).slice(offset));
+ const ma=maPeriods.map(length=>patternCompareRollingSma(working,length,offset));
  const dispLengths=config.disparity;
  const disp=dispLengths.map(length=>disparitySeries(working,length).slice(offset));
  const bb=[];
@@ -8047,6 +8080,39 @@ function patternCompareRows(bars,tf,index,config){
 }
 // Reuse the main chart's 20/50/200 disparity order classifier for an
 // inspected historical or current candle, with no effect on trade signals.
+// Read-only stage lookup: the latest distinct ranks determine the same
+// capped two-stage transition. Skip a full forward scan on every hover.
+function patternCompareInspectStageFromLines(d20,d50,d200,index){
+ const rankAt=i=>{
+  const g=d20[i],b=d50[i],r=d200[i];
+  if(!Number.isFinite(g)||!Number.isFinite(b)||!Number.isFinite(r)||Math.abs(g-b)<=1e-8||Math.abs(g-r)<=1e-8||Math.abs(b-r)<=1e-8)return null;
+  return (g>b?1:0)+(g>r?1:0)+(b>r?1:0);
+ };
+ let rank=null,previous=null,earlier=null,i=Math.min(index,d20.length-1,d50.length-1,d200.length-1);
+ for(;i>=0;i--){rank=rankAt(i);if(rank!==null){i--;break;}}
+ if(rank===null)return {label:'이격도 계산 대기',color:'#aac1d8',rank:null};
+ if(rank===0)return {label:'상승 배열 완성',color:'#68e6aa',rank:0};
+ if(rank===3)return {label:'하락 배열 완성',color:'#ff8d9a',rank:3};
+ for(;i>=0;i--){const r=rankAt(i);if(r!==null&&r!==rank){previous=r;i--;break;}}
+ if(previous===null)return {label:'전환 관찰 중 · '+rank+'/3',color:'#f1c56c',rank};
+ const direction=rank>previous?1:-1;let stage=Math.min(2,Math.abs(rank-previous));
+ if(stage===1){
+  for(;i>=0;i--){const r=rankAt(i);if(r!==null&&r!==previous){earlier=r;break;}}
+  if(earlier!==null&&(previous>earlier?1:-1)===direction)stage=2;
+ }
+ return direction>0?{label:'하락 전환 '+stage+'단계',color:'#ff8d9a',rank}:{label:'상승 전환 '+stage+'단계',color:'#68e6aa',rank};
+}
+function patternCompareInspectStage(canvas,bars,index){
+ if(!Number.isInteger(index)||index<0||index>=bars.length)return null;
+ const tail=bars.at(-1),first=bars[0];let cache=canvas.patternCompareStageCache;
+ // A changing in-progress tail cannot affect earlier disparity samples.
+ if(cache?.bars!==bars||cache.length!==bars.length||cache.first!==first||cache.tailTime!==tail?.t||(index===bars.length-1&&cache.tailClose!==tail?.c)){
+  cache={bars,length:bars.length,first,tailTime:tail?.t,tailClose:tail?.c,lines:[20,50,200].map(p=>disparitySeries(bars,p)),lastIndex:-1,result:null};
+  canvas.patternCompareStageCache=cache;
+ }
+ if(cache.lastIndex!==index){cache.result=patternCompareInspectStageFromLines(...cache.lines,index);cache.lastIndex=index;}
+ return cache.result;
+}
 function patternCompareStageAt(bars,config,inspectIndex,view){
  if(!Number.isInteger(inspectIndex)||inspectIndex<0||inspectIndex>=bars.length)return null;
  // Keep inspection stages identical to the original main chart:
@@ -8369,6 +8435,18 @@ function patternCurrentMousePoint(g,rect,screenX,screenY){
  const inspectPrice=y<=g.bottom?g.hi-(y-g.top)/(g.bottom-g.top)*(g.hi-g.lo):null;
  return {x,y,inspectIndex,inspectFutureOffset,inspectPrice};
 }
+// Hold just one visible window per canvas; new candle/viewport/config invalidates it.
+function patternCompareCachedRows(canvas,bars,tf,index,config){
+ const count=config.window,first=Math.max(0,index-count+1-Math.max(300,config.bb,config.rmiLength+config.rmiMomentum)-2);
+ const end=bars[index],prefix=bars[first];
+ const key=[tf,index,count,config.bb,config.rmiLength,config.rmiMomentum,...config.disparity,bars.length,prefix?.t,prefix?.c,end?.t,end?.o,end?.h,end?.l,end?.c,end?.v].join('|');
+ let cached=canvas.patternCompareRowCache;
+ if(cached?.bars!==bars||cached.key!==key||cached.end!==end||cached.prefix!==prefix){
+  cached={bars,key,end,prefix,row:patternCompareRows(bars,tf,index,config),bb300:null};
+  canvas.patternCompareRowCache=cached;
+ }
+ return cached;
+}
 function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,visibleIndicators=null,priceView=null){
  const dominance=!!priceView?.dominanceCanvas;
  const canvas=dominance?priceView.dominanceCanvas:$(id);if(!chartCanvasVisible(canvas))return;
@@ -8377,14 +8455,18 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  const axisValue=v=>dominance&&!domFutures?v.toFixed(3)+'%':v.toLocaleString('en-US',{maximumFractionDigits:domFutures?1:1});
  // Record hit geometry from the actual painted historical candles.
  canvas.patternHistoricalHit=null;canvas.patternReferenceHit=null;canvas.patternDrawingGeometry=null;canvas.priceMeasureGeometry=null;canvas.patternLongBandReady=null;
- const rect=canvas.getBoundingClientRect(),width=Math.max(260,Math.floor(rect.width)),height=Math.max(240,Math.floor(rect.height)),dpr=chartRenderRatio(canvas,width,height);
+ const rect=canvas.getBoundingClientRect(),width=Math.max(260,Math.floor(rect.width)),height=Math.max(240,Math.floor(rect.height));
+ const normalDpr=chartRenderRatio(canvas,width,height);
+ // Limit comparison GPU surfaces independently of the main/quad charts.
+ const dpr=dominance?normalDpr:Math.min(normalDpr,1.25,Math.sqrt(2200000/Math.max(1,width*height)));
  const ctx=resetChartCanvas(canvas,width,height,dpr);if(!ctx)return;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#080f19';ctx.fillRect(0,0,width,height);
  // The old-view gesture exchanges empty forecast slots for real historical bars.
  const pastReveal=priceView?.futureEnabled||priceView?.manualViewport?Math.max(0,Math.floor(priceView?.pastReveal||0)):0;
  const rowKey=dominance?[tf,index,config.window,config.bb,config.rmiLength,config.rmiMomentum,...config.disparity].join('|'):'';
- const row=dominance&&priceView.rowCache?.bars===bars&&priceView.rowCache.key===rowKey?priceView.rowCache.row:patternCompareRows(bars,tf,index,pastReveal?
-  {...config,window:config.window+pastReveal}:config);
+ const rowConfig=pastReveal?{...config,window:config.window+pastReveal}:config;
+ const compareCache=dominance?null:patternCompareCachedRows(canvas,bars,tf,index,rowConfig);
+ const row=dominance?(priceView.rowCache?.bars===bars&&priceView.rowCache.key===rowKey?priceView.rowCache.row:patternCompareRows(bars,tf,index,rowConfig)):compareCache.row;
  if(dominance)priceView.rowCache={bars,key:rowKey,row};
  if(!row){ctx.fillStyle='#e8efff';ctx.fillText('차트 데이터 부족',12,22);return}
  const {visible,ma,maPeriods,bb,rmi,disp,working,offset}=row,n=visible.length;
@@ -8392,7 +8474,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  // The comparison row's MA warm-up is only about 200 bars. Use the original
  // real (or mirrored display) source, including off-screen history, and
  // stop at the selected candle; never consume future/forecast closes.
- const bb300=show.bb300?visibleBollingerSeries(bars,index-n+1,index+1,300,2):[];
+ const bb300=show.bb300?(compareCache?(compareCache.bb300??=visibleBollingerSeries(bars,index-n+1,index+1,300,2)):visibleBollingerSeries(bars,index-n+1,index+1,300,2)):[];
  if(show.bb300)canvas.patternLongBandReady=bb300.some(Boolean);
  const maVisible=period=>indicators['ma'+period]!==false;
  const left=6,right=70,pw=width-right-left,pt=7;
@@ -8832,7 +8914,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  // Like the main disparity crosshair panel, show the precise stage for
  // the selected candle, not the final/current candle's stage.
  if((!dominance||indicators.disparityStages!==false)&&Number.isInteger(inspectIndex)&&inspectIndex>=0&&inspectIndex<bars.length){
-  const stage=patternCompareStageAt(bars,config,inspectIndex,priceView);
+  const stage=dominance?patternCompareStageAt(bars,config,inspectIndex,priceView):patternCompareInspectStage(canvas,bars,inspectIndex);
   if(stage){
    const label='이격도 · '+stage.label;
    ctx.save();ctx.font='bold 10px -apple-system,sans-serif';
@@ -9406,6 +9488,7 @@ function patternCompareNearestIndex(bars,t){
 function refreshPatternCurrentTarget(){
  const state=patternComparison;if(!state)return;
  const view=state.views.current,tf=view.displayTf||state.tf;
+ if(tf!=='1m'||tf===state.tf)delete view.liveArchivePatch;
  if(tf==='45m')syncFortyFiveMinuteCandles();
  if(patternFullBrowseTf(tf)){
   refreshPatternFullBrowseCurrent(state,tf);
@@ -9416,15 +9499,25 @@ function refreshPatternCurrentTarget(){
  let updated=isMultiDayChart(tf)?buildMultiDayChart(candles['1d'],tf):candles[tf]||[];
  if(tf==='1m'&&minuteChartArchive?.length){
   const archival=minuteChartArchive,archLast=archival.at(-1),liveLast=updated.at(-1);
-  if(!liveLast||archLast.t>liveLast.t)updated=archival;
+  if(!liveLast||archLast.t>liveLast.t){updated=archival;delete view.liveArchivePatch;}
   else if(archLast.t===liveLast.t){
    // The historic archive can lag the exchange's in-progress minute bar.
    // Preserve archived history while displaying the fresher websocket OHLC.
-   updated=(archLast.c!==liveLast.c||archLast.h!==liveLast.h||
-    archLast.l!==liveLast.l||archLast.v!==liveLast.v)?
-    [...archival.slice(0,-1),{...archLast,...liveLast}]:archival;
-  }
- }
+   if(archLast.c!==liveLast.c||archLast.h!==liveLast.h||archLast.l!==liveLast.l||archLast.v!==liveLast.v||archLast.o!==liveLast.o){
+    // Copy the archive once per source/length, not once per incoming tick.
+    let patch=view.liveArchivePatch;
+    if(patch?.source!==archival||patch.length!==archival.length||patch.first!==archival[0]||patch.tailTime!==archLast.t){
+     patch={source:archival,length:archival.length,first:archival[0],tailTime:archLast.t,bars:archival.slice()};
+     view.liveArchivePatch=patch;
+    }
+    const prior=patch.bars.at(-1);
+    if(prior?.c!==liveLast.c||prior?.h!==liveLast.h||prior?.l!==liveLast.l||prior?.o!==liveLast.o||prior?.v!==liveLast.v){
+     patch.bars[patch.bars.length-1]={...archLast,...liveLast};view.replayKey=null;
+    }
+    updated=patch.bars;
+   }else{updated=archival;delete view.liveArchivePatch;}
+  }else delete view.liveArchivePatch;
+ }else delete view.liveArchivePatch;
  if(!Array.isArray(updated)||!updated.length)return;
  const previous=view.displayBars||[];
  if(previous===updated)return;
@@ -9469,7 +9562,7 @@ async function choosePatternCurrentDisplay(tf){
   if(requestId!==state.displayRequestId||patternComparison!==state)return;
   if(!Array.isArray(bars)||bars.length<config.window+2)
    throw Error('해당 봉의 실제 캔들 데이터가 부족해');
-  view.manualViewport=null;delete view.referencePriceScale;clearPatternFullBrowse(view);
+  view.manualViewport=null;delete view.referencePriceScale;delete view.liveArchivePatch;clearPatternFullBrowse(view);
   view.displayTf=tf;
   view.displayBars=tf===state.tf?null:bars;
   if(patternFullBrowseTf(tf)&&!demo){view.browseTf=tf;view.browseBars=bars;view.browsePartial=true;}
@@ -9661,8 +9754,11 @@ function nativePatternForecast(state,source,index,tf,reference){
  if(ref&&!ref.forecast)ref.forecast=forecast;
  return forecast;
 }
-function renderPatternComparison(liveOnly=false){
+function renderPatternComparison(liveOnly=false,inspectPane=null){
  const state=patternComparison;if(!state||$('patternCompare')?.hidden)return;
+ const visualOnly=inspectPane==='current'||inspectPane==='historical';
+ // Pointer guides are read-only: no strategy/forecast updates, history requests, or storage writes.
+ if(!visualOnly){
  const strategyControl=$('patternCompareRmiStrategy'),canonicalStrategy=$('rmiSignalStrategy');
  if(strategyControl&&canonicalStrategy&&strategyControl.value!==canonicalStrategy.value)strategyControl.value=canonicalStrategy.value;
  refreshPatternCurrentTarget();
@@ -9670,24 +9766,25 @@ function renderPatternComparison(liveOnly=false){
  syncPatternForecastControls(state);
  patternCompareMirrorButton(state);
  const historicalTitle=$('patternCompareHistoricalTitle');if(historicalTitle)historicalTitle.textContent=historicalTitle.textContent.replace(/^과거 (?:실제|반전) 차트/,state.forecastMirror?'과거 반전 차트':'과거 실제 차트');
+ }
  for(const [which,canvasId,labelId] of [
   ['current','patternCompareCurrentCanvas','patternCompareCurrentLabel'],
   ['historical','patternCompareHistoricalCanvas','patternCompareHistoricalLabel']
  ]){
-  if(liveOnly&&which==='historical')continue;
+  if(visualOnly&&which!==inspectPane||liveOnly&&which==='historical')continue;
   const view=state.views[which],displayTf=which==='current'?
    patternDisplayTf(state):patternHistoricalTf(state);
   const config={...indicatorPatternConfig(displayTf),window:view.count};
-  ensurePatternFullBrowse(state,which,displayTf);
+  if(!visualOnly)ensurePatternFullBrowse(state,which,displayTf);
   const source=which==='current'?patternDisplayBars(state):patternHistoricalData(state);
   if(which==='historical')view.historicalMatchTime=patternHistoricalMatchTime(state);
   if(!source?.length)continue;
-  if(which==='current'&&view.manualViewport)restorePatternCurrentWindow(view,source);
+  if(!visualOnly&&which==='current'&&view.manualViewport)restorePatternCurrentWindow(view,source);
   const index=patternCompareLimit(view),bar=source[index];
   if(!bar)continue;
   if(which==='historical'&&displayTf==='1w'||patternFullBrowseTf(displayTf))config.window=Math.max(1,Math.min(config.window,index+1));
-  let replay=null;
-  if(which==='current'){
+  let replay=visualOnly?view.replayScenario:null;
+  if(which==='current'&&!visualOnly){
    if(!liveOnly&&!restoringLastView)publishSharedPatternSelection(state,source.at(-1));
    const browsePast=index<source.length-1;
    const unlocked=state.forecastLock?.tf!==displayTf;
@@ -9717,13 +9814,15 @@ function renderPatternComparison(liveOnly=false){
    view.forecastSignalPoints=patternForecastSignalPoints(state,replay,displayTf,bar.t,view.replaySignalOrigin);
    if(state.forecastLock&&!chartPeerRemote&&readSharedPatternSelection()?.anchor===state.projectionAnchor)
     captureChartPeerForecast(readSharedPatternSelection(),state.forecastLock);
-  }else{
+  }else if(!visualOnly){
    view.replayScenario=null;view.replayKey=null;view.replaySource=null;view.forecastSignalPoints=[];
   }
+  if(!visualOnly){
   view.forecastBars=which==='current'&&(state.projectionAnchor||state.manualReference||state.forecastLock||displayTf!==state.tf)?
    (replay?.available||0):state.forecastBars;
   view.historical=which==='historical';
   view.futureEnabled=which==='current'&&index===source.length-1;
+  }
   // Historical comparison is read-only. Mirror its visual series only;
   // keep hit testing and date selection tied to the real source candles.
   let displaySource=source;
@@ -9761,7 +9860,7 @@ function renderPatternComparison(liveOnly=false){
    (inspected?' · 선택 종가 '+inspected.c.toLocaleString('en-US',{maximumFractionDigits:2}):'');
 
  }
- if(!liveOnly)saveLastVisibleScreen();
+ if(!liveOnly&&!visualOnly)saveLastVisibleScreen();
 }
 function closePatternComparison(nativeClosing=false){
  closeForecastSlotMenu();
@@ -9778,8 +9877,14 @@ function closePatternComparison(nativeClosing=false){
  releasePatternMainEntryPresentation();
  priceMeasureExit($('patternCompareCurrentCanvas'),false);priceMeasureExit($('patternCompareHistoricalCanvas'),false);
  compareDrawingReset();$('patternCompare').hidden=true;patternComparison=null;
+ cancelPatternLivePaint();
  if(detached)releasePatternWindow(!nativeClosing);
- else document.body.style.overflow=patternCompareBodyOverflow;
+ else{
+  for(const id of ['patternCompareCurrentCanvas','patternCompareHistoricalCanvas']){
+   const canvas=$(id);canvas?.dispatchEvent(new Event('pattern-window-reset'));resetPatternCanvasResources(canvas);
+  }
+  document.body.style.overflow=patternCompareBodyOverflow;
+ }
  saveLastVisibleScreen(true);draw();
 }
 // Change only the historical comparison while the overlay stays open.
@@ -9936,7 +10041,7 @@ function openPatternComparison(tf,bars,matches,rank,searchWindow=60){
  const automatic=readAutomaticComparison()?.comparison;
  if(restoringLastView&&automatic?.manualReference)attachManualReference(patternComparison,automatic.manualReference);
  saveLastVisibleScreen(true);
- (patternPopup||window).requestAnimationFrame(renderPatternComparison);
+ (patternPopup||window).requestAnimationFrame(()=>renderPatternComparison());
  $('patternCompareClose')?.focus({preventScroll:true});
 }
 // v347: Order entry initiated ONLY by a second tap on the current
@@ -10288,8 +10393,7 @@ function patternDisplayLiveTick(){
   if((tick>lastRenderedLiveTick&&Date.now()-tick<10000)||
      (currentBar>lastRenderedLiveBar&&lastRenderedLiveBar>0)||fresh!==lastRenderedQuoteFresh){
    lastRenderedLiveTick=tick;lastRenderedLiveBar=currentBar;lastRenderedQuoteFresh=fresh;
-   refreshPatternComparisonCandles();
-   renderPatternComparison(true);
+   queuePatternLivePaint();
   }else if(lastRenderedLiveBar===0)lastRenderedLiveBar=currentBar;
 }
 // Manual refresh uses only the current display/search timeframes; never reload the app,
@@ -10667,6 +10771,7 @@ function togglePatternForecastLock(){
 }
 function patternPeriodicRender(){
  if(!patternComparison||$('patternCompare')?.hidden||!patternWindowVisible())return;
+ cancelPatternLivePaint();lastPatternComparePaintAt=Date.now();
  refreshPatternComparisonCandles();renderPatternComparison();
 }
 // Use the same painted candle coordinates for the historical crosshair
@@ -10864,7 +10969,7 @@ function initPatternComparison(){
   if(event.key==='Escape'&&!patternPopup&&!$('patternCompare')?.hidden){if(patternMainEntryPresentation)return;if(compareDrawingActive()&&$('patternCompareEntryModal')?.hidden){compareDrawingReset(true);return;}closePatternComparison();}
  });
  window.addEventListener('resize',()=>{
-  if(patternComparison&&!patternPopup)requestAnimationFrame(renderPatternComparison);
+  if(patternComparison&&!patternPopup)requestAnimationFrame(()=>renderPatternComparison());
  });
  setInterval(()=>{
   if(patternPopup?.closed){closePatternComparison(true);return;}
@@ -10909,7 +11014,7 @@ function initPatternComparison(){
    if(which==='historical'&&canvas.ownerDocument.documentElement.id==='hanine-windows'){
     const selected=patternHistoricalCandleAt(canvas,screenX);
     view.inspectIndex=selected?.index??null;view.inspectFutureOffset=null;
-    if(redraw)renderPatternComparison();
+    if(redraw)renderPatternComparison(false,which);
     return;
    }
    const rect=canvas.getBoundingClientRect();
@@ -10929,7 +11034,7 @@ function initPatternComparison(){
     const source=which==='current'?patternDisplayBars(state):patternHistoricalData(state);
     view.inspectIndex=Math.max(0,Math.min(source.length-1,index));
    }
-   if(redraw)renderPatternComparison();
+   if(redraw)renderPatternComparison(false,which);
   };
   // A held finger in the right-hand price scale pins a horizontal
   // inspection line. This uses the rendered/zoomed price scale.
@@ -10941,13 +11046,13 @@ function initPatternComparison(){
    const y=Math.max(axis.top,Math.min(axis.bottom,(screenY-rect.top)*axis.height/rect.height));
    view.inspectPrice=axis.high-
     (y-axis.top)/(axis.bottom-axis.top)*(axis.high-axis.low);
-   renderPatternComparison();
+   renderPatternComparison(false,which);
   };
   const clearComparisonGuides=()=>{
    if(which==='current')canvas.patternMouseGuide=null;
    const view=patternCompareView(which);if(!view)return;
    view.inspectIndex=null;view.inspectPrice=null;view.inspectFutureOffset=null;
-   renderPatternComparison();
+   renderPatternComparison(false,which);
   };
   const pxPerCandle=()=>{
   const view=patternCompareView(which);
@@ -10957,10 +11062,10 @@ function initPatternComparison(){
    Math.max(10,view?.manualViewport?.slots??((view?.count||60)+extra)));
  };
   const pcMouse=e=>canvas.ownerDocument.documentElement.id==='hanine-windows'&&e.pointerType==='mouse';
-  let hoverFrame=0,hoverOwner=null,hovering=false;
+  let hoverFrame=null,hoverOwner=null,hovering=false,hoverPoint=null,lastHoverPaintAt=0;
   function cancelHoverFrame(){
-   if(hoverFrame&&hoverOwner)hoverOwner.cancelAnimationFrame(hoverFrame);
-   hoverFrame=0;hoverOwner=null;
+   if(hoverFrame!==null&&hoverOwner){try{hoverOwner.clearTimeout(hoverFrame);}catch(_){}}
+   hoverFrame=null;hoverOwner=null;hoverPoint=null;
   }
   function clearHover(){
    cancelHoverFrame();
@@ -10979,25 +11084,30 @@ function initPatternComparison(){
     if(pinnedPriceLabelAt(x,y)===null)clearHover();
     return;
    }
-   cancelHoverFrame();hovering=true;
-   // A detached canvas must paint using its own visible window, not the
-   // opener's frame clock (which can be suspended when covered/minimized).
    const owner=canvas.ownerDocument.defaultView||window;
+   if(hoverOwner&&hoverOwner!==owner)cancelHoverFrame();
+   hovering=true;hoverPoint={x,y};
+   if(hoverFrame!==null)return;
    hoverOwner=owner;
-   hoverFrame=owner.requestAnimationFrame(()=>{
-    hoverFrame=0;hoverOwner=null;
+   // Keep the latest pointer position, at most 20 lightweight paints/second.
+   hoverFrame=owner.setTimeout(()=>{
+    const point=hoverPoint;
+    hoverFrame=null;hoverOwner=null;hoverPoint=null;
+    if(!point)return;
+    const {x,y}=point;
+    lastHoverPaintAt=Date.now();
     if(!hovering||!patternComparison||$('patternCompare').hidden||
        !$('patternCompareEntryModal')?.hidden||canvas.ownerDocument.defaultView!==owner)return;
     const rect=canvas.getBoundingClientRect();
     if(x<rect.left||x>=hoverPlotRight(rect)||y<rect.top||y>=rect.bottom){clearHover();return;}
     if(which==='current'){
-     canvas.patternMouseGuide={x,y};renderPatternComparison();return;
+     canvas.patternMouseGuide={x,y};renderPatternComparison(false,which);return;
     }
     inspectAtX(x,false);
     const view=patternCompareView(which),axis=view?.priceAxisRange;
     if(axis&&y-rect.top>=axis.top&&y-rect.top<=axis.bottom)inspectAtPriceY(y);
-    else if(view){view.inspectPrice=null;renderPatternComparison();}
-   });
+    else if(view){view.inspectPrice=null;renderPatternComparison(false,which);}
+   },Math.max(0,50-(Date.now()-lastHoverPaintAt)));
   }
   canvas.addEventListener('pointerleave',e=>{if(pcMouse(e))clearHover();});
   if(which==='historical')canvas.addEventListener('contextmenu',e=>{
@@ -11009,6 +11119,12 @@ function initPatternComparison(){
    void selectPatternHistoricalReferenceAt(canvas,e.clientX,e.clientY);
   });
   canvas.addEventListener('pattern-window-blur',()=>{clearHover();if(which==='current'&&compareDateRange.enabled){compareRangeCancelPointer();renderPatternComparison();}});
+  canvas.addEventListener('contextlost',()=>{
+   canvas.patternCompareRowCache=null;canvas.patternCompareStageCache=null;cancelHoverFrame();
+  });
+  canvas.addEventListener('contextrestored',()=>{
+   if(patternComparison&&!$('patternCompare')?.hidden&&patternWindowVisible())renderPatternComparison();
+  });
   canvas.addEventListener('pattern-window-reset',()=>{
     priceMeasureExit(canvas,false);canvas.priceMeasureGeometry=null;
    if(which==='current'){compareDrawingReset();canvas.patternDrawingGeometry=null;canvas.patternMouseGuide=null;}
