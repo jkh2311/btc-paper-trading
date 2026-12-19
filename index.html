@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261219-quad-vertical-v2"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261219-quad-disparity-inspect-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -5047,6 +5047,10 @@ function drawRmi(){
    const t=Number(a[selectedTime]?.t);
    const unfinished=Number.isFinite(t)&&nextCandleTime(tf,t,1)>Date.now();
    info={label:unfinished?'미확정봉 · 배열 확인 대기':'이격도 계산 대기',color:'#aac1d8'};
+  }
+  if(!info&&dualRenderScope?.quadStageInspection&&futureCrosshairSlot!==null&&
+    a.length+futureCrosshairSlot>=left&&a.length+futureCrosshairSlot<left+count){
+   info={label:'미래 구간 · 실제 이격도 미확정',color:'#aac1d8'};
   }
   if(!info&&!dualRenderScope?.rightStagePanel&&disparityStageSelection){
    const saved=disparitySavedStages.find(item=>disparityStageKey(item.tf,item.t)===disparityStageSelection);
@@ -20327,6 +20331,11 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  panel.dataset.quadIndex=String(index);select.classList.add('quad-timeframe');
  latest.textContent='최신 →';dock.append(latest,select,minimize,maximize);panel.append(cv,axis,dock,divider,rmi,statusNode);root.append(panel);
  const nodes={tf:select,chart:cv,rmiChart:rmi,chartTimeAxis:axis,candleTime:make('div'),range:make('div'),rmiSignalReadyLabel:make('span')};
+ // One stage inspector per independent pane. Reuse the existing actual-bar
+ // disparity classifier and label renderer rather than the opener's inspector.
+ const rightStagePanel=make('span','quad-disparity-stage');rightStagePanel.hidden=true;
+ rightStagePanel.style.cssText='position:absolute;z-index:4;display:none;background:#091729ed;border:1px solid #6787a2;border-radius:4px;padding:2px 5px;color:#dce8f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;font:700 12px sans-serif;pointer-events:none';
+ panel.append(rightStagePanel);
  const allowed=['1m','3m','5m','10m','15m','30m','45m','1h','2h','4h','6h','12h','1d','2d','3d','1w','1M'];
  for(const opt of $('tf').options)if(allowed.includes(opt.value))select.append(opt.cloneNode(true));
  select.value=allowed.includes(prefs.tf)?prefs.tf:initialTf;
@@ -20353,6 +20362,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  function rows(){const tf=select.value;if(tf==='10m')syncTenMinuteCandles();if(tf==='45m')syncFortyFiveMinuteCandles();return isMultiDayChart(tf)?buildMultiDayChart(candles['1d'],tf):tf==='1m'&&minuteChartArchive?.length?minuteChartArchive:candles[tf]||[];}
  function paint(){
   if(panel.hidden||win.closed||!chartCanvasVisible(cv))return;
+  rightStagePanel.hidden=true;rightStagePanel.style.display='none';
   const tf=select.value,a=rows(),status=statusNode;
   if(!a.length){cv.priceMeasureGeometry=null;status.textContent='캔들 데이터 대기 중';const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);return;}
   if(restoreTime!==null){const j=a.findIndex(v=>v.t>=restoreTime);if(j>=0&&a[0].t<=restoreTime){offset=Math.max(0,a.length-count-j);restoreTime=null;}}
@@ -20361,7 +20371,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
    rmiDisparityRatio=ratio;rmiValueZoom=rz;disparityValueZoom=dz;
    rmi.style.height=Math.min(Math.max(52,panel.clientHeight-105),indicatorHeight)+'px';
    panel.style.setProperty('--dual-indicator-height',rmi.style.height);
-   dualRenderScope={nodes,selected,volumeFraction};viewCount=count;viewOffset=offset;verticalZoom=zoom;verticalPan=pan;chartRangeAnchor=rangeAnchor;chartVolumeAnchor=volumeAnchor;chartJumpSegment=null;crosshairIndex=inspect!==null&&inspect<a.length?inspect:null;crosshairPrice=hoverPrice;futureCrosshairSlot=inspect!==null&&inspect>=a.length?inspect-a.length:null;
+   dualRenderScope={nodes,selected,volumeFraction,rightStagePanel,quadStageInspection:true};viewCount=count;viewOffset=offset;verticalZoom=zoom;verticalPan=pan;chartRangeAnchor=rangeAnchor;chartVolumeAnchor=volumeAnchor;chartJumpSegment=null;crosshairIndex=inspect!==null&&inspect<a.length?inspect:null;crosshairPrice=hoverPrice;futureCrosshairSlot=inspect!==null&&inspect>=a.length?inspect-a.length:null;
    draw();drawRmi();
    const w=visibleWindow(a);rangeAnchor=chartRangeAnchor;volumeAnchor=chartVolumeAnchor;cv.dualGeometry={first:w.left,slots:w.count,left:0,pw:chartPriceScale?.plotW||cv.clientWidth-80,scale:{...chartPriceScale}};
    if(measurement){const ctx=cv.getContext('2d'),p=measurement[0],q=measurement[1],u=drawCanvasCoords(p,a,w.left,w.count,chartPriceScale,tf,true),v=drawCanvasCoords(q,a,w.left,w.count,chartPriceScale,tf,true);if(u&&v){ctx.save();ctx.fillStyle='#68b8ff33';ctx.fillRect(u.x,u.y,v.x-u.x,v.y-u.y);ctx.fillStyle='#bce2ff';ctx.font='12px sans-serif';ctx.fillText(((q.p/p.p-1)*100).toFixed(2)+'% · '+Math.round((q.t-p.t)/(candleDuration[tf]||60000))+'봉',Math.min(u.x,v.x),Math.min(u.y,v.y)-5);ctx.restore();}}
@@ -20373,7 +20383,40 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  select.onchange=()=>{priceMeasureExit(cv,false);restoreTime=null;offset=0;zoom=1;pan=0;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
  latest.onclick=()=>{restoreTime=null;offset=0;zoom=1;pan=0;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
  divider.addEventListener('pointerdown',e=>{e.preventDefault();divider.setPointerCapture(e.pointerId);const y=e.clientY,h=rmi.clientHeight;divider.onpointermove=v=>{indicatorHeight=Math.max(52,Math.min(panel.clientHeight-100,h+y-v.clientY));paint();};divider.onpointerup=divider.onpointercancel=()=>{divider.onpointermove=null;};});
- rmi.addEventListener('pointerdown',e=>{const rect=rmi.getBoundingClientRect(),y=e.clientY-rect.top,axisHit=e.clientX-rect.left>rect.width-80;if(!axisHit&&Math.abs(y-rect.height*ratio)>12)return;e.preventDefault();rmi.setPointerCapture(e.pointerId);const base=y<rect.height*ratio?rz:dz;rmi.onpointermove=v=>{if(axisHit){const z=Math.max(.35,Math.min(8,base*Math.exp((e.clientY-v.clientY)/110)));if(y<rect.height*ratio)rz=z;else dz=z;}else ratio=Math.max(.2,Math.min(.85,(v.clientY-rect.top)/rect.height));paint();};rmi.onpointerup=rmi.onpointercancel=()=>{rmi.onpointermove=null;};});
+ // Indicator inspection uses the same per-pane candle index as the price
+ // chart, without interfering with value-axis zoom or divider resizing.
+ let indicatorResizePointer=null;
+ function inspectQuadIndicator(e){
+  const g=cv.dualGeometry,rect=rmi.getBoundingClientRect();
+  if(!g||!(g.pw>0&&g.slots>0)||indicatorResizePointer!==null)return;
+  const x=e.clientX-rect.left;
+  const next=x>=0&&x<Math.min(g.pw,rect.width-80)?Math.max(0,Math.floor(g.first+(x-g.left)*g.slots/g.pw)):null;
+  if(next===inspect&&hoverPrice===null)return;
+  inspect=next;hoverPrice=null;paint();
+ }
+ rmi.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
+  const rect=rmi.getBoundingClientRect(),y=e.clientY-rect.top,axisHit=e.clientX-rect.left>=rect.width-80;
+  const both=chartIndicators.rmi!==false&&chartIndicators.disparity!==false;
+  const boundary=both?Math.max(31,Math.min(rect.height-23,Math.round(rect.height*ratio))):0;
+  if(!axisHit&&(!both||Math.abs(y-boundary)>12)){
+   inspectQuadIndicator(e);
+   if(e.pointerType!=='mouse')try{rmi.setPointerCapture(e.pointerId);}catch(_){}
+   return;
+  }
+  e.preventDefault();indicatorResizePointer=e.pointerId;rmi.setPointerCapture(e.pointerId);
+  const isRmi=chartIndicators.rmi!==false&&(!both||y<boundary),base=isRmi?rz:dz;
+  rmi.onpointermove=v=>{
+   if(v.pointerId!==indicatorResizePointer)return;
+   if(axisHit){const z=Math.max(.35,Math.min(8,base*Math.exp((e.clientY-v.clientY)/110)));if(isRmi)rz=z;else dz=z;}
+   else ratio=Math.max(.2,Math.min(.85,(v.clientY-rect.top)/rect.height));paint();
+  };
+ });
+ rmi.addEventListener('pointermove',inspectQuadIndicator);
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])rmi.addEventListener(type,e=>{
+  if(indicatorResizePointer===e.pointerId){indicatorResizePointer=null;rmi.onpointermove=null;}
+ });
+ rmi.addEventListener('pointerleave',()=>{if(indicatorResizePointer!==null)return;if(inspect!==null||hoverPrice!==null){inspect=null;hoverPrice=null;paint();}});
  cv.addEventListener('wheel',e=>{e.preventDefault();const g=cv.dualGeometry;if(!g)return;
   if(e.offsetX>g.left+g.pw){zoom=Math.max(.12,Math.min(20,zoom*(e.deltaY<0?1.1:.9)));paint();return;}
   const ratio=Math.max(0,Math.min(1,(e.offsetX-g.left)/g.pw)),anchor=g.first+ratio*g.slots;
