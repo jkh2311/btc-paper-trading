@@ -221,8 +221,8 @@ function forgetUnfilledAutoStageOrder(side,orderId,autoStage){
  data[side]=entries.filter(x=>!(String(x.id)===String(orderId)&&x.autoStage===autoStage));
  try{const all=JSON.parse(localStorage.getItem(stageLedgerKey)||'{}');all[stageAccountId()]=data;localStorage.setItem(stageLedgerKey,JSON.stringify(all));}catch(_){}
 }
-async function usedManualStages(side,dual){
- const live=await currentManualPositions(),open=await fetchOpenOrders();
+async function usedManualStages(side,dual,preview=null){
+ const live=preview?preview.live:await currentManualPositions(),open=preview?preview.open:await fetchOpenOrders();
  const records=stageRecords(),entries=Array.isArray(records[side])?records[side]:[];
  const position=live.some(p=>dual?p.positionSide===side:
   p.positionSide==='BOTH'&&(side==='LONG'?Number(p.positionAmt)>0:Number(p.positionAmt)<0));
@@ -232,14 +232,15 @@ async function usedManualStages(side,dual){
  for(const item of entries){
   if(activeIds.has(String(item.id))){retained.push(item);continue;}
   try{
+   if(preview&&!preview.valid())throw Error('계좌 또는 주문창 변경');
    const state=await signed('GET','/fapi/v1/order',{symbol,orderId:String(item.id)});
    if(Number(state.executedQty)>0&&position||['NEW','PARTIALLY_FILLED'].includes(state.status))retained.push(item);
-  }catch(_){retained.push(item);}
+  }catch(e){if(preview)throw e;retained.push(item);}
  }
  const counted=new Set(retained.map(x=>String(x.id)));
  const external=sideOrders.filter(o=>!counted.has(String(o.orderId))).length;
  if(!position&&!sideOrders.length)retained.length=0;
- if(retained.length!==entries.length){
+ if(!preview&&retained.length!==entries.length){
   const data=stageRecords();data[side]=retained;
   try{const all=JSON.parse(localStorage.getItem(stageLedgerKey)||'{}');all[stageAccountId()]=data;localStorage.setItem(stageLedgerKey,JSON.stringify(all));}catch(_){}
  }
@@ -394,6 +395,9 @@ function displayLiveQuote(){
   (quadRestQuote.price>0&&Date.now()-quadRestQuote.at<10000?quadRestQuote.price.toLocaleString('ko-KR',{maximumFractionDigits:2})+' USDT (최근 조회)':'실시간 연결 확인 중…');
  liveQuoteValue.style.color=fresh?'#6de5bf':'#f5bb75';
  if(fresh||chartCurrentLimitMode)followQuote();
+ liqPaint();
+ // Adopted comparison windows may have a throttled/hidden opener timer.
+ if(!liqState)void liqRead();
 }
 let activeCloseEditor=null,quadRestQuote={price:0,at:0};
 function receiveOrderTradeQuote(e,comparisonOnly=false){
@@ -453,6 +457,188 @@ async function updateLimitQuote(force=false){
   }
  }finally{sheetQuoteBusy=false;}
 }
+
+// Read-only stage liquidation estimate shared by main, expanded and comparison
+// order reviews. This never submits orders, changes margin or writes the ledger.
+const liqPreview=document.createElement('div');
+liqPreview.id='entryLiquidationPreview';
+liqPreview.style.cssText='margin:7px 0;padding:9px 10px;border:1px solid #755b45;border-radius:9px;background:#172333;color:#d6e1f0;font-size:11px;line-height:1.5;font-variant-numeric:tabular-nums';
+liqPreview.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><b style="color:#ffcc80;font-size:12px">예상 강제청산가</b><span data-liq-stage style="color:#b8c8dd"></span></div><div data-liq-current style="display:none;color:#c0cddd;margin-top:5px"></div><strong data-liq-value style="display:block;color:#ffad9c;font-size:19px;margin:3px 0">계좌 확인 중…</strong><div data-liq-meta style="color:#b8c8dd;white-space:pre-line"></div><small style="display:block;color:#9fb3c9;margin-top:3px">마크가격 기준 추정 · 다른 미체결 주문의 향후 체결·수수료·펀딩비 제외. 실제 청산가는 거래소 기준.</small>';
+$('orderHelp')?.before(liqPreview);
+const liqNodes=Object.fromEntries(['stage','current','value','meta'].map(k=>[k,liqPreview.querySelector('[data-liq-'+k+']')]));
+let liqSession=0,liqState=null,liqTask=null,liqConfig=null,liqNextRead=0,liqLastPaint=0,liqPaintKey='';
+const liqNum=v=>v===null||v===undefined||v===''?NaN:Number(v);
+const liqMoney=v=>Number(v).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1})+' USDT';
+function liqSet(stage,current,value,meta){
+ const key=JSON.stringify([stage,current,value,meta]);
+ if(key===liqPaintKey)return;
+ liqPaintKey=key;
+ liqNodes.stage.textContent=stage;
+ liqNodes.current.textContent=current;
+ liqNodes.current.style.display=current?'block':'none';
+ liqNodes.value.textContent=value;
+ liqNodes.value.style.fontSize=value.length>22?'13px':'19px';
+ liqNodes.meta.textContent=meta;
+}
+function liqBrackets(data){
+ const row=Array.isArray(data)?data.find(x=>x.symbol===symbol):data;
+ if(row?.symbol!==symbol||!Array.isArray(row.brackets)||!row.brackets.length||row.brackets.length>30)throw Error('유지증거금 구간 확인 불가');
+ const tiers=row.brackets.map(b=>({lo:liqNum(b.notionalFloor),hi:liqNum(b.notionalCap),rate:liqNum(b.maintMarginRatio),deduct:liqNum(b.cum)})).sort((a,b)=>a.lo-b.lo);
+ if(tiers[0].lo!==0||tiers.some((b,i)=>!Number.isFinite(b.lo)||!Number.isFinite(b.hi)||!Number.isFinite(b.rate)||!Number.isFinite(b.deduct)||b.lo<0||b.hi<=b.lo||b.rate<0||b.rate>=1||b.deduct<0||(i&&Math.abs(tiers[i-1].hi-b.lo)>1e-6)))
+  throw Error('유지증거금 구간 응답 오류');
+ return tiers;
+}
+function liqTier(tiers,n){return tiers.find(b=>n>=b.lo-1e-7&&n<=b.hi+1e-7)||null;}
+function liqSolve(legs,wallet,tiers,reference){
+ // Equity = wallet + sum(sign * qty * (mark - entry)); maintenance
+ // = sum(qty * mark * rate - deduction). Solve each valid tier combination.
+ if(!legs.length||legs.length>2||!Number.isFinite(wallet)||!(reference>0)||legs.some(p=>![1,-1].includes(p.sign)||!(p.qty>0&&p.entry>0)||!Number.isFinite(p.qty)||!Number.isFinite(p.entry)))throw Error('포지션 증거금 계산 조건 확인 불가');
+ const signedQty=legs.reduce((a,p)=>a+p.sign*p.qty,0),cost=legs.reduce((a,p)=>a+p.sign*p.qty*p.entry,0);
+ const refTiers=legs.map(p=>liqTier(tiers,p.qty*reference));
+ if(refTiers.some(b=>!b))throw Error('예상 포지션이 유지증거금 구간 범위 초과');
+ const equity=wallet+signedQty*reference-cost;
+ const maintenance=legs.reduce((a,p,i)=>a+p.qty*reference*refTiers[i].rate-refTiers[i].deduct,0);
+ if(equity<=maintenance)return {unsafe:true,roots:[]};
+ const roots=[];
+ function visit(chosen){
+  if(chosen.length<legs.length){for(const b of tiers)visit([...chosen,b]);return;}
+  const slope=signedQty-legs.reduce((a,p,i)=>a+p.qty*chosen[i].rate,0);
+  if(Math.abs(slope)<1e-14)return;
+  const p=(cost-wallet-chosen.reduce((a,b)=>a+b.deduct,0))/slope;
+  if(Number.isFinite(p)&&p>0&&legs.every((l,i)=>l.qty*p>=chosen[i].lo-1e-6&&l.qty*p<=chosen[i].hi+1e-6)&&!roots.some(r=>Math.abs(r-p)<1e-7))roots.push(p);
+ }
+ visit([]);
+ return {unsafe:false,roots:roots.sort((a,b)=>Math.abs(a-reference)-Math.abs(b-reference))};
+}
+function liqLeg(p){
+ return {sign:Math.sign(liqNum(p.positionAmt)),qty:Math.abs(liqNum(p.positionAmt)),entry:liqNum(p.entryPrice)};
+}
+function liqProjected({side,live,price,qty,lev,marginType,crossWallet,otherPositions,tiers,dual}){
+ const sign=side==='LONG'?1:-1;
+ const same=live.filter(p=>dual?p.positionSide===side:Math.sign(Number(p.positionAmt))===sign);
+ if(same.length>1||!dual&&live.some(p=>Math.sign(Number(p.positionAmt))!==sign))throw Error('반대 방향 보유/포지션 구성 확인 필요');
+ const old=same[0],prior=old?liqLeg(old):{qty:0,entry:0};
+ if(old&&(!(prior.qty>0&&prior.entry>0)||prior.sign!==sign))throw Error('기존 체결 수량·평단가 확인 불가');
+ const combinedQty=prior.qty+qty,entry=(prior.qty*prior.entry+qty*price)/combinedQty;
+ let legs=[{sign,qty:combinedQty,entry}],wallet;
+ if(marginType==='ISOLATED'){
+  const oldWallet=old?liqNum(old.isolatedWallet):0;
+  if(!Number.isFinite(oldWallet)||oldWallet<0)throw Error('기존 격리 증거금 확인 불가');
+  wallet=oldWallet+qty*price/lev;
+ }else if(marginType==='CROSSED'){
+  if(otherPositions)throw Error('다른 종목 보유 중 · 교차 청산가 추정 제한');
+  wallet=crossWallet;
+  // In hedge mode, both cross BTC legs' PnL and maintenance move with BTC mark.
+  legs.push(...live.filter(p=>p!==old).map(liqLeg));
+ }else throw Error('증거금 방식 확인 불가');
+ return {entry,qty:combinedQty,...liqSolve(legs,wallet,tiers,price)};
+}
+function liqActive(){return !!isSheetOpen()&&entryForm.isConnected&&entryForm.ownerDocument.visibilityState==='visible'&&credentialsSafeSilent();}
+function liqValid(session,api,side){return session===liqSession&&liqActive()&&sameApi(api,cred())&&entryForm.dataset.realSide===side;}
+async function liqRead(){
+ if(!liqActive()||busy||entrySubmitting||liqTask||Date.now()<liqNextRead)return;
+ const session=liqSession,api=cred(),side=entryForm.dataset.realSide;
+ const valid=()=>liqValid(session,api,side);
+ liqNextRead=Date.now()+15000;
+ const task=(async()=>{
+  try{
+   let cfg=liqConfig;
+   if(!cfg||!sameApi(cfg.api,api)||Date.now()-cfg.at>60000||cfg.lev!==val('lev')){
+    const [ac,configs,bracket,f]=await Promise.all([
+     signed('GET','/fapi/v1/accountConfig'),signed('GET','/fapi/v1/symbolConfig',{symbol}),
+     signed('GET','/fapi/v1/leverageBracket',{symbol}),filters()
+    ]);
+    if(!valid())return;
+    const sym=(Array.isArray(configs)?configs:[configs]).find(x=>x?.symbol===symbol);
+    if(typeof ac?.dualSidePosition!=='boolean'||typeof ac?.multiAssetsMargin!=='boolean'||!sym||!['CROSSED','ISOLATED'].includes(sym.marginType)||!(liqNum(sym.leverage)>0))throw Error('계좌 증거금 방식/레버리지 확인 불가');
+    cfg={api,at:Date.now(),lev:val('lev'),leverage:liqNum(sym.leverage),dual:ac.dualSidePosition,multi:ac.multiAssetsMargin,marginType:sym.marginType,tiers:liqBrackets(bracket),f};
+    liqConfig=cfg;
+   }
+   if(!valid())return;
+   const snapshotAt=Date.now();
+   const [raw,live,open]=await Promise.all([signed('GET','/fapi/v3/account'),currentManualPositions(true),fetchOpenOrders()]);
+   if(!valid())return;
+   const asset=raw?.assets?.find(x=>x.asset==='USDT');
+   const available=liqNum(asset?.availableBalance),crossWallet=liqNum(asset?.crossWalletBalance);
+   if(!asset||!Number.isFinite(available)||!Array.isArray(raw?.positions)||raw.positions.some(p=>typeof p?.symbol!=='string'||!Number.isFinite(liqNum(p.positionAmt))))throw Error('실제 USDT 잔고/포지션 확인 불가');
+   // Account and risk calls can straddle a fill: never display a mixed snapshot.
+   const accountBtc=raw.positions.filter(p=>p.symbol===symbol&&Math.abs(liqNum(p.positionAmt))>0);
+   if(accountBtc.length!==live.length||live.some(p=>!accountBtc.some(a=>a.positionSide===p.positionSide&&Math.abs(liqNum(a.positionAmt)-liqNum(p.positionAmt))<1e-9)))throw Error('체결 반영 중 · 다음 조회에서 재계산');
+   const stage=await usedManualStages(side,cfg.dual,{live,open,valid});
+   if(!valid())return;
+   if(Date.now()-snapshotAt>20000)throw Error('실계좌 조회 지연');
+   liqState={api,side,at:snapshotAt,cfg,available,crossWallet,stage,otherPositions:raw.positions.some(p=>p.symbol!==symbol&&Math.abs(liqNum(p.positionAmt))>0)};
+   liqNextRead=Date.now()+15000;
+   liqPaint(true);
+  }catch(e){
+   if(valid()){
+    liqState=null;liqNextRead=Date.now()+(/429|418|-1003/.test(String(e?.message||e))?60000:20000);
+    liqSet('','','조회 지연 · 추정 불가','계좌·거래소 조건 확인 후 자동 재시도');
+   }
+  }
+ })();
+ liqTask=task;
+ try{await task;}finally{if(liqTask===task)liqTask=null;}
+}
+function liqPaint(force=false){
+ if(!liqActive())return;
+ const now=Date.now();
+ if(!force&&now-liqLastPaint<250)return;
+ liqLastPaint=now;
+ const st=liqState,side=entryForm.dataset.realSide;
+ if(!st||!sameApi(st.api,cred())||st.side!==side||now-st.at>30000){
+  if(st){liqState=null;liqSet('','','계좌 재확인 중…','최신 체결 상태 조회 필요');}
+  return;
+ }
+ const {cfg,stage}=st,lev=val('lev');
+ const count=chartLimitPriceMode&&chartRequestedStageCount!==null?chartRequestedStageCount:Number($('pyramidEntryCount')?.value);
+ const stageLabel=Number.isInteger(count)&&count>0?(Math.min(stage.used+1,count)+' / '+count+'단계'+(stage.used>=count?' · 한도 도달':'')):'단계 확인 필요';
+ const old=stage.live.find(p=>cfg.dual?p.positionSide===side:Math.sign(Number(p.positionAmt))===(side==='LONG'?1:-1));
+ const actual=liqNum(old?.liquidationPrice);
+ const current=old?'기존 포지션 거래소 청산가: '+(actual>0?liqMoney(actual):'—'):'';
+ try{
+  if(cfg.multi)throw Error('멀티자산 모드 · 청산가 추정 제한');
+  if(!Number.isInteger(count)||count<1||count>7||stage.used>=count)throw Error('설정된 진입 단계 한도 확인');
+  if(lev!==cfg.leverage||!Number.isInteger(lev)||lev<1)throw Error('설정 레버리지와 바이낸스 레버리지 확인');
+  if($('sizeMode')?.value!=='margin')throw Error('증거금 비율 방식 선택 필요');
+  const market=!limitOrderSelected();
+  const rawPrice=market?(now-liveQuote.at<=3500?liveQuote.price:NaN):liqNum(limitInput?.value);
+  if(!(rawPrice>0&&Number.isFinite(rawPrice)))throw Error('유효한 진입가격 확인 중');
+  const price=market?rawPrice:Number(roundDown(rawPrice,cfg.f.price.tickSize));
+  if(!(price>0))throw Error('진입가격 호가 단위 확인');
+  // Exactly the same risk budget, pending reservations, stage weights and
+  // exchange quantity rounding as enter(); estimate only, order path unchanged.
+  const allocation=marginPyramidAllocation({available:st.available,pct:val('marginPct'),side,dual:cfg.dual,live:stage.live,open:stage.open,lev,price:rawPrice,lot:market?cfg.f.market:cfg.f.lot,minNotional:cfg.f.minNotional,count,used:stage.used});
+  const next=liqProjected({side,live:stage.live,price,qty:Number(allocation.quantity),lev,marginType:cfg.marginType,crossWallet:st.crossWallet,otherPositions:st.otherPositions,tiers:cfg.tiers,dual:cfg.dual});
+  const modeText=cfg.marginType==='ISOLATED'?'격리':'교차';
+  const value=next.unsafe?'진입 가정 시 유지증거금 부족':next.roots.length?next.roots.map(p=>liqMoney(p)).join(' / '):'구간 내 양의 청산가 미산정';
+  const label=(old?'합산':'진입 후')+' · '+modeText+' '+lev+'x';
+  const meta=label+' · '+(market||chartCurrentLimitMode?'예상 체결가 ':'진입가 ')+liqMoney(price)+'\n예상 평단 '+liqMoney(next.entry)+' · 이번 증거금 '+liqMoney(allocation.margin);
+  liqSet(stageLabel,current,value,meta);
+ }catch(e){liqSet(stageLabel,current,'예상 청산가 계산 대기',String(e?.message||e).replace(/ · 주문 미전송/g,''));}
+}
+function liqOpen(){
+ liqSession++;liqState=null;liqConfig=null;liqNextRead=0;liqPaintKey='';
+ liqSet('','','계좌 확인 중…','단계별 실계좌 주문 조건 조회');
+ void liqRead();
+}
+function liqClose(){
+ liqSession++;liqState=null;liqNextRead=0;liqPaintKey='';
+ liqSet('','','계좌 확인 중…','');
+}
+$('sheetCancel')?.addEventListener('click',liqClose);
+document.addEventListener('btc:real-account-cleared',()=>{liqConfig=null;liqClose();});
+limitInput?.addEventListener('input',()=>liqPaint(true));
+entryForm.addEventListener('change',()=>liqPaint(true));
+for(const id of ['lev','pyramidEntryCount','marginPct','sizeMode'])$(id)?.addEventListener('change',()=>{
+ if(liqActive()){if(id==='lev'){liqConfig=null;liqNextRead=0;}liqPaint(true);void liqRead();}
+});
+setInterval(()=>{
+ if(!liqActive())return;
+ if(liqState&&!sameApi(liqState.api,cred())){liqConfig=null;liqOpen();}
+ liqPaint();void liqRead();
+},1000);
+
 function showSheet(side,chartPrice=null){
  if(busy||!credentialsSafe())return;
  entryTracking=null;entryResult.style.display='none';
@@ -483,6 +669,7 @@ function showSheet(side,chartPrice=null){
  if(limitInput)limitInput.value=chartSelected?chartPrice.toFixed(1):'';
  quoteState.textContent=chartSelected?'차트에서 선택한 지정가 · 직접 변경 가능 · 시장가 전환 불가':
    '최신 지정가 불러오는 중…';
+ liqOpen();
  displayLiveQuote();
  if(!chartSelected)void updateLimitQuote();
 }
