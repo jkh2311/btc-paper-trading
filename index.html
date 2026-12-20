@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261220-maker-offset-live-signal-v5"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261220-chart-rmi-checks-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2413,7 +2413,7 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
 <input id="autoCooldownMin" type="number" inputmode="numeric" min="1" max="240" step="1" value="15">
 </div></div></section>
 </main>
-<div id="patternCompare" class="patternCompare" role="dialog" aria-modal="true" aria-label="유사 패턴 비교 차트" hidden><div><div class="patternCompareCompactToolbar" role="group" aria-label="유사 패턴 비교 설정"><label class="patternCompareTfLabel" for="patternCompareDisplayTf">현재차트</label><div class="patternDisplayTfRow"><label class="patternCompareSrOnly" for="patternCompareDisplayTf">현재 차트 표시봉</label><select id="patternCompareDisplayTf" aria-label="현재 비교 차트 표시 시간봉"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="20m">20분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="3h">3시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="8h">8시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="2d">2일봉</option><option value="3d">3일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><span id="patternCompareDisplayTfStatus" role="status" aria-live="polite"></span></div><div class="patternForecastSetting"><label for="patternForecastBars">미래비교</label><input id="patternForecastBars" type="number" min="5" max="1000" step="1" value="50" inputmode="numeric" aria-label="미래 비교 봉수 설정"><span class="patternCompareSrOnly">봉 (5~1000)</span></div><button id="patternCompareBlendToggle" type="button" aria-pressed="false" title="유사 패턴 50% + 현재 차트 보조지표 50%">5:5 OFF</button><button id="patternCompareRefresh" type="button" aria-label="현재 차트 새로고침" title="현재 차트 최신 캔들 새로고침">↻</button><button id="patternCompareFullscreen" type="button" aria-label="비교 차트 전체 화면 전환" title="비교 차트 전체 화면">⛶ 전체화면</button><button id="patternCompareClose" type="button" aria-label="비교창 닫기">✕ 닫기</button></div><section><div><strong>현재 차트</strong><button id="patternCompareLatest" type="button" title="현재 차트 최신 캔들 위치로 이동" style="min-height:26px;padding:2px 9px">최신</button><span id="patternCompareLiveQuote" aria-live="off">가격 확인 중</span><span id="patternCompareCandleCountdown">--:--</span><span id="patternCompareCurrentLabel"></span></div><div id="patternMainEntryButtons" role="group" aria-label="현재 비교 차트 전략 및 메인 프로그램과 동일한 진입 주문"><select id="patternCompareRmiStrategy" aria-label="현재 비교 차트 RMI 신호 전략 (메인 차트와 연동)" title="메인 차트 및 기존 자동매매 신호 전략과 연동"><option value="range">1. 모의매매</option><option value="bear">2. 하락추세</option><option value="bull">3. 상승추세</option></select><small>실전 진입</small><button id="patternMainLong" class="buy" type="button">롱 진입</button><button id="patternMainShort" class="sell" type="button">숏 진입</button></div><canvas id="patternCompareCurrentCanvas" aria-label="현재 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인, 더블클릭으로 추세선, 가로 가격선, ABCDE 패턴 그리기 및 날짜 범위 측정"></canvas><aside id="patternCurrentDrawingMenu" hidden aria-label="현재 비교 차트 그리기"></aside></section><nav id="patternCompareRanks" class="patternCompareRanks" aria-label="과거 유사 패턴 순위 선택"></nav><section class="historical"><div><strong id="patternCompareHistoricalTitle">과거 유사 차트</strong><label class="patternHistoricalTfControl" for="patternCompareHistoricalTf">과거봉</label><select id="patternCompareHistoricalTf" aria-label="과거 실제 차트 시간봉 선택"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="20m">20분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="3h">3시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="8h">8시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="2d">2일봉</option><option value="3d">3일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><button id="patternCompareMirrorToggle" type="button" aria-pressed="false" title="과거 가격 방향만 상하 반전 · 시간 순서는 유지" style="flex:0 0 auto;font-size:10px;white-space:nowrap;padding:3px 5px;min-height:24px;border:1px solid #6787a2;border-radius:5px">반전 OFF</button><span id="patternCompareHistoricalStatus" role="status" aria-live="polite"></span><span id="patternCompareHistoricalLabel"></span></div><div class="patternManualDateRow"><input id="patternManualDate" type="date" aria-label="과거 비교 날짜 KST"><input id="patternManualTime" type="time" aria-label="과거 비교 시간 KST"><button id="patternManualLoad" type="button">불러오기</button><button id="patternForecastLock" type="button" aria-pressed="false">저장</button><button id="patternForecastSlots" type="button" title="기준 세로선 더블클릭과 동일">예측 저장·해제</button></div><div id="patternForecastRecall" role="group" aria-label="저장된 과거 예측 불러오기"><button id="patternForecastRecall1" type="button" aria-pressed="false" disabled>☐ 미래예측 1</button><button id="patternForecastRecall2" type="button" aria-pressed="false" disabled>☐ 미래예측 2</button><button id="patternForecastRecall3" type="button" aria-pressed="false" disabled>☐ 미래예측 3</button><button id="patternForecastRecall4" type="button" aria-pressed="false" disabled>☐ 순위예측</button></div><div id="patternManualStatus" role="status" aria-live="polite"></div><canvas id="patternCompareHistoricalCanvas" aria-label="과거 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인"></canvas></section><footer id="patternCompareFoot">이평선 50% · 이격도 30% · 볼린저밴드 15% · RMI 5% · 두 차트는 각각 터치하여 이동·확대</footer></div></div><div id="patternCompareEntryModal" class="patternCompareEntryModal" role="dialog" aria-modal="true" aria-label="현재 비교 차트 예약 지정가 진입" hidden>
+<div id="patternCompare" class="patternCompare" role="dialog" aria-modal="true" aria-label="유사 패턴 비교 차트" hidden><div><div class="patternCompareCompactToolbar" role="group" aria-label="유사 패턴 비교 설정"><label class="patternCompareTfLabel" for="patternCompareDisplayTf">현재차트</label><div class="patternDisplayTfRow"><label class="patternCompareSrOnly" for="patternCompareDisplayTf">현재 차트 표시봉</label><select id="patternCompareDisplayTf" aria-label="현재 비교 차트 표시 시간봉"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="20m">20분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="3h">3시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="8h">8시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="2d">2일봉</option><option value="3d">3일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><span id="patternCompareDisplayTfStatus" role="status" aria-live="polite"></span></div><div class="patternForecastSetting"><label for="patternForecastBars">미래비교</label><input id="patternForecastBars" type="number" min="5" max="1000" step="1" value="50" inputmode="numeric" aria-label="미래 비교 봉수 설정"><span class="patternCompareSrOnly">봉 (5~1000)</span></div><button id="patternCompareBlendToggle" type="button" aria-pressed="false" title="유사 패턴 50% + 현재 차트 보조지표 50%">5:5 OFF</button><button id="patternCompareRefresh" type="button" aria-label="현재 차트 새로고침" title="현재 차트 최신 캔들 새로고침">↻</button><button id="patternCompareFullscreen" type="button" aria-label="비교 차트 전체 화면 전환" title="비교 차트 전체 화면">⛶ 전체화면</button><button id="patternCompareClose" type="button" aria-label="비교창 닫기">✕ 닫기</button></div><section><div><strong>현재 차트</strong><button id="patternCompareLatest" type="button" title="현재 차트 최신 캔들 위치로 이동" style="min-height:26px;padding:2px 9px">최신</button><span id="patternCompareLiveQuote" aria-live="off">가격 확인 중</span><span id="patternCompareCandleCountdown">--:--</span><span id="patternCompareCurrentLabel"></span></div><div id="patternMainEntryButtons" role="group" aria-label="현재 비교 차트 전략 및 메인 프로그램과 동일한 진입 주문"><button type="button" id="patternCompareRmiStrategy">전략 ▾</button><small>실전 진입</small><button id="patternMainLong" class="buy" type="button">롱 진입</button><button id="patternMainShort" class="sell" type="button">숏 진입</button></div><canvas id="patternCompareCurrentCanvas" aria-label="현재 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인, 더블클릭으로 추세선, 가로 가격선, ABCDE 패턴 그리기 및 날짜 범위 측정"></canvas><aside id="patternCurrentDrawingMenu" hidden aria-label="현재 비교 차트 그리기"></aside></section><nav id="patternCompareRanks" class="patternCompareRanks" aria-label="과거 유사 패턴 순위 선택"></nav><section class="historical"><div><strong id="patternCompareHistoricalTitle">과거 유사 차트</strong><label class="patternHistoricalTfControl" for="patternCompareHistoricalTf">과거봉</label><select id="patternCompareHistoricalTf" aria-label="과거 실제 차트 시간봉 선택"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="20m">20분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="3h">3시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="8h">8시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="2d">2일봉</option><option value="3d">3일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><button id="patternCompareMirrorToggle" type="button" aria-pressed="false" title="과거 가격 방향만 상하 반전 · 시간 순서는 유지" style="flex:0 0 auto;font-size:10px;white-space:nowrap;padding:3px 5px;min-height:24px;border:1px solid #6787a2;border-radius:5px">반전 OFF</button><span id="patternCompareHistoricalStatus" role="status" aria-live="polite"></span><span id="patternCompareHistoricalLabel"></span></div><div class="patternManualDateRow"><input id="patternManualDate" type="date" aria-label="과거 비교 날짜 KST"><input id="patternManualTime" type="time" aria-label="과거 비교 시간 KST"><button id="patternManualLoad" type="button">불러오기</button><button id="patternForecastLock" type="button" aria-pressed="false">저장</button><button id="patternForecastSlots" type="button" title="기준 세로선 더블클릭과 동일">예측 저장·해제</button></div><div id="patternForecastRecall" role="group" aria-label="저장된 과거 예측 불러오기"><button id="patternForecastRecall1" type="button" aria-pressed="false" disabled>☐ 미래예측 1</button><button id="patternForecastRecall2" type="button" aria-pressed="false" disabled>☐ 미래예측 2</button><button id="patternForecastRecall3" type="button" aria-pressed="false" disabled>☐ 미래예측 3</button><button id="patternForecastRecall4" type="button" aria-pressed="false" disabled>☐ 순위예측</button></div><div id="patternManualStatus" role="status" aria-live="polite"></div><canvas id="patternCompareHistoricalCanvas" aria-label="과거 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인"></canvas></section><footer id="patternCompareFoot">이평선 50% · 이격도 30% · 볼린저밴드 15% · RMI 5% · 두 차트는 각각 터치하여 이동·확대</footer></div></div><div id="patternCompareEntryModal" class="patternCompareEntryModal" role="dialog" aria-modal="true" aria-label="현재 비교 차트 예약 지정가 진입" hidden>
  <div class="patternEntryCard">
  <div class="patternEntryHeader"><strong>BTCUSDT 지정가 예약진입</strong><button id="patternEntryClose" type="button" aria-label="예약 진입 창 닫기">✕ 닫기</button></div>
  <p class="patternEntryHelp">직접 지정가 또는 현재가 지정가를 선택하세요. 현재가는 실시간으로 갱신되며 최종 진입 확인 후 주문 전 최신 시세를 지정가로 확정합니다. 최종 확인 전 주문은 전송되지 않습니다.</p>
@@ -2436,7 +2436,7 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
 </div>
 <div id="patternMainEntryBackdrop" hidden aria-hidden="true"></div>
 <div id="expandedChartOverlay" hidden role="dialog" aria-modal="true" aria-label="BTC 차트 확대 화면">
-  <div id="expandedChartHeader"><label class="focus-strategy-control" for="expandedRmiStrategy"><select id="expandedRmiStrategy" aria-label="확대 차트 RMI 신호 전략"><option value="range">1. 모의매매</option><option value="bear">2. 하락추세</option><option value="bull">3. 상승추세</option></select></label><button type="button" id="expandedChartLatest" aria-label="최신 캔들로 이동" title="최신 차트로 이동">최신</button><button type="button" id="expandedChartFullscreen" aria-label="전체 화면 전환" title="전체 화면 전환">⛶ 전체화면</button><button type="button" id="expandedForecastToggle" hidden aria-expanded="false" aria-controls="expandedForecastMenu">미래예측 ▾</button><select id="expandedChartTf" class="expanded-tf-select" aria-label="확대 차트 분봉 선택"><option value="1m">1분</option><option value="1s">1초 · 현물</option><option value="30s">30초 · 선물</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="20m">20분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="3h">3시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="8h">8시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="2d">2일봉</option><option value="3d">3일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><button type="button" id="expandedChartClose" aria-label="확대 차트 닫기">✕ 닫기</button></div>
+  <div id="expandedChartHeader"><span class="focus-strategy-control"><button type="button" id="expandedRmiStrategy">전략 ▾</button></span><button type="button" id="expandedChartLatest" aria-label="최신 캔들로 이동" title="최신 차트로 이동">최신</button><button type="button" id="expandedChartFullscreen" aria-label="전체 화면 전환" title="전체 화면 전환">⛶ 전체화면</button><button type="button" id="expandedForecastToggle" hidden aria-expanded="false" aria-controls="expandedForecastMenu">미래예측 ▾</button><select id="expandedChartTf" class="expanded-tf-select" aria-label="확대 차트 분봉 선택"><option value="1m">1분</option><option value="1s">1초 · 현물</option><option value="30s">30초 · 선물</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="20m">20분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="3h">3시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="8h">8시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="2d">2일봉</option><option value="3d">3일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><button type="button" id="expandedChartClose" aria-label="확대 차트 닫기">✕ 닫기</button></div>
   <div id="expandedForecastMenu" hidden role="group" aria-label="확대 차트 미래예측 선택"><label data-slot="1"><input type="checkbox" id="expandedForecastCheck1"><span>미래예측 1</span></label><label data-slot="2"><input type="checkbox" id="expandedForecastCheck2"><span>미래예측 2</span></label><label data-slot="3"><input type="checkbox" id="expandedForecastCheck3"><span>미래예측 3</span></label><label data-slot="4"><input type="checkbox" id="expandedForecastCheck4"><span>순위예측</span></label><button type="button" id="expandedForecastDone">닫기</button></div>
 </div>
 <div id="signalAlertToast" hidden role="status" aria-live="assertive" style="position:fixed;left:12px;right:12px;top:56px;z-index:9998;padding:13px 16px;border:1px solid #8bc5b6;border-radius:12px;color:white;font-size:15px;font-weight:750;box-shadow:0 9px 30px #0009;text-align:center;pointer-events:none"></div>
@@ -5739,11 +5739,42 @@ function isStrongRmiSignal(side,short,medium,long){
   if(side==='SHORT')return medium-short>gap&&long-medium>gap;
   return side==='LONG'&&short-medium>gap&&medium-long>gap;
 }
+// Keep chart overlays independent of the single strategy used by orders and alerts.
+const chartRmiKey='hanine.chart.rmi.overlays.v1';
+const chartRmiNames={range:'모의매매',bear:'하락추세',bull:'상승추세'};
+const chartRmiTags={range:'모의',bear:'하락',bull:'상승'};
+let chartRmiSelection=null;
+try{
+ const saved=JSON.parse(localStorage.getItem(chartRmiKey));
+ if(Array.isArray(saved)&&saved.every(k=>RMI_SIGNAL_STRATEGIES.includes(k)))
+  chartRmiSelection=RMI_SIGNAL_STRATEGIES.filter(k=>saved.includes(k));
+}catch{}
+function chartRmiModes(){return chartRmiSelection??[rmiSignalStrategy]}
+function displayRmiMarkers(bars,start,end,asOf,tf){
+ const modes=chartRmiModes();
+ if(modes.length===1)return chartRmiZoneMarkers(bars,start,end,asOf,tf,modes[0]);
+ const merged=new Map(),indices=new Map();
+ for(let i=start;i<end;i++)indices.set(bars[i]?.t,i);
+ for(const mode of modes){
+  const last={LONG:-100,SHORT:-100};
+  for(const mark of chartRmiZoneMarkers(bars,start,end,asOf,tf,mode)){
+   if(mark.side==='READY')continue;
+   const index=indices.get(mark.barTime);
+   if(!mark.aggressive&&index-last[mark.side]<3)continue;
+   last[mark.side]=index;
+   const key=mark.barTime+':'+mark.side;
+   if(!merged.has(key))merged.set(key,{...mark,sources:[]});
+   merged.get(key).sources.push(chartRmiTags[mode]);
+  }
+ }
+ return [...merged.values()].sort((a,b)=>a.barTime-b.barTime);
+}
 function rmiMarkerLabel(mark){
+  if(mark.sources&&!mark.aggressive)return mark.sources.join('+')+' '+(mark.strong?'강력 ':'')+(mark.side==='LONG'?'롱':'숏');
   if(mark.strong)return mark.side==='LONG'?'강력 롱':'강력 숏';
   return mark.aggressive?'적극롱신호':mark.side;
 }
-function chartRmiZoneMarkers(bars,start,end,asOf=Date.now()-1800,tf='1m'){
+function chartRmiZoneMarkers(bars,start,end,asOf=Date.now()-1800,tf='1m',strategy=rmiSignalStrategy){
   if(!Array.isArray(bars)||bars.length<23)return [];
   const duration=candleDuration[tf]||60000;
   // Preserve the original 1m signal computation byte-for-byte in behavior.
@@ -5753,7 +5784,7 @@ function chartRmiZoneMarkers(bars,start,end,asOf=Date.now()-1800,tf='1m'){
   const closed=source.filter(b=>b&&Number.isFinite(b.t)&&b.t+duration<=asOf&&b.v>0&&b.c>0);
   if(closed.length<23)return [];
   const scores=rmiSeries(closed),events=rmiSelectedStrategyEvents(
-    scores,closed.map(b=>b.t),rmiSignalStrategy,closed,duration),markers=[];
+    scores,closed.map(b=>b.t),strategy,closed,duration),markers=[];
   const disparity=[20,50,200].map(period=>disparitySeries(closed,period));
   markers.readyActive=events.readyActive;markers.readyAt=events.readyAt;
   for(let i=1;i<closed.length;i++){
@@ -6614,17 +6645,17 @@ function drawAutoPaperSignals(ctx,a,start,end,left,bw,y,top,bottom,plotW){
   const tf=$('tf').value,markers=new Map();
   // Every interval computes its OWN RMI(5,14) on its own confirmed bars.
   // Markers are visual only; live AUTO guards and 1m alerts remain unchanged.
-  const chartSignals=chartRmiZoneMarkers(a,start,end,Date.now()-1800,tf);
+  const chartSignals=displayRmiMarkers(a,start,end,Date.now()-1800,tf);
   if(tf==='1m'){
     const validSignals=new Set(chartSignals.filter(sig=>sig.side!=='READY')
       .map(sig=>sig.barTime+':'+sig.side));
     for(const sig of autoSignalHistory){
       if(sig.strategy===AUTO_PAPER_STRATEGY&&sig.barTime>=a[start]?.t&&
          sig.barTime<=a[end-1]?.t&&
-         validSignals.has(sig.barTime+':'+sig.side))markers.set(sig.barTime,sig);
+         validSignals.has(sig.barTime+':'+sig.side))markers.set(sig.barTime+':'+sig.side,sig);
     }
   }
-  for(const sig of chartSignals)if(sig.side!=='READY')markers.set(sig.barTime,sig);
+  for(const sig of chartSignals)if(sig.side!=='READY')markers.set(sig.barTime+':'+sig.side,sig);
   if(!markers.size)return;
   const near=[...markers.values()].sort((x,z)=>x.barTime-z.barTime);
   const byTime=new Map();for(let i=start;i<end;i++)byTime.set(a[i].t,i);
@@ -6634,7 +6665,7 @@ function drawAutoPaperSignals(ctx,a,start,end,left,bw,y,top,bottom,plotW){
     const i=byTime.get(sign.barTime);if(i===undefined)continue;
     // Do not suppress the extreme 1h signal just because a normal
     // LONG marker was emitted a candle or two earlier.
-    if(!sign.aggressive&&i-lastArrow[sign.side]<3)continue;
+    if(!sign.sources&&!sign.aggressive&&i-lastArrow[sign.side]<3)continue;
     lastArrow[sign.side]=i;
     const x=(i-left+.5)*bw;
     if(x<0||x>plotW)continue;
@@ -6681,7 +6712,7 @@ function initAutoPaperUi(){
   restoreAutoPaperSettings();
   const strategySelect=$('rmiSignalStrategy');
   if(strategySelect){
-    strategySelect.value=rmiSignalStrategy;
+    strategySelect.value=rmiSignalStrategy;syncChartRmiButtons();
     const help=$('rmiStrategyHelp');
     const updateHelp=()=>{
       help.textContent=rmiSignalStrategy==='range'?
@@ -6692,7 +6723,7 @@ function initAutoPaperUi(){
     };
     strategySelect.addEventListener('change',()=>{
       if(!RMI_SIGNAL_STRATEGIES.includes(strategySelect.value))return;
-      rmiSignalStrategy=strategySelect.value;
+      rmiSignalStrategy=strategySelect.value;syncChartRmiButtons();
       rmiStrategyChangedAt=Date.now();
       saveAutoSettings();
       liveRmiObservedBar=confirmedSignalBars('1m',Date.now()-1800).at(-1)?.t||0;
@@ -8665,15 +8696,15 @@ function drawPatternCompareProjectedFib(ctx,levels,X,Y,first,last,left,right,top
 }
 // Read-only signal annotations. Always compute on genuine historical or
 // current closed candles, never on generated forecast prices.
-function patternCompareSignalEvents(bars,tf,start,end,asOf=Date.now()-1800){
+function patternCompareSignalEvents(bars,tf,start,end,asOf=Date.now()-1800,displayOnly=false){
  if(!Array.isArray(bars)||end<=start||bars.length<23)return [];
  const events=[];
- const rmi=chartRmiZoneMarkers(bars,start,end,asOf,tf);
+ const rmi=(displayOnly?displayRmiMarkers:chartRmiZoneMarkers)(bars,start,end,asOf,tf);
  for(const mark of rmi){
   if(mark.side!=='LONG'&&mark.side!=='SHORT')continue;
   const i=patternCompareNearestIndex(bars,mark.barTime);
   if(bars[i]?.t!==mark.barTime||i<start||i>=end)continue;
-  events.push({i,side:mark.side,aggressive:!!mark.aggressive,strong:mark.strong,type:'rmi'});
+  events.push({i,side:mark.side,aggressive:!!mark.aggressive,strong:mark.strong,type:'rmi',...(mark.sources?{sources:mark.sources}:{})});
  }
  if(chartIndicators.disparity&&end>201){
   const offset=Math.max(0,start-500),source=bars.slice(offset,end);
@@ -8692,7 +8723,7 @@ function patternCompareSignalEvents(bars,tf,start,end,asOf=Date.now()-1800){
  const lastStage={LONG:-999,SHORT:-999},lastRmi={LONG:-999,SHORT:-999},visible=[];
  for(const mark of events){
   if(mark.type==='stage'&&mark.i-lastStage[mark.side]<3)continue;
-  if(mark.type==='rmi'&&!mark.aggressive&&mark.i-lastRmi[mark.side]<3)continue;
+  if(mark.type==='rmi'&&!mark.sources&&!mark.aggressive&&mark.i-lastRmi[mark.side]<3)continue;
   if(mark.type==='stage')lastStage[mark.side]=mark.i;
   else lastRmi[mark.side]=mark.i;
   visible.push(mark);
@@ -8700,7 +8731,7 @@ function patternCompareSignalEvents(bars,tf,start,end,asOf=Date.now()-1800){
  return visible;
 }
 function drawPatternCompareSignals(ctx,bars,tf,start,end,X,Y,left,right,top,bottom){
- const events=patternCompareSignalEvents(bars,tf,start,end);
+ const events=patternCompareSignalEvents(bars,tf,start,end,Date.now()-1800,true);
  if(!events.length)return;
  ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
  ctx.textAlign='center';
@@ -10302,8 +10333,6 @@ function renderPatternComparison(liveOnly=false,inspectPane=null){
  const visualOnly=inspectPane==='current'||inspectPane==='historical';
  // Pointer guides are read-only: no strategy/forecast updates, history requests, or storage writes.
  if(!visualOnly){
- const strategyControl=$('patternCompareRmiStrategy'),canonicalStrategy=$('rmiSignalStrategy');
- if(strategyControl&&canonicalStrategy&&strategyControl.value!==canonicalStrategy.value)strategyControl.value=canonicalStrategy.value;
  refreshPatternCurrentTarget();
  patternEntryLiveHeader();
  syncPatternForecastControls(state);
@@ -12193,23 +12222,74 @@ function initIndicatorPatternSearch(){
  const savedButton=document.createElement('button');savedButton.type='button';savedButton.textContent='이전 유사 비교창 열기';savedButton.style.cssText='width:100%;margin-top:5px;padding:7px;font-size:12px';savedButton.onclick=()=>{if(combinedComparisonSnapshot(readPersistentComparison())||readAutomaticComparison())void restoreLastVisibleScreen(true);else status.textContent='저장된 비교 결과가 없습니다.';};retry.after(savedButton);
  retry.addEventListener('click',()=>void search(true));
 }
-// The focus strategy selector mirrors the Settings select; all existing
-// strategy change, persistence, alert and one-minute-only trading rules stay
-// owned by the original rmiSignalStrategy 'change' listener.
-function bindChartRmiStrategy(focus){
- const settings=$('rmiSignalStrategy');
- if(!focus||!settings)return;
- function sync(){focus.value=settings.value}
- focus.addEventListener('change',()=>{
-  if(!['range','bear','bull'].includes(focus.value))return;
-  settings.value=focus.value;
-  settings.dispatchEvent(new Event('change',{bubbles:true}));
- });
- settings.addEventListener('change',sync);sync();
+const chartRmiButtons=new Set();
+function syncChartRmiButtons(){
+ const modes=chartRmiModes();
+ for(const button of chartRmiButtons){
+  const label=modes.length===1?chartRmiNames[modes[0]]:modes.map(k=>chartRmiTags[k]).join('+')||'신호 끔';
+  button.textContent=label+' ▾';
+  button.title='차트 RMI 표시 · '+label+' / 기준 전략 · '+chartRmiNames[rmiSignalStrategy];
+  button.setAttribute('aria-label',button.title);
+ }
+}
+function bindChartRmiStrategy(button){
+ if(!button)return;
+ chartRmiButtons.add(button);
+ button.setAttribute('aria-haspopup','dialog');
+ button.setAttribute('aria-expanded','false');
+ button.style.whiteSpace='nowrap';
+ syncChartRmiButtons();
+ button.onclick=event=>{
+  if(button.popoverTargetElement?.matches(':popover-open'))return;
+  event.preventDefault();
+  const doc=button.ownerDocument,win=doc.defaultView;
+  const panel=doc.createElement('div');
+  panel.popover='auto';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','차트 RMI 전략');
+  panel.style.cssText='position:fixed;inset:auto;margin:0;width:218px;box-sizing:border-box;max-height:90vh;overflow:auto;padding:12px;background:#122338;color:#ecf4ff;border:1px solid #526e90;border-radius:10px;box-shadow:0 8px 28px #0008;font:13px sans-serif';
+  panel.innerHTML='<strong>차트 표시 · 복수 선택</strong>';
+  const boxes=[];
+  for(const mode of RMI_SIGNAL_STRATEGIES){
+   const row=doc.createElement('label'),box=doc.createElement('input');
+   row.style.cssText='display:flex;align-items:center;gap:9px;min-height:35px;cursor:pointer;color:#eef5ff;font-size:13px;margin:0';
+   box.type='checkbox';box.value=mode;box.checked=chartRmiModes().includes(mode);
+   box.style.cssText='width:17px;height:17px;min-height:0;margin:0;accent-color:#47d7bf';
+   row.append(box,chartRmiNames[mode]);panel.append(row);boxes.push(box);
+   box.onchange=()=>{
+    chartRmiSelection=boxes.filter(b=>b.checked).map(b=>b.value);
+    try{localStorage.setItem(chartRmiKey,JSON.stringify(chartRmiSelection))}catch{}
+    syncChartRmiButtons();draw();drawRmi();
+    if(patternComparison&&!$('patternCompare')?.hidden)renderPatternComparison();
+   };
+  }
+  const base=doc.createElement('label'),select=doc.createElement('select');
+  base.style.cssText='display:block;border-top:1px solid #39526c;padding-top:9px;margin-top:4px;font-size:12px;color:#bad2ec';
+  base.append('기준 전략 · 알림 / 자동매매',select);
+  select.style.cssText='display:block;width:100%;height:32px;margin:6px 0 0;background:#213955;color:white;border:1px solid #54708b;border-radius:5px';
+  for(const mode of RMI_SIGNAL_STRATEGIES)select.add(new win.Option(chartRmiNames[mode],mode));
+  select.value=rmiSignalStrategy;
+  select.onchange=()=>{
+   const settings=$('rmiSignalStrategy');
+   settings.value=select.value;settings.dispatchEvent(new Event('change',{bubbles:true}));
+   for(const box of boxes)box.checked=chartRmiModes().includes(box.value);
+  };
+  panel.append(base);
+  (doc.fullscreenElement||doc.body).append(panel);
+  panel.ontoggle=()=>{
+   if(panel.matches(':popover-open'))return;
+   panel.remove();
+   if(button.popoverTargetElement===panel){
+    button.popoverTargetElement=null;button.setAttribute('aria-expanded','false');
+   }
+  };
+  button.popoverTargetElement=panel;
+  panel.showPopover();button.setAttribute('aria-expanded','true');
+  const rect=button.getBoundingClientRect();
+  panel.style.left=Math.max(4,Math.min(rect.left,win.innerWidth-panel.offsetWidth-5))+'px';
+  panel.style.top=Math.max(4,rect.bottom+panel.offsetHeight+6<win.innerHeight?rect.bottom+4:rect.top-panel.offsetHeight-4)+'px';
+  boxes[0].focus({preventScroll:true});
+ };
 }
 bindChartRmiStrategy($('expandedRmiStrategy'));
-// Reuse the canonical strategy selector/event. Detached comparison DOM
-// nodes keep the same listener after adoption into the popup document.
 bindChartRmiStrategy($('patternCompareRmiStrategy'));
 $('rmiSignalStrategy')?.addEventListener('change',()=>{
  const state=patternComparison;
@@ -17638,7 +17718,7 @@ function initSignalAlerts(){
   function open(){
     if(!overlay.hidden)return;
     previousFocus=document.activeElement;
-    syncFocusTf();syncFocusPnl();$('expandedRmiStrategy').value=$('rmiSignalStrategy').value;
+    syncFocusTf();syncFocusPnl();
     panelHome.parentNode && overlay.appendChild(panel);
     tradeHome.parentNode && overlay.appendChild(tradeBar);
     overlay.hidden=false;
@@ -17674,7 +17754,7 @@ function initSignalAlerts(){
   // so opening the OS select picker cannot dismiss native fullscreen.
   const ipadChart= /iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(ipadChart){
-    for(const id of ['expandedChartTf','expandedRmiStrategy']){
+    for(const id of ['expandedChartTf']){
       const select=$(id);if(!select)continue;
       const menu=document.createElement('div');
       menu.style.cssText='position:absolute;top:44px;right:8px;z-index:2147483000;max-height:70vh;overflow:auto;background:#172b46;border:1px solid #526982;border-radius:8px;padding:6px;display:none;min-width:120px';
@@ -20151,7 +20231,7 @@ html.ipad-pattern-fullscreen #patternCompareFullscreen{position:sticky!important
   else {let value=String(control.value);const out=owner.createElement("output");out.textContent=value;menu.appendChild(out);const keys=owner.createElement("div");keys.style.cssText="display:grid;grid-template-columns:repeat(3,1fr);gap:4px";menu.appendChild(keys);for(const key of ["1","2","3","4","5","6","7","8","9","지우기","0","전체삭제"]){const k=owner.createElement("button");k.type="button";k.textContent=key;k.onclick=()=>{value=key==="전체삭제"?"":key==="지우기"?value.slice(0,-1):(value+key).slice(0,4);out.textContent=value;};keys.appendChild(k);}add("적용",()=>{if(!value)return;control.value=String(Math.max(5,Math.min(1000,Number(value))));closeMenu();control.dispatchEvent(new Event("input",{bubbles:true}));control.dispatchEvent(new Event("change",{bubbles:true}));});}
   add("닫기",closeMenu);root.appendChild(menu);
  }
- for(const id of ["patternCompareDisplayTf","patternForecastBars","patternCompareRmiStrategy","patternCompareHistoricalTf"]){const control=owner.getElementById(id);if(!control)continue;control.addEventListener("pointerdown",e=>{if(!ipad()||!locked)return;e.preventDefault();e.stopImmediatePropagation();showMenu(control);},true);control.addEventListener("click",e=>{if(ipad()&&locked){e.preventDefault();e.stopImmediatePropagation();}},true);}
+ for(const id of ["patternCompareDisplayTf","patternForecastBars","patternCompareHistoricalTf"]){const control=owner.getElementById(id);if(!control)continue;control.addEventListener("pointerdown",e=>{if(!ipad()||!locked)return;e.preventDefault();e.stopImmediatePropagation();showMenu(control);},true);control.addEventListener("click",e=>{if(ipad()&&locked){e.preventDefault();e.stopImmediatePropagation();}},true);}
  root.addEventListener("pointerdown",e=>{if(ipad()&&locked&&e.target.closest("button")&&!menu?.contains(e.target))e.preventDefault();},true);
  function sync(){
   const active=ipad()?locked:native()===root;
@@ -21122,7 +21202,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  miniGeom={rows,step,pw,span,ph,source:rec.bars,market:patternManualMarket(tf,time)};c.save();c.beginPath();c.rect(0,0,pw,ph);c.clip();
  rows.forEach((v,i)=>{const x=6+(i+.5)*step;c.strokeStyle=c.fillStyle=v.c>=v.o?'#35cba1':'#ed6577';c.beginPath();c.moveTo(x,Y(v.h));c.lineTo(x,Y(v.l));c.stroke();c.fillRect(x-step*.32,Math.min(Y(v.o),Y(v.c)),Math.max(1,step*.64),Math.max(1,Math.abs(Y(v.o)-Y(v.c))));if(v.t===candleOpenTime(tf,time)||v.t===miniPick){c.strokeStyle='#ffd780';c.setLineDash([3,3]);c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();c.setLineDash([]);}});
  c.restore();
- if(data){for(const mark of patternCompareSignalEvents(rec.bars,tf,first,last)){const v=rec.bars[mark.i],up=mark.side==='LONG',x=X(mark.i-first),y=Math.max(8,Math.min(ph-3,Y(up?v.l:v.h)+(up?8:-4)));c.fillStyle=up?'#56e9a4':'#ff829a';c.font='bold 8px sans-serif';c.fillText(up?'▲L':'▼S',x-4,y);}}
+ if(data){for(const mark of patternCompareSignalEvents(rec.bars,tf,first,last,Date.now()-1800,true)){const v=rec.bars[mark.i],up=mark.side==='LONG',x=X(mark.i-first),y=Math.max(8,Math.min(ph-3,Y(up?v.l:v.h)+(up?8:-4)));c.fillStyle=up?'#56e9a4':'#ff829a';c.font='bold 8px sans-serif';c.fillText((up?'▲L':'▼S')+(mark.aggressive?'':mark.sources?.map(s=>s[0]).join('')||''),x-4,y);}}
  c.fillStyle='#101b29';c.fillRect(pw,0,w-pw,h);c.strokeStyle='#40536a';c.beginPath();c.moveTo(pw,0);c.lineTo(pw,h);c.moveTo(0,ph);c.lineTo(w,ph);c.stroke();c.font='9px sans-serif';c.fillStyle='#b8c7da';for(let j=0;j<=4;j++){const p=hi-span*j/4;c.fillText(p.toFixed(2),pw+3,Math.max(9,Math.min(ph-2,Y(p))));}
  const yr=v=>(ph+h)/2+(50-v)/100*(h-ph-4)*miniRmiZoom;for(const v of [15,20,50,85,90]){const y=yr(v);if(y<ph||y>h)continue;c.strokeStyle=v===50?'#8292a8':'#46596f';c.setLineDash([3,3]);c.beginPath();c.moveTo(0,y);c.lineTo(pw,y);c.stroke();c.setLineDash([]);if(v===15||v===50||v===90)c.fillText(String(v),pw+3,y+3);}if(data){const v=miniHover&&miniHover.x<pw?data.rmi[Math.max(0,Math.min(rows.length-1,Math.floor((miniHover.x-6)/step)))]:data.rmi.at(-1);if(Number.isFinite(v)){c.fillStyle='#ed6577';c.fillText(v.toFixed(1),pw+20,Math.max(ph+9,Math.min(h-3,yr(v))));}}
  if(miniHover){const {x,y}=miniHover,i=Math.max(0,Math.min(rows.length-1,Math.floor((x-6)/step))),v=rows[i],xx=6+(i+.5)*step;c.save();c.strokeStyle='#e4edf9';c.lineWidth=1;c.setLineDash([3,3]);c.beginPath();c.moveTo(xx,0);c.lineTo(xx,h);c.moveTo(0,Math.max(0,Math.min(h-1,y)));c.lineTo(w,Math.max(0,Math.min(h-1,y)));c.stroke();c.restore();c.setLineDash([]);c.font='10px sans-serif';c.fillStyle='#20364e';c.fillRect(0,h-13,w,13);c.fillStyle='#fff';c.fillText(new Date(v.t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})+' · '+(hi-(y-4)/(ph-8)*(hi-lo)).toFixed(2),3,h-3);}
@@ -21322,7 +21402,9 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  doc.addEventListener('visibilitychange',()=>{if(!doc.hidden&&!markSocket)connectQuadMark();});
  win.addEventListener('pagehide',()=>{markClosed=true;win.clearTimeout(markRetry);win.clearInterval(markWatch);if(markSocket){markSocket.onclose=null;try{markSocket.close()}catch(_){}}},{once:true});
 
- const strategy=doc.createElement('select');for(const [v,t] of [['range','모의매매(횡보)'],['bear','하락추세'],['bull','상승추세']]){const o=doc.createElement('option');o.value=v;o.textContent=t;strategy.append(o);}strategy.value=$('rmiSignalStrategy').value;strategy.onchange=()=>{const original=$('rmiSignalStrategy');original.value=strategy.value;original.dispatchEvent(new Event('change',{bubbles:true}));};strategy.style.marginLeft='auto';trade.append(strategy);
+ const strategy=doc.createElement('button');strategy.type='button';strategy.style.marginLeft='auto';trade.append(strategy);
+ bindChartRmiStrategy(strategy);
+ win.addEventListener('pagehide',()=>chartRmiButtons.delete(strategy),{once:true});
  const settings=doc.createElement('button');settings.textContent='⚙ 지표설정';trade.append(settings);
  const menu=doc.createElement('section');menu.hidden=true;menu.style.cssText='position:fixed;right:5px;bottom:39px;width:310px;max-height:80vh;overflow:auto;z-index:10000;background:#19283a;border:1px solid #6b8299;border-radius:8px;padding:10px;color:#eef5ff';doc.body.append(menu);
  settings.onclick=()=>{menu.hidden=!menu.hidden;if(menu.hidden)return;menu.replaceChildren();const source=$('chartIndicatorMenu');const clone=source.cloneNode(true);clone.removeAttribute('id');clone.hidden=false;const originals=[...source.querySelectorAll('input,select,button')],copies=[...clone.querySelectorAll('input,select,button')];clone.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));clone.querySelectorAll('label').forEach(el=>{el.style.cssText='display:block;margin:6px 0';el.removeAttribute('for');});copies.forEach((el,i)=>{const o=originals[i];if(el.type==='file'){el.disabled=true;el.title='CSV 가져오기는 메인창에서 실행';return;}if(el.tagName==='BUTTON'){el.onclick=()=>o.click();}else{el.value=o.value;el.checked=o.checked;el.onchange=()=>{o.value=el.value;o.checked=el.checked;o.dispatchEvent(new Event('input',{bubbles:true}));o.dispatchEvent(new Event('change',{bubbles:true}));};}});menu.append(clone);};
