@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261220-3m-strategy-channel-v2"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261220-5m-three-signal-trend-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -6653,98 +6653,176 @@ function drawDisparityStageTwoPaperSignals(ctx,bars,start,end,left,bw,y,top,bott
  ctx.restore();
 }
 
-// Fixed, chart-only 3m channel rules. They are independent of checked RMI
-// overlays, desktop alerts, paper execution and the real order strategy.
-function threeMinuteChannelSignals(bars,start,end,asOf){
-  const switches=new Map();
-  for(const mark of chartRmiZoneMarkers(bars,start,end,asOf,'3m','bull')){
-    if(mark.side==='LONG')switches.set(mark.barTime,'down');
+// Visual-only five-minute RMI regime. Count confirmed chart signals, not
+// real/paper positions. A transition consumes three distinct signal candles.
+function fiveMinuteTrendChanges(bars,markers){
+  const changes=[{index:0,direction:'down'}],byTime=new Map(),byIndex=new Map();
+  for(let i=0;i<bars.length;i++)byTime.set(bars[i].t,i);
+  const lastArrow={LONG:-100,SHORT:-100};
+  for(const mark of markers.slice().sort((a,b)=>a.barTime-b.barTime)){
+    if(mark.side!=='LONG'&&mark.side!=='SHORT')continue;
+    const i=byTime.get(mark.barTime);
+    if(i===undefined)continue;
+    // Same suppression as the existing chart marker painter. Merged
+    // strategies at the same time/side still count as one candle.
+    if(!mark.sources&&!mark.aggressive&&i-lastArrow[mark.side]<3)continue;
+    lastArrow[mark.side]=i;
+    if(!byIndex.has(i))byIndex.set(i,new Set());
+    byIndex.get(i).add(mark.side);
   }
-  for(const mark of chartRmiZoneMarkers(bars,start,end,asOf,'3m','range')){
-    if(mark.side==='SHORT')switches.set(mark.barTime,'up');
+  let direction='down',count=0;
+  for(const [i,sides] of byIndex){
+    const target=direction==='up'?'LONG':'SHORT';
+    if(!sides.has(target))continue;
+    if(++count===3){
+      direction=direction==='up'?'down':'up';count=0;
+      if(i===0)changes[0].direction=direction;else changes.push({index:i,direction});
+    }
   }
-  return switches;
+  return changes;
 }
-function threeMinuteChannelRegions(bars,start,end,asOf){
-  if(end<=start)return [];
-  let direction='down';
-  // Look back through the loaded history for the last relevant signal,
-  // including signals before the visible window. A fresh SHORT or LONG on
-  // the current candle only counts once the existing RMI logic confirms it.
-  for(let to=start;to>0;){
-    const from=Math.max(0,to-450),prior=threeMinuteChannelSignals(bars,from,to,asOf);
-    if(prior.size){
-      for(let i=to-1;i>=from;i--)if(prior.has(bars[i].t)){
-        direction=prior.get(bars[i].t);break;
-      }
-      break;
-    }
-    to=from;
-  }
-  const switches=threeMinuteChannelSignals(bars,start,end,asOf),regions=[];
-  let first=start;
-  for(let i=start;i<end;i++){
-    const next=switches.get(bars[i].t);
-    if(next&&next!==direction){
-      if(i>first)regions.push({start:first,end:i,direction});
-      first=i;direction=next;
-    }
+// Cache completed history by array identity and confirmed end/settings.
+// The live forming candle can change every tick without rebuilding months
+// of RMI history. Replaced/extended history and confirmed bars invalidate it.
+const fiveMinuteTrendCache=new WeakMap();
+function fiveMinuteTrendHistory(bars,asOf){
+  const modes=chartRmiModes();
+  if(!modes.length||!bars.length)return [];
+  const duration=candleDuration['5m'];
+  let last=bars.length-1;
+  while(last>=0&&bars[last].t+duration>asOf)last--;
+  const bar=bars[last],prior=bars[last-1];
+  const key=[modes.join(','),readAutoSetting('autoMinuteHighFrom'),readAutoSetting('autoMinuteLowTo'),
+    bars.length,bars[0]?.t,bar?.t,bar?.c,bar?.v,prior?.c,prior?.v].join('|');
+  const saved=fiveMinuteTrendCache.get(bars);
+  if(saved?.key===key)return saved.changes;
+  const markers=displayRmiMarkers(bars,0,bars.length,asOf,'5m');
+  const changes=fiveMinuteTrendChanges(bars,markers);
+  fiveMinuteTrendCache.set(bars,{key,changes});
+  return changes;
+}
+function fiveMinuteTrendRegions(changes,start,end){
+  if(!changes.length||end<=start)return [];
+  let direction=changes[0].direction,first=start;
+  const regions=[];
+  for(const item of changes){
+    if(item.index<=start){direction=item.direction;continue;}
+    if(item.index>=end)break;
+    regions.push({start:first,end:item.index,direction});
+    first=item.index;direction=item.direction;
   }
   regions.push({start:first,end,direction});
   return regions;
 }
-function threeMinuteChannelLaneHeight(tf,hasBars,priceHeight){
-  if(tf!=='3m'||!hasBars)return 0;
-  // Reserve a compact, dedicated space above the price plot. Do not
-  // change its price range or draw over candles, indicators or orders.
-  const height=Math.max(0,Math.min(66,Math.max(25,Math.round(priceHeight*.22)),priceHeight-40));
-  return height>=14?height:0;
+function fiveMinuteTrendHeadroom(tf,hasBars,priceHeight){
+  if(tf!=='5m'||!hasBars||!chartRmiModes().length)return 0;
+  // Spare room at the upper price-plot boundary only; the ribbon itself
+  // follows actual price coordinates, never a fixed header/normalized lane.
+  const room=Math.min(45,Math.max(23,Math.round(priceHeight*.15)),Math.max(0,priceHeight-48));
+  return room>=15?room:0;
 }
-function drawThreeMinuteChannelLane(ctx,bars,start,end,left,bw,plotW,laneTop,laneBottom,asOf){
-  const laneHeight=laneBottom-laneTop;
-  if(laneHeight<14||end<=start||!(bw>0))return;
-  const regions=threeMinuteChannelRegions(bars,start,end,asOf);
-  const highs=[];
-  let low=Infinity,high=-Infinity;
+function fiveMinuteTrendRibbonPoints(bars,start,end,y,top,bottom,roof,bb,bb300,thickness){
+  const half=thickness/2,points=[];
+  const periods=[5,10,20,40,60,90,120,160,200].filter(n=>chartIndicators['ma'+n]);
   for(let i=start;i<end;i++){
-    const value=Number(bars[i].h);
-    highs.push(value);
-    if(Number.isFinite(value)){low=Math.min(low,value);high=Math.max(high,value);}
+    const wickY=y(bars[i].h),priceY=Number.isFinite(wickY)?Math.max(top,Math.min(bottom,wickY)):top;
+    // Start immediately above the wick. Only move farther up when an
+    // enabled moving average, Bollinger or Fib line occupies that space.
+    const lines=[];
+    const add=p=>{
+      if(!Number.isFinite(p))return;
+      const yy=y(p);
+      if(Number.isFinite(yy)&&yy>=top&&yy<=bottom)lines.push(yy);
+    };
+    for(const period of periods)add(sma(bars,i,period));
+    if(chartIndicators.bb)for(const k of ['upper','mid','lower'])add(bb[i-start]?.[k]);
+    if(chartIndicators.bb300)for(const k of ['upper','mid','lower'])add(bb300[i-start]?.[k]);
+    if(chartIndicators.fib&&i>=20){
+      let high=-Infinity,low=Infinity;
+      for(let j=Math.max(0,i-264);j<=i;j++){
+        const close=bars[j].c;
+        if(Number.isFinite(close)){high=Math.max(high,close);low=Math.min(low,close);}
+      }
+      if(high>low)for(const r of [0,.236,.382,.5,.618,.764,1])add(high-r*(high-low));
+    }
+    let center=priceY-8-half;
+    for(const yy of lines.sort((a,b)=>b-a)){
+      if(yy>=center-half-3&&yy<=center+half+3)center=yy-half-4;
+    }
+    points.push(Math.max(roof+half+1,center));
   }
-  if(!Number.isFinite(low)||!Number.isFinite(high))return;
-  const thickness=Math.min(25,Math.max(12,laneHeight-6)),margin=thickness/2+3;
-  const travel=Math.max(0,laneHeight-2*margin);
-  const center=i=>{
-    const value=highs[Math.max(0,Math.min(highs.length-1,i-start))];
-    return laneTop+margin+(high>low&&Number.isFinite(value)?(high-value)/(high-low):.5)*travel;
-  };
-  const edge=i=>i<=start?center(start):i>=end?center(end-1):(center(i-1)+center(i))/2;
-  ctx.save();ctx.beginPath();ctx.rect(0,laneTop,plotW,laneHeight);ctx.clip();
-  ctx.lineWidth=thickness;ctx.lineJoin='round';ctx.lineCap='butt';
-  ctx.textAlign='center';ctx.textBaseline='middle';
+  return points;
+}
+// Limit abrupt avoidance bumps without ever lowering the ribbon
+// toward a wick. Express the gradient in screen pixels, not price units.
+function smoothFiveMinuteRibbon(points,bw){
+  const step=Math.max(.4,bw*2.4);
+  for(let i=1;i<points.length;i++)points[i]=Math.min(points[i],points[i-1]+step);
+  for(let i=points.length-2;i>=0;i--)points[i]=Math.min(points[i],points[i+1]+step);
+}
+function drawFiveMinuteTrendRibbon(ctx,bars,start,end,left,bw,plotW,y,top,bottom,roof,bb,bb300,asOf){
+  if(end<=start||!(bw>0))return;
+  const regions=fiveMinuteTrendRegions(fiveMinuteTrendHistory(bars,asOf),start,end);
+  if(!regions.length)return;
+  const thickness=Math.max(13,Math.min(23,(top-roof)*.65)),half=thickness/2;
+  const points=fiveMinuteTrendRibbonPoints(bars,start,end,y,top,bottom,roof,bb,bb300,thickness);
+  const center=i=>points[Math.max(0,Math.min(points.length-1,i-start))];
+  // Use the higher of adjacent centers at candle boundaries so no ribbon
+  // corner dips onto a wick when a candle makes a sudden high.
+  const edge=i=>i<=start?center(start):i>=end?center(end-1):Math.min(center(i-1),center(i));
+  ctx.save();ctx.beginPath();ctx.rect(0,roof,plotW,bottom-roof);ctx.clip();
   ctx.font='bold '+(thickness>=19?11:9)+'px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  smoothFiveMinuteRibbon(points,bw);
+  // Integrate a short horizontal label landing into the same ribbon,
+  // rather than floating a separate badge above or below the line.
+  const labels=new Map();
+  for(const region of regions){
+    const label=region.direction==='up'?'상승추세 진행중':'하락추세 진행중';
+    const labelWidth=ctx.measureText(label).width+12;
+    const lo=Math.max(0,(region.start-left)*bw),hi=Math.min(plotW,(region.end-left)*bw);
+    const entries=[];
+    if(hi-lo>=Math.min(60,labelWidth)){
+      const copies=Math.max(1,Math.floor((hi-lo)/230)),width=Math.min(labelWidth,hi-lo-4);
+      for(let k=0;k<copies;k++){
+        const tileLo=lo+(hi-lo)*k/copies,tileHi=lo+(hi-lo)*(k+1)/copies;
+        const mid=(tileLo+tileHi)/2,firstX=tileLo+width/2,lastX=tileHi-width/2;
+        let best=null;
+        // Prefer a locally level part of the actual price-following line.
+        for(let x=firstX;x<=lastX+.01;x+=Math.max(5,bw)){
+          const a=Math.max(region.start,Math.floor(left+(x-width/2)/bw));
+          const b=Math.min(region.end,Math.ceil(left+(x+width/2)/bw));
+          if(b<=a)continue;
+          let yy=Infinity,highY=-Infinity;
+          for(let i=a;i<b;i++){yy=Math.min(yy,center(i));highY=Math.max(highY,center(i));}
+          const score=highY-yy+Math.abs(x-mid)*.08;
+          if(!best||score<best.score)best={label,x,width,a,b,yy,score};
+        }
+        if(!best)continue;
+        for(let i=best.a;i<best.b;i++)points[i-start]=best.yy;
+        entries.push(best);
+      }
+    }
+    labels.set(region,entries);
+  }
+  smoothFiveMinuteRibbon(points,bw);
   for(const region of regions){
     const up=region.direction==='up',color=up?'#16845f':'#b44462';
     const x1=(region.start-left)*bw,x2=(region.end-left)*bw;
     const lo=Math.max(0,x1),hi=Math.min(plotW,x2);
     if(hi<=lo)continue;
-    ctx.save();ctx.beginPath();ctx.rect(lo,laneTop,hi-lo,laneHeight);ctx.clip();
-    ctx.beginPath();ctx.moveTo(x1,edge(region.start));
-    for(let i=region.start;i<region.end;i++)ctx.lineTo((i-left+.5)*bw,center(i));
-    ctx.lineTo(x2,edge(region.end));ctx.strokeStyle=color;ctx.stroke();
-    const label=up?'상승채널 진행중':'하락채널 진행중';
-    const labelWidth=ctx.measureText(label).width+12;
-    if(hi-lo>=Math.min(58,labelWidth)){
-      const copies=Math.max(1,Math.floor((hi-lo)/205));
-      for(let k=0;k<copies;k++){
-        const x=lo+(hi-lo)*(k+.5)/copies;
-        const i=Math.floor(left+x/bw);
-        const yy=center(i);
-        const width=Math.min(labelWidth,hi-lo-4);
-        // Same-color inset keeps text legible on steep ribbon sections.
-        ctx.fillStyle=color;ctx.fillRect(x-width/2,yy-thickness/2,width,thickness);
-        ctx.fillStyle='#f3fff9';ctx.fillText(label,x,yy,Math.max(1,width-8));
-      }
+    ctx.save();ctx.beginPath();ctx.rect(lo,roof,hi-lo,bottom-roof);ctx.clip();
+    ctx.beginPath();ctx.moveTo(x1,edge(region.start)-half);
+    for(let i=region.start;i<region.end;i++)ctx.lineTo((i-left+.5)*bw,center(i)-half);
+    ctx.lineTo(x2,edge(region.end)-half);ctx.lineTo(x2,edge(region.end)+half);
+    for(let i=region.end-1;i>=region.start;i--)ctx.lineTo((i-left+.5)*bw,center(i)+half);
+    ctx.lineTo(x1,edge(region.start)+half);ctx.closePath();
+    ctx.fillStyle=color;ctx.fill();
+    for(const {label,x,width,a,b} of labels.get(region)){
+      let yy=Infinity;
+      for(let i=a;i<b;i++)yy=Math.min(yy,center(i));
+      ctx.fillStyle=color;ctx.fillRect(x-width/2,yy-half,width,thickness);
+      ctx.fillStyle='#f3fff9';ctx.fillText(label,x,yy,Math.max(1,width-8));
     }
     ctx.restore();
   }
@@ -13739,8 +13817,8 @@ const activeSlots=slotMode?activeForecastSlots():[];
 const selectedForecast=allowForecast&&!chartJumpSegment&&(dualPreview?dualPreview.selection:slotMode?activeSlots.length>0:readSharedPatternSelection());
 if(!data.length&&!selectedForecast){syncChartPriceOrderTap(cv,0,NaN,null);return;}
 if(chartJumpSegment?.bars===a)scheduleJumpExtension(a,left,count);let right=72,plotW=w-right-8,top=18,priceBottom=Math.max(42,h-Math.max(31,h*(dualRenderScope?.volumeFraction??(document.body.classList.contains('chart-focus-mode')?focusVolumeFraction:normalVolumeFraction)))),volTop=priceBottom+18,volBottom=h-8;let bb=data.map((v,i)=>{let k=start+i;if(k<19)return null;let v20=a.slice(k-19,k+1).map(x=>x.c),m=v20.reduce((x,y)=>x+y,0)/20,sd=Math.sqrt(v20.reduce((x,y)=>x+(y-m)**2,0)/20);return {mid:m,upper:m+2*sd,lower:m-2*sd}});const bb300=chartIndicators.bb300?visibleBollingerSeries(a,start,end,300,2):[];const anchor=stableChartPriceRange(a,$('tf').value),base={lo:anchor.lo,hi:anchor.hi};
-const channelLaneTop=top,channelLaneHeight=threeMinuteChannelLaneHeight($('tf').value,data.length,priceBottom-top);
-top+=channelLaneHeight;
+const fiveTrendRoof=top,fiveTrendRoom=fiveMinuteTrendHeadroom($('tf').value,data.length,priceBottom-top);
+top+=fiveTrendRoom;
 fitMainChartVisiblePriceRange(base,data,count>120);
 if((dualRenderScope?.rightPinnedBars||chartJumpSegment||isSpotSecondsTf()||$('tf').value==='1m'||$('tf').value==='1d'||Object.hasOwn(HISTORY_LOOKBACK_MONTHS,$('tf').value))&&(viewOffset>0||dualRenderScope?.rightPinnedBars)&&data.length&&
    Math.abs(verticalPan)<1e-9&&verticalZoom===1){
@@ -13847,7 +13925,15 @@ paintChartWeekendRegions(ctx,weekendRegions,top,priceBottom,plotW,'background');
    const x=(start+i-left+.5)*bw;
    drawDimensionCandle(ctx,v,x,bw,y);
   });
- }for(let [period,color] of [
+ }
+ if(fiveTrendRoom&&!webgl6dScene){
+  // Temporarily release the price-plot clip so the ribbon can use its
+  // small headroom above a high wick; restore the original clip for MAs.
+  ctx.restore();
+  drawFiveMinuteTrendRibbon(ctx,a,start,end,left,bw,plotW,y,top,priceBottom,fiveTrendRoof,bb,bb300,Date.now()-1800);
+  ctx.save();ctx.beginPath();ctx.rect(0,top,plotW,priceBottom-top);ctx.clip();
+ }
+ for(let [period,color] of [
   [5,'#ffd65e'],[10,'#ffffff'],[20,'#b6f266'],[40,'#ffffff'],[60,'#2166ff'],
   [90,'#69d2ff'],[120,'#ff4f50'],[160,'#bf79ff'],[200,'#ff9d43']
 ]){
@@ -13893,7 +13979,7 @@ if(!dualRenderScope&&allowForecast&&!chartJumpSegment)window.btcDailyConvergence
  bars:a,tf:$('tf').value,left,count,bw,y,top,bottom:priceBottom,plotW
 });
 drawAutoPaperSignals(ctx,a,start,end,left,bw,y,top,priceBottom,plotW);
-drawDisparityStageTwoPaperSignals(ctx,a,start,end,left,bw,y,top,priceBottom,plotW);ctx.save();ctx.beginPath();ctx.rect(0,priceBottom,plotW,h-priceBottom);ctx.clip();paintChartWeekendRegions(ctx,weekendRegions,priceBottom,volBottom,plotW,'background');data.forEach((v,i)=>{const x=(start+i-left+.5)*bw,height=Math.max(0,Math.min(1,(v.v||0)/mx))*(volBottom-volTop);if(candleDimensionMode==='6d'&&webgl6dScene){return;}else if(candleDimensionMode==='6d')drawSixDVolumeCylinder(ctx,x,bw,volBottom-height,volBottom,v.c>=v.o);else{ctx.fillStyle=v.c>=v.o?'rgba(39,201,150,.55)':'rgba(240,92,117,.55)';ctx.fillRect(x-bw*.31,volBottom-height,Math.max(1,bw*.62),height)}});if(webgl6dScene){ctx.drawImage(webgl6dScene,0,0,w,h);paintChartWeekendRegions(ctx,weekendRegions,priceBottom,volBottom,plotW,'background');}ctx.restore();ctx.lineWidth=1;ctx.fillStyle='#aab8cd';ctx.fillText('Volume',8,Math.min(h-10,priceBottom+13));paintChartWeekendRegions(ctx,weekendRegions,top,priceBottom,plotW,'labels');drawSixDChartTag(ctx,plotW,top);if(slots>0){if(futureCrosshairSlot!==null&&a.length+futureCrosshairSlot>=left&&a.length+futureCrosshairSlot<left+count){let fx=(a.length+futureCrosshairSlot-left+.5)*bw;ctx.save();ctx.strokeStyle='#d4dbe7';ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(fx,top);ctx.lineTo(fx,volBottom);ctx.stroke();ctx.restore();let ms=candleDuration[$('tf').value],stamp=new Date(nextCandleTime($('tf').value,a[a.length-1].t,futureCrosshairSlot+1)),dateText=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(stamp),tw=Math.min(w-10,Math.max(180,ctx.measureText(dateText).width+22)),bx=Math.max(4,Math.min(w-tw-4,fx-tw/2));ctx.fillStyle='#394456';ctx.fillRect(bx,volBottom-25,tw,24);ctx.fillStyle='#ffffff';ctx.font='12px sans-serif';ctx.fillText(dateText,bx+8,volBottom-8);$('candleTime').textContent='선택한 미래 시간: '+dateText+' (한국시간) · 아직 캔들이 생성되지 않았습니다.'}}if(crosshairIndex!==null&&crosshairIndex>=start&&crosshairIndex<end){let i=crosshairIndex-start,x=(crosshairIndex-left+.5)*bw,v=data[i],dt=new Date(v.t),dateText=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(dt);ctx.save();ctx.strokeStyle='#d4dbe7';ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,volBottom);ctx.stroke();ctx.restore();let tw=Math.min(w-10,Math.max(180,ctx.measureText(dateText).width+22)),bx=Math.max(4,Math.min(w-tw-4,x-tw/2));ctx.fillStyle='#394456';ctx.fillRect(bx,volBottom-25,tw,24);ctx.fillStyle='#ffffff';ctx.font='12px sans-serif';ctx.fillText(dateText,bx+8,volBottom-8);$('candleTime').textContent='선택 캔들: '+dateText+' (한국시간) · 시가 '+fmt(v.o)+' / 고가 '+fmt(v.h)+' / 저가 '+fmt(v.l)+' / 종가 '+fmt(v.c)}if(!chartJumpSegment)drawPaperChartLevels(ctx,paperChartLevels(),y,top,priceBottom,plotW);if(!chartJumpSegment&&typeof window.btcDrawLiveLevels==='function')window.btcDrawLiveLevels(ctx,{lo,hi,top,priceBottom,plotW,y});if(!chartJumpSegment)drawRealReservationChartLines(ctx,y,top,priceBottom,0,plotW,realReservationChartLevels(),true);if(!chartJumpSegment&&window.btcChartLevelVisible('switch'))window.btcDrawLiveSwitchGuide?.(ctx,{lo,hi,top,priceBottom,plotW,y});window.btcDrawCmeGaps?.(ctx,{lo,hi,top,priceBottom,plotW,y});if(!chartJumpSegment&&!window.btcLiveChartPrices?.().length)drawPendingOrderLines(ctx,y,top,priceBottom,plotW);drawVolumeDividerGrip(ctx,priceBottom,plotW);const remaining=selectedCandleCountdown();if(remaining){ctx.save();const timerLabel='⏱ '+remaining;ctx.font='bold 10px -apple-system,sans-serif';const timerWidth=Math.min(76,Math.ceil(ctx.measureText(timerLabel).width+12));const timerX=Math.max(4,plotW-timerWidth-3);ctx.fillStyle='#123b38';ctx.fillRect(timerX,1,timerWidth,16);ctx.fillStyle='#d9fff3';ctx.fillText(timerLabel,timerX+5,12);ctx.restore()}if(allowForecast&&data.length&&$('tf').value==='1d'&&convergence){const c=convergence,origin=c.origin,day=86400000;const px=t=>(Math.round((t-a[0].t)/day)-left+.5)*bw;const startTime=Math.max(origin,a[Math.max(0,start)].t),endTime=Math.min(c.date.getTime(),a.at(-1).t+futureSlots*day);if(endTime>startTime){ctx.save();ctx.beginPath();ctx.rect(0,top,plotW,priceBottom-top);ctx.clip();for(const item of [[c.hi,'#f6a04d'],[c.lo,'#4cb9ed']]){const line=item[0],val=t=>line.base+line.slope*(t-origin)/day;ctx.strokeStyle=item[1];ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(px(startTime),y(val(startTime)));ctx.lineTo(px(endTime),y(val(endTime)));ctx.stroke()}ctx.restore()}const xx=px(c.date.getTime());if(xx>=0&&xx<=plotW){ctx.save();ctx.strokeStyle='#c4a1ff';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,priceBottom);ctx.stroke();ctx.restore();ctx.fillStyle='#c4a1ff';ctx.font='bold 11px sans-serif';ctx.fillText('예상 수렴',Math.max(4,Math.min(plotW-65,xx-28)),top+13)}}let crosshairTapY=NaN;const liveChartPrice=isSecondsChartTf()?(chartJumpSegment?null:a.at(-1)?.c):last,showLive=!!(liveChartPrice&&end===a.length),liveY=showLive?y(liveChartPrice):null;let liveLabelY=showLive?Math.max(top+22,Math.min(liveY-12,priceBottom-24)):null;if(crosshairPrice!==null&&Number.isFinite(crosshairPrice)){const yy=y(crosshairPrice);if(yy>=top&&yy<=priceBottom){const overlapping=showLive&&Math.abs(yy-liveY)<5;ctx.save();ctx.strokeStyle='#f3f6ff';ctx.lineWidth=overlapping?2:1.3;ctx.setLineDash(overlapping?[2,6]:[6,4]);ctx.beginPath();ctx.moveTo(0,overlapping?yy-2:yy);ctx.lineTo(plotW,overlapping?yy-2:yy);ctx.stroke();ctx.restore();const label=fmt(crosshairPrice),boxY=Math.max(top,Math.min(priceBottom-22,yy-11));ctx.fillStyle='#dce4f0';ctx.fillRect(plotW,boxY,right,22);ctx.fillStyle='#142136';ctx.font='bold 11px sans-serif';ctx.fillText(label,plotW+4,boxY+15);crosshairTapY=boxY;if(showLive&&Math.abs(boxY-liveLabelY)<25){liveLabelY=boxY+24;if(liveLabelY+24>priceBottom)liveLabelY=boxY-25;liveLabelY=Math.max(0,Math.min(h-24,liveLabelY))}}}syncChartPriceOrderTap(cv,plotW,crosshairTapY,crosshairPrice);if(showLive){const yy=liveY;ctx.save();ctx.strokeStyle='#33d7a5';ctx.lineWidth=1.5;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(plotW,yy);ctx.stroke();ctx.restore();ctx.fillStyle='#23b98e';ctx.fillRect(plotW,liveLabelY,right,24);ctx.fillStyle='#081521';ctx.font='bold 12px sans-serif';ctx.fillText(fmt(liveChartPrice),plotW+4,liveLabelY+16);}// Overlay a distinct 265-bars-ahead date ruler when it falls in view.
+drawDisparityStageTwoPaperSignals(ctx,a,start,end,left,bw,y,top,priceBottom,plotW);ctx.save();ctx.beginPath();ctx.rect(0,priceBottom,plotW,h-priceBottom);ctx.clip();paintChartWeekendRegions(ctx,weekendRegions,priceBottom,volBottom,plotW,'background');data.forEach((v,i)=>{const x=(start+i-left+.5)*bw,height=Math.max(0,Math.min(1,(v.v||0)/mx))*(volBottom-volTop);if(candleDimensionMode==='6d'&&webgl6dScene){return;}else if(candleDimensionMode==='6d')drawSixDVolumeCylinder(ctx,x,bw,volBottom-height,volBottom,v.c>=v.o);else{ctx.fillStyle=v.c>=v.o?'rgba(39,201,150,.55)':'rgba(240,92,117,.55)';ctx.fillRect(x-bw*.31,volBottom-height,Math.max(1,bw*.62),height)}});if(webgl6dScene){ctx.drawImage(webgl6dScene,0,0,w,h);paintChartWeekendRegions(ctx,weekendRegions,priceBottom,volBottom,plotW,'background');}ctx.restore();if(fiveTrendRoom&&webgl6dScene)drawFiveMinuteTrendRibbon(ctx,a,start,end,left,bw,plotW,y,top,priceBottom,fiveTrendRoof,bb,bb300,Date.now()-1800);ctx.lineWidth=1;ctx.fillStyle='#aab8cd';ctx.fillText('Volume',8,Math.min(h-10,priceBottom+13));paintChartWeekendRegions(ctx,weekendRegions,top,priceBottom,plotW,'labels');drawSixDChartTag(ctx,plotW,top);if(slots>0){if(futureCrosshairSlot!==null&&a.length+futureCrosshairSlot>=left&&a.length+futureCrosshairSlot<left+count){let fx=(a.length+futureCrosshairSlot-left+.5)*bw;ctx.save();ctx.strokeStyle='#d4dbe7';ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(fx,top);ctx.lineTo(fx,volBottom);ctx.stroke();ctx.restore();let ms=candleDuration[$('tf').value],stamp=new Date(nextCandleTime($('tf').value,a[a.length-1].t,futureCrosshairSlot+1)),dateText=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(stamp),tw=Math.min(w-10,Math.max(180,ctx.measureText(dateText).width+22)),bx=Math.max(4,Math.min(w-tw-4,fx-tw/2));ctx.fillStyle='#394456';ctx.fillRect(bx,volBottom-25,tw,24);ctx.fillStyle='#ffffff';ctx.font='12px sans-serif';ctx.fillText(dateText,bx+8,volBottom-8);$('candleTime').textContent='선택한 미래 시간: '+dateText+' (한국시간) · 아직 캔들이 생성되지 않았습니다.'}}if(crosshairIndex!==null&&crosshairIndex>=start&&crosshairIndex<end){let i=crosshairIndex-start,x=(crosshairIndex-left+.5)*bw,v=data[i],dt=new Date(v.t),dateText=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(dt);ctx.save();ctx.strokeStyle='#d4dbe7';ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,volBottom);ctx.stroke();ctx.restore();let tw=Math.min(w-10,Math.max(180,ctx.measureText(dateText).width+22)),bx=Math.max(4,Math.min(w-tw-4,x-tw/2));ctx.fillStyle='#394456';ctx.fillRect(bx,volBottom-25,tw,24);ctx.fillStyle='#ffffff';ctx.font='12px sans-serif';ctx.fillText(dateText,bx+8,volBottom-8);$('candleTime').textContent='선택 캔들: '+dateText+' (한국시간) · 시가 '+fmt(v.o)+' / 고가 '+fmt(v.h)+' / 저가 '+fmt(v.l)+' / 종가 '+fmt(v.c)}if(!chartJumpSegment)drawPaperChartLevels(ctx,paperChartLevels(),y,top,priceBottom,plotW);if(!chartJumpSegment&&typeof window.btcDrawLiveLevels==='function')window.btcDrawLiveLevels(ctx,{lo,hi,top,priceBottom,plotW,y});if(!chartJumpSegment)drawRealReservationChartLines(ctx,y,top,priceBottom,0,plotW,realReservationChartLevels(),true);if(!chartJumpSegment&&window.btcChartLevelVisible('switch'))window.btcDrawLiveSwitchGuide?.(ctx,{lo,hi,top,priceBottom,plotW,y});window.btcDrawCmeGaps?.(ctx,{lo,hi,top,priceBottom,plotW,y});if(!chartJumpSegment&&!window.btcLiveChartPrices?.().length)drawPendingOrderLines(ctx,y,top,priceBottom,plotW);drawVolumeDividerGrip(ctx,priceBottom,plotW);const remaining=selectedCandleCountdown();if(remaining){ctx.save();const timerLabel='⏱ '+remaining;ctx.font='bold 10px -apple-system,sans-serif';const timerWidth=Math.min(76,Math.ceil(ctx.measureText(timerLabel).width+12));const timerX=Math.max(4,plotW-timerWidth-3);ctx.fillStyle='#123b38';ctx.fillRect(timerX,1,timerWidth,16);ctx.fillStyle='#d9fff3';ctx.fillText(timerLabel,timerX+5,12);ctx.restore()}if(allowForecast&&data.length&&$('tf').value==='1d'&&convergence){const c=convergence,origin=c.origin,day=86400000;const px=t=>(Math.round((t-a[0].t)/day)-left+.5)*bw;const startTime=Math.max(origin,a[Math.max(0,start)].t),endTime=Math.min(c.date.getTime(),a.at(-1).t+futureSlots*day);if(endTime>startTime){ctx.save();ctx.beginPath();ctx.rect(0,top,plotW,priceBottom-top);ctx.clip();for(const item of [[c.hi,'#f6a04d'],[c.lo,'#4cb9ed']]){const line=item[0],val=t=>line.base+line.slope*(t-origin)/day;ctx.strokeStyle=item[1];ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(px(startTime),y(val(startTime)));ctx.lineTo(px(endTime),y(val(endTime)));ctx.stroke()}ctx.restore()}const xx=px(c.date.getTime());if(xx>=0&&xx<=plotW){ctx.save();ctx.strokeStyle='#c4a1ff';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,priceBottom);ctx.stroke();ctx.restore();ctx.fillStyle='#c4a1ff';ctx.font='bold 11px sans-serif';ctx.fillText('예상 수렴',Math.max(4,Math.min(plotW-65,xx-28)),top+13)}}let crosshairTapY=NaN;const liveChartPrice=isSecondsChartTf()?(chartJumpSegment?null:a.at(-1)?.c):last,showLive=!!(liveChartPrice&&end===a.length),liveY=showLive?y(liveChartPrice):null;let liveLabelY=showLive?Math.max(top+22,Math.min(liveY-12,priceBottom-24)):null;if(crosshairPrice!==null&&Number.isFinite(crosshairPrice)){const yy=y(crosshairPrice);if(yy>=top&&yy<=priceBottom){const overlapping=showLive&&Math.abs(yy-liveY)<5;ctx.save();ctx.strokeStyle='#f3f6ff';ctx.lineWidth=overlapping?2:1.3;ctx.setLineDash(overlapping?[2,6]:[6,4]);ctx.beginPath();ctx.moveTo(0,overlapping?yy-2:yy);ctx.lineTo(plotW,overlapping?yy-2:yy);ctx.stroke();ctx.restore();const label=fmt(crosshairPrice),boxY=Math.max(top,Math.min(priceBottom-22,yy-11));ctx.fillStyle='#dce4f0';ctx.fillRect(plotW,boxY,right,22);ctx.fillStyle='#142136';ctx.font='bold 11px sans-serif';ctx.fillText(label,plotW+4,boxY+15);crosshairTapY=boxY;if(showLive&&Math.abs(boxY-liveLabelY)<25){liveLabelY=boxY+24;if(liveLabelY+24>priceBottom)liveLabelY=boxY-25;liveLabelY=Math.max(0,Math.min(h-24,liveLabelY))}}}syncChartPriceOrderTap(cv,plotW,crosshairTapY,crosshairPrice);if(showLive){const yy=liveY;ctx.save();ctx.strokeStyle='#33d7a5';ctx.lineWidth=1.5;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(plotW,yy);ctx.stroke();ctx.restore();ctx.fillStyle='#23b98e';ctx.fillRect(plotW,liveLabelY,right,24);ctx.fillStyle='#081521';ctx.font='bold 12px sans-serif';ctx.fillText(fmt(liveChartPrice),plotW+4,liveLabelY+16);}// Overlay a distinct 265-bars-ahead date ruler when it falls in view.
 if(!dualRenderScope&&!chartJumpSegment&&!demo&&!isSpotSecondsTf()&&end>start&&typeof window.btcDrawWhaleOverlay==='function'){
  try{window.btcDrawWhaleOverlay(ctx,{bars:a,start,end,left,bw,y,top,priceBottom,plotW,openTime:t=>candleOpenTime($('tf').value,t),nextEnd:nextCandleTime($('tf').value,a[end-1].t,1)});}catch(e){console.warn('고래 추적 표시 오류',e)}
 }
@@ -13926,7 +14012,6 @@ if($('tf').value==='30s'){
   ctx.fillText('미조회 구간',Math.min(x+4,plotW-65),top+49);ctx.restore();
  }
 }
-if(channelLaneHeight>=14)drawThreeMinuteChannelLane(ctx,a,start,end,left,bw,plotW,channelLaneTop,top,Date.now()-1800);
 paintPriceMeasure(ctx,cv,{bars:a,tf:$('tf').value,width:w,height:h,first:left,slots:count,left:0,pw:plotW,top,bottom:priceBottom,lo,hi});
  renderChartTimeAxis(a,left,count,plotW);$('range').textContent='표시 '+data.length+'개 / 전체 '+a.length+'개 캔들'+(viewOffset===0?' · 오른쪽 미래 빈 공간 '+slots+'칸':'')+' · '+(viewOffset?'과거 탐색 중 ('+viewOffset+'개 전)':'최신 구간')+' · 핀치 확대/축소 · 차트 상하·좌우·대각선 이동 · 오른쪽 가격축 확대/축소'}
 let verticalPan=0,levelDragPreview=null;const chart=$('chart');let touchStart=null,holdTimer=null;
