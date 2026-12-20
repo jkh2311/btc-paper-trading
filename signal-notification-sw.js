@@ -1,19 +1,41 @@
-/* BTCUSDT push notification worker (v204).
+/* BTCUSDT push notification worker (retained desktop alerts v205).
  * Remote Web Push triggers this worker even when no app window is running.
  * Server must be deployed separately; this worker never polls Binance.
  */
 'use strict';
+// Activate this additive click-handler update immediately; remote push
+// handling below is unchanged.
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+function retainedDesktopSignalKey(key){
+ return typeof key==='string'&&(/^(30m|1h):(range|bear|bull):\d{10,16}:(LONG|SHORT)$/.test(key)||/^test:(30m|1h):(LONG|SHORT):\d{10,16}:[a-z0-9]+$/.test(key));
+}
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
- const url=new URL('./',self.registration.scope).href;
+ const url=new URL('./',self.registration.scope);
  event.waitUntil((async()=>{
   const clientsList=await clients.matchAll({type:'window',includeUncontrolled:true});
+  const key=event.notification.data?.desktopSignalKey;
+  if(retainedDesktopSignalKey(key)){
+   const appClients=clientsList.filter(c=>c.url.startsWith(self.registration.scope));
+   if(appClients.length){
+    // Confirm this specific alert in all running app windows without
+    // bringing the main trading chart to the foreground.
+    for(const client of appClients)client.postMessage({type:'hanine-desktop-signal-ack',key});
+    return;
+   }
+   // If the app was closed, land on the normal app with an acknowledgment
+   // parameter. The app validates it and removes it from the address bar.
+   url.searchParams.set('desktopSignalAck',key);
+   if(clients.openWindow)return clients.openWindow(url.href);
+   return;
+  }
   for(const client of clientsList){
    if(client.url.startsWith(self.registration.scope)){
     if('focus' in client)return client.focus();
    }
   }
-  if(clients.openWindow)return clients.openWindow(url);
+  if(clients.openWindow)return clients.openWindow(url.href);
  })());
 });
 
