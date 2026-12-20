@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261220-5m-three-signal-trend-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261220-5m-trend-fixed-anchor-v2"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -6721,108 +6721,172 @@ function fiveMinuteTrendHeadroom(tf,hasBars,priceHeight){
   const room=Math.min(45,Math.max(23,Math.round(priceHeight*.15)),Math.max(0,priceHeight-48));
   return room>=15?room:0;
 }
-function fiveMinuteTrendRibbonPoints(bars,start,end,y,top,bottom,roof,bb,bb300,thickness){
-  const half=thickness/2,points=[];
+// Anchor every ribbon point to its own candle time and price. Never use
+// viewport edges, pixel width, panning direction or label placement to
+// calculate the underlying ribbon geometry.
+const fiveMinuteRibbonWorldCache=new WeakMap();
+function fiveMinuteRibbonWorld(bars){
   const periods=[5,10,20,40,60,90,120,160,200].filter(n=>chartIndicators['ma'+n]);
-  for(let i=start;i<end;i++){
-    const wickY=y(bars[i].h),priceY=Number.isFinite(wickY)?Math.max(top,Math.min(bottom,wickY)):top;
-    // Start immediately above the wick. Only move farther up when an
-    // enabled moving average, Bollinger or Fib line occupies that space.
-    const lines=[];
-    const add=p=>{
-      if(!Number.isFinite(p))return;
-      const yy=y(p);
-      if(Number.isFinite(yy)&&yy>=top&&yy<=bottom)lines.push(yy);
-    };
-    for(const period of periods)add(sma(bars,i,period));
-    if(chartIndicators.bb)for(const k of ['upper','mid','lower'])add(bb[i-start]?.[k]);
-    if(chartIndicators.bb300)for(const k of ['upper','mid','lower'])add(bb300[i-start]?.[k]);
-    if(chartIndicators.fib&&i>=20){
-      let high=-Infinity,low=Infinity;
-      for(let j=Math.max(0,i-264);j<=i;j++){
-        const close=bars[j].c;
-        if(Number.isFinite(close)){high=Math.max(high,close);low=Math.min(low,close);}
-      }
-      if(high>low)for(const r of [0,.236,.382,.5,.618,.764,1])add(high-r*(high-low));
-    }
-    let center=priceY-8-half;
-    for(const yy of lines.sort((a,b)=>b-a)){
-      if(yy>=center-half-3&&yy<=center+half+3)center=yy-half-4;
-    }
-    points.push(Math.max(roof+half+1,center));
+  const key=[bars[0]?.t,periods.join(','),!!chartIndicators.bb,!!chartIndicators.bb300,!!chartIndicators.fib].join('|');
+  let world=fiveMinuteRibbonWorldCache.get(bars);
+  if(!world||world.key!==key){
+    world={key,periods,bb:!!chartIndicators.bb,bb300:!!chartIndicators.bb300,
+      fib:!!chartIndicators.fib,raw:new Map()};
+    fiveMinuteRibbonWorldCache.set(bars,world);
   }
-  return points;
+  return world;
 }
-// Limit abrupt avoidance bumps without ever lowering the ribbon
-// toward a wick. Express the gradient in screen pixels, not price units.
-function smoothFiveMinuteRibbon(points,bw){
-  const step=Math.max(.4,bw*2.4);
-  for(let i=1;i<points.length;i++)points[i]=Math.min(points[i],points[i-1]+step);
-  for(let i=points.length-2;i>=0;i--)points[i]=Math.min(points[i],points[i+1]+step);
+function fiveMinuteRibbonRawPrice(bars,i,world){
+  i=Math.max(0,Math.min(bars.length-1,i));
+  const bar=bars[i],cached=world.raw.get(i);
+  // The live candle and its predecessor may still receive price updates.
+  // Historical bars are replaced as a new array by the existing history merge.
+  if(i<bars.length-2&&cached?.time===bar.t&&cached.h===bar.h&&cached.c===bar.c&&cached.l===bar.l)return cached;
+  let total=0,n=0;
+  for(let j=Math.max(0,i-13);j<=i;j++){
+    const b=bars[j],prev=bars[j-1]?.c??b.o;
+    const range=Math.max(b.h-b.l,Math.abs(b.h-prev),Math.abs(b.l-prev));
+    if(Number.isFinite(range)&&range>=0){total+=range;n++;}
+  }
+  const high=Number.isFinite(bar.h)?bar.h:bar.c;
+  const unit=Math.max(n?total/n:0,Math.abs(bar.c)*.00008,.01);
+  let price=high+unit*.32;
+  const lines=[];
+  const add=p=>{if(Number.isFinite(p))lines.push(p);};
+  const addBollinger=period=>{
+    if(i<period-1)return;
+    const mid=sma(bars,i,period);
+    if(!Number.isFinite(mid))return;
+    let sum=0;
+    for(let j=i-period+1;j<=i;j++)sum+=(bars[j].c-mid)**2;
+    const sd=Math.sqrt(sum/period);
+    add(mid+2*sd);add(mid);add(mid-2*sd);
+  };
+  for(const period of world.periods)add(sma(bars,i,period));
+  if(world.bb)addBollinger(20);
+  if(world.bb300)addBollinger(300);
+  if(world.fib&&i>=20){
+    let upper=-Infinity,lower=Infinity;
+    for(let j=Math.max(0,i-264);j<=i;j++){
+      const close=bars[j].c;
+      if(Number.isFinite(close)){upper=Math.max(upper,close);lower=Math.min(lower,close);}
+    }
+    if(upper>lower)for(const r of [0,.236,.382,.5,.618,.764,1])add(upper-r*(upper-lower));
+  }
+  // Avoid nearby enabled indicators using a local, price-space clearance.
+  // Far-away indicators do not drag the line away from the candle.
+  for(const p of lines.sort((a,b)=>a-b)){
+    if(p>=price-unit*.15&&p<=price+unit*.85)price=p+unit*.18;
+  }
+  const result={time:bar.t,h:bar.h,c:bar.c,l:bar.l,price,unit};
+  if(i<bars.length-2)world.raw.set(i,result);
+  return result;
+}
+function fiveMinuteRibbonPrice(bars,i,world){
+  i=Math.max(0,Math.min(bars.length-1,i));
+  const point=fiveMinuteRibbonRawPrice(bars,i,world);
+  // Causal, fixed-count smoothing: never change an old anchor just because
+  // a different part of the chart is visible or a later candle arrives.
+  let price=point.price;
+  for(let k=1;k<=2&&i>=k;k++){
+    const prev=fiveMinuteRibbonRawPrice(bars,i-k,world);
+    price=Math.max(price,prev.price-point.unit*1.7*k);
+  }
+  return price;
+}
+function fiveMinuteRibbonEdgePrice(bars,i,world){
+  if(i<=0)return fiveMinuteRibbonPrice(bars,0,world);
+  if(i>=bars.length)return fiveMinuteRibbonPrice(bars,bars.length-1,world);
+  return Math.max(fiveMinuteRibbonPrice(bars,i-1,world),fiveMinuteRibbonPrice(bars,i,world));
+}
+function fiveMinuteRibbonLabelIndices(changes,region,barsLength,bw){
+  // Fixed label anchors on original trend segments. Panning only clips
+  // them; zooming can hide dense labels but cannot change their positions.
+  let origin=0,limit=barsLength,closed=false;
+  for(const item of changes){
+    if(item.index<=region.start)origin=item.index;
+    else{limit=item.index;closed=true;break;}
+  }
+  const first=origin+(closed?Math.min(4,Math.floor((limit-origin-1)/2)):4);
+  const baseStep=20,step=baseStep*2**Math.max(0,Math.ceil(Math.log2(110/Math.max(1,baseStep*bw))));
+  const result=[];
+  for(let i=first+Math.max(0,Math.ceil((region.start-first)/step))*step;i<region.end;i+=step){
+    if(i>=0&&i<barsLength)result.push(i);
+  }
+  return {origin,limit,first,step,indices:result};
+}
+function fiveMinuteRibbonLabelCandle(bars,i,origin,limit,world){
+  // Pick the high point near a fixed label seed from a fixed candle
+  // neighborhood, not the current viewport. This keeps the text on a
+  // stable crest and avoids pushing the whole ribbon up to fit it.
+  const from=Math.max(origin,i-9),to=Math.min(limit-1,bars.length-1,i+9);
+  let best=i,price=-Infinity;
+  for(let j=from;j<=to;j++){
+    const p=fiveMinuteRibbonPrice(bars,j,world);
+    if(p>price){best=j;price=p;}
+  }
+  return best;
 }
 function drawFiveMinuteTrendRibbon(ctx,bars,start,end,left,bw,plotW,y,top,bottom,roof,bb,bb300,asOf){
   if(end<=start||!(bw>0))return;
-  const regions=fiveMinuteTrendRegions(fiveMinuteTrendHistory(bars,asOf),start,end);
+  const changes=fiveMinuteTrendHistory(bars,asOf),regions=fiveMinuteTrendRegions(changes,start,end);
   if(!regions.length)return;
+  const world=fiveMinuteRibbonWorld(bars);
   const thickness=Math.max(13,Math.min(23,(top-roof)*.65)),half=thickness/2;
-  const points=fiveMinuteTrendRibbonPoints(bars,start,end,y,top,bottom,roof,bb,bb300,thickness);
-  const center=i=>points[Math.max(0,Math.min(points.length-1,i-start))];
-  // Use the higher of adjacent centers at candle boundaries so no ribbon
-  // corner dips onto a wick when a candle makes a sudden high.
-  const edge=i=>i<=start?center(start):i>=end?center(end-1):Math.min(center(i-1),center(i));
+  // Lower edge is the fixed price anchor; thickness extends ONLY upward.
+  // A high candle offscreen stays offscreen, rather than jumping to a
+  // screen-coordinate clamp. Neighboring offscreen bars fix boundary joins.
+  const positions=new Map();
+  const lower=i=>{
+    if(!positions.has(i))positions.set(i,y(fiveMinuteRibbonPrice(bars,i,world)));
+    return positions.get(i);
+  };
+  const edge=i=>y(fiveMinuteRibbonEdgePrice(bars,i,world));
   ctx.save();ctx.beginPath();ctx.rect(0,roof,plotW,bottom-roof);ctx.clip();
   ctx.font='bold '+(thickness>=19?11:9)+'px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", sans-serif';
   ctx.textAlign='center';ctx.textBaseline='middle';
-  smoothFiveMinuteRibbon(points,bw);
-  // Integrate a short horizontal label landing into the same ribbon,
-  // rather than floating a separate badge above or below the line.
-  const labels=new Map();
-  for(const region of regions){
-    const label=region.direction==='up'?'상승추세 진행중':'하락추세 진행중';
-    const labelWidth=ctx.measureText(label).width+12;
-    const lo=Math.max(0,(region.start-left)*bw),hi=Math.min(plotW,(region.end-left)*bw);
-    const entries=[];
-    if(hi-lo>=Math.min(60,labelWidth)){
-      const copies=Math.max(1,Math.floor((hi-lo)/230)),width=Math.min(labelWidth,hi-lo-4);
-      for(let k=0;k<copies;k++){
-        const tileLo=lo+(hi-lo)*k/copies,tileHi=lo+(hi-lo)*(k+1)/copies;
-        const mid=(tileLo+tileHi)/2,firstX=tileLo+width/2,lastX=tileHi-width/2;
-        let best=null;
-        // Prefer a locally level part of the actual price-following line.
-        for(let x=firstX;x<=lastX+.01;x+=Math.max(5,bw)){
-          const a=Math.max(region.start,Math.floor(left+(x-width/2)/bw));
-          const b=Math.min(region.end,Math.ceil(left+(x+width/2)/bw));
-          if(b<=a)continue;
-          let yy=Infinity,highY=-Infinity;
-          for(let i=a;i<b;i++){yy=Math.min(yy,center(i));highY=Math.max(highY,center(i));}
-          const score=highY-yy+Math.abs(x-mid)*.08;
-          if(!best||score<best.score)best={label,x,width,a,b,yy,score};
-        }
-        if(!best)continue;
-        for(let i=best.a;i<best.b;i++)points[i-start]=best.yy;
-        entries.push(best);
-      }
-    }
-    labels.set(region,entries);
-  }
-  smoothFiveMinuteRibbon(points,bw);
   for(const region of regions){
     const up=region.direction==='up',color=up?'#16845f':'#b44462';
     const x1=(region.start-left)*bw,x2=(region.end-left)*bw;
     const lo=Math.max(0,x1),hi=Math.min(plotW,x2);
     if(hi<=lo)continue;
     ctx.save();ctx.beginPath();ctx.rect(lo,roof,hi-lo,bottom-roof);ctx.clip();
-    ctx.beginPath();ctx.moveTo(x1,edge(region.start)-half);
-    for(let i=region.start;i<region.end;i++)ctx.lineTo((i-left+.5)*bw,center(i)-half);
-    ctx.lineTo(x2,edge(region.end)-half);ctx.lineTo(x2,edge(region.end)+half);
-    for(let i=region.end-1;i>=region.start;i--)ctx.lineTo((i-left+.5)*bw,center(i)+half);
-    ctx.lineTo(x1,edge(region.start)+half);ctx.closePath();
+    ctx.beginPath();ctx.moveTo(x1,edge(region.start)-thickness);
+    for(let i=region.start;i<region.end;i++)ctx.lineTo((i-left+.5)*bw,lower(i)-thickness);
+    ctx.lineTo(x2,edge(region.end)-thickness);ctx.lineTo(x2,edge(region.end));
+    for(let i=region.end-1;i>=region.start;i--)ctx.lineTo((i-left+.5)*bw,lower(i));
+    ctx.lineTo(x1,edge(region.start));ctx.closePath();
     ctx.fillStyle=color;ctx.fill();
-    for(const {label,x,width,a,b} of labels.get(region)){
-      let yy=Infinity;
-      for(let i=a;i<b;i++)yy=Math.min(yy,center(i));
+    // Draw labels separately; they must never deform the price-anchored line.
+    const label=up?'상승추세 진행중':'하락추세 진행중',width=ctx.measureText(label).width+12;
+    const anchors=fiveMinuteRibbonLabelIndices(changes,region,bars.length,bw);
+    const nearby={start:Math.max(anchors.origin,region.start-9),end:Math.min(anchors.limit,region.end+9)};
+    const seeds=fiveMinuteRibbonLabelIndices(changes,nearby,bars.length,bw).indices;
+    for(const seed of seeds){
+      const i=fiveMinuteRibbonLabelCandle(bars,seed,anchors.origin,anchors.limit,world);
+      // Suppress overlapping labels using adjacent absolute seeds, including
+      // offscreen ones. Moving the viewport cannot change which label wins.
+      const price=fiveMinuteRibbonPrice(bars,i,world);
+      let obscured=false;
+      for(const otherSeed of [seed-anchors.step,seed+anchors.step]){
+        if(otherSeed<anchors.first||otherSeed>=anchors.limit)continue;
+        const other=fiveMinuteRibbonLabelCandle(bars,otherSeed,anchors.origin,anchors.limit,world);
+        if(Math.abs(other-i)*bw>=width+4)continue;
+        const otherPrice=fiveMinuteRibbonPrice(bars,other,world);
+        if(otherPrice>price||(otherPrice===price&&otherSeed<seed)){obscured=true;break;}
+      }
+      if(obscured)continue;
+      const x=(i-left+.5)*bw,yy=lower(i)-half;
+      if(x-width/2<lo||x+width/2>hi||yy-half<roof||yy+half>bottom)continue;
+      const a=Math.max(anchors.origin,Math.floor(i+.5-width/(2*bw)));
+      const b=Math.min(anchors.limit,Math.ceil(i+.5+width/(2*bw)));
+      // A label that would cover a neighboring candle/indicator is hidden
+      // at that zoom rather than moving the ribbon or the label anchor.
+      let upper=Infinity;
+      for(let j=a;j<b;j++)upper=Math.min(upper,lower(j));
+      if(lower(i)>upper+half)continue;
       ctx.fillStyle=color;ctx.fillRect(x-width/2,yy-half,width,thickness);
-      ctx.fillStyle='#f3fff9';ctx.fillText(label,x,yy,Math.max(1,width-8));
+      ctx.fillStyle='#f3fff9';ctx.fillText(label,x,yy);
     }
     ctx.restore();
   }
