@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261220-seven-live-signal-4h-history-v3"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261220-live-signal-independent-long-short-strategy-v4"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -5779,6 +5779,23 @@ const LIVE_SIGNAL_WARMUP=451; // identical chart marker's 450-bar warmup + targe
 const LIVE_SIGNAL_HISTORY_MS=4*3600000; // rolling window of confirmed signal times
 const LIVE_SIGNAL_MAX_ROWS=1100;
 const LIVE_SIGNAL_FRESH_MS=16000;
+const LIVE_SIGNAL_STRATEGY_KEY='btc-local-live-signal-strategies-v1';
+const LIVE_SIGNAL_STRATEGY_OPTIONS=['range','bear','bull'];
+const LIVE_SIGNAL_DEFAULT_STRATEGIES={long:'bull',short:'range'};
+function normalizeLiveSignalStrategies(value){
+ return {long:LIVE_SIGNAL_STRATEGY_OPTIONS.includes(value?.long)?value.long:LIVE_SIGNAL_DEFAULT_STRATEGIES.long,
+  short:LIVE_SIGNAL_STRATEGY_OPTIONS.includes(value?.short)?value.short:LIVE_SIGNAL_DEFAULT_STRATEGIES.short};
+}
+function loadLiveSignalStrategies(){
+ try{return normalizeLiveSignalStrategies(JSON.parse(localStorage.getItem(LIVE_SIGNAL_STRATEGY_KEY)||'null'));}catch{return {...LIVE_SIGNAL_DEFAULT_STRATEGIES};}
+}
+function saveLiveSignalStrategies(value){
+ try{localStorage.setItem(LIVE_SIGNAL_STRATEGY_KEY,JSON.stringify(normalizeLiveSignalStrategies(value)));}catch{}
+}
+function liveSignalStrategyKey(strategies){
+ const mode=normalizeLiveSignalStrategies(strategies);
+ return [mode.long,mode.short,readAutoSetting('autoMinuteHighFrom'),readAutoSetting('autoMinuteLowTo')].join('|');
+}
 let liveSignalMonitor=null;
 function liveSignalValidBar(bar,tf){
  const step=candleDuration[tf];
@@ -5836,7 +5853,7 @@ function liveSignalTenMinuteRows(five,now){
  }
  return out.sort((a,b)=>a.t-b.t);
 }
-function liveSignalMarkerAt(rows,tf,target,forming,now){
+function liveSignalMarkerAt(rows,tf,target,forming,now,strategies=LIVE_SIGNAL_DEFAULT_STRATEGIES){
  const step=candleDuration[tf];
  const i=rows.findIndex(b=>b.t===target);
  if(i<0)return {state:'waiting',label:forming?'시세 대기':'확정 대기'};
@@ -5847,24 +5864,37 @@ function liveSignalMarkerAt(rows,tf,target,forming,now){
  if(warm.length<LIVE_SIGNAL_WARMUP||warm.some((b,j)=>!liveSignalValidBar(b,tf)||b.v<=0||
     b.t!==target-(warm.length-1-j)*step||j<warm.length-1&&!b.closed))
   return {state:'waiting',label:'데이터 확인 중'};
- // This reads the existing chart signal function with an isolated sample:
- // for a forming candle use its hypothetical close only for preview.
- // The normal chart/trade/OS notification functions still require real closes.
- const mark=chartRmiZoneMarkers(warm,warm.length-1,warm.length,target+step,tf).find(m=>m.barTime===target);
- const rmi=rmiSeries(warm).at(-1);
- if(mark?.side==='LONG'||mark?.side==='SHORT'){
-  const side=mark.side,base=side==='LONG'?'▲ 롱':'▼ 숏';
-  return {state:side,label:(mark.strong?'강력 ':mark.aggressive?'적극 ':'')+base,rmi,price:bar.c};
+ // Evaluate the existing chart RMI strategy logic independently by side.
+ // No assignment to the main rmiSignalStrategy or trading settings. The
+ // same 450-bar warmup, strong disparity rule and 1h aggressive-long rule
+ // are retained. Current candle evaluation is a read-only preview.
+ const mode=normalizeLiveSignalStrategies(strategies);
+ const scores=rmiSeries(warm),times=warm.map(b=>b.t),iLast=warm.length-1,rmi=scores[iLast];
+ const longEvents=rmiSelectedStrategyEvents(scores,times,mode.long,warm,step);
+ const shortEvents=mode.long===mode.short?longEvents:rmiSelectedStrategyEvents(scores,times,mode.short,warm,step);
+ const aggressive=tf==='1h'&&Number.isFinite(scores[iLast-1])&&Number.isFinite(rmi)&&scores[iLast-1]>2.6&&rmi<=2.6;
+ const isLong=aggressive||longEvents[iLast]==='LONG',isShort=shortEvents[iLast]==='SHORT';
+ const signals=[];
+ if(isLong||isShort){
+  const disparity=[20,50,200].map(period=>disparitySeries(warm,period)[iLast]);
+  for(const side of ['LONG','SHORT']){
+   if(side==='LONG'?!isLong:!isShort)continue;
+   const strong=isStrongRmiSignal(side,...disparity),base=side==='LONG'?'▲ 롱':'▼ 숏';
+   const label=(strong?'강력 ':side==='LONG'&&aggressive?'적극 ':'')+base;
+   signals.push({state:side,label,rmi,price:bar.c,strategy:side==='LONG'?mode.long:mode.short});
+  }
+  if(signals.length===1)return {...signals[0],signals};
+  return {state:'BOTH',label:signals.map(x=>x.label).join(' / '),rmi,price:bar.c,signals};
  }
- if(mark?.side==='READY')return {state:'READY',label:'롱 준비',rmi,price:bar.c};
+ if(longEvents[iLast]==='READY')return {state:'READY',label:'롱 준비',rmi,price:bar.c};
  return {state:'none',label:'신호 없음',rmi,price:bar.c};
 }
 function liveSignalCachedMarker(state,slot,source,tf,target,forming,now){
  const bar=source.find(b=>b.t===target);
- const key=[tf,target,forming,slot.closedRevision||0,rmiSignalStrategy,readAutoSetting('autoMinuteHighFrom'),readAutoSetting('autoMinuteLowTo'),bar?.closed,bar?.o,bar?.h,bar?.l,bar?.c,bar?.v,!!bar&&now-bar.receivedAt>LIVE_SIGNAL_FRESH_MS].join('|');
+ const key=[tf,target,forming,slot.closedRevision||0,liveSignalStrategyKey(state.strategies),bar?.closed,bar?.o,bar?.h,bar?.l,bar?.c,bar?.v,!!bar&&now-bar.receivedAt>LIVE_SIGNAL_FRESH_MS].join('|');
  const id=tf+':'+(forming?'live':'confirmed'),cache=state.markerCache||(state.markerCache=new Map()),old=cache.get(id);
  if(old?.key===key)return old.value;
- const value=liveSignalMarkerAt(source,tf,target,forming,now);cache.set(id,{key,value});return value;
+ const value=liveSignalMarkerAt(source,tf,target,forming,now,state.strategies);cache.set(id,{key,value});return value;
 }
 // Keep all confirmed LONG/SHORT markers in the last four hours, by
 // exchange candle-close time rather than candle count. The outer cache
@@ -5873,7 +5903,7 @@ function liveSignalCachedMarker(state,slot,source,tf,target,forming,now){
 // new closes and genuinely corrected history are recalculated.
 function liveSignalRecentWindow(state,slot,source,tf,now){
  const step=candleDuration[tf],firstClose=Math.ceil((now-LIVE_SIGNAL_HISTORY_MS)/step)*step,lastClose=Math.floor(now/step)*step;
- const strategyKey=[rmiSignalStrategy,readAutoSetting('autoMinuteHighFrom'),readAutoSetting('autoMinuteLowTo')].join('|');
+ const strategyKey=liveSignalStrategyKey(state.strategies);
  const key=[tf,firstClose,lastClose,slot.closedRevision||0,strategyKey].join('|');
  const cache=state.historyCache||(state.historyCache=new Map()),old=cache.get(tf);
  if(old?.key===key)return old.value;
@@ -5895,13 +5925,13 @@ function liveSignalRecentWindow(state,slot,source,tf,now){
   if(!complete){missing++;entryCache.delete(target);continue;}
   let saved=entryCache.get(target);
   if(!saved||saved.rev!==rev){
-   saved={rev,result:liveSignalMarkerAt(source,tf,target,false,now)};
+   saved={rev,result:liveSignalMarkerAt(source,tf,target,false,now,state.strategies)};
    if(saved.result.state!=='waiting')entryCache.set(target,saved);
   }
   const result=saved.result;
   if(result.state==='waiting'){missing++;continue;}
   checked++;
-  if(result.state==='LONG'||result.state==='SHORT')items.push({closedAt,side:result.state,label:result.label,rmi:result.rmi,price:result.price});
+  for(const signal of result.signals||(['LONG','SHORT'].includes(result.state)?[result]:[]))items.push({closedAt,side:signal.state,label:signal.label,rmi:signal.rmi,price:signal.price,strategy:signal.strategy});
  }
  for(const target of entryCache.keys())if(target+step<firstClose||target+step>lastClose)entryCache.delete(target);
  const value={items,missing,checked,firstClose,lastClose};
@@ -5926,7 +5956,7 @@ function liveSignalCountdown(ms){
 }
 function liveSignalText(el,value){if(el&&el.textContent!==value)el.textContent=value}
 function renderLiveSignalHistoryCell(row,history){
- const signature=JSON.stringify([history.missing,history.checked,history.items.map(e=>[e.closedAt,e.side,e.label,e.rmi,e.price])]);
+ const signature=JSON.stringify([history.missing,history.checked,history.items.map(e=>[e.closedAt,e.side,e.label,e.rmi,e.price,e.strategy])]);
  if(row.historySignature===signature)return;
  row.historySignature=signature;
  const cell=row.history,list=cell.querySelector('.history-list'),caption=cell.querySelector('.history-caption'),doc=cell.ownerDocument;
@@ -5936,7 +5966,7 @@ function renderLiveSignalHistoryCell(row,history){
   const time=doc.createElement('span');time.className='history-time';time.textContent=liveSignalClock(event.closedAt);
   const label=doc.createElement('strong');label.textContent=event.label;
   chip.append(time,label);
-  chip.title='확정 '+liveSignalClock(event.closedAt,true)+' KST'+(Number.isFinite(event.rmi)?' · RMI '+event.rmi.toFixed(1):'')+(Number.isFinite(event.price)?' · '+event.price.toLocaleString('en-US',{maximumFractionDigits:2})+' USDT':'');
+  chip.title='확정 '+liveSignalClock(event.closedAt,true)+' KST'+(event.strategy?' · '+({range:'모의매매(횡보)',bear:'하락추세',bull:'상승추세'}[event.strategy]||''):'')+(Number.isFinite(event.rmi)?' · RMI '+event.rmi.toFixed(1):'')+(Number.isFinite(event.price)?' · '+event.price.toLocaleString('en-US',{maximumFractionDigits:2})+' USDT':'');
   list.append(chip);
  }
  caption.textContent=history.items.length?history.items.length+'건'+(history.missing?' · 일부 확인 중':''):history.missing?'과거 신호 확인 중':'최근 4시간 신호 없음';
@@ -5955,8 +5985,8 @@ function renderLiveSignalMonitor(state){
  const anyFresh=now-mostRecent<LIVE_SIGNAL_FRESH_MS;
  const status=connected?'실시간 캔들 연결':anyFresh?'REST 캔들 갱신 · 스트림 재연결':'캔들 연결 대기';
  liveSignalText(state.status,status);state.status.dataset.status=connected?'live':anyFresh?'fallback':'waiting';
- const modeName={range:'횡보',bear:'하락추세',bull:'상승추세'}[rmiSignalStrategy]||'현재 RMI 전략';
- liveSignalText(state.strategy,'RMI · '+modeName);
+ const mode=normalizeLiveSignalStrategies(state.strategies),shortThreshold=mode.short==='bull'?90:readAutoSetting('autoMinuteHighFrom');
+ liveSignalText(state.strategy,'알림창 전용 전략 · 숏 RMI 기준 '+shortThreshold+(mode.short==='bull'?' (상승추세 반복 조건 포함)':''));
  liveSignalText(state.updated,mostRecent?'최근 수신 '+liveSignalClock(mostRecent,true)+' KST':'최근 수신 대기');
  let active=0,recentCount=0,partialHistory=false;
  for(const tf of LIVE_SIGNAL_FRAMES){
@@ -5968,7 +5998,7 @@ function renderLiveSignalMonitor(state){
    const detail=Number.isFinite(data.rmi)?'RMI '+data.rmi.toFixed(1):'—';
    liveSignalText(cell.querySelector('small'),detail);
   }
-  if(['LONG','SHORT'].includes(snap.live.state))active++;
+  if(['LONG','SHORT','BOTH'].includes(snap.live.state))active+=snap.live.signals?.length||1;
   renderLiveSignalHistoryCell(row,snap.history);recentCount+=snap.history.items.length;partialHistory ||= snap.history.missing>0;
  }
  // A status from incomplete market data is not equivalent to no signal.
@@ -6086,14 +6116,24 @@ function openLiveSignalMonitor(){
   if(!win||win.closed)throw Error('팝업 차단');
   const doc=win.document;doc.open();doc.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>한이네 · 실시간 알림</title></head><body></body></html>');doc.close();
   const style=doc.createElement('style');
-  style.textContent='*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;padding:16px;background:#09111c;color:#e6edf7;font:13px system-ui,Malgun Gothic,sans-serif}header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}h1{font-size:21px;line-height:1.25;margin:0 0 5px;letter-spacing:-.035em}header p{margin:0;color:#a8bdcf;font-size:12px}.right-head{text-align:right;display:grid;gap:5px;justify-items:end}.connection{font-weight:800;white-space:nowrap;color:#b4c9dd}.connection[data-status="live"]{color:#6aebc1}.connection[data-status="fallback"]{color:#ffd17b}#signalUpdated{font-size:11px;color:#9ab1c7}#signalSummary{margin:0 0 10px;color:#c9e6eb;font-size:13px;font-weight:700}table{width:100%;border-collapse:separate;border-spacing:0 5px;table-layout:fixed}th{text-align:left;font-size:11px;color:#aac0d6;padding:4px 9px}th:first-child{width:17%}th:nth-child(2),th:nth-child(3){width:20%}th:last-child{width:43%}td{background:#111e2e;border-top:1px solid #263a4c;border-bottom:1px solid #263a4c;padding:8px 10px;height:61px;vertical-align:middle}td:first-child{border-left:1px solid #263a4c;border-radius:8px 0 0 8px}td:last-child{border-right:1px solid #263a4c;border-radius:0 8px 8px 0}.frame-name{font-size:17px;font-weight:850;color:#ecf3ff;display:block}.timing{font-size:10px;line-height:1.25;color:#a0b8d0;display:block;margin-top:4px}.signal-cell{border-left:2px solid transparent}.signal-cell strong{display:block;font-size:17px;line-height:1.25;font-weight:850;letter-spacing:-.035em}.signal-cell small{display:block;font-size:11px;margin-top:3px;color:#acc1d5}.signal-cell[data-signal="LONG"]{background:#12392f;border-left-color:#4ee3aa;color:#7df4c5}.signal-cell[data-signal="SHORT"]{background:#412130;border-left-color:#ff728c;color:#ff9aab}.signal-cell[data-signal="READY"]{background:#392e1d;border-left-color:#e8ac5a;color:#ffd78e}.signal-cell[data-signal="none"] strong{color:#99abbc;font-weight:650}.signal-cell[data-signal="waiting"] strong{font-size:13px;color:#c2a77d;font-weight:650}.history-cell{border-left:1px solid #263a4c;vertical-align:middle}.history-list{display:flex;flex-wrap:wrap;gap:5px;max-height:112px;overflow:auto;align-content:flex-start;scrollbar-width:thin}.history-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 7px;white-space:nowrap;border:1px solid #29614d;background:#12392f;border-radius:6px;color:#7df4c5;font-size:12px;line-height:1.2}.history-chip[data-signal="SHORT"]{background:#412130;color:#ff9aab;border-color:#793e51}.history-chip strong{font-size:12px;font-weight:850}.history-time{font-size:11px;font-weight:650;font-variant-numeric:tabular-nums;color:#d0e1e8}.history-caption{font-size:11px;line-height:1.3;color:#9eafc1;margin-top:4px;display:block}.history-cell[data-status="waiting"] .history-caption{color:#c8ab7c}.history-cell[data-status="none"] .history-caption{margin-top:0}.history-cell[data-status="has-signals"] .history-caption{color:#b7cbd9}footer{color:#a2b9ca;font-size:11px;line-height:1.55;margin:10px 0 0}footer b{color:#e2c180}@media(max-width:470px){body{padding:9px}h1{font-size:17px}header{flex-wrap:wrap;gap:6px}.right-head{text-align:left;justify-items:start}th:first-child{width:19%}th:nth-child(2),th:nth-child(3){width:21%}th:last-child{width:39%}td{padding:7px 5px}.signal-cell strong{font-size:14px}.frame-name{font-size:15px}.timing{font-size:9px}.history-chip{font-size:10px;gap:3px;padding:4px}.history-chip strong,.history-time{font-size:10px}}';
+  style.textContent='*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;padding:16px;background:#09111c;color:#e6edf7;font:13px system-ui,Malgun Gothic,sans-serif}header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}h1{font-size:21px;line-height:1.25;margin:0 0 5px;letter-spacing:-.035em}header p{margin:0;color:#a8bdcf;font-size:12px}.strategy-controls{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 6px}.strategy-picker{display:flex;align-items:center;gap:7px;background:#122334;border:1px solid #365169;border-radius:8px;padding:5px 8px;font-size:12px;font-weight:800}.strategy-picker.long{color:#7df4c5;border-color:#346e59}.strategy-picker.short{color:#ff9aab;border-color:#794356}.strategy-picker select{font:inherit;color:#e9f4ff;background:#0b1623;border:1px solid #486075;border-radius:5px;padding:5px 7px;max-width:170px;outline-offset:2px}.strategy-picker select:focus-visible{outline:2px solid #a8d5ff}.right-head{text-align:right;display:grid;gap:5px;justify-items:end}.connection{font-weight:800;white-space:nowrap;color:#b4c9dd}.connection[data-status="live"]{color:#6aebc1}.connection[data-status="fallback"]{color:#ffd17b}#signalUpdated{font-size:11px;color:#9ab1c7}#signalSummary{margin:0 0 10px;color:#c9e6eb;font-size:13px;font-weight:700}table{width:100%;border-collapse:separate;border-spacing:0 5px;table-layout:fixed}th{text-align:left;font-size:11px;color:#aac0d6;padding:4px 9px}th:first-child{width:17%}th:nth-child(2),th:nth-child(3){width:20%}th:last-child{width:43%}td{background:#111e2e;border-top:1px solid #263a4c;border-bottom:1px solid #263a4c;padding:8px 10px;height:61px;vertical-align:middle}td:first-child{border-left:1px solid #263a4c;border-radius:8px 0 0 8px}td:last-child{border-right:1px solid #263a4c;border-radius:0 8px 8px 0}.frame-name{font-size:17px;font-weight:850;color:#ecf3ff;display:block}.timing{font-size:10px;line-height:1.25;color:#a0b8d0;display:block;margin-top:4px}.signal-cell{border-left:2px solid transparent}.signal-cell strong{display:block;font-size:17px;line-height:1.25;font-weight:850;letter-spacing:-.035em}.signal-cell small{display:block;font-size:11px;margin-top:3px;color:#acc1d5}.signal-cell[data-signal="LONG"]{background:#12392f;border-left-color:#4ee3aa;color:#7df4c5}.signal-cell[data-signal="SHORT"]{background:#412130;border-left-color:#ff728c;color:#ff9aab} .signal-cell[data-signal="BOTH"]{background:linear-gradient(90deg,#12392f,#412130);border-left-color:#e2c180;color:#e8e6d4}.signal-cell[data-signal="READY"]{background:#392e1d;border-left-color:#e8ac5a;color:#ffd78e}.signal-cell[data-signal="none"] strong{color:#99abbc;font-weight:650}.signal-cell[data-signal="waiting"] strong{font-size:13px;color:#c2a77d;font-weight:650}.history-cell{border-left:1px solid #263a4c;vertical-align:middle}.history-list{display:flex;flex-wrap:wrap;gap:5px;max-height:112px;overflow:auto;align-content:flex-start;scrollbar-width:thin}.history-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 7px;white-space:nowrap;border:1px solid #29614d;background:#12392f;border-radius:6px;color:#7df4c5;font-size:12px;line-height:1.2}.history-chip[data-signal="SHORT"]{background:#412130;color:#ff9aab;border-color:#793e51}.history-chip strong{font-size:12px;font-weight:850}.history-time{font-size:11px;font-weight:650;font-variant-numeric:tabular-nums;color:#d0e1e8}.history-caption{font-size:11px;line-height:1.3;color:#9eafc1;margin-top:4px;display:block}.history-cell[data-status="waiting"] .history-caption{color:#c8ab7c}.history-cell[data-status="none"] .history-caption{margin-top:0}.history-cell[data-status="has-signals"] .history-caption{color:#b7cbd9}footer{color:#a2b9ca;font-size:11px;line-height:1.55;margin:10px 0 0}footer b{color:#e2c180}@media(max-width:470px){body{padding:9px}h1{font-size:17px}header{flex-wrap:wrap;gap:6px}.right-head{text-align:left;justify-items:start}th:first-child{width:19%}th:nth-child(2),th:nth-child(3){width:21%}th:last-child{width:39%}td{padding:7px 5px}.signal-cell strong{font-size:14px}.frame-name{font-size:15px}.timing{font-size:9px}.history-chip{font-size:10px;gap:3px;padding:4px}.history-chip strong,.history-time{font-size:10px}}';
   doc.head.append(style);
   const main=doc.createElement('main');
   // Only static, authored markup; all live data is written via textContent.
-  main.innerHTML='<header><div><h1>BTCUSDT · 실시간 신호</h1><p id="signalStrategy">RMI 전략 확인 중</p></div><div class="right-head"><span id="signalConnection" class="connection" role="status">캔들 연결 대기</span><span id="signalUpdated">최근 수신 대기</span></div></header><p id="signalSummary" role="status">시간봉별 캔들 확인 중</p><table aria-label="시간봉별 현재 신호 및 최근 4시간 확정 신호"><thead><tr><th>시간봉 · 마감까지</th><th>현재봉 · 미확정</th><th>직전 확정봉</th><th>최근 4시간 · 확정 시각(KST)</th></tr></thead><tbody id="signalBody"></tbody></table><footer><b>현재봉은 진행 중이므로 신호가 바뀌거나 사라질 수 있습니다.</b> 최근 4시간은 확인된 롱·숏 신호가 발생한 봉의 마감 시각을 기준으로 자동 갱신합니다. 최신 신호부터 표시하며, 4시간이 지난 신호는 목록에서 제외됩니다.</footer>';
+  main.innerHTML='<header><div><h1>BTCUSDT · 실시간 신호</h1><div class="strategy-controls"><label class="strategy-picker long">롱 기준<select id="signalLongStrategy" aria-label="롱 신호 전략"><option value="bull">상승추세</option><option value="range">모의매매(횡보)</option><option value="bear">하락추세</option></select></label><label class="strategy-picker short">숏 기준<select id="signalShortStrategy" aria-label="숏 신호 전략"><option value="range">모의매매(횡보)</option><option value="bull">상승추세</option><option value="bear">하락추세</option></select></label></div><p id="signalStrategy">알림창 전용 RMI 전략</p></div><div class="right-head"><span id="signalConnection" class="connection" role="status">캔들 연결 대기</span><span id="signalUpdated">최근 수신 대기</span></div></header><p id="signalSummary" role="status">시간봉별 캔들 확인 중</p><table aria-label="시간봉별 현재 신호 및 최근 4시간 확정 신호"><thead><tr><th>시간봉 · 마감까지</th><th>현재봉 · 미확정</th><th>직전 확정봉</th><th>최근 4시간 · 확정 시각(KST)</th></tr></thead><tbody id="signalBody"></tbody></table><footer><b>현재봉은 진행 중이므로 신호가 바뀌거나 사라질 수 있습니다.</b> 최근 4시간은 확인된 롱·숏 신호가 발생한 봉의 마감 시각을 기준으로 자동 갱신합니다. 최신 신호부터 표시하며, 4시간이 지난 신호는 목록에서 제외됩니다. 롱·숏 전략 변경 시 현재봉과 4시간 기록을 즉시 재계산하며 메인차트 및 주문 설정은 변경하지 않습니다.</footer>';
   doc.body.append(main);
-  state={win,closed:false,socket:null,retryTimer:null,renderTimer:null,maintenanceTimer:null,connectAt:0,lastSocketAt:0,failures:0,controllers:new Set(),frames:{},rows:{},
+  state={win,closed:false,socket:null,retryTimer:null,renderTimer:null,maintenanceTimer:null,connectAt:0,lastSocketAt:0,failures:0,controllers:new Set(),frames:{},rows:{},strategies:loadLiveSignalStrategies(),
    status:doc.getElementById('signalConnection'),strategy:doc.getElementById('signalStrategy'),updated:doc.getElementById('signalUpdated'),summary:doc.getElementById('signalSummary')};
+  const longSelect=doc.getElementById('signalLongStrategy'),shortSelect=doc.getElementById('signalShortStrategy');
+  longSelect.value=state.strategies.long;shortSelect.value=state.strategies.short;
+  const changeStrategy=()=>{
+   state.strategies=normalizeLiveSignalStrategies({long:longSelect.value,short:shortSelect.value});
+   saveLiveSignalStrategies(state.strategies);
+   // Cache keys include both independent strategies, immediately replacing
+   // old-strategy current/confirmed/history results without a market fetch.
+   renderLiveSignalMonitor(state);
+  };
+  longSelect.addEventListener('change',changeStrategy);shortSelect.addEventListener('change',changeStrategy);
   for(const tf of LIVE_SIGNAL_NATIVE)state.frames[tf]={bars:new Map(),lastReceived:0,retryAt:0,closedRevision:0,loaded:false,loading:false};
   const body=doc.getElementById('signalBody');
   for(const tf of LIVE_SIGNAL_FRAMES){
