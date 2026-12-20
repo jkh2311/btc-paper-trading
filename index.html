@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261220-chart-rmi-checks-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261220-chart-rmi-alerts-v2"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2357,9 +2357,9 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
 <option value="bear">② 하락추세 · LONG 17→25→17 / SHORT 85</option>
 <option value="bull">③ 상승추세 · LONG 20 / 85→35 / 90→20 · SHORT 90</option>
 </select>
-<p id="rmiStrategyHelp" class="muted" aria-live="polite">선택한 전략이 차트와 알림에 적용됩니다. 실제 AUTO 주문 OFF.</p>
+<p id="rmiStrategyHelp" class="muted" aria-live="polite">차트와 기기 알림은 차트에서 체크한 전략을 사용합니다.</p>
 </div>
-<div class="card"><h2>🔔 LONG / SHORT 신호 알림</h2><div class="row"><button type="button" id="signalAlertToggle" aria-pressed="false">신호 알림 OFF</button><button type="button" id="signalAlertTest">알림 소리 테스트</button><button type="button" id="signalSystemTest">아이폰 알림 테스트</button></div><p id="signalAlertStatus" class="muted" role="status" aria-live="polite">알림 상태 확인 중</p>
+<div class="card"><h2>🔔 LONG / SHORT 신호 알림</h2><p class="muted">일반 알림과 30분·1시간 모니터 알림은 차트에서 체크한 전략별로 표시됩니다. 원격 푸시는 별도 설정입니다.</p><div class="row"><button type="button" id="signalAlertToggle" aria-pressed="false">신호 알림 OFF</button><button type="button" id="signalAlertTest">알림 소리 테스트</button><button type="button" id="signalSystemTest">아이폰 알림 테스트</button></div><p id="signalAlertStatus" class="muted" role="status" aria-live="polite">알림 상태 확인 중</p>
 <div style="border-top:1px solid #263951;padding-top:12px;margin-top:12px"><h3 style="font-size:15px;margin:0 0 8px;color:#7ee2d3">30분봉 · 1시간봉 모니터 알림</h3><div class="row" style="flex-wrap:wrap"><button type="button" id="desktopThirtyAlertToggle" aria-pressed="false">30분·1시간 알림 OFF</button><button type="button" id="desktopThirtyAlertOpen">항상 위 알림창 열기</button><button type="button" id="desktopThirtyAlertPermission">시스템 알림 허용</button><button type="button" id="desktopThirtyAlertTestLong">30분 롱 테스트</button><button type="button" id="desktopThirtyAlertTestShort">30분 숏 테스트</button><button type="button" id="desktopHourAlertTestLong">1시간 롱 테스트</button><button type="button" id="desktopHourAlertTestShort">1시간 숏 테스트</button></div><p id="desktopThirtyAlertStatus" class="muted" role="status" aria-live="polite">30분·1시간봉 알림 상태 확인 중</p><p class="muted">30분봉·1시간봉 확정 롱·숏 신호를 별도 창에 표시하며, 각각 클릭하기 전까지 보관합니다. 알림창을 모니터 오른쪽 아래에 두세요. 앱 실행 중 감지하며, Windows 시스템 알림은 운영체제 설정을 따릅니다.</p></div>
 <details id="signalRemotePushDetails"><summary>📲 잠금 화면 · 다른 앱에서도 받는 원격 푸시 설정</summary>
 <label for="signalPushServerUrl">항상 실행 중인 푸시 서버 HTTPS 주소</label><input id="signalPushServerUrl" type="url" placeholder="https://your-push-server.example.com" autocomplete="url" spellcheck="false">
@@ -2439,7 +2439,7 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
   <div id="expandedChartHeader"><span class="focus-strategy-control"><button type="button" id="expandedRmiStrategy">전략 ▾</button></span><button type="button" id="expandedChartLatest" aria-label="최신 캔들로 이동" title="최신 차트로 이동">최신</button><button type="button" id="expandedChartFullscreen" aria-label="전체 화면 전환" title="전체 화면 전환">⛶ 전체화면</button><button type="button" id="expandedForecastToggle" hidden aria-expanded="false" aria-controls="expandedForecastMenu">미래예측 ▾</button><select id="expandedChartTf" class="expanded-tf-select" aria-label="확대 차트 분봉 선택"><option value="1m">1분</option><option value="1s">1초 · 현물</option><option value="30s">30초 · 선물</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="20m">20분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="3h">3시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="8h">8시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="2d">2일봉</option><option value="3d">3일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><button type="button" id="expandedChartClose" aria-label="확대 차트 닫기">✕ 닫기</button></div>
   <div id="expandedForecastMenu" hidden role="group" aria-label="확대 차트 미래예측 선택"><label data-slot="1"><input type="checkbox" id="expandedForecastCheck1"><span>미래예측 1</span></label><label data-slot="2"><input type="checkbox" id="expandedForecastCheck2"><span>미래예측 2</span></label><label data-slot="3"><input type="checkbox" id="expandedForecastCheck3"><span>미래예측 3</span></label><label data-slot="4"><input type="checkbox" id="expandedForecastCheck4"><span>순위예측</span></label><button type="button" id="expandedForecastDone">닫기</button></div>
 </div>
-<div id="signalAlertToast" hidden role="status" aria-live="assertive" style="position:fixed;left:12px;right:12px;top:56px;z-index:9998;padding:13px 16px;border:1px solid #8bc5b6;border-radius:12px;color:white;font-size:15px;font-weight:750;box-shadow:0 9px 30px #0009;text-align:center;pointer-events:none"></div>
+<div id="signalAlertToast" hidden role="status" aria-live="assertive" style="position:fixed;left:12px;right:12px;top:56px;z-index:9998;color:white;font-size:15px;font-weight:750;box-shadow:0 9px 30px #0009;text-align:center;pointer-events:none"></div>
 <div id="tradeBar" class="trade-bar"><button id="long" class="buy" disabled>롱 진입</button><button id="short" class="sell" disabled>숏 진입</button>
 <div id="quickCloseControls" role="group" aria-label="실전 포지션 빠른 청산">
  <div class="quick-close-buttons">
@@ -5739,7 +5739,7 @@ function isStrongRmiSignal(side,short,medium,long){
   if(side==='SHORT')return medium-short>gap&&long-medium>gap;
   return side==='LONG'&&short-medium>gap&&medium-long>gap;
 }
-// Keep chart overlays independent of the single strategy used by orders and alerts.
+// Chart overlays and local alerts share a selection. Orders keep their single strategy.
 const chartRmiKey='hanine.chart.rmi.overlays.v1';
 const chartRmiNames={range:'모의매매',bear:'하락추세',bull:'상승추세'};
 const chartRmiTags={range:'모의',bear:'하락',bull:'상승'};
@@ -5750,6 +5750,19 @@ try{
   chartRmiSelection=RMI_SIGNAL_STRATEGIES.filter(k=>saved.includes(k));
 }catch{}
 function chartRmiModes(){return chartRmiSelection??[rmiSignalStrategy]}
+const alertStrategySince=new Map();
+function selectedAlertMarkers(tf,bars,now){
+ const bar=bars.at(-1),closedAt=bar.t+candleDuration[tf],result=[];
+ for(const strategy of chartRmiModes()){
+  const since=chartRmiSelection===null?rmiStrategyChangedAt:(alertStrategySince.get(strategy)||0);
+  if(closedAt<=since)continue;
+  const mark=chartRmiZoneMarkers(bars,bars.length-1,bars.length,now-1800,tf,strategy)
+   .find(m=>m.barTime===bar.t);
+  if(mark&&(mark.side==='LONG'||mark.side==='SHORT'||(tf==='1m'&&mark.side==='READY')))
+   result.push({...mark,strategy});
+ }
+ return result;
+}
 function displayRmiMarkers(bars,start,end,asOf,tf){
  const modes=chartRmiModes();
  if(modes.length===1)return chartRmiZoneMarkers(bars,start,end,asOf,tf,modes[0]);
@@ -12228,7 +12241,7 @@ function syncChartRmiButtons(){
  for(const button of chartRmiButtons){
   const label=modes.length===1?chartRmiNames[modes[0]]:modes.map(k=>chartRmiTags[k]).join('+')||'신호 끔';
   button.textContent=label+' ▾';
-  button.title='차트 RMI 표시 · '+label+' / 기준 전략 · '+chartRmiNames[rmiSignalStrategy];
+  button.title='차트 RMI 표시 및 알림 · '+label+' / 기준 전략 · '+chartRmiNames[rmiSignalStrategy];
   button.setAttribute('aria-label',button.title);
  }
 }
@@ -12246,7 +12259,7 @@ function bindChartRmiStrategy(button){
   const panel=doc.createElement('div');
   panel.popover='auto';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','차트 RMI 전략');
   panel.style.cssText='position:fixed;inset:auto;margin:0;width:218px;box-sizing:border-box;max-height:90vh;overflow:auto;padding:12px;background:#122338;color:#ecf4ff;border:1px solid #526e90;border-radius:10px;box-shadow:0 8px 28px #0008;font:13px sans-serif';
-  panel.innerHTML='<strong>차트 표시 · 복수 선택</strong>';
+  panel.innerHTML='<strong>차트 표시 및 알림 · 복수 선택</strong>';
   const boxes=[];
   for(const mode of RMI_SIGNAL_STRATEGIES){
    const row=doc.createElement('label'),box=doc.createElement('input');
@@ -12255,6 +12268,7 @@ function bindChartRmiStrategy(button){
    box.style.cssText='width:17px;height:17px;min-height:0;margin:0;accent-color:#47d7bf';
    row.append(box,chartRmiNames[mode]);panel.append(row);boxes.push(box);
    box.onchange=()=>{
+    if(box.checked)alertStrategySince.set(mode,Date.now());
     chartRmiSelection=boxes.filter(b=>b.checked).map(b=>b.value);
     try{localStorage.setItem(chartRmiKey,JSON.stringify(chartRmiSelection))}catch{}
     syncChartRmiButtons();draw();drawRmi();
@@ -12263,7 +12277,7 @@ function bindChartRmiStrategy(button){
   }
   const base=doc.createElement('label'),select=doc.createElement('select');
   base.style.cssText='display:block;border-top:1px solid #39526c;padding-top:9px;margin-top:4px;font-size:12px;color:#bad2ec';
-  base.append('기준 전략 · 알림 / 자동매매',select);
+  base.append('기준 전략 · 자동매매',select);
   select.style.cssText='display:block;width:100%;height:32px;margin:6px 0 0;background:#213955;color:white;border:1px solid #54708b;border-radius:5px';
   for(const mode of RMI_SIGNAL_STRATEGIES)select.add(new win.Option(chartRmiNames[mode],mode));
   select.value=rmiSignalStrategy;
@@ -16786,7 +16800,7 @@ async function checkAppUpdate(){
 // JavaScript is running; iOS may suspend it when the screen is locked.
 // This is NOT a remote Web Push subscription or 24-hour background watcher.
 const SIGNAL_ALERT_KEY='btc-paper-local-signal-alert-v1';
-let signalAlertEnabled=false,signalAlertAudio=null,signalAlertLastKey='',signalAlertToastTimer=null;
+let signalAlertEnabled=false,signalAlertAudio=null,signalAlertLastKey='',signalSoundNextAt=0;
 let signalNotificationRegistration=null;
 async function registerSignalNotificationWorker(){
  if(!('serviceWorker' in navigator))return null;
@@ -16831,9 +16845,9 @@ function signalAccountPnlText(){
   ' · '+(profit>=0?'+':'')+Math.round(profit*fx).toLocaleString('ko-KR')+'원':'';
  return '보유 '+side+' · 수익률 '+formatted+'\n미실현 손익 '+dollar+krw;
 }
-async function showSignalSystemNotification(side,price,tag='btc-signal',timeframe='1분봉',strong=false){
+async function showSignalSystemNotification(side,price,tag='btc-signal',timeframe='1분봉',strong=false,strategy=null){
  if(signalNotificationPermission()!=='granted')return false;
- const title=timeframe+' '+
+ const title=timeframe+' '+(strategy?chartRmiNames[strategy]+' · ':'')+
   (side==='SHORT'?'🔴 BTCUSDT ':'🟢 BTCUSDT ')+rmiMarkerLabel({side,strong})+' 신호';
  const body=timeframe+' RMI 확정봉'+(Number.isFinite(price)&&price>0?' · '+fmt(price)+' USDT':'')+
   '\n'+signalAccountPnlText();
@@ -16869,7 +16883,8 @@ function playSignalAlertSound(side){
   try{
     const ctx=alertAudioContext();
     if(ctx.state==='suspended')void ctx.resume();
-    const start=ctx.currentTime+.02;
+    const start=Math.max(ctx.currentTime+.02,signalSoundNextAt);
+    signalSoundNextAt=start+.38;
     const pitches=side==='SHORT'?[660,520]:side==='READY'?[560,560]:[520,740];
     pitches.forEach((hz,i)=>{
       const osc=ctx.createOscillator(),gain=ctx.createGain(),t=start+i*.16;
@@ -16881,62 +16896,55 @@ function playSignalAlertSound(side){
     });
   }catch(e){console.warn('신호 알림 소리 재생 실패',e)}
 }
-function showSignalAlert(side,price,test=false,strong=false,timeframe='1분봉'){
-  const el=$('signalAlertToast');if(!el)return;
-  const label=(side==='SHORT'?'🔴 ':'🟢 ')+rmiMarkerLabel({side,strong});
-  el.textContent=(test?'소리 테스트 · ':'BTCUSDT · '+timeframe+' · ')+label+' 신호'+(Number.isFinite(price)&&price>0?' · '+fmt(price)+' USDT':'');
-  el.style.background=side==='SHORT'?'#60293d':'#125b4e';
-  el.hidden=false;
-  clearTimeout(signalAlertToastTimer);
-  signalAlertToastTimer=setTimeout(()=>{el.hidden=true},6500);
-  playSignalAlertSound(side);
+function showSignalAlert(side,price,test=false,strong=false,timeframe='1분봉',strategy=null){
+ const el=$('signalAlertToast');if(!el)return;
+ const row=document.createElement('div');
+ const label=side==='READY'?'🟡 LONG 신호준비 · 17→25 (40분 유효)':
+  (side==='SHORT'?'🔴 ':'🟢 ')+rmiMarkerLabel({side,strong})+' 신호';
+ row.textContent=(test?'소리 테스트 · ':'BTCUSDT · '+timeframe+' · ')+
+  (strategy?chartRmiNames[strategy]+' · ':'')+label+
+  (side!=='READY'&&Number.isFinite(price)&&price>0?' · '+fmt(price)+' USDT':'');
+ row.style.cssText='padding:13px 16px;border:1px solid #8bc5b6;border-radius:12px;margin-bottom:4px';
+ row.style.background=side==='READY'?'#60512b':side==='SHORT'?'#60293d':'#125b4e';
+ el.append(row);el.hidden=false;
+ setTimeout(()=>{row.remove();if(!el.childElementCount)el.hidden=true},6500);
+ playSignalAlertSound(side);
 }
-function maybeAlertChartSignal(bar,bars){
-  if(!signalAlertEnabled||demo)return;
-  const now=Date.now(),closedAt=bar.t+60000;
-  if(now-closedAt>45000||now<closedAt||closedAt<=rmiStrategyChangedAt)return;
-  const mark=chartRmiZoneMarkers(bars,Math.max(0,bars.length-1),bars.length,now-1800)
-    .find(x=>x.barTime===bar.t);
-  const selected=mark?.side;
-  if(!selected)return;
-  const key=rmiSignalStrategy+':'+bar.t+':'+selected;
-  if(signalAlertLastKey===key)return;
-  signalAlertLastKey=key;
-  try{localStorage.setItem(SIGNAL_ALERT_KEY,JSON.stringify({enabled:true,lastKey:key}))}catch{}
-  if(selected==='READY'){
-    const el=$('signalAlertToast');if(!el)return;
-    el.textContent='BTCUSDT · 🟡 LONG 신호준비 · 17→25 (40분 유효)';
-    el.style.background='#60512b';el.hidden=false;
-    clearTimeout(signalAlertToastTimer);
-    signalAlertToastTimer=setTimeout(()=>{el.hidden=true},6500);
-    // The bear strategy's READY (17 -> 25) is an audible alert too.
-    playSignalAlertSound('READY');
-  }else{
-   showSignalAlert(selected,bar.c,false,mark.strong);
-   void showSignalSystemNotification(selected,bar.c,'btc-rmi-'+key,'1분봉',mark.strong);
-  }
-}
-// Read-only multi-timeframe alerts use the very same confirmed RMI
-// chart markers as 1m. Persist a per-frame last key across restarts.
 const extraSignalFrames=['3m','5m','10m'];
 const extraSignalAlertKey='btc-paper-local-multiframe-alert-v1';
 const extraSignalLastKeys=(()=>{try{
  const saved=JSON.parse(localStorage.getItem(extraSignalAlertKey)||'{}');
  return Object.fromEntries(extraSignalFrames.filter(tf=>typeof saved?.[tf]==='string').map(tf=>[tf,saved[tf]]));
 }catch{return {}}})();
+// Keep the old single key readable and remember all strategies for the latest candle.
+function emitLocalSignalAlerts(tf,bars){
+ if(!signalAlertEnabled||demo||!Array.isArray(bars)||bars.length<23)return;
+ const now=Date.now(),bar=bars.at(-1),closedAt=bar.t+candleDuration[tf];
+ if(now-1800<closedAt||now-closedAt>45000)return;
+ const minute=tf==='1m',label=tf.slice(0,-1)+'분봉';
+ const previous=minute?signalAlertLastKey:extraSignalLastKeys[tf];
+ const seen=new Set((previous||'').split('|').filter(key=>key.includes(':'+bar.t+':')));
+ for(const mark of selectedAlertMarkers(tf,bars,now)){
+  const key=(minute?'':tf+':')+mark.strategy+':'+bar.t+':'+mark.side;
+  if(seen.has(key))continue;
+  seen.add(key);
+  const keys=[...seen].join('|');
+  if(minute){
+   signalAlertLastKey=keys;
+   try{localStorage.setItem(SIGNAL_ALERT_KEY,JSON.stringify({enabled:true,lastKey:keys}))}catch{}
+  }else{
+   extraSignalLastKeys[tf]=keys;
+   try{localStorage.setItem(extraSignalAlertKey,JSON.stringify(extraSignalLastKeys))}catch{}
+  }
+  showSignalAlert(mark.side,bar.c,false,mark.strong,label,mark.strategy);
+  if(mark.side!=='READY')void showSignalSystemNotification(mark.side,bar.c,'btc-rmi-'+key,label,mark.strong,mark.strategy);
+ }
+}
+function maybeAlertChartSignal(bar,bars){
+ if(bar&&bar.t===bars.at(-1)?.t)emitLocalSignalAlerts('1m',bars);
+}
 function maybeAlertExtraFrame(tf,bars){
- if(!signalAlertEnabled||demo||!extraSignalFrames.includes(tf)||!Array.isArray(bars)||bars.length<23)return;
- const duration=candleDuration[tf],bar=bars.at(-1),now=Date.now(),closedAt=bar.t+duration;
- if(now-1800<closedAt||now-closedAt>45000||closedAt<=rmiStrategyChangedAt)return;
- const mark=chartRmiZoneMarkers(bars,bars.length-1,bars.length,now-1800,tf).find(x=>x.barTime===bar.t);
- if(!mark||!['LONG','SHORT'].includes(mark.side))return;
- const key=tf+':'+rmiSignalStrategy+':'+bar.t+':'+mark.side;
- if(extraSignalLastKeys[tf]===key)return;
- extraSignalLastKeys[tf]=key;
- try{localStorage.setItem(extraSignalAlertKey,JSON.stringify(extraSignalLastKeys))}catch{}
- const label=tf.slice(0,-1)+'분봉';
- showSignalAlert(mark.side,bar.c,false,mark.strong,label);
- void showSignalSystemNotification(mark.side,bar.c,'btc-rmi-'+key,label,mark.strong);
+ if(extraSignalFrames.includes(tf))emitLocalSignalAlerts(tf,bars);
 }
 // Public read-only quotes. Use 500 native bars for 1m/3m and 1000
 // 5m bars for both 5m and 10m, including MA200 strength warmup.
@@ -17064,7 +17072,7 @@ function renderDesktopThirtyPanel(){
   }
   for(const signal of rows){
    const item=doc.createElement('button');item.type='button';item.className='desktop-signal-card';item.dataset.side=signal.side;
-   const eyebrow=doc.createElement('span');eyebrow.className='desktop-signal-frame';eyebrow.textContent=desktopSignalTfLabel(signal.tf)+' · BTCUSDT'+(signal.test?' · 테스트':'');
+   const eyebrow=doc.createElement('span');eyebrow.className='desktop-signal-frame';eyebrow.textContent=desktopSignalTfLabel(signal.tf)+' · BTCUSDT'+(signal.test?' · 테스트':' · '+chartRmiNames[signal.strategy]);
    const title=doc.createElement('strong');title.className='desktop-signal-side';title.textContent=(signal.side==='LONG'?'▲ 롱 LONG':'▼ 숏 SHORT')+(signal.strong?' · 강력':signal.aggressive?' · 적극':'');
    const detail=doc.createElement('span');detail.className='desktop-signal-detail';detail.textContent=(signal.price>0?signal.price.toLocaleString('en-US',{maximumFractionDigits:2})+' USDT · ':'')+(signal.test?'테스트 · 실제 신호 아님':desktopThirtyAlertTime(signal.closedAt));
    const ack=doc.createElement('span');ack.className='desktop-signal-ack';ack.textContent='클릭하여 확인';
@@ -17103,7 +17111,7 @@ async function openDesktopThirtyAlert(){
 async function showDesktopThirtySystemAlert(signal){
  if(signalNotificationPermission()!=='granted')return false;
  const side=signal.side==='LONG'?'🟢 롱 LONG':'🔴 숏 SHORT';
- const title=desktopSignalTfLabel(signal.tf)+' '+side+(signal.strong?' · 강력 신호':signal.aggressive?' · 적극 신호':'')+(signal.test?' (테스트)':'');
+ const title=desktopSignalTfLabel(signal.tf)+' '+side+(signal.strong?' · 강력 신호':signal.aggressive?' · 적극 신호':'')+(signal.test?' (테스트)':' · '+chartRmiNames[signal.strategy]);
  const body='BTCUSDT'+(signal.price>0?' · '+signal.price.toLocaleString('en-US',{maximumFractionDigits:2})+' USDT':'')+'\n'+(signal.test?'테스트 · 실제 신호 아님':'확정 '+desktopThirtyAlertTime(signal.closedAt))+' · 클릭하여 확인';
  const options={body,tag:desktopSignalTag(signal.key),renotify:false,requireInteraction:true,icon:'./push-icon.svg',data:{url:'./',desktopSignalKey:signal.key}};
  try{
@@ -17151,18 +17159,20 @@ function enqueueDesktopSignal(signal){
 async function pollDesktopSignalFrame(tf){
  if(!desktopThirtyAlertEnabled||demo||desktopSignalPollBusy[tf])return;
  const now=Date.now(),step=candleDuration[tf],end=Math.floor((now-1800)/step)*step;
- const strategy=rmiSignalStrategy,changedAt=rmiStrategyChangedAt;
- if(now-end>DESKTOP_SIGNAL_MAX_DELAY||end<=changedAt||desktopSignalCheckedEnd[tf]===end||now<(desktopSignalRetryAt[tf]||0))return;
+ if(!chartRmiModes().length||now-end>DESKTOP_SIGNAL_MAX_DELAY||desktopSignalCheckedEnd[tf]===end||now<(desktopSignalRetryAt[tf]||0))return;
  desktopSignalPollBusy[tf]=true;
  try{
   const bars=await fetchSignalAlertBars(tf,end,500);
-  if(!desktopThirtyAlertEnabled||demo||rmiSignalStrategy!==strategy||rmiStrategyChangedAt!==changedAt)return;
+  if(!desktopThirtyAlertEnabled||demo)return;
   if(bars.length<450||bars.at(-1)?.t!==end-step){desktopSignalRetryAt[tf]=Date.now()+15000;return;}
-  const mark=chartRmiZoneMarkers(bars,bars.length-1,bars.length,Date.now()-1800,tf).find(m=>m.barTime===end-step);
+  const marks=selectedAlertMarkers(tf,bars,Date.now());
   desktopSignalCheckedEnd[tf]=end;
-  if(!mark||!['LONG','SHORT'].includes(mark.side))return;
-  const key=tf+':'+strategy+':'+(end-step)+':'+mark.side;
-  if(enqueueDesktopSignal({key,tf,strategy,side:mark.side,strong:!!mark.strong,aggressive:!!mark.aggressive,price:bars.at(-1).c,closedAt:end}))void flushDesktopSignalNotifications();
+  let queued=false;
+  for(const mark of marks){
+   const strategy=mark.strategy,key=tf+':'+strategy+':'+(end-step)+':'+mark.side;
+   if(enqueueDesktopSignal({key,tf,strategy,side:mark.side,strong:!!mark.strong,aggressive:!!mark.aggressive,price:bars.at(-1).c,closedAt:end}))queued=true;
+  }
+  if(queued)void flushDesktopSignalNotifications();
  }catch(e){desktopSignalRetryAt[tf]=Date.now()+15000;console.warn(tf+' 데스크톱 시세 확인 실패',e);}
  finally{desktopSignalPollBusy[tf]=false;}
 }
@@ -17230,15 +17240,15 @@ function initDesktopThirtyAlert(){
  void pollDesktopThirtyAlert();
 }
 async function pollSignalAlertsIndependently(){
- if(!signalAlertEnabled||demo||signalSystemPollBusy)return;
+ if(!signalAlertEnabled||demo||signalSystemPollBusy||!chartRmiModes().length)return;
  signalSystemPollBusy=true;
  try{
-  const now=Date.now(),strategy=rmiSignalStrategy,changedAt=rmiStrategyChangedAt;
+  const now=Date.now();
   await Promise.allSettled(['1m','3m','5m'].map(async tf=>{
    const step=candleDuration[tf],end=Math.floor((now-1800)/step)*step;
    if(now-end>45000||alertFetchedEnds.get(tf)===end)return;
    const bars=await fetchSignalAlertBars(tf,end,tf==='5m'?1000:500);
-   if(!bars.length||!signalAlertEnabled||demo||rmiSignalStrategy!==strategy||rmiStrategyChangedAt!==changedAt)return;
+   if(!bars.length||!signalAlertEnabled||demo)return;
    if(tf==='1m')maybeAlertChartSignal(bars.at(-1),bars);
    else{
     maybeAlertExtraFrame(tf,bars);
