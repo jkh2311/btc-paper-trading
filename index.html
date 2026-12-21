@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261221-live-signal-2h-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261221-settings-alert-persistence-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -121,6 +121,38 @@ html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 .api-secondary-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
 .api-secondary-actions button{font-size:11px;padding:10px 5px;background:#192c46}
 .api-footnote{color:#879ebc;font-size:11px;line-height:1.6;margin:12px 0 0}
+/* All settings groups use the same compact, independently collapsible header. */
+#page-settings > details.card{--settings-card-inset:14px}
+#page-settings > #binanceApiPanel{--settings-card-inset:16px}
+#page-settings > details.card > summary{
+ display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none;
+ margin:calc(-1 * var(--settings-card-inset));padding:var(--settings-card-inset);
+ color:#e7edf8;font-size:14px;font-weight:650;line-height:1.4;
+ border-radius:inherit;overflow-wrap:anywhere;touch-action:manipulation;
+}
+#page-settings > details.card > summary::-webkit-details-marker,
+#page-settings .settings-alert-subsection > summary::-webkit-details-marker{display:none}
+#page-settings > details.card > summary::before,
+#page-settings .settings-alert-subsection > summary::before{
+ content:"";width:0;height:0;flex:none;border-top:5px solid transparent;
+ border-bottom:5px solid transparent;border-left:7px solid currentColor;
+ transform-origin:35% 50%;
+}
+#page-settings > details.card[open] > summary{margin-bottom:8px;border-bottom:1px solid #314665;border-radius:17px 17px 0 0}
+#page-settings > details.card[open] > summary::before,
+#page-settings .settings-alert-subsection[open] > summary::before{transform:rotate(90deg)}
+#page-settings details > summary:focus-visible{outline:2px solid #8ab9ff;outline-offset:-3px}
+#page-settings #btcPriceAlertCount{margin-left:auto;color:#9db1cb;white-space:nowrap;font-weight:500}
+#page-settings .api-settings-title{flex:1;min-width:0}
+#page-settings .api-settings-title .api-caption{display:block;font-weight:500;margin-top:2px}
+#page-settings .settings-alert-subsection{border-top:1px solid #263951;padding-top:12px;margin-top:12px}
+#page-settings .settings-alert-subsection > summary{
+ display:flex;align-items:center;gap:8px;min-height:34px;cursor:pointer;list-style:none;
+ color:#7ee2d3;font-size:14px;font-weight:650;line-height:1.4;
+}
+#page-settings .settings-alert-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:8px}
+#page-settings .settings-alert-actions > button{min-width:0;min-height:44px;word-break:keep-all;overflow-wrap:anywhere;padding:9px 6px}
+
 
 /* Actual Binance read-only account summary, separate from paper trading */
 .real-account-panel{border-color:#31516b;background:#132439;padding:14px!important}
@@ -2330,13 +2362,13 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
 <p class="muted" id="forecastVaultStatus" role="status">기기 저장본 확인 중…</p><div id="forecastVaultRows"></div>
 <div class="row"><button type="button" id="forecastVaultExport">4개 예측 백업 파일 저장</button><label>백업 파일 복원 <input type="file" id="forecastVaultImport" accept=".json,application/json"></label></div>
 <p class="muted">직접 저장·삭제·복원한 경우에만 변경됩니다. 브라우저 데이터 삭제·기기 초기화에 대비하여 백업 파일을 보관하세요.</p></details>
-<div class="card" id="hanineWakeLockCard">
-<h2>📱 화면 자동 꺼짐 방지</h2>
+<details class="card" id="hanineWakeLockCard">
+<summary>📱 화면 자동 꺼짐 방지</summary>
 <label for="hanineWakeLockEnabled" style="display:flex;align-items:center;gap:9px;margin:7px 0;cursor:pointer"><input id="hanineWakeLockEnabled" type="checkbox" style="width:19px;height:19px;flex:none" aria-describedby="hanineWakeLockStatus">한이네프로그램 사용 중 화면 유지 (기본 OFF)</label>
 <p class="muted" id="hanineWakeLockStatus" role="status" aria-live="polite">화면 유지 OFF · 아이폰 자동 잠금 설정 적용</p>
-</div>
-<div class="card" id="quickSwitchSettingsCard">
-<h2>↔ 빠른 스위칭 설정</h2>
+</details>
+<details class="card" id="quickSwitchSettingsCard">
+<summary>↔ 빠른 스위칭 설정</summary>
 <label for="quickSwitchMarginSetting">신규 포지션 증거금 사용 비율 (%)</label>
 <input type="number" id="quickSwitchMarginSetting" min="1" max="95" step="1" inputmode="numeric" value="95" aria-label="빠른 스위칭 증거금 사용 비율">
 <label for="quickSwitchTpSetting">익절 목표 · 증거금 수익률 (%)</label>
@@ -2348,9 +2380,9 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
  <button type="button" id="quickSwitchSettingsReset">기본값 복원</button>
 </div>
 <p class="muted" id="quickSwitchSettingsStatus" role="status" aria-live="polite">기본값: 증거금 95%, 익절 +5%, 손절 -5%</p>
-</div>
-<div class="card" id="rmiStrategySettingsCard">
-<h2>1분봉 RMI 신호 전략 선택</h2>
+</details>
+<details class="card" id="rmiStrategySettingsCard">
+<summary>1분봉 RMI 신호 전략 선택</summary>
 <label for="rmiSignalStrategy">현재 사용할 전략</label>
 <select id="rmiSignalStrategy" style="width:100%;margin:7px 0 6px">
 <option value="range">① 모의매매(횡보) · LONG 20 / SHORT 85</option>
@@ -2358,27 +2390,27 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
 <option value="bull">③ 상승추세 · LONG 20 / 85→35 / 90→20 · SHORT 90</option>
 </select>
 <p id="rmiStrategyHelp" class="muted" aria-live="polite">차트와 기기 알림은 차트에서 체크한 전략을 사용합니다.</p>
-</div>
-<div class="card"><h2>🔔 LONG / SHORT 신호 알림</h2><p class="muted">일반 알림과 30분·1시간 모니터 알림은 차트에서 체크한 전략별로 표시됩니다. 원격 푸시는 별도 설정입니다.</p><div class="row"><button type="button" id="signalAlertToggle" aria-pressed="false">신호 알림 OFF</button><button type="button" id="signalAlertTest">알림 소리 테스트</button><button type="button" id="signalSystemTest">아이폰 알림 테스트</button></div><p id="signalAlertStatus" class="muted" role="status" aria-live="polite">알림 상태 확인 중</p>
-<div style="border-top:1px solid #263951;padding-top:12px;margin-top:12px"><h3 style="font-size:15px;margin:0 0 8px;color:#7ee2d3">30분봉 · 1시간봉 모니터 알림</h3><div class="row" style="flex-wrap:wrap"><button type="button" id="desktopThirtyAlertToggle" aria-pressed="false">30분·1시간 알림 OFF</button><button type="button" id="desktopThirtyAlertOpen">항상 위 알림창 열기</button><button type="button" id="desktopThirtyAlertPermission">시스템 알림 허용</button><button type="button" id="desktopThirtyAlertTestLong">30분 롱 테스트</button><button type="button" id="desktopThirtyAlertTestShort">30분 숏 테스트</button><button type="button" id="desktopHourAlertTestLong">1시간 롱 테스트</button><button type="button" id="desktopHourAlertTestShort">1시간 숏 테스트</button></div><p id="desktopThirtyAlertStatus" class="muted" role="status" aria-live="polite">30분·1시간봉 알림 상태 확인 중</p><p class="muted">30분봉·1시간봉 확정 롱·숏 신호를 별도 창에 표시하며, 각각 클릭하기 전까지 보관합니다. 알림창을 모니터 오른쪽 아래에 두세요. 앱 실행 중 감지하며, Windows 시스템 알림은 운영체제 설정을 따릅니다.</p></div>
+</details>
+<details class="card" id="signalAlertSettings"><summary>🔔 LONG / SHORT 신호 알림</summary><p class="muted">일반 알림과 30분·1시간 모니터 알림은 차트에서 체크한 전략별로 표시됩니다. 원격 푸시는 별도 설정입니다.</p><div class="row settings-alert-actions"><button type="button" id="signalAlertToggle" aria-pressed="false">신호 알림 OFF</button><button type="button" id="signalAlertTest">알림 소리 테스트</button><button type="button" id="signalSystemTest">아이폰 알림 테스트</button></div><p id="signalAlertStatus" class="muted" role="status" aria-live="polite">알림 상태 확인 중</p>
+<details class="settings-alert-subsection"><summary>30분봉 · 1시간봉 모니터 알림</summary><div class="row settings-alert-actions"><button type="button" id="desktopThirtyAlertToggle" aria-pressed="false">30분·1시간 알림 OFF</button><button type="button" id="desktopThirtyAlertOpen">항상 위 알림창 열기</button><button type="button" id="desktopThirtyAlertPermission">시스템 알림 허용</button><button type="button" id="desktopThirtyAlertTestLong">30분 롱 테스트</button><button type="button" id="desktopThirtyAlertTestShort">30분 숏 테스트</button><button type="button" id="desktopHourAlertTestLong">1시간 롱 테스트</button><button type="button" id="desktopHourAlertTestShort">1시간 숏 테스트</button></div><p id="desktopThirtyAlertStatus" class="muted" role="status" aria-live="polite">30분·1시간봉 알림 상태 확인 중</p><p class="muted">30분봉·1시간봉 확정 롱·숏 신호를 별도 창에 표시하며, 각각 클릭하기 전까지 보관합니다. 알림창을 모니터 오른쪽 아래에 두세요. 앱 실행 중 감지하며, Windows 시스템 알림은 운영체제 설정을 따릅니다.</p></details>
 <details id="signalRemotePushDetails"><summary>📲 잠금 화면 · 다른 앱에서도 받는 원격 푸시 설정</summary>
 <label for="signalPushServerUrl">항상 실행 중인 푸시 서버 HTTPS 주소</label><input id="signalPushServerUrl" type="url" placeholder="https://your-push-server.example.com" autocomplete="url" spellcheck="false">
 <label for="signalPushRegisterToken">서버 등록 코드 (PUSH_REGISTER_TOKEN)</label><input id="signalPushRegisterToken" type="password" placeholder="등록 코드" autocomplete="off">
 <div class="row"><button type="button" id="signalPushConnect">원격 푸시 연결</button><button type="button" id="signalPushTest">원격 푸시 테스트</button></div>
 <p id="signalPushStatus" class="muted" role="status">원격 푸시 서버 미연결 · 잠금 화면 알림 보장 불가</p>
 
-</details></div>
-<div class="card" id="btcPriceAlertCard">
- <h2>🎯 지정가격 알림 <small id="btcPriceAlertCount">0 / 10</small></h2>
+</details></details>
+<details class="card" id="btcPriceAlertCard">
+ <summary>🎯 지정가격 알림 <small id="btcPriceAlertCount">0 / 10</small></summary>
  <div class="row" style="gap:8px;align-items:center">
   <input id="btcPriceAlertInput" type="number" inputmode="decimal" min="1000" max="10000000" step="0.1" placeholder="BTCUSDT 목표가격 (USDT)" aria-label="지정가격">
   <button id="btcPriceAlertApply" type="button">적용</button>
  </div>
  <div id="btcPriceAlertList" style="display:grid;gap:7px;margin-top:9px"></div>
  <p id="btcPriceAlertStatus" class="muted" role="status" aria-live="polite"></p>
-</div>
-<div class="card api-panel" id="binanceApiPanel">
-<div class="api-head"><div><h2>바이낸스 계좌</h2><span class="api-caption">BTCUSDT 선물 · 조회 전용</span></div><span class="api-readonly">READ ONLY</span></div>
+</details>
+<details class="card api-panel" id="binanceApiPanel">
+<summary><span class="api-settings-title">바이낸스 계좌<span class="api-caption">BTCUSDT 선물 · 조회 전용</span></span><span class="api-readonly">READ ONLY</span></summary>
 <div id="myVaultStatus" class="api-vault-status" role="status">🔒 암호화 저장 상태 확인 중</div>
 <div class="api-main-actions">
 <button id="myWsAccount" class="api-primary" type="button">잔고 · 포지션 조회</button><button id="myApiReconnect" type="button">저장된 API 자동 연결 확인</button>
@@ -2395,7 +2427,7 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
 <div class="api-secondary-actions"><button id="myWsPublic" type="button">바이낸스 통신 확인</button><button id="myApiClear" type="button">입력 지우기</button><button id="myVaultDelete" type="button">저장 키 삭제</button><button id="myFeeForget" type="button">수수료 기록 삭제</button></div>
 <p class="api-footnote">기기 잠금·API IP 제한 권장</p>
 </div></details>
-</div><div class="card"><h2>실전매매 포지션 모드</h2><label for="paperPositionMode">포지션 방식</label><select id="paperPositionMode"><option value="hedge">헤지 모드 · 롱/숏 동시 보유</option><option value="oneway">단방향 모드 · 한쪽만 보유</option></select>
+</details><details class="card" id="positionModeSettings"><summary>실전매매 포지션 모드</summary><label for="paperPositionMode">포지션 방식</label><select id="paperPositionMode"><option value="hedge">헤지 모드 · 롱/숏 동시 보유</option><option value="oneway">단방향 모드 · 한쪽만 보유</option></select>
 <label for="autoMarketMode">RMI AUTO 시장 모드</label>
 <select id="autoMarketMode">
 <option value="classic">추세장 · RMI + 5·15분 추세 + 거래량 1.2배 (기본)</option>
@@ -2406,12 +2438,12 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
 <option value="off">거래 안 함 · 신규 진입 차단</option>
 </select>
 
-</div><div class="card"><h2>전략 설정</h2><label>가상 계좌 USDT</label><input id="balance" type="number" value="822" min="1" step="1"><label>레버리지</label><input id="lev" type="number" value="20" min="1" max="100" step="1"><div class="row" style="margin:8px 0 4px"><button id="applyRealLeverage" type="button">바이낸스 레버리지 적용</button></div><div id="realLeverageStatus" class="muted" role="status" aria-live="polite" style="font-size:11px">실계좌 적용 전</div><label for="sizeMode">포지션 크기 계산 방식</label><select id="sizeMode"><option value="margin" selected>증거금 비율 기준</option></select><div id="pyramidControls"><label for="pyramidEntryCount">롱·숏 진입 단계 (각각 1~7단계)</label><select id="pyramidEntryCount" aria-label="진입 단계 직접 설정"><option value="1">1단계</option><option value="2">2단계</option><option value="3">3단계</option><option value="4">4단계</option><option value="5">5단계</option><option value="6" selected>6단계</option><option value="7">7단계</option></select></div><div id="marginControls"><label for="marginPct">피라미드에 사용할 증거금 비율 (%)</label><input id="marginPct" type="number" value="5" min="0.1" max="100" step="0.5" inputmode="decimal" aria-label="피라미드 전체에 사용할 사용 가능 증거금 비율 (%)"><div class="muted" style="font-size:11px;margin:5px 0 8px">예: 100% 선택 → 5% 안전 여유를 남기고 설정 배율에 따른 단계 배분</div></div><label for="rr">익절 수익률 (%) · 포지션 ROI</label><input id="rr" type="number" value="5" min="0.1" max="100" step="0.1" inputmode="decimal"><label for="stop">손절 수익률 (%) · 포지션 ROI</label><input id="stop" type="number" value="5" min="0.1" max="100" step="0.1" inputmode="decimal"><div class="muted" style="font-size:11px;margin:5px 0 8px">진입 증거금 기준 예상 수익률입니다. 예: 20배 손절 5% = BTC 가격 약 0.25% 역행. 수수료·펀딩비 제외이며 기존 주문은 변경되지 않습니다.</div><label>USD → KRW 환율</label><input id="fx" type="number" value="1400" min="1" step="0.1"><div id="fxstatus" class="muted"></div><div id="calc" class="muted"></div><div hidden style="display:none!important" aria-hidden="true">
+</details><details class="card" id="strategySettings"><summary>전략 설정</summary><label>가상 계좌 USDT</label><input id="balance" type="number" value="822" min="1" step="1"><label>레버리지</label><input id="lev" type="number" value="20" min="1" max="100" step="1"><div class="row" style="margin:8px 0 4px"><button id="applyRealLeverage" type="button">바이낸스 레버리지 적용</button></div><div id="realLeverageStatus" class="muted" role="status" aria-live="polite" style="font-size:11px">실계좌 적용 전</div><label for="sizeMode">포지션 크기 계산 방식</label><select id="sizeMode"><option value="margin" selected>증거금 비율 기준</option></select><div id="pyramidControls"><label for="pyramidEntryCount">롱·숏 진입 단계 (각각 1~7단계)</label><select id="pyramidEntryCount" aria-label="진입 단계 직접 설정"><option value="1">1단계</option><option value="2">2단계</option><option value="3">3단계</option><option value="4">4단계</option><option value="5">5단계</option><option value="6" selected>6단계</option><option value="7">7단계</option></select></div><div id="marginControls"><label for="marginPct">피라미드에 사용할 증거금 비율 (%)</label><input id="marginPct" type="number" value="5" min="0.1" max="100" step="0.5" inputmode="decimal" aria-label="피라미드 전체에 사용할 사용 가능 증거금 비율 (%)"><div class="muted" style="font-size:11px;margin:5px 0 8px">예: 100% 선택 → 5% 안전 여유를 남기고 설정 배율에 따른 단계 배분</div></div><label for="rr">익절 수익률 (%) · 포지션 ROI</label><input id="rr" type="number" value="5" min="0.1" max="100" step="0.1" inputmode="decimal"><label for="stop">손절 수익률 (%) · 포지션 ROI</label><input id="stop" type="number" value="5" min="0.1" max="100" step="0.1" inputmode="decimal"><div class="muted" style="font-size:11px;margin:5px 0 8px">진입 증거금 기준 예상 수익률입니다. 예: 20배 손절 5% = BTC 가격 약 0.25% 역행. 수수료·펀딩비 제외이며 기존 주문은 변경되지 않습니다.</div><label>USD → KRW 환율</label><input id="fx" type="number" value="1400" min="1" step="0.1"><div id="fxstatus" class="muted"></div><div id="calc" class="muted"></div><div hidden style="display:none!important" aria-hidden="true">
 <input id="autoMaxChasePct" type="number" inputmode="decimal" min="0.03" max="0.5" step="0.01" value="0.12">
 <input id="autoMaxPositions" type="number" inputmode="numeric" min="1" max="5" step="1" value="1">
 <input id="autoDailyLossPct" type="number" inputmode="decimal" min="0.5" max="10" step="0.5" value="2">
 <input id="autoCooldownMin" type="number" inputmode="numeric" min="1" max="240" step="1" value="15">
-</div></div></section>
+</div></details></section>
 </main>
 <div id="patternCompare" class="patternCompare" role="dialog" aria-modal="true" aria-label="유사 패턴 비교 차트" hidden><div><div class="patternCompareCompactToolbar" role="group" aria-label="유사 패턴 비교 설정"><label class="patternCompareTfLabel" for="patternCompareDisplayTf">현재차트</label><div class="patternDisplayTfRow"><label class="patternCompareSrOnly" for="patternCompareDisplayTf">현재 차트 표시봉</label><select id="patternCompareDisplayTf" aria-label="현재 비교 차트 표시 시간봉"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="20m">20분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="3h">3시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="8h">8시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="2d">2일봉</option><option value="3d">3일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><span id="patternCompareDisplayTfStatus" role="status" aria-live="polite"></span></div><div class="patternForecastSetting"><label for="patternForecastBars">미래비교</label><input id="patternForecastBars" type="number" min="5" max="1000" step="1" value="50" inputmode="numeric" aria-label="미래 비교 봉수 설정"><span class="patternCompareSrOnly">봉 (5~1000)</span></div><button id="patternCompareBlendToggle" type="button" aria-pressed="false" title="유사 패턴 50% + 현재 차트 보조지표 50%">5:5 OFF</button><button id="patternCompareRefresh" type="button" aria-label="현재 차트 새로고침" title="현재 차트 최신 캔들 새로고침">↻</button><button id="patternCompareFullscreen" type="button" aria-label="비교 차트 전체 화면 전환" title="비교 차트 전체 화면">⛶ 전체화면</button><button id="patternCompareClose" type="button" aria-label="비교창 닫기">✕ 닫기</button></div><section><div><strong>현재 차트</strong><button id="patternCompareLatest" type="button" title="현재 차트 최신 캔들 위치로 이동" style="min-height:26px;padding:2px 9px">최신</button><span id="patternCompareLiveQuote" aria-live="off">가격 확인 중</span><span id="patternCompareCandleCountdown">--:--</span><span id="patternCompareCurrentLabel"></span></div><div id="patternMainEntryButtons" role="group" aria-label="현재 비교 차트 전략 및 메인 프로그램과 동일한 진입 주문"><button type="button" id="patternCompareRmiStrategy">전략 ▾</button><small>실전 진입</small><button id="patternMainLong" class="buy" type="button">롱 진입</button><button id="patternMainShort" class="sell" type="button">숏 진입</button></div><canvas id="patternCompareCurrentCanvas" aria-label="현재 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인, 더블클릭으로 추세선, 가로 가격선, ABCDE 패턴 그리기 및 날짜 범위 측정"></canvas><aside id="patternCurrentDrawingMenu" hidden aria-label="현재 비교 차트 그리기"></aside></section><nav id="patternCompareRanks" class="patternCompareRanks" aria-label="과거 유사 패턴 순위 선택"></nav><section class="historical"><div><strong id="patternCompareHistoricalTitle">과거 유사 차트</strong><label class="patternHistoricalTfControl" for="patternCompareHistoricalTf">과거봉</label><select id="patternCompareHistoricalTf" aria-label="과거 실제 차트 시간봉 선택"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="20m">20분</option><option value="30m">30분</option><option value="45m">45분</option><option value="1h">1시간</option><option value="2h">2시간</option><option value="3h">3시간</option><option value="4h">4시간</option><option value="6h">6시간</option><option value="8h">8시간</option><option value="12h">12시간</option><option value="1d">일봉</option><option value="2d">2일봉</option><option value="3d">3일봉</option><option value="1w">주봉</option><option value="1M">월봉</option></select><button id="patternCompareMirrorToggle" type="button" aria-pressed="false" title="과거 가격 방향만 상하 반전 · 시간 순서는 유지" style="flex:0 0 auto;font-size:10px;white-space:nowrap;padding:3px 5px;min-height:24px;border:1px solid #6787a2;border-radius:5px">반전 OFF</button><span id="patternCompareHistoricalStatus" role="status" aria-live="polite"></span><span id="patternCompareHistoricalLabel"></span></div><div class="patternManualDateRow"><input id="patternManualDate" type="date" aria-label="과거 비교 날짜 KST"><input id="patternManualTime" type="time" aria-label="과거 비교 시간 KST"><button id="patternManualLoad" type="button">불러오기</button><button id="patternForecastLock" type="button" aria-pressed="false">저장</button><button id="patternForecastSlots" type="button" title="기준 세로선 더블클릭과 동일">예측 저장·해제</button></div><div id="patternForecastRecall" role="group" aria-label="저장된 과거 예측 불러오기"><button id="patternForecastRecall1" type="button" aria-pressed="false" disabled>☐ 미래예측 1</button><button id="patternForecastRecall2" type="button" aria-pressed="false" disabled>☐ 미래예측 2</button><button id="patternForecastRecall3" type="button" aria-pressed="false" disabled>☐ 미래예측 3</button><button id="patternForecastRecall4" type="button" aria-pressed="false" disabled>☐ 순위예측</button></div><div id="patternManualStatus" role="status" aria-live="polite"></div><canvas id="patternCompareHistoricalCanvas" aria-label="과거 차트: 좌우로 이동, 상하로 가격 이동, 우측 가격축 드래그로 가격 확대, 하단 시간축 드래그로 시간 확대, 두 손가락 확대, 길게 눌러 캔들 확인"></canvas></section><footer id="patternCompareFoot">이평선 50% · 이격도 30% · 볼린저밴드 15% · RMI 5% · 두 차트는 각각 터치하여 이동·확대</footer></div></div><div id="patternCompareEntryModal" class="patternCompareEntryModal" role="dialog" aria-modal="true" aria-label="현재 비교 차트 예약 지정가 진입" hidden>
  <div class="patternEntryCard">
@@ -17410,10 +17442,17 @@ function refreshRealBinanceAccount(){
   }).finally(()=>{realAccountBusy=false;realAccountRefreshTask=null;});
   realAccountRefreshTask=task;return task;
 }
+function openApiKeySettings(reveal=false){
+ const panel=$('binanceApiPanel'),manage=$('myApiManage');
+ panel.open=true;manage.open=true;
+ if(reveal)requestAnimationFrame(()=>{
+  if($('page-settings').classList.contains('active'))panel.scrollIntoView({block:'nearest'});
+ });
+}
 $('realAccountRefresh').onclick=async()=>{
   const creds=await ensureStoredApiCredentials();
   if(!creds?.apiKey||!creds?.apiSecret){
-   switchTab('settings');$('myApiManage').open=true;
+   switchTab('settings');openApiKeySettings(true);
    showVaultStatus(localStorage.getItem(apiVaultStorageKey)?
     '🔒 기기 자동 연결이 불가능해 저장 비밀번호로 잠금 해제가 필요해요 · API 키 재입력은 필요 없어요':
     '🔒 암호화 저장된 API 키가 없어요 · 저장 또는 백업 복원이 필요해요');
@@ -17434,7 +17473,7 @@ $('myApiReconnect').onclick=async()=>{
    '🔒 암호화 저장본 없음 · 백업 복원 또는 API 키 최초 저장 필요');
  }finally{btn.disabled=false;}
 };
-$('realAccountManage').onclick=()=>{switchTab('settings');$('myApiManage').open=true;};
+$('realAccountManage').onclick=()=>{switchTab('settings');openApiKeySettings(true);};
 
 // Binance USD-M Futures WebSocket API public connectivity + optional signed account read.
 // Do NOT persist API keys, credentials, or account data. There is NO order method.
@@ -17469,7 +17508,7 @@ $('myWsPublic').onclick=async()=>{
 };
 $('myWsAccount').onclick=async()=>{
   const out=$('myWsAccountResult'),b=$('myWsAccount'),saved=getApiCredentials(),key=saved?.apiKey||'',secret=saved?.apiSecret||'';
-  if(!key||!secret){$('myApiManage').open=true;out.hidden=false;out.textContent='API 키 관리에서 저장된 키를 잠금 해제하거나 새 키를 입력해 주세요.';return}
+  if(!key||!secret){openApiKeySettings();out.hidden=false;out.textContent='API 키 관리에서 저장된 키를 잠금 해제하거나 새 키를 입력해 주세요.';return}
   if(!window.crypto?.subtle){out.hidden=false;out.textContent='브라우저 암호화 기능을 사용할 수 없어요.';return}
   b.disabled=true;out.hidden=false;out.textContent='실제 계좌 조회 중…';
   try{
@@ -17521,7 +17560,7 @@ async function lookupAndSaveBinanceCommission(key,secret){
 }
 $('myFeeLookup').onclick=async()=>{
   const b=$('myFeeLookup'),saved=getApiCredentials(),key=saved?.apiKey||'',secret=saved?.apiSecret||'';
-  if(!key||!secret){$('myApiManage').open=true;showSavedFee('API 키 관리에서 키를 입력하거나 잠금 해제해 주세요.');return}
+  if(!key||!secret){openApiKeySettings();showSavedFee('API 키 관리에서 키를 입력하거나 잠금 해제해 주세요.');return}
   b.disabled=true;showSavedFee('BTCUSDT 수수료율 직접 조회 중…');
   try{await lookupAndSaveBinanceCommission(key,secret)}
   catch(e){showSavedFee('⚠️ 이번 조회 실패 ('+(e instanceof TypeError?'브라우저 CORS 또는 네트워크 차단':e.name==='TimeoutError'?'연결 시간 초과':e.message)+'). 기존 저장된 수수료는 유지됩니다.')}
@@ -17596,6 +17635,15 @@ async function checkAppUpdate(){
 const SIGNAL_ALERT_KEY='btc-paper-local-signal-alert-v1';
 let signalAlertEnabled=false,signalAlertAudio=null,signalAlertLastKey='',signalSoundNextAt=0;
 let signalNotificationRegistration=null;
+function readLocalSignalAlertPreference(key){
+ try{
+  const saved=JSON.parse(localStorage.getItem(key)||'null');
+  return {enabled:saved?.enabled!==false,lastKey:typeof saved?.lastKey==='string'?saved.lastKey:''};
+ }catch{return {enabled:true,lastKey:''};}
+}
+function saveLocalSignalAlertPreference(){
+ try{localStorage.setItem(SIGNAL_ALERT_KEY,JSON.stringify({enabled:signalAlertEnabled,lastKey:signalAlertLastKey}))}catch{}
+}
 async function registerSignalNotificationWorker(){
  if(!('serviceWorker' in navigator))return null;
  try{
@@ -17715,6 +17763,11 @@ function emitLocalSignalAlerts(tf,bars){
  if(!signalAlertEnabled||demo||!Array.isArray(bars)||bars.length<23)return;
  const now=Date.now(),bar=bars.at(-1),closedAt=bar.t+candleDuration[tf];
  if(now-1800<closedAt||now-closedAt>45000)return;
+ // Another app window may have deliberately turned alerts off while this
+ // window was busy fetching a candle; do not overwrite that OFF preference.
+ if(!readLocalSignalAlertPreference(SIGNAL_ALERT_KEY).enabled){
+  signalAlertEnabled=false;renderSignalAlertStatus();return;
+ }
  const minute=tf==='1m',label=tf.slice(0,-1)+'분봉';
  const previous=minute?signalAlertLastKey:extraSignalLastKeys[tf];
  const seen=new Set((previous||'').split('|').filter(key=>key.includes(':'+bar.t+':')));
@@ -17725,7 +17778,7 @@ function emitLocalSignalAlerts(tf,bars){
   const keys=[...seen].join('|');
   if(minute){
    signalAlertLastKey=keys;
-   try{localStorage.setItem(SIGNAL_ALERT_KEY,JSON.stringify({enabled:true,lastKey:keys}))}catch{}
+   saveLocalSignalAlertPreference();
   }else{
    extraSignalLastKeys[tf]=keys;
    try{localStorage.setItem(extraSignalAlertKey,JSON.stringify(extraSignalLastKeys))}catch{}
@@ -17897,7 +17950,7 @@ async function openDesktopThirtyAlert(){
   const list=doc.createElement('section');list.id='desktopSignalList';list.setAttribute('aria-live','assertive');
   root.append(count,list);doc.body.replaceChildren(root);
   pip.addEventListener('pagehide',()=>{if(desktopThirtyAlertWindow===pip){desktopThirtyAlertWindow=null;desktopSignalPanelSignature='';desktopThirtyAlertStatus();}},{once:true});
-  desktopThirtyAlertEnabled=true;desktopThirtySaveEnabled();
+  // Opening the floating inbox is not a request to override a saved OFF.
   renderDesktopThirtyPanel();void pollDesktopThirtyAlert();return true;
  }catch(e){if(pip){try{pip.close()}catch{}}desktopThirtyAlertWindow=null;errorMessage='항상 위 창 열기 실패 · 시스템 알림을 사용해 주세요.';return false;}
  finally{desktopThirtyAlertOpening=false;desktopThirtyAlertStatus(errorMessage);}
@@ -17979,10 +18032,7 @@ async function pollDesktopThirtyAlert(){
  await flushDesktopSignalNotifications();
 }
 function initDesktopThirtyAlert(){
- try{
-  const saved=JSON.parse(localStorage.getItem(DESKTOP_THIRTY_ALERT_KEY)||'null');
-  desktopThirtyAlertEnabled=typeof saved?.enabled==='boolean'?saved.enabled:hanineWindowsHost();
- }catch{desktopThirtyAlertEnabled=hanineWindowsHost();}
+ desktopThirtyAlertEnabled=readLocalSignalAlertPreference(DESKTOP_THIRTY_ALERT_KEY).enabled;
  // The worker routes actual notification clicks to this handler, including
  // the case where the user had closed the app before clicking a toast.
  try{
@@ -17993,6 +18043,12 @@ function initDesktopThirtyAlert(){
   if(ack!==null){if(desktopSignalValidKey(ack))void acknowledgeDesktopSignal(ack);url.searchParams.delete('desktopSignalAck');history.replaceState(history.state,'',url.href);}
  }catch{}
  window.addEventListener('storage',event=>{
+  if(event.key===DESKTOP_THIRTY_ALERT_KEY||event.key===null){
+   desktopThirtyAlertEnabled=readLocalSignalAlertPreference(DESKTOP_THIRTY_ALERT_KEY).enabled;
+   if(!desktopThirtyAlertEnabled){for(const tf of DESKTOP_SIGNAL_FRAMES)desktopSignalCheckedEnd[tf]=0;}
+   renderDesktopThirtyPanel();desktopThirtyAlertStatus();
+   if(desktopThirtyAlertEnabled)void pollDesktopThirtyAlert();
+  }
   if(event.key?.startsWith(DESKTOP_SIGNAL_PREFIX)){const key=event.key.slice(DESKTOP_SIGNAL_PREFIX.length);if(event.newValue===null)desktopSignalMemory.delete(key);renderDesktopThirtyPanel();desktopThirtyAlertStatus();}
  });
  $('desktopThirtyAlertToggle')?.addEventListener('click',()=>{
@@ -18333,11 +18389,25 @@ function initPriceAlerts(){
  });
 }
 function initSignalAlerts(){
-  try{
-    const saved=JSON.parse(localStorage.getItem(SIGNAL_ALERT_KEY)||'{}');
-    signalAlertEnabled=saved.enabled===true;
-    signalAlertLastKey=typeof saved.lastKey==='string'?saved.lastKey:'';
-  }catch(e){console.warn('신호 알림 설정 복구 실패',e)}
+  const saved=readLocalSignalAlertPreference(SIGNAL_ALERT_KEY);
+  signalAlertEnabled=saved.enabled;signalAlertLastKey=saved.lastKey;
+  // Browsers can suspend audio after reload until a genuine user gesture.
+  // Resume silently on the first interaction, without requesting permission.
+  const resumeAudio=event=>{
+   if(!event.isTrusted||!signalAlertEnabled)return;
+   try{void alertAudioContext().resume().catch(()=>{})}catch{}
+   document.removeEventListener('pointerdown',resumeAudio,true);
+   document.removeEventListener('keydown',resumeAudio,true);
+  };
+  document.addEventListener('pointerdown',resumeAudio,true);
+  document.addEventListener('keydown',resumeAudio,true);
+  window.addEventListener('storage',event=>{
+   if(event.key!==SIGNAL_ALERT_KEY&&event.key!==null)return;
+   const pref=readLocalSignalAlertPreference(SIGNAL_ALERT_KEY),changed=pref.enabled!==signalAlertEnabled;
+   signalAlertEnabled=pref.enabled;signalAlertLastKey=pref.lastKey;
+   renderSignalAlertStatus();
+   if(changed&&signalAlertEnabled)void pollSignalAlertsIndependently();
+  });
   $('signalAlertToggle').addEventListener('click',()=>{
     signalAlertEnabled=!signalAlertEnabled;
     if(signalAlertEnabled){
@@ -18348,8 +18418,9 @@ function initSignalAlerts(){
       }
       void registerSignalNotificationWorker();
     }
-    try{localStorage.setItem(SIGNAL_ALERT_KEY,JSON.stringify({enabled:signalAlertEnabled,lastKey:signalAlertLastKey}))}catch{}
+    saveLocalSignalAlertPreference();
     renderSignalAlertStatus();
+    if(signalAlertEnabled)void pollSignalAlertsIndependently();
   });
   $('signalAlertTest').addEventListener('click',()=>{
     try{void alertAudioContext().resume()}catch{}
@@ -18381,6 +18452,7 @@ function initSignalAlerts(){
    if(signalAlertEnabled)void pollSignalAlertsIndependently();
   });
   renderSignalAlertStatus();
+  if(signalAlertEnabled)void pollSignalAlertsIndependently();
 }
 
 /* Chart focus mode moves existing DOM nodes (and their event handlers)
