@@ -13943,7 +13943,7 @@ function drawLongBollingerBands(ctx,series,start,left,bw,y){
  }
  ctx.restore();
 }
-function draw(){if(!dualRenderScope)window.btcHideWhaleMarkers?.();if(!chartCanvasVisible($('chart')))return;if(!dualRenderScope){updateDailyHistoryJump();updateIntradayHistoryJump();}if($('tf').value==='10m')syncTenMinuteCandles();if($('tf').value==='45m')syncFortyFiveMinuteCandles();if($('tf').value==='3h')syncThreeHourCandles();if($('tf').value==='20m')syncTwentyMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=chartRenderRatio(cv,w,h);cv.priceMeasureGeometry=null;let ctx=resetChartCanvas(cv,w,h,dpr);if(!ctx)return;if(!a||a.length<($('tf').value==='30s'?1:22)){syncChartPriceOrderTap(cv,0,NaN,null);ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}viewCount=mainChartClampedCount(a,viewCount);let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
+function draw(){if(!dualRenderScope)window.btcHideWhaleMarkers?.();if(!chartCanvasVisible($('chart')))return;if(!dualRenderScope){updateDailyHistoryJump();updateIntradayHistoryJump();}if($('tf').value==='10m')syncTenMinuteCandles();if($('tf').value==='45m')syncFortyFiveMinuteCandles();if($('tf').value==='3h')syncThreeHourCandles();if($('tf').value==='20m')syncTwentyMinuteCandles();let a=chartViewBars(),cv=$('chart'),w=Math.max(260,cv.getBoundingClientRect().width),h=Math.max(65,cv.getBoundingClientRect().height||410),dpr=chartRenderRatio(cv,w,h);cv.priceMeasureGeometry=null;let ctx=resetChartCanvas(cv,w,h,dpr);if(!ctx)return;if(!a||a.length<($('tf').value==='30s'?1:22)){syncChartPriceOrderTap(cv,0,NaN,null);ctx.fillStyle='#aab8cd';ctx.fillText($('tf').value==='30s'?futuresThirtyStatus:isSpotSecondsTf()?spotSecondStatus:'캔들 데이터 대기 중',18,28);return}manualPattern8FitChangedTimeframe(a,$('tf').value);viewCount=mainChartClampedCount(a,viewCount);let {start,end,count,left,slots}=visibleWindow(a),data=a.slice(start,end);
 // Stored snapshots are not visibility flags. All unchecked snapshots must
 // restore the original indicator-driven forecasts without deleting a slot.
 const forecastDisplay=mainForecastDisplayState();
@@ -14076,17 +14076,17 @@ paintChartWeekendRegions(ctx,weekendRegions,top,priceBottom,plotW,'background');
   });
   if(started)ctx.stroke();
 }
-if(allowForecast&&!selectedForecast&&!manualPatternLayer&&chartIndicators.maForecast){
+if(allowForecast&&!selectedForecast&&!manualPatternLayer?.live&&chartIndicators.maForecast){
  // Translucent white price wave goes below the colored moving averages.
  drawProjectedPricePattern(ctx,a,left,count,plotW,top,priceBottom,y,bw);
  drawProjectedMovingAverages(ctx,a,left,count,plotW,top,priceBottom,y,bw);
 }
 // The projected bands use the same hypothetical future closes and horizon.
 // Paint after the white scenario and ahead of historical Bollinger curves.
-if(allowForecast&&!selectedForecast&&!manualPatternLayer&&chartIndicators.bbForecast)drawProjectedBollingerBands(ctx,a,left,count,plotW,top,priceBottom,y,bw);
+if(allowForecast&&!selectedForecast&&!manualPatternLayer?.live&&chartIndicators.bbForecast)drawProjectedBollingerBands(ctx,a,left,count,plotW,top,priceBottom,y,bw);
 // Auto-Fibonacci shares the same hypothetical future close series and is
 // visible in both normal and expanded charts (the same canvas draw path).
-if(allowForecast&&!selectedForecast&&!manualPatternLayer&&chartIndicators.fib)drawProjectedAutoFib(ctx,a,left,count,plotW,top,priceBottom,y,bw);
+if(allowForecast&&!selectedForecast&&!manualPatternLayer?.live&&chartIndicators.fib)drawProjectedAutoFib(ctx,a,left,count,plotW,top,priceBottom,y,bw);
 for(const [labelRow,{lock,points,slot,signalSource,preview,metrics}] of sharedLayers.entries()){
  paintSharedSavedForecast(ctx,lock,points,y,top,priceBottom,plotW,bw,(a.length-left)*bw,slot,sharedLayers.length>1,labelRow,!!preview,metrics);
  const signals=preview||Object.hasOwn(lock,'nativeSignalSource')||slot?
@@ -14179,7 +14179,7 @@ function drawingNextColor(kind){
 }
 let drawings=[],drawingTool=null,drawingDraft=[],drawingSelected=null,drawingEditing=false;
 let drawingDrag=null,drawingTouch=null,drawingLastTap=null,drawingMenuOpen=false;
-let manualPattern8Records=[],manualPattern8Revision='',manualPattern8RefreshFrame=null;
+let manualPattern8Records=[],manualPattern8Revision='',manualPattern8RefreshFrame=null,manualPattern8FitTf=$('tf').value,manualPattern8AutoFit=null;
 const manualPattern8Cache=new WeakMap(),MANUAL_PATTERN8_SLOT=5,MANUAL_PATTERN8_COLOR='#19f3a7';
 function validManualPattern8(shape){
  return shape?.kind==='pattern8'&&Array.isArray(shape.points)&&shape.points.length===8&&shape.points.every((p,i)=>Number.isFinite(p.t)&&Number.isFinite(p.p)&&p.p>0&&(!i||p.t>shape.points[i-1].t));
@@ -14243,7 +14243,10 @@ function manualPattern8Candidate(bars,tf,left,count,records=manualPattern8Record
  let chosen=null;
  for(let i=records.length-1;i>=0;i--){
   const shape=records[i],b=manualPattern8Bounds(shape,bars,tf);
-  if(!b||b.last+.5<left||b.first+.5>=left+count)continue;
+  // A future drawing also owns the continuous segment from the live close.
+  // Its first numbered point may be outside the current viewport.
+  const first=b&&b.last>bars.length-1?Math.min(b.first,bars.length-1):b?.first;
+  if(!b||b.last+.5<left||first+.5>=left+count)continue;
   if(shape.id===selected)return {shape,...b};
   if(!chosen)chosen={shape,...b};
  }
@@ -14255,13 +14258,26 @@ function manualPattern8FutureSlots(bars,tf,count,base,horizon,records){
  if(!bars?.length||!records?.length)return base;
  const left=Math.max(0,bars.length-count+base),match=manualPattern8Candidate(bars,tf,left,count,records);
  if(!match)return base;
- const needed=Math.max(0,Math.ceil(match.last-(bars.length-1)));
- const retain=Math.floor(match.last+.5+count-bars.length);
- return Math.max(base,Math.min(needed,retain,Math.max(0,count-20)));
+ const needed=Math.max(0,Math.ceil(match.last-(bars.length-1)+.5));
+ return Math.max(base,Math.min(needed,Math.max(0,count-20)));
 }
 function manualPattern8EnsureSpace(){
- // Creating a drawing must not automatically shift the user's viewport.
- // Its exact coordinates already fit the canvas used to draw it.
+ // Creating/editing a drawing never shifts the user's viewport.
+}
+function manualPattern8FitChangedTimeframe(bars,tf){
+ if(dualRenderScope||chartJumpSegment||manualPattern8FitTf!==tf||!bars?.length)return;
+ manualPattern8FitTf=null;
+ if(Math.abs(viewOffset)>.01){manualPattern8AutoFit=null;return;}
+ const priorCount=manualPattern8AutoFit?.applied===viewCount?manualPattern8AutoFit.base:viewCount;
+ manualPattern8AutoFit=null;
+ const selected=manualPattern8Records.find(d=>d.id===drawingSelected&&d.points[7].t>bars.at(-1).t);
+ const shape=selected||manualPattern8Records.findLast(d=>d.points[7].t>bars.at(-1).t);
+ if(!shape){if(priorCount!==viewCount)viewCount=mainChartClampedCount(bars,priorCount);return;}
+ const end=drawingTimeIndex(bars,shape.points[7].t,tf),needed=Math.ceil(end-(bars.length-1)+.5);
+ if(needed>0){
+  viewCount=mainChartClampedCount(bars,Math.max(priorCount,needed+20));
+  if(viewCount>priorCount)manualPattern8AutoFit={applied:viewCount,base:priorCount};
+ }
 }
 // Indicators use actual closes strictly before the first drawn point and
 // only hypothetical closes on the drawn path thereafter. No actual market
@@ -14277,61 +14293,98 @@ function manualPattern8Warmup(bars,anchor){
  if(anchor)rows.push({t:anchor.t,c:anchor.p});
  return rows;
 }
-function manualPattern8Forecast(shape,bars,tf,horizon){
+// Sample the selected timeframe's candle grid, never the drawing's creation
+// timeframe. The live candle is real; all samples after it are hypothetical.
+function manualPattern8LivePath(shape,bars){
  if(!validManualPattern8(shape)||!bars?.length)return null;
- const limit=Math.min(MA_FORECAST_MAX_BARS,Math.max(1,Math.floor(horizon)));
- const first=shape.points[0],last=shape.points[7],anchor={t:first.t,p:first.p},warm=manualPattern8Warmup(bars,anchor);
- const key=[tf,limit,anchor.t,...warm.map(b=>b.c)].join('|'),cached=manualPattern8Cache.get(shape);
+ const tail=bars.at(-1);
+ if(!Number.isFinite(tail.t)||!(Number.isFinite(tail.c)&&tail.c>0))return null;
+ const future=shape.points.filter(p=>p.t>tail.t);
+ if(!future.length)return null;
+ const anchor={t:tail.t,p:tail.c};
+ return {anchor,vertices:[anchor,...future],last:future.at(-1)};
+}
+function manualPattern8LivePrice(path,t){
+ if(!path||t<path.anchor.t||t>path.last.t)return null;
+ const v=path.vertices;
+ for(let i=1;i<v.length;i++){
+  const a=v[i-1],b=v[i];if(t===b.t)return b.p;if(t<=b.t)return a.p+(b.p-a.p)*(t-a.t)/(b.t-a.t);
+ }
+ return null;
+}
+function manualPattern8Forecast(shape,bars,tf,horizon,visibleFrom=0,visibleTo=null){
+ const path=manualPattern8LivePath(shape,bars);if(!path)return null;
+ const {anchor,last}=path,tailIndex=bars.length-1;
+ const span=drawingTimeIndex(bars,last.t,tf)-tailIndex,total=Math.ceil(span-1e-9);
+ if(!(total>0&&Number.isSafeInteger(total)))return null;
+ // Numbered patterns run through point 8 even when the ordinary forecast
+ // horizon is shorter. Only calculate the visible slice (+ warmup): a 4h
+ // drawing may span millions of 1-second intervals.
+ const from=Math.max(0,Math.min(total,Math.floor(visibleFrom)||0)-1);
+ const to=Math.min(total,visibleTo===null?Math.max(from+1,Math.min(total,Math.max(4800,horizon||0))):Math.max(from+1,Math.ceil(visibleTo)+1));
+ if(!(to>=from))return null;
+ const start=Math.max(0,from-300);
+ const timeAt=k=>k===total?last.t:tf==='1M'?nextCandleTime(tf,anchor.t,k):anchor.t+k*(candleDuration[tf]||60000);
+ // A distant future-only viewport uses 300 preceding hypothetical closes
+ // for indicator warmup. No gap bars are allocated or added to market data.
+ let warm=manualPattern8Warmup(bars,anchor);
+ if(start>0){
+  warm=[];
+  for(let k=Math.max(0,start-299);k<=start;k++){
+   const t=timeAt(k);warm.push({t,c:manualPattern8LivePrice(path,t)});
+  }
+  if(warm.length<300)warm=manualPattern8Warmup(bars,anchor).slice(-(300-warm.length+1),-1).concat(warm);
+ }
+ const key=[tf,anchor.t,anchor.p,start,to,...warm.map(b=>b.c)].join('|'),cached=manualPattern8Cache.get(shape);
  if(cached?.key===key)return cached.value;
- const prices=[anchor.p],times=[anchor.t];
- for(let k=1;k<=limit;k++){
-  const t=nextCandleTime(tf,anchor.t,k);if(t>last.t)break;
-  const price=manualPattern8PriceAt(shape,t-anchor.t);
-  if(!(price>0))break;
-  times.push(t);prices.push(price);
+ const times=[],prices=[];
+ for(let k=start;k<=to;k++){
+  const t=timeAt(k),p=manualPattern8LivePrice(path,t);
+  if(!Number.isFinite(t)||!(p>0)||times.length&&t<=times.at(-1))break;
+  times.push(t);prices.push(p);
  }
  if(prices.length<2)return null;
  const scenario=patternCompareScenarioFromPrices(warm,warm.length-1,tf,{},prices);
  const metrics=patternForecastMetrics(scenario,scenario.indicatorSeed,MAIN_FORECAST_METRIC_CONFIG);
  const fib=patternCompareProjectedFibLevels(warm,prices);
- const extended=warm.concat(prices.slice(1).map(c=>({c})));
- const bb300=visibleBollingerSeries(extended,warm.length-1,extended.length,300,2);
- const value={times,scenario,metrics,fib,bb300,horizon:limit,anchor};
+ const bb300=visibleBollingerSeries(warm.concat(prices.slice(1).map(c=>({c}))),warm.length-1,warm.length+prices.length-1,300,2);
+ const value={times,scenario,metrics,fib,bb300,anchor,firstStep:start,total,forecastsThrough:last.t};
  manualPattern8Cache.set(shape,{key,value});return value;
 }
-function manualPattern8LineGeometry(shape){
+function manualPattern8LineGeometry(shape,bars=null){
  const pivots=manualPattern8Pivots(shape);if(!pivots)return null;
- // The exact eight original handles are the seven visible line segments.
- return {pivots,vertices:pivots};
+ const path=manualPattern8LivePath(shape,bars);
+ if(!path)return {pivots,vertices:pivots};
+ const anchor={...path.anchor,live:true,point:null,breakBefore:true};
+ // Preserve all original numbered points. If a numbered point coincides
+ // with the live bar, its displayed handle follows the real close.
+ const shown=pivots.map(p=>p.t===anchor.t?{...p,p:anchor.p}:p);
+ const vertices=shown.filter(p=>p.t<anchor.t).concat(anchor,shown.filter(p=>p.t>anchor.t));
+ return {pivots:shown,vertices};
 }
 function manualPattern8Layer(bars,tf,left,count,pw){
  if(dualRenderScope||chartJumpSegment||!manualPattern8Records.length||!(count>0&&pw>0)||!bars?.length)return null;
  const match=manualPattern8Candidate(bars,tf,left,count);if(!match)return null;
- const bw=pw/count;
- // While editing, the exact drawing moves with the pointer. The indicator
- // values are recalculated only once the drag is saved.
- const projection=manualPattern8Forecast(match.shape,bars,tf,maForecastBars);
+ const bw=pw/count,tailIndex=bars.length-1,realEdge=(bars.length-left)*bw;
+ const livePath=manualPattern8LivePath(match.shape,bars);
+ const projection=livePath&&manualPattern8Forecast(match.shape,bars,tf,maForecastBars,left-tailIndex,left+count-tailIndex);
  const edited=drawingEditing&&drawingSelected===match.shape.id?drawings.find(d=>d.id===match.shape.id):null;
  const shape=validManualPattern8(edited)?edited:match.shape;
- const geometry=manualPattern8LineGeometry(shape);if(!geometry)return null;
- const edge=(drawingTimeIndex(bars,shape.points[0].t,tf)-left+.5)*bw;
- if(!Number.isFinite(edge)||edge>=pw)return null;
+ // During drag the handles retain their exact editable coordinates. Update
+ // the live scenario only after saving; do not mutate any stored drawing.
+ const geometry=manualPattern8LineGeometry(shape,edited?null:bars);if(!geometry)return null;
+ const x=t=>(drawingTimeIndex(bars,t,tf)-left+.5)*bw;
+ const edge=livePath?x(livePath.anchor.t):x(shape.points[0].t);
  const points=[];
  for(let k=0;k<(projection?.times.length||0);k++){
-  const x=(drawingTimeIndex(bars,projection.times[k],tf)-left+.5)*bw;
-  if(Number.isFinite(x)&&x>=-bw&&x<=pw+bw)points.push({x,k,t:projection.times[k]});
+  const t=projection.times[k],xx=x(t);
+  if(Number.isFinite(xx)&&xx>=-bw&&xx<=pw+bw)points.push({x:xx,k,t});
  }
- const vertices=geometry.vertices.map(p=>({...p,x:(drawingTimeIndex(bars,p.t,tf)-left+.5)*bw}));
- const pivots=vertices;
- if(vertices.at(-1).x<0)return null;
- const realEdge=(bars.length-left)*bw;
- const firstCellLeft=projection?.times.length?(drawingTimeIndex(bars,projection.times[0],tf)-left)*bw:edge-bw/2;
- const nextCellLeft=projection?.times.length>1?(drawingTimeIndex(bars,projection.times[1],tf)-left)*bw:firstCellLeft+bw;
- // Extend only the backdrop across the unused time interval; never insert
- // fictitious prices, change the saved handles, or shift the candle scale.
- const bridgeFib=chartIndicators.fib&&projection?.fib?.length&&firstCellLeft>realEdge&&realEdge<pw
-  ?patternCompareProjectedFibLevels(bars,[bars.at(-1).c])?.[0]:null;
- return {...projection,points,pivots,vertices,shapeId:match.shape.id,slot:MANUAL_PATTERN8_SLOT,edge,pw,bw,realEdge,firstCellLeft,nextCellLeft,bridgeFib};
+ const vertices=geometry.vertices.map(p=>({...p,x:x(p.t)}));
+ const pivots=geometry.pivots.map(p=>({...p,x:x(p.t)}));
+ if(vertices.at(-1).x<0||vertices[0].x>=pw)return null;
+ return {...projection,points,pivots,vertices,shapeId:match.shape.id,slot:MANUAL_PATTERN8_SLOT,edge,pw,bw,realEdge,
+  live:!!livePath,forecastEnd:livePath?x(livePath.last.t):null};
 }
 function manualPattern8Fit(base,layer){
  if(!layer)return;
@@ -14349,39 +14402,18 @@ function manualPattern8Fit(base,layer){
  }
 }
 function paintManualPattern8Boundary(ctx,layer,y,top,bottom,pw){
- const {realEdge,firstCellLeft,nextCellLeft,bridgeFib,fib,vertices}=layer;
- if(!(bottom>top&&realEdge<pw&&vertices.at(-1).x>=Math.max(0,realEdge)))return;
+ const {realEdge,live,forecastEnd}=layer;
+ if(!live||!(bottom>top&&realEdge>0&&realEdge<pw&&forecastEnd>0))return;
  ctx.save();ctx.beginPath();ctx.rect(0,top,pw,bottom-top);ctx.clip();
- if(chartIndicators.fib&&fib?.length){
-  const fills=['rgba(255,0,0,.12)','rgba(51,153,255,.12)','rgba(0,255,0,.12)','rgba(0,255,0,.12)','rgba(51,153,255,.12)','rgba(255,0,0,.12)'];
-  const fillBands=(levels,start,end)=>{
-   const l=Math.max(0,realEdge,start),r=Math.min(pw,end);
-   if(!levels||!(r>l))return;
-   for(let j=0;j<6;j++){
-    const a=y(levels[j]),b=y(levels[j+1]);if(!Number.isFinite(a)||!Number.isFinite(b))continue;
-    const t=Math.max(top,Math.min(a,b)),h=Math.min(bottom,Math.max(a,b))-t;
-    if(h>0){ctx.fillStyle=fills[j];ctx.fillRect(l,t,r-l,h);}
-   }
-  };
-  // The real channel stops at realEdge. Its last band color fills the
-  // time before the first selected point, then k=0 fills the omitted cell.
-  ctx.globalAlpha=.55;
-  fillBands(bridgeFib,realEdge,firstCellLeft);
-  fillBands(fib[0],firstCellLeft,nextCellLeft);
-  ctx.globalAlpha=1;
- }
- if(realEdge>0&&realEdge<pw){
-  ctx.setLineDash([]);ctx.strokeStyle='rgba(163,183,199,.50)';ctx.lineWidth=1;
-  ctx.beginPath();ctx.moveTo(realEdge,top);ctx.lineTo(realEdge,bottom);ctx.stroke();
- }
- ctx.restore();
+ ctx.setLineDash([]);ctx.strokeStyle='rgba(163,183,199,.50)';ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(realEdge,top);ctx.lineTo(realEdge,bottom);ctx.stroke();ctx.restore();
 }
 function paintManualPattern8Forecast(ctx,layer,y,top,bottom,pw,bw,labelRow=0){
  if(!layer)return;
  paintManualPattern8Boundary(ctx,layer,y,top,bottom,pw);
- const {points,scenario,metrics,fib,bb300,edge}=layer,x0=Math.max(0,edge);
- if(!(pw>x0&&bottom>top)||points.length<2)return;
- ctx.save();ctx.beginPath();ctx.rect(x0,top,pw-x0,bottom-top);ctx.clip();
+ const {points,scenario,metrics,fib,bb300,edge,realEdge,forecastEnd}=layer,x0=Math.max(0,edge),x1=Math.min(pw,forecastEnd);
+ if(!layer.live||!scenario||!(x1>x0&&bottom>top)||points.length<2)return;
+ ctx.save();ctx.beginPath();ctx.rect(x0,top,x1-x0,bottom-top);ctx.clip();
  const dash=[8,4,2,4];
  const line=(values,color,width,dashes=dash)=>{
   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dashes);ctx.beginPath();
@@ -14403,7 +14435,10 @@ function paintManualPattern8Forecast(ctx,layer,y,top,bottom,pw,bw,labelRow=0){
   ctx.save();ctx.globalAlpha=.55;
   const first=points[0],last=points.at(-1),x=k=>points[k-first.k]?.x??first.x+(k-first.k)*bw;
   const boundedY=v=>{const yy=y(v);return Number.isFinite(yy)?Math.max(top-2,Math.min(bottom+2,yy)):NaN;};
-  drawPatternCompareProjectedFib(ctx,fib,x,boundedY,first.k,last.k,0,pw,top,bottom,bw);ctx.restore();
+  // First forecast cell begins exactly at the actual candle's right edge.
+  // The last (possibly partial) forecast cell stops at the eighth handle.
+  const l=Math.max(0,realEdge);
+  if(x1>l)drawPatternCompareProjectedFib(ctx,fib,x,boundedY,first.k,last.k,l,x1,top,bottom,bw);ctx.restore();
  }
  // The user's numbered path is the only manual price prediction. Hide the
  // pink 5-MA projection that resembles a second manual price path.
@@ -14411,7 +14446,7 @@ function paintManualPattern8Forecast(ctx,layer,y,top,bottom,pw,bw,labelRow=0){
  if(chartIndicators.bb)for(const key of ['upper','mid','lower'])line(scenario.bb.map(v=>v?.[key]),key==='mid'?'#92e1ca':'#63b6a8',1.7);
  if(chartIndicators.bb300)for(const key of ['upper','mid','lower'])line(bb300.map(v=>v?.[key]),key==='mid'?'#f6d68a':'#e5b85d',1.6,key==='mid'?[2,4]:[7,4]);
  ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.textAlign='left';ctx.fillStyle=MANUAL_PATTERN8_COLOR;
- const text='1~8 직접그린 예측 · '+(scenario.prices.length-1)+'봉';
+ const text='1~8 직접그린 예측 · '+layer.total+'봉';
  ctx.fillText(text,Math.max(x0+4,Math.min(pw-160,points[0].x)),top+12+labelRow*13,Math.max(1,pw-x0-5));
  ctx.restore();
 }
@@ -14554,11 +14589,13 @@ function manualPattern8Hit(layer,scale,x,y){
  }
  if(hit&&best<=9)return hit;
  for(let i=1;i<layer.vertices.length;i++){
+  if(layer.vertices[i].breakBefore)continue;
   const a=pos(layer.vertices[i-1]),b=pos(layer.vertices[i]),dx=b.x-a.x,dy=b.y-a.y,den=dx*dx+dy*dy;if(!(den>0))continue;
   const u=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/den)),dist=Math.hypot(x-a.x-u*dx,y-a.y-u*dy);
   if(dist<Math.min(best,9)){
-   const t=layer.vertices[i-1].t,segment=layer.pivots.findIndex((v,k)=>k<7&&t>=v.t&&t<layer.pivots[k+1].t);
-   best=dist;hit={id:layer.shapeId,point:null,segment:segment>=0?segment:null,dist,projected:true};
+   const a=layer.vertices[i-1],b=layer.vertices[i];
+   const segment=a.live||b.live?null:layer.pivots.findIndex((v,k)=>k<7&&a.t>=v.t&&a.t<layer.pivots[k+1].t);
+   best=dist;hit={id:layer.shapeId,point:null,segment:segment!=null&&segment>=0?segment:null,dist,projected:true};
   }
  }
  return hit;
@@ -14874,6 +14911,7 @@ function paintManualPattern8Line(ctx,layer,scale,color,selected,top,bottom,pw){
  ctx.beginPath();let last=null;
  for(let i=1;i<layer.vertices.length;i++){
   const a=layer.vertices[i-1],b=layer.vertices[i];
+  if(b.breakBefore){last=null;continue;}
   const q=compareToolClip({x:a.x,y:y(a.p)-top},{x:b.x,y:y(b.p)-top},pw,bottom-top);
   if(!q){last=null;continue;}
   if(!last||last.x!==q[0].x||last.y!==q[0].y)ctx.moveTo(q[0].x,q[0].y+top);
@@ -17503,7 +17541,7 @@ $('myApiClear').onclick=()=>{
 };
 
 $('sheetLong').onclick=()=>request('LONG');$('sheetShort').onclick=()=>request('SHORT');for(const radio of $('entrySheet').querySelectorAll('input[name="orderType"]'))radio.addEventListener('change',updateOrderType);$('sheetCancel').onclick=()=>{$('entrySheet').style.display='none'};$('retry').onclick=async()=>{if(!await forecastSlotsSafeForReload()){alert('미래예측 저장 확인 실패 · 백업 파일 저장 후 다시 시도하세요.');return;}if(patternComparison?.forecastLock&&!persistLockedComparison(true)){alert('저장된 비교창 보관 실패 · 새로고침 중단');return;}saveLastVisibleScreen(true);savePaperState();const url=new URL(window.location.href);url.searchParams.set('app_refresh',String(Date.now()));window.location.replace(url.toString())};$('demo').onclick=startDemo;
-$('tf').onchange=()=>{viewOffset=0;resetStableChartScale();crosshairIndex=null;futureCrosshairSlot=null;crosshairPrice=null;$('candleTime').textContent='';chartJumpSegment=null;if($('tf').value==='1d'||isMultiDayChart($('tf').value))void loadDailyHistory();if(longHourHistory($('tf').value))void loadLongHourHistory($('tf').value);if(isSpotSecondsTf())void refreshSpotSecondChart();syncFuturesThirtyChart();render();
+$('tf').onchange=()=>{manualPattern8FitTf=$('tf').value;viewOffset=0;resetStableChartScale();crosshairIndex=null;futureCrosshairSlot=null;crosshairPrice=null;$('candleTime').textContent='';chartJumpSegment=null;if($('tf').value==='1d'||isMultiDayChart($('tf').value))void loadDailyHistory();if(longHourHistory($('tf').value))void loadLongHourHistory($('tf').value);if(isSpotSecondsTf())void refreshSpotSecondChart();syncFuturesThirtyChart();render();
  requestAnimationFrame(()=>{draw();drawRmi()});
 };$('long').onclick=()=>showOrderSheet('LONG');$('short').onclick=()=>showOrderSheet('SHORT');$('close').onclick=()=>{const p=allPaperPositions().find(x=>x.id===selectedPaperPositionId);if(!p)return;const number=hedgePositions[p.side].findIndex(x=>x.id===p.id)+1;if(confirm('가상 '+(p.side==='LONG'?'롱':'숏')+' #'+number+' 포지션 한 개만 현재가로 청산할까요?'))closePositionById(p.id,'선택 포지션 수동 청산')};$('cancel').onclick=()=>{if(!pendingOrders.length)return;if(!confirm('수동 미체결 주문 '+pendingOrders.length+'건을 모두 취소할까요?'))return;const count=pendingOrders.length;pendingOrders=[];add('가상 지정가 미체결 '+count+'건 모두 취소 · 예약 증거금 반환');savePaperState();render()};$('clear').onclick=()=>{logs=[];renderLogs();savePaperState()};
 $('paperStatsReset').onclick=()=>{
