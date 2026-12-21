@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261221-eight-point-pattern-unified-line-v3"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261221-eight-point-pattern-exact-drawing-v4"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -14215,39 +14215,23 @@ function drawSave(){
  refreshManualPattern8Records();
 }
 drawLoad();refreshManualPattern8Records(false);
-// Repeat the seven time/percentage moves from the latest real candle.
-// The drawn points specify shape and duration, never the forecast origin.
-function manualPattern8PriceAt(shape,elapsed,anchorPrice){
+// The numbered drawing itself is the hypothetical price path. Use its exact
+// timestamps and absolute prices; do not move it to an unrelated live candle.
+function manualPattern8PriceAt(shape,elapsed){
  const points=shape.points,span=points[7].t-points[0].t;
- if(!(span>0&&Number.isFinite(elapsed)&&elapsed>=0&&Number.isFinite(anchorPrice)&&anchorPrice>0))return null;
- if(elapsed===0)return anchorPrice;
- const cycles=Math.floor(elapsed/span),phase=elapsed-cycles*span;
- let fraction=points[7].p/points[0].p;
+ if(!(span>0&&Number.isFinite(elapsed)&&elapsed>=0&&elapsed<=span))return null;
+ if(elapsed===0)return points[0].p;
  for(let i=1;i<8;i++){
   const a=points[i-1],b=points[i],end=b.t-points[0].t;
-  if(phase<=end){
-   const f=(phase-(a.t-points[0].t))/(b.t-a.t);
-   fraction=(a.p+(b.p-a.p)*f)/points[0].p;break;
+  if(elapsed<=end){
+   const f=(elapsed-(a.t-points[0].t))/(b.t-a.t);
+   return a.p+(b.p-a.p)*f;
   }
  }
- const ratio=Math.pow(points[7].p/points[0].p,cycles)*fraction;
- if(!Number.isFinite(ratio)||ratio<1e-6||ratio>1e6)return null;
- const price=anchorPrice*ratio;
- return Number.isFinite(price)&&price>0?price:null;
+ return null;
 }
-// The first point translates to the newest real candle. The other seven
-// retain the original time differences and price ratios. Storage is unchanged.
-function manualPattern8Pivots(shape,bars){
- const last=bars?.at(-1);
- if(!validManualPattern8(shape)||!last||!(last.c>0&&Number.isFinite(last.c)&&Number.isFinite(last.t)))return null;
- const first=shape.points[0];
- const pivots=shape.points.map((p,i)=>({t:last.t+(p.t-first.t),p:last.c*(p.p/first.p),point:i}));
- return pivots.every(p=>Number.isFinite(p.t)&&Number.isFinite(p.p)&&p.p>0)?pivots:null;
-}
-function manualPattern8ProjectedBounds(shape,bars,tf){
- const p=manualPattern8Pivots(shape,bars);if(!p)return null;
- const tail=bars.length-1,last=drawingTimeIndex(bars,p[7].t,tf);
- return Number.isFinite(last)&&last>=tail?{first:tail,last}:null;
+function manualPattern8Pivots(shape){
+ return validManualPattern8(shape)?shape.points.map((p,i)=>({...p,point:i})):null;
 }
 function manualPattern8Bounds(shape,bars,tf){
  if(!validManualPattern8(shape)||!bars?.length)return null;
@@ -14258,52 +14242,51 @@ function manualPattern8Candidate(bars,tf,left,count,records=manualPattern8Record
  if(!bars?.length||!(count>0))return null;
  let chosen=null;
  for(let i=records.length-1;i>=0;i--){
-  const shape=records[i],b=manualPattern8Bounds(shape,bars,tf),projection=manualPattern8ProjectedBounds(shape,bars,tf);
-  const visible=v=>v&&v.last+.5>=left&&v.first+.5<left+count;
-  if(!visible(b)&&!visible(projection))continue;
-  const bounds=projection||b;
-  if(shape.id===selected)return {shape,...bounds};
-  if(!chosen)chosen={shape,...bounds};
+  const shape=records[i],b=manualPattern8Bounds(shape,bars,tf);
+  if(!b||b.last+.5<left||b.first+.5>=left+count)continue;
+  if(shape.id===selected)return {shape,...b};
+  if(!chosen)chosen={shape,...b};
  }
  return chosen;
 }
-// The whole numbered template remains visible even when the indicator
-// horizon is shorter. The setting still controls indicator calculation only.
+// Leave room for the original drawing, not for a shifted/repeated path.
+// Preserve the pre-existing default space for unrelated forecast features.
 function manualPattern8FutureSlots(bars,tf,count,base,horizon,records){
  if(!bars?.length||!records?.length)return base;
  const left=Math.max(0,bars.length-count+base),match=manualPattern8Candidate(bars,tf,left,count,records);
  if(!match)return base;
- const need=Math.max(Math.max(0,Math.floor(horizon)),Math.ceil(match.last-(bars.length-1)));
- return Math.max(base,Math.min(need,Math.max(0,count-20)));
+ const needed=Math.max(0,Math.ceil(match.last-(bars.length-1)));
+ const retain=Math.floor(match.last+.5+count-bars.length);
+ return Math.max(base,Math.min(needed,retain,Math.max(0,count-20)));
 }
 function manualPattern8EnsureSpace(){
- if(!manualPattern8Records.length||dualRenderScope||chartJumpSegment||viewOffset!==0)return;
- const bars=chartViewBars(),tf=$('tf').value;if(!bars?.length)return;
- const count=viewCount,left=Math.max(0,bars.length-count+baseVisibleFutureSlots(count));
- const candidate=manualPattern8Candidate(bars,tf,left,count);if(!candidate)return;
- const need=Math.max(Math.max(0,Math.floor(maForecastBars)),Math.ceil(candidate.last-(bars.length-1)));
- viewCount=Math.max(viewCount,Math.min(1200,need+40));
+ // Creating a drawing must not automatically shift the user's viewport.
+ // Its exact coordinates already fit the canvas used to draw it.
 }
-// Seed MA, BB, Fibonacci, RMI and disparity with actual candles through
-// the live anchor. The drawing supplies only future relative movements.
-function manualPattern8Warmup(bars){
+// Indicators use actual closes strictly before the first drawn point and
+// only hypothetical closes on the drawn path thereafter. No actual market
+// data is modified, and there is no look-ahead through historical candles.
+function manualPattern8Warmup(bars,anchor){
  const rows=[];
- for(const bar of bars.slice(-300)){
+ let end=bars.length;
+ if(anchor){let lo=0,hi=end;while(lo<hi){const mid=(lo+hi)>>1;if(bars[mid].t<anchor.t)lo=mid+1;else hi=mid;}end=lo;}
+ for(const bar of bars.slice(Math.max(0,end-(anchor?299:300)),end)){
   if(!Number.isFinite(bar.t)||!Number.isFinite(bar.c)||bar.c<=0){rows.length=0;continue;}
   rows.push({t:bar.t,c:bar.c});
  }
+ if(anchor)rows.push({t:anchor.t,c:anchor.p});
  return rows;
 }
 function manualPattern8Forecast(shape,bars,tf,horizon){
  if(!validManualPattern8(shape)||!bars?.length)return null;
- const limit=Math.min(MA_FORECAST_MAX_BARS,Math.max(1,Math.floor(horizon))),warm=manualPattern8Warmup(bars);
- const latest=bars.at(-1);if(!warm.length||!(latest.c>0&&Number.isFinite(latest.c)&&Number.isFinite(latest.t)))return null;
- const anchor={t:latest.t,p:latest.c};
+ const limit=Math.min(MA_FORECAST_MAX_BARS,Math.max(1,Math.floor(horizon)));
+ const first=shape.points[0],last=shape.points[7],anchor={t:first.t,p:first.p},warm=manualPattern8Warmup(bars,anchor);
  const key=[tf,limit,anchor.t,...warm.map(b=>b.c)].join('|'),cached=manualPattern8Cache.get(shape);
  if(cached?.key===key)return cached.value;
  const prices=[anchor.p],times=[anchor.t];
  for(let k=1;k<=limit;k++){
-  const t=nextCandleTime(tf,anchor.t,k),price=manualPattern8PriceAt(shape,t-anchor.t,anchor.p);
+  const t=nextCandleTime(tf,anchor.t,k);if(t>last.t)break;
+  const price=manualPattern8PriceAt(shape,t-anchor.t);
   if(!(price>0))break;
   times.push(t);prices.push(price);
  }
@@ -14316,39 +14299,31 @@ function manualPattern8Forecast(shape,bars,tf,horizon){
  const value={times,scenario,metrics,fib,bb300,horizon:limit,anchor};
  manualPattern8Cache.set(shape,{key,value});return value;
 }
-function manualPattern8LineGeometry(shape,bars,projection){
- const pivots=manualPattern8Pivots(shape,bars);if(!pivots)return null;
- const first=pivots[0],last=pivots[7],byTime=new Map();
- for(const t of projection.times){
-  const p=manualPattern8PriceAt(shape,t-first.t,first.p);
-  if(!(p>0))break;
-  byTime.set(t,{t,p});
- }
- // The exact eight vertices win over sampled close values at the same time.
- // Insert them even if the indicator horizon ends earlier than point 8.
- for(const p of pivots)byTime.set(p.t,p);
- const vertices=[...byTime.values()].sort((a,b)=>a.t-b.t);
- return {pivots,vertices};
+function manualPattern8LineGeometry(shape){
+ const pivots=manualPattern8Pivots(shape);if(!pivots)return null;
+ // The exact eight original handles are the seven visible line segments.
+ return {pivots,vertices:pivots};
 }
 function manualPattern8Layer(bars,tf,left,count,pw){
  if(dualRenderScope||chartJumpSegment||!manualPattern8Records.length||!(count>0&&pw>0)||!bars?.length)return null;
  const match=manualPattern8Candidate(bars,tf,left,count);if(!match)return null;
- const bw=pw/count,edge=(bars.length-1-left+.5)*bw;
- if(!Number.isFinite(edge)||edge>=pw)return null;
- // During an edit, move the line immediately. Recalculate the indicator
- // arrays once the drag is saved, rather than on every mouse movement.
- const projection=manualPattern8Forecast(match.shape,bars,tf,maForecastBars);if(!projection)return null;
+ const bw=pw/count;
+ // While editing, the exact drawing moves with the pointer. The indicator
+ // values are recalculated only once the drag is saved.
+ const projection=manualPattern8Forecast(match.shape,bars,tf,maForecastBars);
  const edited=drawingEditing&&drawingSelected===match.shape.id?drawings.find(d=>d.id===match.shape.id):null;
  const shape=validManualPattern8(edited)?edited:match.shape;
- const geometry=manualPattern8LineGeometry(shape,bars,projection);if(!geometry)return null;
+ const geometry=manualPattern8LineGeometry(shape);if(!geometry)return null;
+ const edge=(drawingTimeIndex(bars,shape.points[0].t,tf)-left+.5)*bw;
+ if(!Number.isFinite(edge)||edge>=pw)return null;
  const points=[];
- for(let k=0;k<projection.times.length;k++){
+ for(let k=0;k<(projection?.times.length||0);k++){
   const x=(drawingTimeIndex(bars,projection.times[k],tf)-left+.5)*bw;
   if(Number.isFinite(x)&&x>=-bw&&x<=pw+bw)points.push({x,k,t:projection.times[k]});
  }
  const vertices=geometry.vertices.map(p=>({...p,x:(drawingTimeIndex(bars,p.t,tf)-left+.5)*bw}));
- const pivots=geometry.pivots.map(p=>({...p,x:(drawingTimeIndex(bars,p.t,tf)-left+.5)*bw}));
- if(!vertices.length||vertices.at(-1).x<0)return null;
+ const pivots=vertices;
+ if(vertices.at(-1).x<0)return null;
  return {...projection,points,pivots,vertices,shapeId:match.shape.id,slot:MANUAL_PATTERN8_SLOT,edge,pw,bw};
 }
 function manualPattern8Fit(base,layer){
@@ -14357,6 +14332,7 @@ function manualPattern8Fit(base,layer){
  for(const {p,x} of layer.vertices)if(x>=-layer.bw&&x<=layer.pw+layer.bw&&Number.isFinite(p)){
   base.lo=Math.min(base.lo,p);base.hi=Math.max(base.hi,p);
  }
+ if(!scenario)return;
  const ma=forecastOverlayMa(scenario,metrics).filter(m=>chartIndicators['ma'+m.period]);
  for(const {k} of points){
   const bb=chartIndicators.bb?scenario.bb?.[k]:null,long=chartIndicators.bb300?bb300?.[k]:null,lv=chartIndicators.fib?fib?.[k]:null;
@@ -14393,11 +14369,11 @@ function paintManualPattern8Forecast(ctx,layer,y,top,bottom,pw,bw,labelRow=0){
   const boundedY=v=>{const yy=y(v);return Number.isFinite(yy)?Math.max(top-2,Math.min(bottom+2,yy)):NaN;};
   drawPatternCompareProjectedFib(ctx,fib,x,boundedY,first.k,last.k,0,pw,top,bottom,bw);ctx.restore();
  }
- for(const m of forecastOverlayMa(scenario,metrics))if(chartIndicators['ma'+m.period])line(m.values,m.color,1.8,forecastShortMa(m.period)?[]:dash);
+ for(const m of forecastOverlayMa(scenario,metrics))if(chartIndicators['ma'+m.period])line(m.values,Number(m.period)===5?'#e49cff':m.color,1.8,forecastShortMa(m.period)?[]:dash);
  if(chartIndicators.bb)for(const key of ['upper','mid','lower'])line(scenario.bb.map(v=>v?.[key]),key==='mid'?'#92e1ca':'#63b6a8',1.7);
  if(chartIndicators.bb300)for(const key of ['upper','mid','lower'])line(bb300.map(v=>v?.[key]),key==='mid'?'#f6d68a':'#e5b85d',1.6,key==='mid'?[2,4]:[7,4]);
  ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.textAlign='left';ctx.fillStyle=MANUAL_PATTERN8_COLOR;
- const text='1~8 패턴 가정예측 · '+(scenario.prices.length-1)+'봉'+(scenario.prices.length-1<layer.horizon?' (범위 제한)':'');
+ const text='1~8 직접그린 예측 · '+(scenario.prices.length-1)+'봉';
  ctx.fillText(text,Math.max(x0+4,Math.min(pw-160,points[0].x)),top+12+labelRow*13,Math.max(1,pw-x0-5));
  ctx.restore();
 }
@@ -14480,10 +14456,8 @@ function manualPattern8DragState(shape,hit,clientX,clientY,bars,tf,scale,count,p
  if(!validManualPattern8(shape)||!Number.isFinite(clientX)||!Number.isFinite(clientY)||!(count>0&&scale?.plotW>0&&scale.priceBottom>scale.top&&scale.hi>scale.lo))return null;
  const segment=Number.isInteger(hit.segment)?hit.segment:null;
  let indices=hit.point!=null?[hit.point]:segment!=null?[segment,segment+1]:[];
- if(projected)indices=indices.filter(i=>i!==0);
  if(!indices.length||indices.some(i=>i<0||i>7))return null;
- const first=shape.points[0],ratio=projected?first.p/bars.at(-1).c:1;
- if(!(ratio>0&&Number.isFinite(ratio)))return null;
+ const ratio=1;
  return {id:shape.id,pattern8:true,indices,original:shape.points.map(p=>({...p})),x:clientX,y:clientY,
   tf,projected,scale:{lo:scale.lo,hi:scale.hi},bw:scale.plotW/count,pricePerPixel:(scale.hi-scale.lo)/(scale.priceBottom-scale.top)*ratio};
 }
@@ -14492,7 +14466,7 @@ function manualPattern8MoveDrag(shape,drag,x,y){
  const {original,indices,tf}=drag,first=indices[0],last=indices.at(-1),step=Math.round((x-drag.x)/drag.bw);
  let dt=nextCandleTime(tf,original[first].t,step)-nextCandleTime(tf,original[first].t,0),dp=(drag.y-y)*drag.pricePerPixel;
  // Keep chronological order and positive prices without dragging an
- // unrelated neighbor. The live anchor is locked in the main projection.
+ // unrelated neighbor. Each original handle, including point 1, is editable.
  const ms=candleDuration[tf]||60000;
  if(first>0){const gap=original[first].t-original[first-1].t;dt=Math.max(dt,-gap+Math.min(ms,gap));}
  if(last<7){const gap=original[last+1].t-original[last].t;dt=Math.min(dt,gap-Math.min(ms,gap));}
@@ -14634,14 +14608,16 @@ function drawingSelect(id){
    drawingMenu('수정 모드',[
     {label:'수정 완료',action:()=>{drawingEditing=false;drawingCloseMenu();draw();}},
     {label:'그림 삭제',kind:'delete',action:()=>drawingRemove(id)}
-   ],item.kind==='horizontal'?'선을 위아래로 끌면 가격만, 시작점을 끌면 시각과 가격이 바뀝니다.':item.kind==='pattern8'?'번호 또는 구간 선을 끌어서 수정하세요. 현재 캔들에 연결된 1번은 고정됩니다.':'차트의 파란 점을 손가락으로 끌어서 수정하고 완료를 눌러 줘.');}},
+   ],item.kind==='horizontal'?'선을 위아래로 끌면 가격만, 시작점을 끌면 시각과 가격이 바뀝니다.':item.kind==='pattern8'?'1~8번 꼭짓점이나 구간 선을 끌어서 수정하세요. 선택한 시간과 가격에 고정됩니다.':'차트의 파란 점을 손가락으로 끌어서 수정하고 완료를 눌러 줘.');}},
   {label:'🗑 삭제하기',kind:'delete',action:()=>drawingRemove(id)},
   {label:'닫기',action:()=>{drawingCloseMenu();drawingSelected=null;draw();if(item.kind==='pattern8')drawRmi();}}
  ],'그림을 다시 누르면 언제든 이 메뉴를 열 수 있어.');
  draw();if(manualPattern8Records.length)drawRmi();
 }
 function drawingRemove(id){
+ const pattern=drawings.some(d=>d.id===id&&d.kind==='pattern8');
  drawings=drawings.filter(x=>x.id!==id);drawSave();drawingAbort();
+ if(pattern)drawRmi();
 }
 function drawingStartTool(kind){
  drawingTool=kind;drawingDraft=[];drawingSelected=null;drawingEditing=false;
@@ -15495,9 +15471,10 @@ function compareDrawingStart(kind){
  redrawComparisonDrawings();
 }
 function compareDrawingDelete(id){
+ const pattern=drawings.some(d=>d.id===id&&d.kind==='pattern8');
  drawings=drawings.filter(d=>d.id!==id);drawSave();
  if(drawingSelected===id){drawingSelected=null;drawingEditing=false;drawingCloseMenu();}
- compareDrawingReset(true);draw();
+ compareDrawingReset(true);draw();if(pattern)drawRmi();
 }
 function compareDrawingSelect(id){
  compareDrawingReset();const item=drawings.find(d=>d.id===id);if(!item)return;
