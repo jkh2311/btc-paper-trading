@@ -2684,9 +2684,9 @@ function createStageOneExitExecutor(io){
 function initStageOneAutoExit(){
  if(typeof hanineWindowsHost!=='function'||!hanineWindowsHost()||document.documentElement.id!=='hanine-windows')return;
  const anchor=$('rmiStrategySettingsCard');if(!anchor||$('stageOneExitCard'))return;
- const card=document.createElement('section');card.id='stageOneExitCard';card.className='card';
+ const card=document.createElement('details');card.id='stageOneExitCard';card.className='card';
  card.style.cssText='border-color:#466a80;background:linear-gradient(145deg,#14283a,#0d1b2b)';
- card.innerHTML='<h2 style="margin-bottom:8px">반대 1단계 자동청산 <small id="stageOneExitState" style="color:#91acc6">OFF</small></h2>'+
+ card.innerHTML='<summary>반대 1단계 자동청산 <small id="stageOneExitState" style="color:#91acc6;margin-left:auto;white-space:nowrap">OFF</small></summary>'+
   '<p class="muted" style="line-height:1.55;margin:5px 0 10px">롱 → 하락 전환 1단계 · 숏 → 상승 전환 1단계<br>선택한 실제 확정봉의 이격도 20/50/200 전환만 감시 · 보유 방향 100% 청산, 반대 신규 진입 없음</p>'+
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>감시 기준봉<select id="stageOneExitTf" style="display:block;width:100%;padding:8px;margin-top:5px"><option value="1m">1분</option><option value="3m">3분</option><option value="5m">5분</option><option value="10m">10분</option><option value="15m">15분</option><option value="30m">30분</option><option value="1h">1시간</option></select></label>'+
   '<label>청산 주문 방식<select id="stageOneExitKind" style="display:block;width:100%;padding:8px;margin-top:5px"><option value="">직접 선택</option><option value="GTC">지정가 (현재 체결 호가)</option><option value="GTX">포스트온리 지정가</option><option value="MARKET">시장가</option></select></label></div>'+
