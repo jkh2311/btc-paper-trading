@@ -14324,7 +14324,14 @@ function manualPattern8Layer(bars,tf,left,count,pw){
  const vertices=geometry.vertices.map(p=>({...p,x:(drawingTimeIndex(bars,p.t,tf)-left+.5)*bw}));
  const pivots=vertices;
  if(vertices.at(-1).x<0)return null;
- return {...projection,points,pivots,vertices,shapeId:match.shape.id,slot:MANUAL_PATTERN8_SLOT,edge,pw,bw};
+ const realEdge=(bars.length-left)*bw;
+ const firstCellLeft=projection?.times.length?(drawingTimeIndex(bars,projection.times[0],tf)-left)*bw:edge-bw/2;
+ const nextCellLeft=projection?.times.length>1?(drawingTimeIndex(bars,projection.times[1],tf)-left)*bw:firstCellLeft+bw;
+ // Extend only the backdrop across the unused time interval; never insert
+ // fictitious prices, change the saved handles, or shift the candle scale.
+ const bridgeFib=chartIndicators.fib&&projection?.fib?.length&&firstCellLeft>realEdge&&realEdge<pw
+  ?patternCompareProjectedFibLevels(bars,[bars.at(-1).c])?.[0]:null;
+ return {...projection,points,pivots,vertices,shapeId:match.shape.id,slot:MANUAL_PATTERN8_SLOT,edge,pw,bw,realEdge,firstCellLeft,nextCellLeft,bridgeFib};
 }
 function manualPattern8Fit(base,layer){
  if(!layer)return;
@@ -14333,7 +14340,7 @@ function manualPattern8Fit(base,layer){
   base.lo=Math.min(base.lo,p);base.hi=Math.max(base.hi,p);
  }
  if(!scenario)return;
- const ma=forecastOverlayMa(scenario,metrics).filter(m=>chartIndicators['ma'+m.period]);
+ const ma=forecastOverlayMa(scenario,metrics).filter(m=>Number(m.period)!==5&&chartIndicators['ma'+m.period]);
  for(const {k} of points){
   const bb=chartIndicators.bb?scenario.bb?.[k]:null,long=chartIndicators.bb300?bb300?.[k]:null,lv=chartIndicators.fib?fib?.[k]:null;
   for(const n of [scenario.prices[k],...ma.map(m=>m.values[k]),bb?.upper,bb?.lower,long?.upper,long?.lower,lv?.[0],lv?.[6]]){
@@ -14341,8 +14348,37 @@ function manualPattern8Fit(base,layer){
   }
  }
 }
+function paintManualPattern8Boundary(ctx,layer,y,top,bottom,pw){
+ const {realEdge,firstCellLeft,nextCellLeft,bridgeFib,fib,vertices}=layer;
+ if(!(bottom>top&&realEdge<pw&&vertices.at(-1).x>=Math.max(0,realEdge)))return;
+ ctx.save();ctx.beginPath();ctx.rect(0,top,pw,bottom-top);ctx.clip();
+ if(chartIndicators.fib&&fib?.length){
+  const fills=['rgba(255,0,0,.12)','rgba(51,153,255,.12)','rgba(0,255,0,.12)','rgba(0,255,0,.12)','rgba(51,153,255,.12)','rgba(255,0,0,.12)'];
+  const fillBands=(levels,start,end)=>{
+   const l=Math.max(0,realEdge,start),r=Math.min(pw,end);
+   if(!levels||!(r>l))return;
+   for(let j=0;j<6;j++){
+    const a=y(levels[j]),b=y(levels[j+1]);if(!Number.isFinite(a)||!Number.isFinite(b))continue;
+    const t=Math.max(top,Math.min(a,b)),h=Math.min(bottom,Math.max(a,b))-t;
+    if(h>0){ctx.fillStyle=fills[j];ctx.fillRect(l,t,r-l,h);}
+   }
+  };
+  // The real channel stops at realEdge. Its last band color fills the
+  // time before the first selected point, then k=0 fills the omitted cell.
+  ctx.globalAlpha=.55;
+  fillBands(bridgeFib,realEdge,firstCellLeft);
+  fillBands(fib[0],firstCellLeft,nextCellLeft);
+  ctx.globalAlpha=1;
+ }
+ if(realEdge>0&&realEdge<pw){
+  ctx.setLineDash([]);ctx.strokeStyle='rgba(163,183,199,.50)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(realEdge,top);ctx.lineTo(realEdge,bottom);ctx.stroke();
+ }
+ ctx.restore();
+}
 function paintManualPattern8Forecast(ctx,layer,y,top,bottom,pw,bw,labelRow=0){
  if(!layer)return;
+ paintManualPattern8Boundary(ctx,layer,y,top,bottom,pw);
  const {points,scenario,metrics,fib,bb300,edge}=layer,x0=Math.max(0,edge);
  if(!(pw>x0&&bottom>top)||points.length<2)return;
  ctx.save();ctx.beginPath();ctx.rect(x0,top,pw-x0,bottom-top);ctx.clip();
@@ -14369,7 +14405,9 @@ function paintManualPattern8Forecast(ctx,layer,y,top,bottom,pw,bw,labelRow=0){
   const boundedY=v=>{const yy=y(v);return Number.isFinite(yy)?Math.max(top-2,Math.min(bottom+2,yy)):NaN;};
   drawPatternCompareProjectedFib(ctx,fib,x,boundedY,first.k,last.k,0,pw,top,bottom,bw);ctx.restore();
  }
- for(const m of forecastOverlayMa(scenario,metrics))if(chartIndicators['ma'+m.period])line(m.values,Number(m.period)===5?'#e49cff':m.color,1.8,forecastShortMa(m.period)?[]:dash);
+ // The user's numbered path is the only manual price prediction. Hide the
+ // pink 5-MA projection that resembles a second manual price path.
+ for(const m of forecastOverlayMa(scenario,metrics))if(Number(m.period)!==5&&chartIndicators['ma'+m.period])line(m.values,m.color,1.8,forecastShortMa(m.period)?[]:dash);
  if(chartIndicators.bb)for(const key of ['upper','mid','lower'])line(scenario.bb.map(v=>v?.[key]),key==='mid'?'#92e1ca':'#63b6a8',1.7);
  if(chartIndicators.bb300)for(const key of ['upper','mid','lower'])line(bb300.map(v=>v?.[key]),key==='mid'?'#f6d68a':'#e5b85d',1.6,key==='mid'?[2,4]:[7,4]);
  ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.textAlign='left';ctx.fillStyle=MANUAL_PATTERN8_COLOR;
