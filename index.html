@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261221-saved-forecast-indicators-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261221-forecast-line-contrast-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -1002,22 +1002,22 @@ body:not(.chart-focus-mode) #page-chart #rmiChart{
 #combinedChart{position:relative}
 #forecastSlotChecks{position:absolute;left:50%;transform:translateX(-50%);top:0;z-index:46;display:flex;align-items:center;justify-content:center;gap:7px;padding:3px 7px;background:rgba(9,20,34,.96);border:1px solid #3a526a;border-radius:6px;font:600 11px sans-serif;white-space:nowrap;max-width:calc(100% - 12px);pointer-events:auto}
 #forecastSlotChecks[hidden]{display:none!important}
-#forecastSlotChecks label{display:flex;align-items:center;gap:3px;cursor:pointer;margin:0;padding:0;color:#ffd780}
+#forecastSlotChecks label{display:flex;align-items:center;gap:3px;cursor:pointer;margin:0;padding:0;color:#ff53cc}
 #forecastSlotChecks label[data-slot="2"]{color:#65d8ff}
 #forecastSlotChecks label[data-slot="3"]{color:#c7a1ff}
 #forecastSlotChecks label[data-slot="4"]{color:#ff9c68}
-#forecastSlotChecks input{appearance:auto;width:13px;height:13px;margin:0;accent-color:#ffd780}
+#forecastSlotChecks input{appearance:auto;width:13px;height:13px;margin:0;accent-color:#ff53cc}
 #forecastSlotChecks label[data-slot="2"] input{accent-color:#65d8ff}
 #forecastSlotChecks label[data-slot="3"] input{accent-color:#c7a1ff}
 #forecastSlotChecks label[data-slot="4"] input{accent-color:#ff9c68}
 #forecastSlotChecks input:disabled{opacity:.4}
 #patternForecastSlots{white-space:nowrap}
 .patternCompare .historical>#patternForecastRecall{display:flex!important;justify-content:center!important;align-items:center!important;gap:6px!important;flex:0 0 28px!important;height:28px!important;min-height:28px!important;max-height:28px!important}
-#patternForecastRecall button{flex:0 1 auto;min-width:0;min-height:24px!important;height:24px!important;padding:2px 9px!important;border:1px solid #8e773e;border-radius:5px;background:#17283b;color:#ffd780;font:600 11px sans-serif;white-space:nowrap;cursor:pointer}
+#patternForecastRecall button{flex:0 1 auto;min-width:0;min-height:24px!important;height:24px!important;padding:2px 9px!important;border:1px solid #a44b86;border-radius:5px;background:#17283b;color:#ff53cc;font:600 11px sans-serif;white-space:nowrap;cursor:pointer}
 #patternForecastRecall #patternForecastRecall2{color:#65d8ff;border-color:#437f99}
 #patternForecastRecall #patternForecastRecall3{color:#c7a1ff;border-color:#8464ad}
 #patternForecastRecall #patternForecastRecall4{color:#ff9c68;border-color:#a96a43}
-#patternForecastRecall button[aria-pressed="true"]{background:#4b3e22;box-shadow:inset 0 0 0 1px currentColor}
+#patternForecastRecall button[aria-pressed="true"]{background:#49213f;box-shadow:inset 0 0 0 1px currentColor}
 #patternForecastRecall #patternForecastRecall2[aria-pressed="true"]{background:#193b4e}
 #patternForecastRecall #patternForecastRecall3[aria-pressed="true"]{background:#392a52}
 #patternForecastRecall #patternForecastRecall4[aria-pressed="true"]{background:#50301f}
@@ -1920,7 +1920,7 @@ html.hanine-mobile-forecast #expandedForecastMenu:not([hidden]){
  flex:0 0 auto;min-height:0;max-height:38dvh;overflow-y:auto;
  padding:4px 10px;box-sizing:border-box;background:#14263a;border-bottom:1px solid #4b6383;
 }
-#expandedForecastMenu label{display:flex;align-items:center;gap:9px;min-height:28px;margin:0;padding:2px 6px;font:600 13px sans-serif;color:#ffd780;cursor:pointer}
+#expandedForecastMenu label{display:flex;align-items:center;gap:9px;min-height:28px;margin:0;padding:2px 6px;font:600 13px sans-serif;color:#ff53cc;cursor:pointer}
 #expandedForecastMenu label[data-slot="2"]{color:#65d8ff}
 #expandedForecastMenu label[data-slot="3"]{color:#c7a1ff}
 #expandedForecastMenu label[data-slot="4"]{color:#ff9c68}
@@ -9374,20 +9374,21 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
     drawPatternCompareProjectedFib(ctx,projectedFib,F,Y,first,last,
      left,left+pw,pt,pb,pw/slots);
    }
-   const forecastLine=(values,color,lineWidth=1.4)=>{
+   const forecastLine=(values,color,lineWidth=1.4,dash=[5,5],pricePath=false)=>{
     if(!values?.length)return;
-    ctx.strokeStyle=color;ctx.lineWidth=lineWidth;ctx.setLineDash([5,5]);
+    ctx.strokeStyle=color;ctx.lineWidth=lineWidth;ctx.setLineDash(dash);
+    const stroke=()=>pricePath?strokeForecastPricePath(ctx,color,lineWidth):ctx.stroke();
     ctx.beginPath();let active=false;
     for(let k=scenario.locked?1:0;k<values.length&&k<=futureCount;k++){
-     if(!Number.isFinite(values[k])){if(active){ctx.stroke();ctx.beginPath();active=false;}continue;}
+     if(!Number.isFinite(values[k])){if(active){stroke();ctx.beginPath();active=false;}continue;}
      const x=F(k),y=Y(values[k]);
      if(x<left-10||x>left+pw+10){
-      if(active){ctx.stroke();ctx.beginPath();active=false;}
+      if(active){stroke();ctx.beginPath();active=false;}
       continue;
      }
      if(!active){ctx.moveTo(x,y);active=true}else ctx.lineTo(x,y);
     }
-    if(active)ctx.stroke();
+    if(active)stroke();
     ctx.setLineDash([]);
    };
    if(priceView?.historical){
@@ -9399,17 +9400,19 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
      drawDimensionCandle(ctx,v,F(k),pw/slots,Y);
     }
     forecastLine(scenario.prices,'rgba(228,233,245,.54)',1);
-   }else{
-    // Historical subsequent percentage change is re-anchored to today's
-    // close; its direction agrees with the real historical continuation.
-    forecastLine(scenario.prices,patternComparison?.forecastEditSlot===2?forecastSlotColor(2):'#ffd780',2.8);
    }
    for(const line of projectedMa)
-    forecastLine(line.values,line.color,2.3);
+    forecastLine(line.values,line.color,2.3,forecastShortMa(line.period)?[]:[5,5]);
    if(show.bb!==false&&projectedBb?.values)
     for(const key of ['upper','mid','lower'])
      forecastLine(projectedBb.values.map(v=>v[key]),
       key==='mid'?'#92e1ca':'#61baa8',2.0);
+   if(!priceView?.historical){
+    // Draw the same price path above its indicators, with the selected
+    // slot's matching legend color and a contrasting edge.
+    const slot=patternComparison?.forecastEditSlot||0;
+    forecastLine(scenario.prices,forecastSlotColor(slot),2.8,forecastSlotDash(slot),true);
+   }
    if(scenario.locked)ctx.restore();
   }else{
    ctx.fillStyle='#9aacc5';
@@ -13187,8 +13190,16 @@ const RANK_FORECAST_SLOT=4;
 const forecastSlotNumbers=[1,2,3,RANK_FORECAST_SLOT];
 const forecastSlotName=n=>n===RANK_FORECAST_SLOT?'순위예측':'미래예측 '+n;
 const forecastSlotEditName=n=>n===RANK_FORECAST_SLOT?'순위예측':n+'번';
-const forecastSlotColor=slot=>slot===RANK_FORECAST_SLOT?'#ff9c68':slot===3?'#c7a1ff':slot===2?'#65d8ff':'#ffd780';
+const forecastSlotColor=slot=>slot===RANK_FORECAST_SLOT?'#ff9c68':slot===3?'#c7a1ff':slot===2?'#65d8ff':'#ff53cc';
 const forecastSlotDash=slot=>slot===RANK_FORECAST_SLOT||slot===2?[12,4]:slot===3?[9,3,2,3]:[5,4];
+const forecastShortMa=period=>[5,10].includes(Number(period));
+// Only the forecast price path gets a narrow contrasting edge. Use its
+// existing visible path twice, not a separate canvas or another chart paint.
+function strokeForecastPricePath(ctx,color,width){
+ ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.strokeStyle='#0b1018';ctx.lineWidth=width+1.8;ctx.stroke();
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.restore();
+}
 const emptyForecastSlot={version:1,snapshot:null,enabled:false};
 function validateForecastSlot(value){
  return value?.version===1&&typeof value.enabled==='boolean'&&
@@ -13855,7 +13866,7 @@ function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEd
  if(!lock||!points.length)return;
  const z=lock.scenario,edge=Math.max(0,Math.min(plotW,futureEdge));
  ctx.save();ctx.beginPath();ctx.rect(edge,top,plotW-edge,bottom-top);ctx.clip();
- const line=(values,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(forecastSlotDash(slot));ctx.beginPath();let started=false;for(const p of points){const v=values?.[p.k];if(!Number.isFinite(v)){started=false;continue;}if(started)ctx.lineTo(p.x,y(v));else{ctx.moveTo(p.x,y(v));started=true;}}ctx.stroke();};
+ const line=(values,color,width,dash=forecastSlotDash(slot),pricePath=false)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();let started=false;for(const p of points){const v=values?.[p.k];if(!Number.isFinite(v)){started=false;continue;}if(started)ctx.lineTo(p.x,y(v));else{ctx.moveTo(p.x,y(v));started=true;}}if(pricePath)strokeForecastPricePath(ctx,color,width);else ctx.stroke();};
  if((chartIndicators.fib||forcePreview)&&lock.fib){
   ctx.save();if(multiple)ctx.globalAlpha=.42;
   const first=points[0],last=points.at(-1);
@@ -13863,10 +13874,10 @@ function paintSharedSavedForecast(ctx,lock,points,y,top,bottom,plotW,bw,futureEd
   const x=k=>points[k-first.k]?.x??first.x+(k-first.k)*step;
   drawPatternCompareProjectedFib(ctx,lock.fib,x,y,first.k,last.k,0,plotW,top,bottom,step);ctx.restore();
  }
- for(const m of forecastOverlayMa(z,metrics))if(chartIndicators['ma'+m.period]||(forcePreview&&![5,10].includes(Number(m.period))))line(m.values,m.color,2.3);
+ for(const m of forecastOverlayMa(z,metrics))if(chartIndicators['ma'+m.period]||(forcePreview&&!forecastShortMa(m.period)))line(m.values,m.color,2.3,forecastShortMa(m.period)?[]:forecastSlotDash(slot));
  if(forcePreview||chartIndicators.bb)for(const key of ['upper','mid','lower'])line((z.bb||[]).map(v=>v?.[key]),'#63b6a8',2.0);
  const color=forecastSlotColor(slot);
- line(z.prices,color,2.8);ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle=color;ctx.fillText((slot?forecastSlotName(slot)+(slot===RANK_FORECAST_SLOT&&lock.rank?' '+lock.rank+'위':''):lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+(z.mirrored?' · 반전':'')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12+(multiple?labelRow*13:0));ctx.restore();
+ line(z.prices,color,2.8,forecastSlotDash(slot),true);ctx.setLineDash([]);ctx.font='bold 11px sans-serif';ctx.fillStyle=color;ctx.fillText((slot?forecastSlotName(slot)+(slot===RANK_FORECAST_SLOT&&lock.rank?' '+lock.rank+'위':''):lock.rank?lock.rank+'위 유사 예측':'과거 차트 기반 예측')+(z.mirrored?' · 반전':'')+' · '+(SIMILAR_PATTERN_LABELS[lock.tf]||spotSecondsLabel(lock.tf)),Math.max(edge+4,Math.min(plotW-100,points[0].x)),top+12+(multiple?labelRow*13:0));ctx.restore();
 }
 // Display-only long Bollinger band. Include the preceding off-screen
 // candles so the first visible point has the full 300-close warm-up.
@@ -20981,7 +20992,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  #dualLeftDock button,#dualLeftTf,#dualChartTf,#dualChartLatest,.dual-dock button{font-size:11px!important;padding:3px 6px!important;min-height:25px!important;white-space:nowrap}
  .dual-dock{right:4px!important;z-index:55!important;align-items:center}
  #dualChartPanel>#dualChartSlots{display:flex!important;position:absolute!important;top:0!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;z-index:78!important;align-items:center;justify-content:center;flex-wrap:wrap!important;gap:5px!important;padding:3px 7px!important;background:rgba(9,20,34,.96)!important;border:1px solid #3a526a;border-radius:6px;font:600 11px sans-serif;white-space:nowrap;max-width:calc(100% - 12px);pointer-events:auto!important}
- #dualChartSlots label{color:#ffd780;display:flex!important;align-items:center;gap:3px}
+ #dualChartSlots label{color:#ff53cc;display:flex!important;align-items:center;gap:3px}
  #dualChartSlots label[data-slot="2"]{color:#65d8ff} #dualChartSlots label[data-slot="3"]{color:#c7a1ff} #dualChartSlots label[data-slot="4"]{color:#ff9c68}
  #dualChartSlots input{appearance:auto!important;width:13px!important;height:13px!important;margin:0!important;accent-color:currentColor}
  `;
@@ -21752,7 +21763,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  popup=win;clearInterval(refresh);
  const doc=win.document;doc.open();doc.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>한이네 4분할 차트</title></head><body></body></html>');doc.close();
  const css=doc.createElement('style');css.textContent=`
- *{box-sizing:border-box}body{margin:0;background:#080f19;color:#dce7f5;font:12px sans-serif}#quadRoot{height:100dvh;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:4px;padding:4px}#quadRoot[data-visible-count="1"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}#quadRoot[data-visible-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}#quadRoot[data-visible-count="3"]>.quad-wide{grid-column:1/-1}.quad-restore-bar{height:30px;display:flex;align-items:center;gap:5px;padding:2px 5px;background:#172537;border-top:1px solid #385572;white-space:nowrap;overflow-x:auto}.quad-restore-bar[hidden]{display:none}.quad-restore-bar button{flex:none;cursor:pointer;background:#1d3d50;color:#adf0df;border-color:#477b84}.quad-minimize{cursor:pointer}.quad-minimize:disabled,.quad-maximize:disabled{opacity:.45;cursor:default}.quad-pane{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid #45627e;border-radius:6px;background:#101113}.quad-pane[hidden]{display:none}.quad-mini{position:absolute;right:9%;top:24px;width:32%;height:43%;min-height:85px;max-height:240px;background:#0b1420ed;border:1px solid #45627e;border-radius:4px;z-index:2;display:flex;flex-direction:column;pointer-events:auto;overflow:hidden}.quad-mini[hidden]{display:none}.quad-pane.quad-mini-expanded{padding-right:50%}.quad-pane.quad-mini-expanded>.quad-mini{right:0;top:0;width:50%;height:100%;max-height:none;min-height:0;border-radius:0}.quad-pane.quad-mini-expanded>.quad-slots{left:25%}.quad-pane.quad-mini-expanded>.quad-price,.quad-pane.quad-mini-expanded>.quad-rmi{min-width:0}.quad-mini-title{font-size:10px;color:#dce7f5;padding:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.quad-mini canvas{width:100%;flex:1;min-height:0}.quad-price{width:100%;flex:1;min-height:65px;touch-action:none}.quad-rmi{width:100%;flex:none;min-height:52px;touch-action:none}.quad-axis{height:22px;position:relative;overflow:hidden;flex:none}.quad-axis{border-top:1px solid #303237;color:#a8a8ad;font:10px -apple-system,BlinkMacSystemFont,sans-serif}.quad-axis .chart-time-tick{position:absolute;top:4px;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}.quad-axis .chart-time-tick:before{content:'';position:absolute;top:-5px;left:50%;width:1px;height:4px;background:#64768e}.quad-divider{height:6px;flex:none;background:#40536a;cursor:ns-resize;touch-action:none}.quad-dock{display:flex;justify-content:flex-end;gap:5px;padding:2px}.quad-slots{position:absolute;top:0;left:50%;transform:translateX(-50%);display:flex;gap:5px;background:#101113e8;white-space:nowrap;z-index:3}.quad-slots label{color:#ffd780;display:flex;align-items:center}.quad-slots label[data-slot="2"]{color:#65d8ff}.quad-slots label[data-slot="3"]{color:#c7a1ff}.quad-slots label[data-slot="4"]{color:#ff9c68}button,select{background:#20364e;color:#e7edf8;border:1px solid #526d89;border-radius:5px;padding:3px 6px;font:inherit}.quad-status{position:absolute;bottom:0;left:0;color:#ffb88c;pointer-events:none}.dual-drawing-menu{position:absolute;top:35px;left:8px;z-index:10;background:#102033;padding:8px;display:grid;gap:4px}.dual-drawing-menu[hidden]{display:none}
+ *{box-sizing:border-box}body{margin:0;background:#080f19;color:#dce7f5;font:12px sans-serif}#quadRoot{height:100dvh;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:4px;padding:4px}#quadRoot[data-visible-count="1"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}#quadRoot[data-visible-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}#quadRoot[data-visible-count="3"]>.quad-wide{grid-column:1/-1}.quad-restore-bar{height:30px;display:flex;align-items:center;gap:5px;padding:2px 5px;background:#172537;border-top:1px solid #385572;white-space:nowrap;overflow-x:auto}.quad-restore-bar[hidden]{display:none}.quad-restore-bar button{flex:none;cursor:pointer;background:#1d3d50;color:#adf0df;border-color:#477b84}.quad-minimize{cursor:pointer}.quad-minimize:disabled,.quad-maximize:disabled{opacity:.45;cursor:default}.quad-pane{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid #45627e;border-radius:6px;background:#101113}.quad-pane[hidden]{display:none}.quad-mini{position:absolute;right:9%;top:24px;width:32%;height:43%;min-height:85px;max-height:240px;background:#0b1420ed;border:1px solid #45627e;border-radius:4px;z-index:2;display:flex;flex-direction:column;pointer-events:auto;overflow:hidden}.quad-mini[hidden]{display:none}.quad-pane.quad-mini-expanded{padding-right:50%}.quad-pane.quad-mini-expanded>.quad-mini{right:0;top:0;width:50%;height:100%;max-height:none;min-height:0;border-radius:0}.quad-pane.quad-mini-expanded>.quad-slots{left:25%}.quad-pane.quad-mini-expanded>.quad-price,.quad-pane.quad-mini-expanded>.quad-rmi{min-width:0}.quad-mini-title{font-size:10px;color:#dce7f5;padding:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.quad-mini canvas{width:100%;flex:1;min-height:0}.quad-price{width:100%;flex:1;min-height:65px;touch-action:none}.quad-rmi{width:100%;flex:none;min-height:52px;touch-action:none}.quad-axis{height:22px;position:relative;overflow:hidden;flex:none}.quad-axis{border-top:1px solid #303237;color:#a8a8ad;font:10px -apple-system,BlinkMacSystemFont,sans-serif}.quad-axis .chart-time-tick{position:absolute;top:4px;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}.quad-axis .chart-time-tick:before{content:'';position:absolute;top:-5px;left:50%;width:1px;height:4px;background:#64768e}.quad-divider{height:6px;flex:none;background:#40536a;cursor:ns-resize;touch-action:none}.quad-dock{display:flex;justify-content:flex-end;gap:5px;padding:2px}.quad-slots{position:absolute;top:0;left:50%;transform:translateX(-50%);display:flex;gap:5px;background:#101113e8;white-space:nowrap;z-index:3}.quad-slots label{color:#ff53cc;display:flex;align-items:center}.quad-slots label[data-slot="2"]{color:#65d8ff}.quad-slots label[data-slot="3"]{color:#c7a1ff}.quad-slots label[data-slot="4"]{color:#ff9c68}button,select{background:#20364e;color:#e7edf8;border:1px solid #526d89;border-radius:5px;padding:3px 6px;font:inherit}.quad-status{position:absolute;bottom:0;left:0;color:#ffb88c;pointer-events:none}.dual-drawing-menu{position:absolute;top:35px;left:8px;z-index:10;background:#102033;padding:8px;display:grid;gap:4px}.dual-drawing-menu[hidden]{display:none}
  `;doc.head.append(css);const orderCss=doc.createElement('style');orderCss.textContent='#entrySheet{position:fixed;left:10px;right:10px;bottom:45px;z-index:100101;max-width:500px;margin:auto;background:#172840;border:1px solid #4a6485;border-radius:13px;padding:14px;max-height:85vh;overflow:auto;color:#e7edf8}#entrySheet .row{display:flex;gap:6px}#entrySheet .row button{flex:1;padding:9px}#entrySheet input:not([type=radio]):not([type=checkbox]){max-width:100%;background:#20364e;color:white;border:1px solid #526d89;padding:6px}#entrySheet label{display:block;margin:5px 0}#entrySheet .order-types{display:flex;gap:8px}';doc.head.append(orderCss);
  const root=doc.createElement('main');root.id='quadRoot';doc.body.append(root);
  const restoreBar=doc.createElement('nav');restoreBar.className='quad-restore-bar';restoreBar.hidden=true;restoreBar.setAttribute('aria-label','최소화한 차트 복원');doc.body.append(restoreBar);
