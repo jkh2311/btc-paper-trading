@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261220-crosshair-time-above-volume-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261221-compare-drawing-safe-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -8276,7 +8276,7 @@ function patternWindowVisible(){
 }
 function resetPatternCanvasResources(canvas){
  if(!canvas)return;
- removeCompareRangeOverlay(canvas);
+ removeCompareRangeOverlay(canvas);removeCompareToolOverlay(canvas);
  canvas.patternCompareRowCache=null;canvas.patternCompareStageCache=null;
  canvas.patternHistoricalHit=null;canvas.patternReferenceHit=null;
  // Release the detached window's raster backing store on close/adoption.
@@ -9139,7 +9139,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  // Limit comparison GPU surfaces independently of the main/quad charts.
  const dpr=dominance?normalDpr:Math.min(normalDpr,1.25,Math.sqrt(2200000/Math.max(1,width*height)));
  const ctx=dominance?resetChartCanvas(canvas,width,height,dpr):beginPatternCompareSurface(canvas,width,height,dpr);
- if(!ctx){if(id==='patternCompareCurrentCanvas')removeCompareRangeOverlay(canvas);return;}
+ if(!ctx){if(!dominance)removeCompareToolOverlay(canvas);if(id==='patternCompareCurrentCanvas')removeCompareRangeOverlay(canvas);return;}
  let paintComplete=false;
  try{
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#080f19';ctx.fillRect(0,0,width,height);
@@ -9494,7 +9494,6 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   ctx.fillText(dominance?axisValue(visibleLast.c):visibleLast.c.toLocaleString('en-US',{maximumFractionDigits:2}),width-right+4,lastY+4,right-10);
   ctx.restore();
  }
- if(id==='patternCompareCurrentCanvas')paintComparisonDrawings(ctx,canvas.patternDrawingGeometry);
  if(!dominance)drawRealReservationChartLines(ctx,Y,pt,pb,left,left+pw,realReservations);
  if(switchGuide)window.btcDrawLiveSwitchGuide?.(ctx,{y:Y,top:pt,priceBottom:pb,plotW:left+pw,left});
  // Real filled position entry lines only, never historical comparison or pending orders.
@@ -9643,13 +9642,16 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   ctx.restore();
  }
  drawPatternComparisonLivePrice(ctx,comparisonQuote,Y,left,pw,pt,pb,width,right,priceView?.inspectPrice);
- if(!dominance)paintPriceMeasure(ctx,canvas,{bars,tf,width,height,first:index-n+1+futureShift,slots,left,pw,top:pt,bottom:pb,lo:low,hi:high});
+ if(!dominance)canvas.priceMeasureGeometry={bars,tf,width,height,first:index-n+1+futureShift,slots,left,pw,top:pt,bottom:pb,lo:low,hi:high};
 
  paintComplete=true;
  }finally{
   if(!dominance){
    if(paintComplete){ctx.restore();ctx.beginPath();}
    else{canvas.width=canvas.width;} // recover state after an exceptional draw only
+  }
+  if(!dominance){
+   if(paintComplete)updateCompareToolOverlay(canvas);else removeCompareToolOverlay(canvas);
   }
   if(id==='patternCompareCurrentCanvas'){
    if(paintComplete)updateCompareRangeOverlay(canvas);else removeCompareRangeOverlay(canvas);
@@ -11831,7 +11833,7 @@ function initPatternComparison(){
    return g&&g.width>0?rect.left+(g.left+g.pw)*rect.width/g.width:rect.right-71;
   }
   function hover(e){
-   if(!patternComparison||$('patternCompare').hidden||!$('patternCompareEntryModal')?.hidden||which==='current'&&compareDateRange.enabled)return;
+   if(!patternComparison||$('patternCompare').hidden||!$('patternCompareEntryModal')?.hidden||canvas.priceMeasureState||which==='current'&&compareDrawingActive())return;
    const r=canvas.getBoundingClientRect(),x=e.clientX,y=e.clientY;
    if(x<r.left||x>=r.right||y<r.top||y>=r.bottom){clearHover();return;}
    if(x>=hoverPlotRight(r)){
@@ -11851,7 +11853,7 @@ function initPatternComparison(){
     const {x,y}=point;
     lastHoverPaintAt=Date.now();
     if(!hovering||!patternComparison||$('patternCompare').hidden||
-       !$('patternCompareEntryModal')?.hidden||canvas.ownerDocument.defaultView!==owner||which==='current'&&compareDateRange.enabled)return;
+       !$('patternCompareEntryModal')?.hidden||canvas.ownerDocument.defaultView!==owner||canvas.priceMeasureState||which==='current'&&compareDrawingActive())return;
     const rect=canvas.getBoundingClientRect();
     if(x<rect.left||x>=hoverPlotRight(rect)||y<rect.top||y>=rect.bottom){clearHover();return;}
     if(which==='current'){
@@ -11872,10 +11874,12 @@ function initPatternComparison(){
    cancelHoverFrame();
    void selectPatternHistoricalReferenceAt(canvas,e.clientX,e.clientY);
   });
-  canvas.addEventListener('pattern-window-blur',()=>{clearHover();if(which==='current'&&compareDateRange.enabled){compareRangeCancelPointer();updateCompareRangeOverlay(canvas);}});
+  const cancelToolGestures=()=>{clearHover();if(which==='current'){cancelCompareDrawingGesture(canvas);if(compareDateRange.enabled){compareRangeCancelPointer();updateCompareRangeOverlay(canvas);}}};
+  canvas.addEventListener('pattern-window-blur',cancelToolGestures);
   canvas.addEventListener('contextlost',()=>{
    canvas.patternCompareRowCache=null;canvas.patternCompareStageCache=null;cancelHoverFrame();
-   if(which==='current'){compareRangeCancelPointer();removeCompareRangeOverlay(canvas);}
+   removeCompareToolOverlay(canvas);
+   if(which==='current'){cancelCompareDrawingGesture(canvas);compareRangeCancelPointer();removeCompareRangeOverlay(canvas);}
   });
   canvas.addEventListener('contextrestored',()=>{
    if(patternComparison&&!$('patternCompare')?.hidden&&patternWindowVisible())renderPatternComparison();
@@ -11883,13 +11887,14 @@ function initPatternComparison(){
   canvas.addEventListener('pattern-window-reset',()=>{
     priceMeasureExit(canvas,false);canvas.priceMeasureGeometry=null;
    if(which==='current'){compareDrawingReset();canvas.patternDrawingGeometry=null;canvas.patternMouseGuide=null;}
+   removeCompareToolOverlay(canvas);
    cancelHoverFrame();hovering=false;clearHold();
    canvas.patternHistoricalHit=null;canvas.patternReferenceHit=null;
    referenceDown=null;lastReferenceTap=null;lastReferenceMenuAt=0;
    pointers.clear();pinchStart=null;priceLabelHold=null;holdingCrosshair=false;
    tapX=null;tapY=null;tapMoved=false;dragMode='time';
   });
-  window.addEventListener('blur',()=>{if(canvas.ownerDocument===document){clearHover();if(which==='current'&&compareDateRange.enabled){compareRangeCancelPointer();updateCompareRangeOverlay(canvas);}}});
+  window.addEventListener('blur',()=>{if(canvas.ownerDocument===document)cancelToolGestures();});
   canvas.addEventListener('pointerdown',e=>{
    if(!patternComparison||(pcMouse(e)&&e.button!==0))return;
    cancelHoverFrame();
@@ -12070,7 +12075,7 @@ function initPatternComparison(){
    const rect=canvas.getBoundingClientRect();
    if(which==='current'&&comparisonDrawingPosition(canvas,e.clientX,e.clientY)){
     e.preventDefault();e.stopPropagation();cancelHoverFrame();
-    if(!compareDateRange.enabled&&Date.now()-compareDrawing.handledAt>350&&!compareDrawingOrderHit(canvas,e.clientX,e.clientY))compareDrawingChoose();
+    if(!compareDrawingActive()&&!canvas.priceMeasureState&&Date.now()-compareDrawing.handledAt>350&&!compareDrawingOrderHit(canvas,e.clientX,e.clientY))compareDrawingChoose();
     return;
    }
    if(which==='historical'&&(Date.now()-lastReferenceMenuAt<700||patternReferenceLineHit(canvas,e.clientX,e.clientY))){
@@ -14291,7 +14296,7 @@ function priceMeasureChooseHistorical(cv,reset){
  const outside=e=>{if(!m.contains(e.target))close();};
  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}};
  cv.priceMeasureChoice={close,menu:m};
- priceMeasureButton(m,'↕ 가격 범위',()=>{close();priceMeasureStart(cv,()=>renderPatternComparison(false,'historical'));});
+ priceMeasureButton(m,'↕ 가격 범위',()=>{close();priceMeasureStart(cv,()=>updateCompareToolOverlay(cv));});
  priceMeasureButton(m,'기존 차트 보기 초기화',()=>{close();reset();});priceMeasureButton(m,'닫기',close);
  win.addEventListener('pointerdown',outside,true);win.addEventListener('keydown',key,true);
 }
@@ -14307,7 +14312,7 @@ function priceMeasureDoubleTap(cv,open,allowed=()=>true){
   const d=down;down=null;if(!d||d.id!==e.pointerId||!eligible(e)||Date.now()-d.t>450||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6){last=null;return;}
   const t={x:e.clientX,y:e.clientY,t:Date.now()};
   if(last&&t.t-last.t<=450&&Math.hypot(t.x-last.x,t.y-last.y)<=18){
-   last=null;const win=cv.ownerDocument.defaultView;win.setTimeout(()=>{if(cv.isConnected&&!cv.priceMeasureState&&Date.now()-nativeAt>250&&allowed(e))open(e);},0);
+   last=null;const doc=cv.ownerDocument,win=doc.defaultView;win.setTimeout(()=>{if(cv.isConnected&&cv.ownerDocument===doc&&!cv.priceMeasureState&&Date.now()-nativeAt>250&&allowed(e))open(e);},0);
   }else last=t;
  },true);
  cv.addEventListener('dblclick',()=>{nativeAt=Date.now();last=null;},true);
@@ -14464,11 +14469,14 @@ function drawSavedChartShapes(ctx,bars,left,count,plotW,top,bottom,options=null)
    return;
   }
   const xy=pts.map(pt=>drawCanvasCoords(pt,bars,left,count,scale,tf,!!options?.allowBefore));
-  ctx.beginPath();let started=false;
-  for(let i=0;i<xy.length;i++){
-   if(!xy[i])continue;
-   if(!started){ctx.moveTo(xy[i].x,xy[i].y);started=true}
-   else ctx.lineTo(xy[i].x,xy[i].y);
+  ctx.beginPath();let prev=null,started=false;
+  for(const p of xy){
+   if(!p)continue;
+   if(prev){
+    const q=compareToolClip({x:prev.x,y:prev.y-top},{x:p.x,y:p.y-top},plotW,bottom-top);
+    if(q){ctx.moveTo(q[0].x,q[0].y+top);ctx.lineTo(q[1].x,q[1].y+top);started=true;}
+   }
+   prev=p;
   }
   ctx.strokeStyle=color;ctx.lineWidth=selected?2.8:2.2;ctx.setLineDash([]);
   if(started)ctx.stroke();
@@ -14484,10 +14492,10 @@ function drawSavedChartShapes(ctx,bars,left,count,plotW,top,bottom,options=null)
     const x0=Math.max(0,b.x),x1=plotW;
     if(x1>x0){
      const slope=(b.y-a.y)/dx;
-     ctx.beginPath();ctx.moveTo(x0,b.y+(x0-b.x)*slope);
-     ctx.lineTo(x1,b.y+(x1-b.x)*slope);
-     ctx.setLineDash([6,5]);ctx.lineWidth=selected?2.3:1.8;ctx.stroke();
-     ctx.setLineDash([]);
+     const q=compareToolClip({x:x0,y:b.y+(x0-b.x)*slope-top},{x:x1,y:b.y+(x1-b.x)*slope-top},plotW,bottom-top);
+     if(q){ctx.beginPath();ctx.moveTo(q[0].x,q[0].y+top);ctx.lineTo(q[1].x,q[1].y+top);
+      ctx.setLineDash([6,5]);ctx.lineWidth=selected?2.3:1.8;ctx.stroke();ctx.setLineDash([]);}
+
     }
    }
   }
@@ -14862,28 +14870,151 @@ function comparisonDrawingPoint(canvas,x,y,realOnly=false){
  const p=g.hi-(py-g.top)/(g.bottom-g.top)*(g.hi-g.lo);
  return Number.isFinite(t)&&p>0?{t,p:Number(p.toFixed(2))}:null;
 }
+function comparisonDrawingBars(g){
+ if(g.index===g.bars.length-1)return g.bars;
+ // One prefix per visible geometry, not a new history array per pointer event.
+ return g.drawingBars??=(g.bars.slice(0,g.index+1));
+}
 function comparisonDrawingHit(canvas,x,y){
  if(!drawings.length)return null;
  const q=comparisonDrawingPosition(canvas,x,y);if(!q)return null;
  const {g,px,py,scale}=q;
- const actual=g.index===g.bars.length-1?g.bars:g.bars.slice(0,g.index+1);
- return drawingHitInView(actual,g.first,g.slots,scale,px,py,g.tf,false,true);
+ return drawingHitInView(comparisonDrawingBars(g),g.first,g.slots,scale,px,py,g.tf,false,true);
 }
-function paintComparisonDrawings(ctx,g){
- if(!g||!g.bars?.length||(!drawings.length&&!compareDrawing.draft.length))return;
- ctx.save();ctx.translate(g.left,0);ctx.textAlign='left';ctx.textBaseline='alphabetic';
- drawSavedChartShapes(ctx,g.index===g.bars.length-1?g.bars:g.bars.slice(0,g.index+1),g.first,g.slots,g.pw,g.top,g.bottom,
-  {scale:comparisonDrawingScale(g),tf:g.tf,linesOnly:false,allowBefore:true,draft:compareDrawing.draft,tool:compareDrawing.tool,selected:compareDrawing.selected});
- ctx.restore();
+// The five tools no longer redraw the expensive comparison raster on each
+// interaction. Date range keeps its DOM layer; drawings and price ruler use
+// a bounded, reusable SVG layer with no extra native canvas backing store.
+function removeCompareToolOverlay(cv){
+ if(!cv)return;
+ const l=cv.patternToolOverlay;
+ if(l){if(l.frame!==null)try{l.owner.clearTimeout(l.frame);}catch(_){}l.root.remove();}
+ cv.patternToolOverlay=null;
 }
-function redrawComparisonDrawings(){
- if(patternComparison&&!$('patternCompare')?.hidden)renderPatternComparison(false,'current');
- draw();
+function compareToolLayer(cv){
+ let l=cv.patternToolOverlay;
+ const doc=cv.ownerDocument;
+ if(l&&l.root.ownerDocument!==doc){removeCompareToolOverlay(cv);l=null;}
+ if(l)return l;
+ const root=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+ root.setAttribute('aria-hidden','true');root.setAttribute('preserveAspectRatio','none');
+ root.style.cssText='position:fixed;display:none;pointer-events:none;overflow:hidden;z-index:59;isolation:isolate;user-select:none';
+ cv.parentElement.appendChild(root);
+ return cv.patternToolOverlay={root,owner:doc.defaultView||window,frame:null,nodes:[],used:0};
+}
+function compareToolNode(l,tag,attrs,value){
+ const i=l.used++;let n=l.nodes[i];
+ if(!n||n.localName!==tag){
+  const next=l.root.ownerDocument.createElementNS('http://www.w3.org/2000/svg',tag);
+  if(n)n.replaceWith(next);else l.root.appendChild(next);l.nodes[i]=n=next;
+ }
+ for(const a of [...n.attributes])if(!(a.name in attrs))n.removeAttribute(a.name);
+ for(const [key,v] of Object.entries(attrs)){const str=String(v);if(n.getAttribute(key)!==str)n.setAttribute(key,str);}
+ if(value!==undefined&&n.textContent!==value)n.textContent=value;
+ return n;
+}
+// Clip segments before submitting them to the browser: saved timestamps can
+// be millions of pixels outside the visible chart on a short timeframe.
+function compareToolClip(a,b,w,h){
+ if(!a||!b||![a.x,a.y,b.x,b.y,w,h].every(Number.isFinite)||w<=0||h<=0)return null;
+ const dx=b.x-a.x,dy=b.y-a.y;if(!Number.isFinite(dx)||!Number.isFinite(dy))return null;
+ let lo=0,hi=1;
+ for(const [p,q] of [[-dx,a.x],[dx,w-a.x],[-dy,a.y],[dy,h-a.y]]){
+  if(p===0){if(q<0)return null;continue;}
+  const t=q/p;if(p<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);if(lo>hi)return null;
+ }
+ const point=t=>({x:Math.max(0,Math.min(w,a.x+t*dx)),y:Math.max(0,Math.min(h,a.y+t*dy))});
+ return [point(lo),point(hi)];
+}
+function updateCompareToolOverlay(cv){
+ if(!cv)return;
+ const current=cv.id==='patternCompareCurrentCanvas',g=cv.priceMeasureGeometry,s=cv.priceMeasureState;
+ const hide=()=>{const l=cv.patternToolOverlay;if(l)l.root.style.display='none';};
+ if(!chartCanvasVisible(cv)||!patternComparison||$('patternCompare')?.hidden||!g||!(g.width>0&&g.height>0&&g.pw>0&&g.slots>0&&g.hi>g.lo&&g.bottom>g.top)){hide();return;}
+ if(cv.priceMeasureChoice)priceMeasurePosition(cv,cv.priceMeasureChoice.menu);
+ if(s&&s.tf!==g.tf)priceMeasureExit(cv,false);
+ else if(s)priceMeasurePosition(cv,s.menu);
+ if(!(current&&(drawings.length||compareDrawing.draft.length))&&!cv.priceMeasureState?.a){hide();return;}
+ const r=cv.getBoundingClientRect(),w=g.pw,h=g.bottom-g.top,sx=r.width/g.width,sy=r.height/g.height;
+ if(![w,h,sx,sy].every(Number.isFinite)||sx<=0||sy<=0){hide();return;}
+ const l=compareToolLayer(cv),{root}=l;
+ if(l.frame!==null){l.owner.clearTimeout(l.frame);l.frame=null;}
+ l.used=0;root.setAttribute('viewBox','0 0 '+w+' '+h);
+ root.style.left=(r.left+g.left*sx)+'px';root.style.top=(r.top+g.top*sy)+'px';root.style.width=(w*sx)+'px';root.style.height=(h*sy)+'px';root.style.display='block';
+ const node=(tag,attrs,value)=>compareToolNode(l,tag,attrs,value);
+ const inside=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h;
+ const line=(a,b,color,width=2,dash='')=>{const ab=compareToolClip(a,b,w,h);if(ab)node('line',{x1:ab[0].x,y1:ab[0].y,x2:ab[1].x,y2:ab[1].y,stroke:color,'stroke-width':width,'stroke-dasharray':dash});};
+ const rect=(x,y,width,height,fill,stroke='none',opacity=1)=>{if(width>0&&height>0)node('rect',{x,y,width,height,fill,stroke,opacity});};
+ const label=(x,y,t,color,size=11)=>node('text',{x,y,fill:color,'font-size':size,'font-weight':'bold','font-family':'sans-serif'},t);
+ const dot=(p,color,size)=>{if(inside(p))node('circle',{cx:p.x,cy:p.y,r:size,fill:'#102b3e',stroke:color,'stroke-width':2});};
+ if(current&&cv.patternDrawingGeometry){
+  const dg=cv.patternDrawingGeometry,bars=comparisonDrawingBars(dg),scale=comparisonDrawingScale(dg);
+  const local=p=>p&&{x:p.x,y:p.y-dg.top};
+  const paint=(pts,kind,color,selected)=>{
+   if(kind==='horizontal'){
+    const a=local(drawingHorizontalCoords(pts[0],bars,dg.first,dg.slots,scale,dg.tf));
+    if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.y)||a.x>w||a.y<0||a.y>h)return;
+    line({x:Math.max(0,a.x),y:a.y},{x:w,y:a.y},color,selected?2.8:1.8);
+    const t=priceMeasureNum(pts[0].p),bw=Math.min(w,t.length*7+12),y=Math.max(0,Math.min(h-17,a.y-19));
+    rect(w-bw,y,bw,17,'#102033',color);label(w-bw+6,y+12,t,color);
+    if(pts[0].t>=bars[0].t)dot(a,color,selected?5.5:3.5);
+    return;
+   }
+   const xy=pts.map(p=>local(drawCanvasCoords(p,bars,dg.first,dg.slots,scale,dg.tf,true)));
+   let prev=null;for(const p of xy)if(p){if(prev)line(prev,p,color,selected?2.8:2.2);prev=p;}
+   if(kind==='line'&&xy.length===2&&xy[0]&&xy[1]){
+    const [a,b]=xy[0].x<=xy[1].x?xy:[xy[1],xy[0]],dx=b.x-a.x;
+    if(Math.abs(dx)>1e-8&&b.x<w){
+     const x=Math.max(0,b.x),slope=(b.y-a.y)/dx;
+     line({x,y:b.y+(x-b.x)*slope},{x:w,y:b.y+(w-b.x)*slope},color,selected?2.3:1.8,'6 5');
+    }
+   }
+   xy.forEach((p,i)=>{if(inside(p)){dot(p,color,selected?5.5:3.5);if(kind==='abcde')label(Math.min(w-14,p.x+7),Math.max(13,p.y-8),'ABCDE'[i],color,13);}});
+  };
+  for(const d of drawings)paint(d.points,d.kind,d.color||drawingDefaultColor(d.kind,0),d.id===compareDrawing.selected);
+  if(compareDrawing.draft.length)paint(compareDrawing.draft,compareDrawing.tool,drawingNextColor(compareDrawing.tool),true);
+ }
+ const ruler=cv.priceMeasureState;
+ if(ruler?.a){
+  const xy=p=>{const q=priceMeasureXY(g,p);return {x:q.x-g.left,y:q.y-g.top};};
+  const a=xy(ruler.a),b=ruler.b?xy(ruler.b):null,v=priceMeasureValues(ruler.a,ruler.b);
+  const color=v?v.pct<0?'#f05c75':v.pct>0?'#27c996':'#91c8f5':'#91c8f5';
+  if([a.x,a.y,...(b?[b.x,b.y]:[])].every(Number.isFinite)&&(b?Math.max(a.x,b.x)>=0&&Math.min(a.x,b.x)<=w&&Math.max(a.y,b.y)>=0&&Math.min(a.y,b.y)<=h:inside(a))){
+   if(b){
+    const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),right=Math.max(a.x,b.x),bottom=Math.max(a.y,b.y);
+    const left=Math.max(0,x),top=Math.max(0,y);
+    rect(left,top,Math.min(w,right)-left,Math.min(h,bottom)-top,color,'none',.16);
+    const corners=[{x,y},{x:right,y},{x:right,y:bottom},{x,y:bottom}];
+    corners.forEach((p,i)=>line(p,corners[(i+1)%4],color,1.4));
+    const mid=(a.x+b.x)/2;line({x:mid,y:a.y},{x:mid,y:b.y},color,1.4);
+    if(Math.abs(b.y-a.y)>8){const d=Math.sign(b.y-a.y);line({x:mid-5,y:b.y-d*8},{x:mid,y:b.y},color,1.4);line({x:mid,y:b.y},{x:mid+5,y:b.y-d*8},color,1.4);}
+   }
+   dot(a,color,ruler.complete?4:3);if(b)dot(b,color,ruler.complete?4:3);
+   const labels=b?[priceMeasureText(ruler.a,ruler.b),priceMeasureNum(ruler.a.p)+' → '+priceMeasureNum(ruler.b.p)+' USDT']:['시작 '+priceMeasureNum(ruler.a.p)+' USDT'];
+   const bw=Math.min(w-4,Math.max(...labels.map(t=>t.length*7))+14),bh=labels.length*15+8;
+   if(bw>14&&h>=bh){const x=Math.max(2,Math.min(w-bw-2,(b?(a.x+b.x)/2:a.x)-bw/2)),y=Math.max(2,Math.min(h-bh-2,Math.min(a.y,b?.y??a.y)-bh-5));rect(x,y,bw,bh,color);labels.forEach((t,i)=>label(x+7,y+15+i*15,t,'#fff'));}
+  }
+ }
+ while(l.nodes.length>l.used)l.nodes.pop().remove();
+}
+function queueCompareToolOverlay(cv){
+ if(!cv||!chartCanvasVisible(cv)||!patternComparison||$('patternCompare')?.hidden)return;
+ const l=compareToolLayer(cv);if(l.frame!==null)return;
+ l.frame=l.owner.setTimeout(()=>{l.frame=null;if(cv.patternToolOverlay===l&&cv.ownerDocument.defaultView===l.owner&&patternWindowVisible())updateCompareToolOverlay(cv);},40);
+}
+function redrawComparisonDrawings(syncMain=false){
+ if(patternComparison&&!$('patternCompare')?.hidden)updateCompareToolOverlay($('patternCompareCurrentCanvas'));
+ if(syncMain)draw();
+}
+function cancelCompareDrawingGesture(canvas){
+ const g=compareDrawing.gesture;if(!g)return;
+ compareDrawing.gesture=null;
+ if(canvas)try{if(canvas.hasPointerCapture(g.id))canvas.releasePointerCapture(g.id);}catch(_){}
+ if(g.mode==='edit'){drawSave();redrawComparisonDrawings(true);}
 }
 function compareDrawingReset(redraw=false){
  const wasDateRange=compareDateRange.enabled;
  compareRangeReset();
- if(compareDrawing.gesture?.mode==='edit')drawSave();
+ cancelCompareDrawingGesture($('patternCompareCurrentCanvas'));
  Object.assign(compareDrawing,{tool:null,draft:[],selected:null,editing:false,gesture:null,lastTap:null});
  const m=$('patternCurrentDrawingMenu');if(m)m.hidden=true;
  if(redraw&&!wasDateRange)redrawComparisonDrawings();
@@ -14902,12 +15033,15 @@ function compareDrawingMenu(title,options,help=''){
 }
 function compareDrawingChoose(){
  compareDrawingReset();
+ const cv=$('patternCompareCurrentCanvas');if(cv)cv.patternMouseGuide=null;
+ const view=patternComparison?.views.current;if(view){view.inspectIndex=null;view.inspectPrice=null;view.inspectFutureOffset=null;}
+ if(patternComparison)renderPatternComparison(false,'current');
  compareDrawingMenu('차트 그리기',[
   {label:'📈 추세선 그리기',action:()=>compareDrawingStart('line')},
   {label:'━ 가로 가격선 그리기',action:()=>compareDrawingStart('horizontal')},
   {label:'🔷 A·B·C·D·E 패턴 그리기',action:()=>compareDrawingStart('abcde')},
   {label:'↔ 날짜 범위 측정',action:compareRangeStart},
-  {label:'↕ 가격 범위',action:()=>{compareDrawingReset();priceMeasureStart($('patternCompareCurrentCanvas'),()=>renderPatternComparison(false,'current'));}},
+  {label:'↕ 가격 범위',action:()=>{compareDrawingReset(true);const cv=$('patternCompareCurrentCanvas');priceMeasureStart(cv,()=>updateCompareToolOverlay(cv));}},
   {label:'닫기',action:()=>compareDrawingReset(true)}
  ],'가격 범위: 시작점 클릭 → 마우스 이동 → 끝점 클릭. 기존 그리기는 메인과 공유.');
  redrawComparisonDrawings();
@@ -14922,7 +15056,7 @@ function compareDrawingStart(kind){
 function compareDrawingDelete(id){
  drawings=drawings.filter(d=>d.id!==id);drawSave();
  if(drawingSelected===id){drawingSelected=null;drawingEditing=false;drawingCloseMenu();}
- compareDrawingReset(true);
+ compareDrawingReset(true);draw();
 }
 function compareDrawingSelect(id){
  compareDrawingReset();const item=drawings.find(d=>d.id===id);if(!item)return;
@@ -14946,7 +15080,7 @@ function compareDrawingPick(canvas,x,y){
  compareDrawing.draft.push(pt);
  if(compareDrawing.draft.length>=drawingPointCount(kind)){
   const entry={id:'shape-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),tf:canvas.patternDrawingGeometry.tf,kind,color:drawingNextColor(kind),points:compareDrawing.draft.map(p=>({...p}))};
-  drawings.push(entry);if(drawings.length>DRAWING_MAX)drawings.shift();drawSave();compareDrawingSelect(entry.id);return;
+  drawings.push(entry);if(drawings.length>DRAWING_MAX)drawings.shift();drawSave();compareDrawingSelect(entry.id);draw();return;
  }
  const next=compareDrawing.draft.length+1,target=drawingPointCount(kind);
  compareDrawingMenu(drawingKindLabel(kind)+' · 점 '+next+'/'+target,[{label:'그리기 취소',action:()=>compareDrawingReset(true)}],kind==='abcde'?'다음 '+ 'ABCDE'[next-1]+' 점을 선택하세요.':'끝점을 선택하세요.');
@@ -14969,6 +15103,7 @@ function compareDrawingOrderHit(canvas,x,y){
 }
 function compareDrawingPointerDown(canvas,e){
  if(!patternComparison||!$('patternCompareEntryModal')?.hidden||e.button!==0||e.isPrimary===false||!comparisonDrawingPosition(canvas,e.clientX,e.clientY))return false;
+ if(compareDrawing.gesture)return true;
  if(!compareDrawing.tool&&!compareDrawing.editing&&compareDrawingOrderHit(canvas,e.clientX,e.clientY))return false;
  const hit=compareDrawing.tool?null:comparisonDrawingHit(canvas,e.clientX,e.clientY),drag=compareDrawingDrag(hit);
  const mode=compareDrawing.tool?'place':drag?'edit':hit?'select':compareDrawing.editing?'ignore':null;
@@ -14981,13 +15116,14 @@ function compareDrawingPointerDown(canvas,e){
 function compareDrawingPointerMove(canvas,e){
  const g=compareDrawing.gesture;if(!g||g.id!==e.pointerId)return false;
  if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>6)g.moved=true;
- if(g.mode==='edit'&&compareDrawingMove(canvas,g.drag,e.clientX,e.clientY))redrawComparisonDrawings();
+ if(e.pointerType==='mouse'&&!(e.buttons&1)){cancelCompareDrawingGesture(canvas);return true;}
+ if(g.mode==='edit'&&compareDrawingMove(canvas,g.drag,e.clientX,e.clientY))queueCompareToolOverlay(canvas);
  return true;
 }
 function compareDrawingPointerEnd(canvas,e){
  const g=compareDrawing.gesture;if(!g||g.id!==e.pointerId)return false;
  compareDrawing.gesture=null;compareDrawing.handledAt=Date.now();
- if(g.mode==='edit'){drawSave();redrawComparisonDrawings();}
+ if(g.mode==='edit'){if(e.type==='pointerup')compareDrawingMove(canvas,g.drag,e.clientX,e.clientY);drawSave();redrawComparisonDrawings(true);}
  else if(e.type==='pointerup'&&!g.moved){
   if(g.mode==='place')compareDrawingPick(canvas,e.clientX,e.clientY);
   else if(g.mode==='select'&&!compareDrawing.editing)compareDrawingSelect(g.hit.id);
