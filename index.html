@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261222-manual-pattern-ma5-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261222-comparison-live-seam-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -9252,14 +9252,63 @@ function paintHistoricalIndicatorMouseGuide(ctx,pointer,rect,g,show){
  ctx.beginPath();ctx.moveTo(g.left,y);ctx.lineTo(g.left+g.pw,y);ctx.stroke();ctx.restore();
  return true;
 }
+// Comparison-only display data: keep the actual closing candle and every
+// still-future stored price at its original timestamp. Rebuild the visible
+// indicators without changing the source, frozen forecast, or trading data.
+function patternCompareLiveSeam(bars,index,tf,scenario,row,config){
+ const close=bars[index]?.c;
+ if(!scenario?.prices?.length||!(close>0&&Number.isFinite(close))||!row?.working?.length)return null;
+ const prices=[close];
+ for(let k=1;k<scenario.prices.length;k++){
+  const p=scenario.prices[k];if(!(Number.isFinite(p)&&p>0))break;
+  prices.push(p);
+ }
+ if(prices.length<2)return null;
+ const rebuilt=patternCompareScenarioFromPrices(bars,index,tf,scenario,prices);
+ const combined=row.working.concat(prices.slice(1).map(c=>({c}))),anchor=row.working.length-1;
+ // Use exactly the real row's warmup so even the Wilder RMI value at k=0
+ // matches its solid historical line (not the old forecast's warmup).
+ const metrics={ma:rebuilt.ma.filter(m=>[5,10].includes(Number(m.period))),
+  rmi:rmiSeries(combined,config.rmiLength,config.rmiMomentum).slice(anchor),
+  disp:Object.fromEntries(config.disparity.map(p=>[p,disparitySeries(combined,p).slice(anchor)]))};
+ const history=bars.slice(Math.max(0,index-299),index+1);
+ const fib=patternCompareProjectedFibLevels(history,prices);
+ const bb300=visibleBollingerSeries(history.concat(prices.slice(1).map(c=>({c}))),history.length-1,history.length+prices.length-1,300,2);
+ return {...rebuilt,liveSeam:true,blend50:scenario.blend50,displayForecastMetrics:metrics,frozenFib:fib,liveBb300:bb300};
+}
+function patternCompareSameCandle(a,b){
+ return !!(a&&b&&a.t===b.t&&a.o===b.o&&a.h===b.h&&a.l===b.l&&a.c===b.c&&a.v===b.v);
+}
+function patternCompareSyncClosedTail(target,live){
+ if(!target?.length||!live?.length||target===live)return false;
+ const a=target.at(-2),b=live.at(-2);
+ if(!a||!b||a.t!==b.t||patternCompareSameCandle(a,b))return false;
+ target[target.length-2]={...a,...b};
+ return true;
+}
+function patternCompareDisplayLiveBars(canvas,bars,tf,index){
+ if(index!==bars.length-1)return bars;
+ const live=patternCompareLiveCandle(bars,tf);
+ if(!live||live.t!==bars[index]?.t||patternCompareSameCandle(live,bars[index]))return bars;
+ // Copy only when a genuinely newer quote has not reached this viewport.
+ // Reuse large history arrays across ticks, including the confirmed prefix.
+ let patch=canvas.patternCompareLivePatch;
+ if(patch?.source!==bars||patch.length!==bars.length||patch.first!==bars[0]||patch.time!==live.t){
+  patch={source:bars,length:bars.length,first:bars[0],time:live.t,bars:bars.slice()};
+  canvas.patternCompareLivePatch=patch;
+ }
+ patch.bars[index]=live;
+ if(index>0)patch.bars[index-1]=bars[index-1];
+ return patch.bars;
+}
 // Hold just one visible window per canvas; new candle/viewport/config invalidates it.
 function patternCompareCachedRows(canvas,bars,tf,index,config){
  const count=config.window,first=Math.max(0,index-count+1-Math.max(300,config.bb,config.rmiLength+config.rmiMomentum)-2);
- const end=bars[index],prefix=bars[first];
- const key=[tf,index,count,config.bb,config.rmiLength,config.rmiMomentum,...config.disparity,bars.length,prefix?.t,prefix?.c,end?.t,end?.o,end?.h,end?.l,end?.c,end?.v].join('|');
+ const end=bars[index],prefix=bars[first],closed=bars[index-1];
+ const key=[tf,index,count,config.bb,config.rmiLength,config.rmiMomentum,...config.disparity,bars.length,prefix?.t,prefix?.c,closed?.t,closed?.c,closed?.h,closed?.l,closed?.v,end?.t,end?.o,end?.h,end?.l,end?.c,end?.v].join('|');
  let cached=canvas.patternCompareRowCache;
- if(cached?.bars!==bars||cached.key!==key||cached.end!==end||cached.prefix!==prefix){
-  cached={bars,key,end,prefix,row:patternCompareRows(bars,tf,index,config),bb300:null};
+ if(cached?.bars!==bars||cached.key!==key||cached.end!==end||cached.prefix!==prefix||cached.closed!==closed){
+  cached={bars,key,end,prefix,closed,row:patternCompareRows(bars,tf,index,config),bb300:null};
   canvas.patternCompareRowCache=cached;
  }
  return cached;
@@ -9295,6 +9344,8 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#080f19';ctx.fillRect(0,0,width,height);
  // The old-view gesture exchanges empty forecast slots for real historical bars.
  const pastReveal=priceView?.futureEnabled||priceView?.manualViewport?Math.max(0,Math.floor(priceView?.pastReveal||0)):0;
+ const currentComparison=!dominance&&id==='patternCompareCurrentCanvas'&&priceView?.futureEnabled===true&&index===bars.length-1;
+ if(currentComparison)bars=patternCompareDisplayLiveBars(canvas,bars,tf,index);
  const rowKey=dominance?[tf,index,config.window,config.bb,config.rmiLength,config.rmiMomentum,...config.disparity].join('|'):'';
  const rowConfig=pastReveal?{...config,window:config.window+pastReveal}:config;
  const compareCache=dominance?null:patternCompareCachedRows(canvas,bars,tf,index,rowConfig);
@@ -9337,14 +9388,31 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  // This comparison's price path is based on the selected rank's ACTUAL
  // subsequent market closes, rather than the main chart's independent
  // forward model (which remains untouched).
- const scenario=futureEnabled&&!(id==='patternCompareCurrentCanvas'&&patternComparison?.forecastDisplayHidden)?priceView?.replayScenario:null;
- const dualLayers=dominance?[]:(priceView?.dualLayers||[]);
+ let scenario=futureEnabled&&!(id==='patternCompareCurrentCanvas'&&patternComparison?.forecastDisplayHidden)?priceView?.replayScenario:null;
+ let dualLayers=dominance?[]:(priceView?.dualLayers||[]);
+ let comparisonSlot=patternComparison?.forecastEditSlot||0;
+ // A recalled prediction on another timeframe uses the same time-aligned
+ // display seam; the stored forecast and main-chart slot remain untouched.
+ if(currentComparison&&!patternComparison?.forecastDisplayHidden&&!scenario&&dualLayers.length===1){
+  const recalled=dualLayers[0],converted=patternLockedReplay(recalled.lock,bars[index].t,tf,bars);
+  if(converted?.prices?.length>1){scenario=converted;comparisonSlot=recalled.slot;dualLayers=[];}
+ }
+ if(currentComparison&&scenario){
+  const saved=canvas.patternCompareSeamCache;
+  if(saved?.scenario===scenario&&saved.row===row&&saved.tf===tf)scenario=saved.display;
+  else{
+   const raw=scenario,display=patternCompareLiveSeam(bars,index,tf,raw,row,config);
+   canvas.patternCompareSeamCache={scenario:raw,row,tf,display:display||raw};
+   scenario=display||raw;
+  }
+ }
+ const projectedLongBb=show.bb300&&scenario?.liveSeam?scenario.liveBb300:null;
  const dualPoints=dualLayers.map(({lock,slot})=>({lock,slot,points:sharedForecastPoints(lock,bars,tf,index-n+1+futureShift,pw/slots,pw),metrics:patternForecastMetricsForLock(lock,bars,tf,indicatorPatternConfig(lock.tf))}));
  const metrics=scenario?.prices?.length?patternForecastMetrics(scenario,scenario.indicatorSeed||patternForecastIndicatorSeed(bars,index,scenario.prices[0]),config):null;
  const projectedMa=scenario?forecastOverlayMa(scenario,metrics).filter(line=>line&&maVisible(Number(line.period))):[];
  const projectedBb=show.bb&&scenario?.bb?.length?{values:scenario.bb}:null;
  const projectedFib=indicators.fib&&scenario?.prices?.length?
-  (scenario.locked?scenario.frozenFib:patternCompareProjectedFibLevels(bars.slice(Math.max(0,index-264),index+1),scenario.prices)):null;
+  (scenario.liveSeam||scenario.locked?scenario.frozenFib:patternCompareProjectedFibLevels(bars.slice(Math.max(0,index-264),index+1),scenario.prices)):null;
  let low=Infinity,high=-Infinity,longLow=Infinity,longHigh=-Infinity;
  for(let i=0;i<n;i++){
   // Historical prices far outside the viewport must not flatten a future-
@@ -9372,6 +9440,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
    for(const line of projectedMa||[])bounds.push(line.values[k]);
    const v=projectedBb?.values?.[k];
    if(v)bounds.push(v.upper,v.lower);
+   if(projectedLongBb?.[k])bounds.push(projectedLongBb[k].upper,projectedLongBb[k].lower);
    if(projectedFib?.[k])bounds.push(projectedFib[k][0],projectedFib[k][6]);
   }
   for(const value of bounds)if(Number.isFinite(value)){
@@ -9465,7 +9534,8 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  if(indicators.fib&&typeof drawAutoFibChannel==='function'){
   ctx.save();ctx.translate(left,0);
   // Shift with the same future pan used by candles and all MA/BB lines.
-  drawAutoFibChannel(ctx,working,offset,working.length,
+  if(currentComparison)drawAutoFibChannel(ctx,bars,index-n+1,index+1,index-n+1+futureShift,pw/slots,Y,pt,pb,pw);
+  else drawAutoFibChannel(ctx,working,offset,working.length,
    offset+futureShift-.5,pw/slots,Y,pt,pb,pw);
   ctx.restore();
  }
@@ -9496,7 +9566,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
    const F=k=>X(n-1)+k*pw/slots;
    // Saved forecast never paints over the real candle area, even when
    // a new candle arrives or the selected display timeframe changes.
-   if(scenario.locked){ctx.save();ctx.beginPath();const edge=Math.max(left,boundary);ctx.rect(edge,pt,Math.max(0,left+pw-edge),pb-pt);ctx.clip();}
+   if(scenario.locked||scenario.liveSeam){ctx.save();ctx.beginPath();const edge=Math.max(left,scenario.liveSeam?F(0):boundary);ctx.rect(edge,pt,Math.max(0,left+pw-edge),pb-pt);ctx.clip();}
    // Forecast Fibonacci levels change with each projected candle.
    // X and Y share the pane's pan/zoom transforms with price and MAs.
    if(projectedFib){
@@ -9504,17 +9574,18 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
     const last=Math.min(projectedFib.length-1,
      futureShift-(n-1)+slots+2);
     drawPatternCompareProjectedFib(ctx,projectedFib,F,Y,first,last,
-     left,left+pw,pt,pb,pw/slots);
+     scenario.liveSeam?Math.min(left+pw,Math.max(left,boundary)):left,left+pw,pt,pb,pw/slots);
    }
    const forecastLine=(values,color,lineWidth=1.4,dash=[5,5],pricePath=false)=>{
     if(!values?.length)return;
     ctx.strokeStyle=color;ctx.lineWidth=lineWidth;ctx.setLineDash(dash);
     const stroke=()=>pricePath?strokeForecastPricePath(ctx,color,lineWidth):ctx.stroke();
     ctx.beginPath();let active=false;
-    for(let k=scenario.locked?1:0;k<values.length&&k<=futureCount;k++){
+    for(let k=scenario.locked&&!scenario.liveSeam?1:0;k<values.length&&k<=futureCount;k++){
      if(!Number.isFinite(values[k])){if(active){stroke();ctx.beginPath();active=false;}continue;}
      const x=F(k),y=Y(values[k]);
-     if(x<left-10||x>left+pw+10){
+     const margin=scenario.liveSeam?Math.max(10,pw/slots):10;
+     if(x<left-margin||x>left+pw+margin){
       if(active){stroke();ctx.beginPath();active=false;}
       continue;
      }
@@ -9539,13 +9610,15 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
     for(const key of ['upper','mid','lower'])
      forecastLine(projectedBb.values.map(v=>v[key]),
       key==='mid'?'#92e1ca':'#61baa8',2.0);
+   if(projectedLongBb)for(const key of ['upper','mid','lower'])
+    forecastLine(projectedLongBb.map(v=>v?.[key]),key==='mid'?'#f6d68a':'#e5b85d',1.6,key==='mid'?[2,4]:[7,4]);
    if(!priceView?.historical){
     // Draw the same price path above its indicators, with the selected
     // slot's matching legend color and a contrasting edge.
-    const slot=patternComparison?.forecastEditSlot||0;
+    const slot=comparisonSlot;
     forecastLine(scenario.prices,forecastSlotColor(slot),2.8,forecastSlotDash(slot),true);
    }
-   if(scenario.locked)ctx.restore();
+   if(scenario.locked||scenario.liveSeam)ctx.restore();
   }else{
    ctx.fillStyle='#9aacc5';
    ctx.fillText('해당 과거 순위의 이후 가격 데이터가 없어',
@@ -9601,18 +9674,18 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  const metricLayers=[];
  if(metrics&&scenario){
   const points=[];for(let k=0;k<scenario.prices.length&&k<=futureCount;k++){const x=X(n-1)+k*pw/slots;if(x>=left-pw/slots&&x<=left+pw+pw/slots)points.push({x,k});}
-  if(points.length)metricLayers.push({metrics,points,slot:patternComparison?.forecastEditSlot||0});
+  if(points.length)metricLayers.push({metrics,points,slot:comparisonSlot,edge:scenario.liveSeam?X(n-1):futureMetricEdge});
  }
  for(const d of dualPoints)if(d.points.length&&d.metrics)metricLayers.push({...d,points:d.points.map(p=>({...p,x:p.x+left}))});
- if(show.rmi)for(const layer of metricLayers)paintForecastMetricLine(ctx,layer.points,layer.metrics.rmi,yr,'#ff6069',rt,rb,left,left+pw,futureMetricEdge,layer.slot,1.7);
+ if(show.rmi)for(const layer of metricLayers)paintForecastMetricLine(ctx,layer.points,layer.metrics.rmi,yr,'#ff6069',rt,rb,left,left+pw,layer.edge??futureMetricEdge,layer.slot,1.7);
  const dv=disp.flat().filter(Number.isFinite);
  if(show.disparity)for(const {metrics,points} of metricLayers)for(const p of points)for(const period of config.disparity){const v=metrics.disp[period]?.[p.k];if(Number.isFinite(v))dv.push(v);}
  const range=Math.max(1,...dv.map(x=>Math.abs(x)))*1.2;
  const dispScale=dominance?(priceView.dispScale||1):1;
  const yd=v=>(dt+db)/2-v/range*(db-dt)/2*dispScale;
  if(show.disparity){ctx.strokeStyle='#4a6275';ctx.beginPath();ctx.moveTo(left,yd(0));ctx.lineTo(left+pw,yd(0));ctx.stroke();}
- if(show.disparity!==false)['#35dd87','#3f75fa','#fd4e65'].forEach((color,i)=>trace(disp[i],color,yd,dt,db));
- if(show.disparity)for(const layer of metricLayers)config.disparity.forEach((period,i)=>paintForecastMetricLine(ctx,layer.points,layer.metrics.disp[period],yd,['#35dd87','#3f75fa','#fd4e65'][i],dt,db,left,left+pw,futureMetricEdge,layer.slot));
+ if(show.disparity!==false)['#35dd87','#3f75fa','#fd4e65'].slice(0,disp.length).forEach((color,i)=>trace(disp[i],color,yd,dt,db));
+ if(show.disparity)for(const layer of metricLayers)config.disparity.forEach((period,i)=>paintForecastMetricLine(ctx,layer.points,layer.metrics.disp[period],yd,['#35dd87','#3f75fa','#fd4e65'][i],dt,db,left,left+pw,layer.edge??futureMetricEdge,layer.slot));
  ctx.fillStyle='#d5e0ee';ctx.textAlign='left';ctx.fillText(dominance?(indicators.volume?(domFutures?'BTCDOMUSDT 봉별 거래대금 (USDT)':'전체 시장 24h 거래액 (USD · 종가 스냅샷)'):'거래량 OFF'):'Vol',left+3,pb+12);if((dominance||document.documentElement.id==='hanine-windows')&&show.rmi!==false&&
     (Number.isInteger(inspectIndex)||Number.isInteger(priceView?.inspectFutureOffset))){
   const value=Number.isInteger(inspectIndex)?rmi[inspectIndex-(index-n+1)]:null;
@@ -9953,8 +10026,13 @@ function refreshPatternFullBrowseCurrent(state,tf){
  const view=state.views.current,old=view.browseBars,live=candles[tf];
  if(view.browseTf!==tf||!old?.length||!live?.length)return;
  const a=old.at(-1),b=live.at(-1);
- if(b.t<a.t||b.t===a.t&&a.o===b.o&&a.h===b.h&&a.l===b.l&&a.c===b.c&&a.v===b.v)return;
- if(b.t===a.t){old[old.length-1]={...b,source:patternFullBrowseMarket(b.t)};view.replayKey=null;return;}
+ if(b.t<a.t)return;
+ if(b.t===a.t){
+  const changed=patternCompareSyncClosedTail(old,live);
+  if(!patternCompareSameCandle(a,b)){old[old.length-1]={...b,source:patternFullBrowseMarket(b.t)};view.replayKey=null;}
+  else if(changed)view.replayKey=null;
+  return;
+ }
  const merged=patternFullBrowseMerge(tf,old,live.filter(x=>x.t>=a.t));
  attachPatternFullBrowse(state,'current',tf,merged);
 }
@@ -10404,7 +10482,9 @@ function refreshPatternCurrentTarget(){
   else if(archLast.t===liveLast.t){
    // The historic archive can lag the exchange's in-progress minute bar.
    // Preserve archived history while displaying the fresher websocket OHLC.
-   if(archLast.c!==liveLast.c||archLast.h!==liveLast.h||archLast.l!==liveLast.l||archLast.v!==liveLast.v||archLast.o!==liveLast.o){
+   const priorArchive=archival.at(-2),priorLive=updated.at(-2);
+   const settledMismatch=priorArchive&&priorLive&&priorArchive.t===priorLive.t&&!patternCompareSameCandle(priorArchive,priorLive);
+   if(!patternCompareSameCandle(archLast,liveLast)||settledMismatch){
     // Copy the archive once per source/length, not once per incoming tick.
     let patch=view.liveArchivePatch;
     if(patch?.source!==archival||patch.length!==archival.length||patch.first!==archival[0]||patch.tailTime!==archLast.t){
@@ -10415,6 +10495,7 @@ function refreshPatternCurrentTarget(){
     if(prior?.c!==liveLast.c||prior?.h!==liveLast.h||prior?.l!==liveLast.l||prior?.o!==liveLast.o||prior?.v!==liveLast.v){
      patch.bars[patch.bars.length-1]={...archLast,...liveLast};view.replayKey=null;
     }
+    if(settledMismatch&&!patternCompareSameCandle(patch.bars.at(-2),priorLive)){patch.bars[patch.bars.length-2]={...priorArchive,...priorLive};view.replayKey=null;}
     updated=patch.bars;
    }else{updated=archival;delete view.liveArchivePatch;}
   }else delete view.liveArchivePatch;
@@ -10427,8 +10508,9 @@ function refreshPatternCurrentTarget(){
  if(oldLast&&lastNew&&oldLast.t===lastNew.t&&
     oldLast.o===lastNew.o&&oldLast.h===lastNew.h&&
     oldLast.l===lastNew.l&&oldLast.c===lastNew.c&&
-    oldLast.v===lastNew.v)return;
- const wasAtEnd=!oldLast||view.index>=previous.length-1;
+    oldLast.v===lastNew.v&&patternCompareSameCandle(previous.at(-2),updated.at(-2)))return;
+ const prior=view.liveTailSnapshot;
+ const wasAtEnd=!oldLast||view.index>=previous.length-1||(prior?.source===previous&&prior.index===view.index&&prior.index===prior.length-1);
  const oldIndexTime=previous[view.index]?.t;
  const oldBaseTime=previous[view.baseIndex]?.t;
  view.displayBars=updated;
@@ -10511,8 +10593,8 @@ function refreshPatternComparisonCandles(){
    l:Math.min(rawLast.l,last)};
  }
  if(newLast.t===oldLast.t){
-  if(newLast.c!==oldLast.c||newLast.h!==oldLast.h||
-     newLast.l!==oldLast.l||newLast.v!==oldLast.v){
+  const changed=patternCompareSyncClosedTail(old,live);
+  if(!patternCompareSameCandle(newLast,oldLast)||changed){
    // No expensive history merge or index remap on every tick.
    old[old.length-1]={...oldLast,...newLast};
    const current=state.views.current;
@@ -10658,6 +10740,19 @@ function nativePatternForecast(state,source,index,tf,reference){
  if(ref&&!ref.forecast)ref.forecast=forecast;
  return forecast;
 }
+function followPatternComparisonLiveTail(view,source,tf){
+ const previous=view.liveTailSnapshot,last=source.at(-1);
+ if(!last)return;
+ if(previous?.source===source&&previous.tf===tf&&previous.time!==last.t&&view.index===previous.index){
+  if(view.index===previous.length-1)view.index=source.length-1;
+  else if(previous.first!==source[0]?.t&&Number.isFinite(previous.indexTime))
+   view.index=patternCompareNearestIndex(source,previous.indexTime);
+  view.replayKey=null;
+ }
+}
+function rememberPatternComparisonLiveTail(view,source,tf){
+ view.liveTailSnapshot={source,tf,time:source.at(-1)?.t,first:source[0]?.t,length:source.length,index:view.index,indexTime:source[view.index]?.t};
+}
 function renderPatternComparison(liveOnly=false,inspectPane=null){
  const state=patternComparison;if(!state||$('patternCompare')?.hidden)return;
  const visualOnly=inspectPane==='current'||inspectPane==='historical';
@@ -10681,7 +10776,11 @@ function renderPatternComparison(liveOnly=false,inspectPane=null){
   const source=which==='current'?patternDisplayBars(state):patternHistoricalData(state);
   if(which==='historical')view.historicalMatchTime=patternHistoricalMatchTime(state);
   if(!source?.length)continue;
-  if(!visualOnly&&which==='current'&&view.manualViewport)restorePatternCurrentWindow(view,source);
+  if(!visualOnly&&which==='current'){
+   followPatternComparisonLiveTail(view,source,displayTf);
+   if(view.manualViewport)restorePatternCurrentWindow(view,source);
+   rememberPatternComparisonLiveTail(view,source,displayTf);
+  }
   const index=patternCompareLimit(view),bar=source[index];
   if(!bar)continue;
   if(which==='historical'&&displayTf==='1w'||patternFullBrowseTf(displayTf))config.window=Math.max(1,Math.min(config.window,index+1));
