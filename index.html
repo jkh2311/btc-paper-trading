@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261222-quick-switch-margin-100-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261222-full-margin-budget-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2299,9 +2299,9 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
    <option value="30">30%</option><option value="40">40%</option>
    <option value="50">50%</option><option value="60">60%</option>
    <option value="70">70%</option><option value="80">80%</option>
-   <option value="90">90%</option><option value="95">95%</option><option value="100" selected>100% 선택 (최대 95% 증거금만 사용)</option>
+   <option value="90">90%</option><option value="95" selected>95%</option><option value="100">100% (별도 안전 여유 없음)</option>
   </select>
-  <p class="btc-switch-info">청산 전 예상 수익을 선반영하지 않습니다. 실제 전량 청산이 체결된 후 정산 수익을 포함한 바이낸스 사용 가능 잔고를 조회하여 수량을 계산합니다. 최소 5% 여유 증거금을 남깁니다.</p>
+  <p class="btc-switch-info">청산 전 예상 수익을 선반영하지 않습니다. 실제 전량 청산이 체결된 후 정산 수익을 포함한 바이낸스 사용 가능 잔고를 조회하여 수량을 계산합니다. 100% 직접 선택 시 별도 안전 여유를 남기지 않습니다. 그 외 비율은 기존 방식으로 계산합니다. 거래소 주문 단위 및 수수료, 시세에 따라 주문 가능 수량이 달라지거나 주문이 거절될 수 있습니다.</p>
  </div>
  <div id="btcSwitchQtyFields" hidden>
   <label for="btcSwitchNewQty">직접 입력할 BTC 수량</label>
@@ -2441,7 +2441,7 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
 <option value="off">거래 안 함 · 신규 진입 차단</option>
 </select>
 
-</details><details class="card" id="strategySettings"><summary>전략 설정</summary><label>가상 계좌 USDT</label><input id="balance" type="number" value="822" min="1" step="1"><label>레버리지</label><input id="lev" type="number" value="20" min="1" max="100" step="1"><div class="row" style="margin:8px 0 4px"><button id="applyRealLeverage" type="button">바이낸스 레버리지 적용</button></div><div id="realLeverageStatus" class="muted" role="status" aria-live="polite" style="font-size:11px">실계좌 적용 전</div><label for="sizeMode">포지션 크기 계산 방식</label><select id="sizeMode"><option value="margin" selected>증거금 비율 기준</option></select><div id="pyramidControls"><label for="pyramidEntryCount">롱·숏 진입 단계 (각각 1~7단계)</label><select id="pyramidEntryCount" aria-label="진입 단계 직접 설정"><option value="1">1단계</option><option value="2">2단계</option><option value="3">3단계</option><option value="4">4단계</option><option value="5">5단계</option><option value="6" selected>6단계</option><option value="7">7단계</option></select></div><div id="marginControls"><label for="marginPct">피라미드에 사용할 증거금 비율 (%)</label><input id="marginPct" type="number" value="5" min="0.1" max="100" step="0.5" inputmode="decimal" aria-label="피라미드 전체에 사용할 사용 가능 증거금 비율 (%)"><div class="muted" style="font-size:11px;margin:5px 0 8px">예: 100% 선택 → 5% 안전 여유를 남기고 설정 배율에 따른 단계 배분</div></div><label for="rr">익절 수익률 (%) · 포지션 ROI</label><input id="rr" type="number" value="5" min="0.1" max="100" step="0.1" inputmode="decimal"><label for="stop">손절 수익률 (%) · 포지션 ROI</label><input id="stop" type="number" value="5" min="0.1" max="100" step="0.1" inputmode="decimal"><div class="muted" style="font-size:11px;margin:5px 0 8px">진입 증거금 기준 예상 수익률입니다. 예: 20배 손절 5% = BTC 가격 약 0.25% 역행. 수수료·펀딩비 제외이며 기존 주문은 변경되지 않습니다.</div><label>USD → KRW 환율</label><input id="fx" type="number" value="1400" min="1" step="0.1"><div id="fxstatus" class="muted"></div><div id="calc" class="muted"></div><div hidden style="display:none!important" aria-hidden="true">
+</details><details class="card" id="strategySettings"><summary>전략 설정</summary><label>가상 계좌 USDT</label><input id="balance" type="number" value="822" min="1" step="1"><label>레버리지</label><input id="lev" type="number" value="20" min="1" max="100" step="1"><div class="row" style="margin:8px 0 4px"><button id="applyRealLeverage" type="button">바이낸스 레버리지 적용</button></div><div id="realLeverageStatus" class="muted" role="status" aria-live="polite" style="font-size:11px">실계좌 적용 전</div><label for="sizeMode">포지션 크기 계산 방식</label><select id="sizeMode"><option value="margin" selected>증거금 비율 기준</option></select><div id="pyramidControls"><label for="pyramidEntryCount">롱·숏 진입 단계 (각각 1~7단계)</label><select id="pyramidEntryCount" aria-label="진입 단계 직접 설정"><option value="1">1단계</option><option value="2">2단계</option><option value="3">3단계</option><option value="4">4단계</option><option value="5">5단계</option><option value="6" selected>6단계</option><option value="7">7단계</option></select></div><div id="marginControls"><label for="marginPct">피라미드에 사용할 증거금 비율 (%)</label><input id="marginPct" type="number" value="5" min="0.1" max="100" step="0.5" inputmode="decimal" aria-label="피라미드 전체에 사용할 사용 가능 증거금 비율 (%)"><div class="muted" style="font-size:11px;margin:5px 0 8px">100% 선택 → 별도 5% 안전 여유 없이 설정 배율에 따른 단계 배분 (거래소 수량 단위 및 최소 주문 조건 적용)</div></div><label for="rr">익절 수익률 (%) · 포지션 ROI</label><input id="rr" type="number" value="5" min="0.1" max="100" step="0.1" inputmode="decimal"><label for="stop">손절 수익률 (%) · 포지션 ROI</label><input id="stop" type="number" value="5" min="0.1" max="100" step="0.1" inputmode="decimal"><div class="muted" style="font-size:11px;margin:5px 0 8px">진입 증거금 기준 예상 수익률입니다. 예: 20배 손절 5% = BTC 가격 약 0.25% 역행. 수수료·펀딩비 제외이며 기존 주문은 변경되지 않습니다.</div><label>USD → KRW 환율</label><input id="fx" type="number" value="1400" min="1" step="0.1"><div id="fxstatus" class="muted"></div><div id="calc" class="muted"></div><div hidden style="display:none!important" aria-hidden="true">
 <input id="autoMaxChasePct" type="number" inputmode="decimal" min="0.03" max="0.5" step="0.01" value="0.12">
 <input id="autoMaxPositions" type="number" inputmode="numeric" min="1" max="5" step="1" value="1">
 <input id="autoDailyLossPct" type="number" inputmode="decimal" min="0.5" max="10" step="0.5" value="2">
@@ -2599,7 +2599,7 @@ function pendingOrderSnapshot(side,price,createdAt=Date.now()){
    entryPattern:capturePaperEntryPattern()};
 }
 
-function paperFreeMargin(){return Math.max(0,(Number($('balance').value)||0)*.95-paperMarginInUse())}
+function paperFreeMargin(){const full=$('sizeMode').value==='margin'&&Number($('marginPct').value)===100;return Math.max(0,(Number($('balance').value)||0)*(full?1:.95)-paperMarginInUse())}
 function paperPositionId(){return 'paper-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}
 
 const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});const slip=.0001;
@@ -19204,7 +19204,7 @@ setInterval(()=>{
 },5000);
 timer=setInterval(()=>{if(demo){for(let tf of [...tfs,'3h','20m']){let a=candles[tf],v=a.at(-1),p=Math.max(1000,v.c*(1+(Math.random()-.5)*.001));if(tf==='8h'||tf==='3h'||tf==='20m'){const t=candleOpenTime(tf,Date.now()),volume=Math.round(30+Math.random()*200);if(t===v.t){v.c=p;v.h=Math.max(v.h,p);v.l=Math.min(v.l,p);v.v+=volume;}else if(t>v.t){a.push({t,o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:volume});a.shift();}}else{a.push({t:Date.now(),o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:Math.round(30+Math.random()*200)});a.shift()}}last=candles['1m'].at(-1).c;process();render()}else refresh()},45000);
 
-</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=period-returns-20261217"></script><script src="./live-trade-journal.js?v=journal-20261215-6"></script><script src="./whale-tracker.js?v=20261216-8"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=stage-one-exit-fold-20261221-v1"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=auto-tp-reprice-20261220-v5"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
+</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=period-returns-20261217"></script><script src="./live-trade-journal.js?v=journal-20261215-6"></script><script src="./whale-tracker.js?v=20261216-8"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=full-margin-budget-20261222-v1"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=auto-tp-reprice-20261220-v5"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
 <script>
 /* v200: Opt-in foreground-only live switch. Standalone single TP trigger or
  * manual price. No 3-part TP integration. Never auto-arm after reload.
@@ -19499,7 +19499,7 @@ async function confirmedSymbolLeverage(){
   throw Error('실제 바이낸스 BTCUSDT 레버리지를 확인하지 못했습니다.');
  return lev;
 }
-async function afterCloseSize(pct,lot,limitPrice=0,quickSwitch=false){
+async function afterCloseSize(pct,lot,limitPrice=0,quickSwitch=false,fullMarginBudget=false){
  const [account,leverage,ticker]=await Promise.all([
   signed('GET','/fapi/v3/account'),confirmedSymbolLeverage(),
   fetch(BASE+'/fapi/v1/premiumIndex?symbol='+SYM,{cache:'no-store'}).then(async r=>{
@@ -19512,10 +19512,11 @@ async function afterCloseSize(pct,lot,limitPrice=0,quickSwitch=false){
  if(account?.canTrade===false||!(available>0&&mark>0))
   throw Error('청산 후 실제 사용 가능 잔고 또는 마크가 확인 실패.');
  const pctValue=balanceSwitchPercent(pct);
- // Quick switches honor the saved 1–100% budget. Other switch modes keep
- // their existing 95% cap. Preserve the price buffer and lot rounding.
- const usable=available*(quickSwitch===true?pctValue/100:Math.min(.95,pctValue/100));
- const priceBudget=Math.max(mark,Number(limitPrice)||0)*1.01;
+ // A newly confirmed 100% plan may spend the whole available balance.
+ // Retain previous sizing for existing saved plans and other percentages.
+ const full=fullMarginBudget===true&&pctValue===100;
+ const usable=available*(full?1:quickSwitch===true?pctValue/100:Math.min(.95,pctValue/100));
+ const priceBudget=Math.max(mark,Number(limitPrice)||0)*(full?1:1.01);
  const step=Number(lot.stepSize),min=Number(lot.minQty),max=Number(lot.maxQty);
  if(!(step>0&&min>0&&max>=min))throw Error('바이낸스 주문 수량 단위 확인 실패.');
  const digits=Math.min(8,(String(lot.stepSize).split('.')[1]||'').length);
@@ -19571,7 +19572,7 @@ function switchPreview(){
    const projectedWallet=wallet+oldPnl;
    qty=Number.isFinite(wallet)&&wallet>0&&Number.isFinite(projectedWallet)&&
     projectedWallet>0&&Number.isFinite(leverage)&&leverage>0?
-    projectedWallet*Math.min(share,.95)*leverage/(entry*1.01):NaN;
+    projectedWallet*(share===1?1:Math.min(share,.95))*leverage/(entry*(share===1?1:1.01)):NaN;
    source='선물 지갑 잔고 '+fmt(wallet)+' + 청산 예상 손익 '+fmt(oldPnl)+
     ' = 추정 청산 후 '+fmt(projectedWallet)+' USDT (미확정, 수수료 제외)';
   }
@@ -19651,7 +19652,7 @@ window.btcOpenSwitch=(p,prefillPrice)=>{
  selected=norm;resumeState();
  $('btcSwitchHeading').textContent='BTCUSDT '+norm.side+' → '+(norm.side==='SHORT'?'LONG':'SHORT')+' 스위칭';
  $('btcSwitchNewQty').value=String(norm.amount);
- $('btcSwitchSizeMode').value='balance';$('btcSwitchBalancePct').value='100';switchSizeMode();
+ $('btcSwitchSizeMode').value='balance';$('btcSwitchBalancePct').value='95';switchSizeMode();
  $('btcSwitchType').value='price';$('btcSwitchExecutionMode').value='MARKET';
  switchExecutionMode();setMode();
  const base=Number(prefillPrice)>0?Number(prefillPrice):Number(norm.mark)>0?Number(norm.mark):Number(norm.entry);
@@ -19728,7 +19729,7 @@ window.btcSwitchNow=async(raw,newQuantity)=>{
   const plan={id:'btcsrim'+Date.now().toString(36),state:'ARMED',side:p.side,
    positionSide:p.positionSide,entry:Number(live.entryPrice),oldQty:originalQty,
    newQty:useBalance?originalQty:Number(exact),qtyMode:useBalance?'balance':'quantity',
-   balancePct:useBalance?pct:null,type:'immediate',price:0,tpId:null,
+   balancePct:useBalance?pct:null,fullMarginBudget:useBalance&&pct===100,type:'immediate',price:0,tpId:null,
    switchBasis:price,targets:desired,
    created:Date.now(),message:'즉시 실행 준비'};
   store(plan);renderState();
@@ -19770,7 +19771,7 @@ function showQuickSwitchSettings(config){
 }
 function updateQuickSwitchSummary(config=readQuickSwitchSettings()){
  const margin=$('quickSwitchMarginSummary'),targets=$('quickSwitchTargets');
- if(margin)margin.textContent='청산 후 실제 사용 가능 잔고 기준 · 증거금 '+config.marginPct+'%'+(config.marginPct>95?' 기준 (가격 여유·수량 단위 반영)':' 사용');
+ if(margin)margin.textContent='청산 후 실제 사용 가능 잔고 기준 · 증거금 '+config.marginPct+'%'+(config.marginPct===100?' 기준 (별도 안전 여유 없음 · 수량 단위 반영)':config.marginPct>95?' 기준 (가격 여유·수량 단위 반영)':' 사용');
  if(targets)targets.textContent='신규 포지션 증거금 ROI 익절 +'+config.tpRoi+
   '% / 손절 -'+config.slRoi+'% (레버리지 반영)';
 }
@@ -19914,7 +19915,7 @@ quickSubmit.addEventListener('click',async()=>{
   const plan={id:'btcsquick'+Date.now().toString(36),quickSwitch:true,
    quickTpRoiPercent:config.tpRoi,quickSlRoiPercent:config.slRoi,
    state:'ARMED',side:p.side,positionSide:p.positionSide,entry,oldQty,
-   newQty:oldQty,qtyMode:'balance',balancePct:config.marginPct,
+   newQty:oldQty,qtyMode:'balance',balancePct:config.marginPct,fullMarginBudget:config.marginPct===100,
    executionMode:'LIMIT',type:'immediate',price:closePrice,tpId:null,
    targets:{tp,sl},created:Date.now(),
    message:'빠른 지정가 전환 시작 · 신규 증거금 '+config.marginPct+
@@ -20016,7 +20017,7 @@ $('btcSwitchArm').addEventListener('click',async()=>{
   const plan={id:'btcsr'+Date.now().toString(36),state:'ARMED',side:p.side,
    positionSide:p.positionSide,entry:p.entry,oldQty:q,
    newQty:useBalance?q:Number(exactQty(newQty,lot)),qtyMode:useBalance?'balance':'quantity',
-   balancePct:useBalance?pct:null,type:mode,executionMode,price:target,replacedTp,
+   balancePct:useBalance?pct:null,fullMarginBudget:useBalance&&pct===100,type:mode,executionMode,price:target,replacedTp,
    targets:{tp:targets.tp,sl:targets.sl},
    created:Date.now(),message:''};
   if(replacedTp){
@@ -20290,7 +20291,7 @@ async function limitSwitchFillPending(plan,confirmedTerminal=false){
  const rules=plan.quickSwitch?await quickFreshRules(plan.side==='LONG'?'SELL':'BUY',plan.price):await limitSwitchRules(Number(plan.price));
  let balanceSizing=null;
  if(plan.qtyMode==='balance'){
-  balanceSizing=await afterCloseSize(balanceSwitchPercent(plan.balancePct),rules.lot,Number(rules.price),plan.quickSwitch===true);
+  balanceSizing=await afterCloseSize(balanceSwitchPercent(plan.balancePct),rules.lot,Number(rules.price),plan.quickSwitch===true,plan.fullMarginBudget===true);
  }
  const next=balanceSizing?.quantity||exactQty(Number(plan.newQty),rules.lot);
  if(!(Number(next)>0))throw Error('청산 후 지정가 신규 진입 수량 확인 실패');
@@ -20368,7 +20369,7 @@ async function execute(plan){
   let balanceSizing=null;
   if(plan.qtyMode==='balance'){
    if(document.hidden)throw Error('청산 후 앱이 비활성화되어 신규 주문을 중단합니다.');
-   balanceSizing=await afterCloseSize(balanceSwitchPercent(plan.balancePct),prep.lot);
+   balanceSizing=await afterCloseSize(balanceSwitchPercent(plan.balancePct),prep.lot,0,false,plan.fullMarginBudget===true);
   }
   const nextQty=balanceSizing?.quantity||prep.next;
   if(!(Number(nextQty)>0))throw Error('청산 후 신규 BTC 규모 확정 실패.');
