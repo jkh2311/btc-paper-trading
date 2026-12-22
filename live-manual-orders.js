@@ -1171,12 +1171,27 @@ document.addEventListener('btc:real-account-cleared',()=>{
 let reservationLevels=[],reservationAt=0;
 function reservationLevelsFromOrders(orders,records){
  const result=[];
+ if(!Array.isArray(orders))return result;
  for(const side of ['LONG','SHORT']){
   const entries=Array.isArray(records?.[side])?records[side]:[];
   for(const order of orders){
-   const id=String(order.orderId),index=entries.findIndex(e=>String(e.id)===id),price=Number(order.price),remaining=Number(order.origQty)-Number(order.executedQty||0);
-   if(index<0||!(Number(entries[index].reservationPrice)>0)||order.symbol!=='BTCUSDT'||order.type!=='LIMIT'||!['NEW','PARTIALLY_FILLED'].includes(order.status)||order.side!==(side==='LONG'?'BUY':'SELL')||![side,'BOTH'].includes(order.positionSide)||order.reduceOnly===true||order.reduceOnly==='true'||order.closePosition===true||order.closePosition==='true'||!Number.isFinite(price)||price<=0||!Number.isFinite(remaining)||remaining<=0)continue;
-   result.push({id,side,price,stage:index+1});
+   if(!reservationEditEligible(order)||order.side!==(side==='LONG'?'BUY':'SELL'))continue;
+   const id=String(order.orderId),index=entries.findIndex(e=>String(e?.id)===id);
+   const price=Number(order.price),quantity=Number(order.origQty),filled=Number(order.executedQty||0);
+   if(!(Number(order.orderId)>0)||!Number.isFinite(price)||!Number.isFinite(quantity)||!Number.isFinite(filled)||filled<0)continue;
+   const clientId=String(order.clientOrderId||'');
+   // The live exchange order is authoritative for price/status, even when
+   // local reservationPrice/protection metadata was not saved or restored.
+   const manualEntry=/^btcPwa\d+$/.test(clientId),autoEntry=clientId.startsWith('hnAutoE');
+   const knownEntry=index>=0||manualEntry||autoEntry;
+   // A hedge-mode opening direction is unambiguous. Unknown one-way
+   // orders can instead be closing/reversing, so do not label them entry.
+   if(!knownEntry&&order.positionSide!==side)continue;
+   // Keep chart editing for the existing app-owned reservation flow only.
+   // Other verified opening orders may be displayed without gaining controls.
+   const originalEditable=index>=0&&Number(entries[index]?.reservationPrice)>0;
+   const editable=originalEditable||manualEntry||index>=0&&!autoEntry&&!entries[index]?.autoStage;
+   result.push({id,side,price,stage:index>=0?index+1:0,...(editable?{}:{readOnly:true})});
   }
  }
  return result;
