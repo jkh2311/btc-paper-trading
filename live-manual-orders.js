@@ -112,7 +112,9 @@ function marginPyramidAllocation({available,pct,side,dual,live,open,lev,price,lo
   committed+=remaining*p/lev;
  }
  const basis=available+committed;
- const target=Math.min(basis*pct/100,basis*.95);
+ // Only an explicit 100% setting removes the app-imposed 5% reserve.
+ const availableFactor=pct===100?1:.95;
+ const target=Math.min(basis*pct/100,basis*availableFactor);
  const remaining=target-committed;
  const minSteps=Math.ceil(Math.max(min,Number(minNotional)*1.005/price)/step-1e-9);
  const minQty=Number((minSteps*step).toFixed(Math.min(8,(String(lot.stepSize).split('.')[1]||'').length)));
@@ -124,7 +126,7 @@ function marginPyramidAllocation({available,pct,side,dual,live,open,lev,price,lo
    ' USDT로 남은 '+remainingStages+'단계를 각각 최소 '+minQty+' BTC로 나눌 수 없어요. 주문 미전송');
  const weights=Array.from({length:count},(_,i)=>1+i*.2);
  const proposed=remaining*weights[used]/weights.slice(used).reduce((a,b)=>a+b,0);
- const limit=Math.min(remaining-reservedFuture,available*.95);
+ const limit=Math.min(remaining-reservedFuture,available*availableFactor);
  if(limit+1e-9<minMargin)throw Error('현재 사용 가능 증거금으로 최소 주문 수량을 충족하지 못해 주문 미전송');
  const margin=Math.min(Math.max(proposed,minMargin),limit);
  let quantity=roundDown(margin*lev/price,lot.stepSize);
@@ -778,7 +780,7 @@ async function enter(side){
   let totalMargin;
   if(modeSize==='margin'){const pct=val('marginPct');if(!(pct>0&&pct<=100))throw Error('증거금 사용 비율 확인');totalMargin=available*pct/100;}
   else throw Error('증거금 비율 방식을 선택하세요. 주문 미전송');
-  totalMargin=Math.min(totalMargin,available*.95);
+  totalMargin=Math.min(totalMargin,available*(val('marginPct')===100?1:.95));
   // One order is one pyramid stage; repeated manual entries are explicitly separate orders.
   const stageState=await usedManualStages(side,dual),used=stageState.used;
   if(used>=count)throw Error('실계좌 보유/미체결 기준 '+count+'단계 한도에 도달했습니다. 증거금이 남아도 단계 한도를 넘겨 주문하지 않습니다.');
@@ -2242,7 +2244,7 @@ function createPcSignalExecutor(io){
         p>0&&residual*p>=Number(rules.minNotional)))
     return incomplete('잔량이 거래소 최소 주문 조건 미달');
    const futureReserve=(count-stages.used-1)*Number(allocation.minQty)*p/lev;
-   if(!(Number.isFinite(newAvailable)&&residual*p/lev<=newAvailable*.95+1e-8&&
+   if(!(Number.isFinite(newAvailable)&&residual*p/lev<=newAvailable*(pct===100?1:.95)+1e-8&&
         filledMargin+residual*p/lev+futureReserve<=allocation.remaining+1e-8))
     return incomplete('기존 증거금 한도 또는 사용 가능 잔고 부족');
    nextPrice=newPrice;attemptNo++;
