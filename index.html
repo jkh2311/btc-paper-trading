@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261222-separate-alert-windows-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261222-manual-pattern-disparity-inspection-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -4992,6 +4992,42 @@ function selectedStageInfo(a,selected,metricOffset,d20,d50,d200){
  if(stage.rank===null)return null;
  return {tf,t,label:stage.label,color:stage.color,key:disparityStageKey(tf,t)};
 }
+// Inspect only a plotted sample of the hand-drawn future path. Slot zero
+// is the first candle AFTER the live anchor, not the anchor itself.
+function manualPattern8InspectionPoint(layer,slot,x){
+ if(!layer?.live||!layer.metrics?.disp||!Number.isInteger(slot)||slot<0||!Number.isInteger(layer.firstStep)||!Number.isFinite(x)||!(layer.bw>0))return null;
+ const k=slot+1-layer.firstStep;
+ if(k<0||k>=layer.times.length)return null;
+ const p=layer.points.find(v=>v.k===k);
+ // The eighth pivot may fall inside a candle on another timeframe.
+ // Never extend a stage to a blank candle beyond the drawn path.
+ return p&&Number.isFinite(p.x)&&Math.abs(p.x-x)<=layer.bw/2+1e-6?p:null;
+}
+const manualPattern8StageSeedCache=new WeakMap();
+function manualPattern8DisparityStage(layer,point,actualPrefix=null){
+ if(!point||!layer?.scenario||!layer.metrics?.disp)return null;
+ const periods=[20,50,200],k=point.k,disp=layer.metrics.disp;
+ const waiting={label:'미래 예상 · 이격도 계산 대기',color:'#aac1d8',predicted:true};
+ if(!periods.every(period=>Number.isFinite(disp[period]?.[k])))return waiting;
+ // Continue the existing transition classifier from the exact actual
+ // seed at the live anchor, or the bounded hypothetical warmup for a
+ // distant future-only viewport. Only look as far as the inspected point.
+ let prefix=null;
+ if(layer.firstStep===0&&actualPrefix?.length===3&&actualPrefix.every(v=>Array.isArray(v)&&v.length&&Number.isFinite(v.at(-1)))){
+  prefix=actualPrefix.map(v=>v.slice(0,-1));
+ }else{
+  const scenario=layer.scenario;
+  prefix=manualPattern8StageSeedCache.get(scenario);
+  if(!prefix){
+   const rows=(scenario.indicatorSeed||[]).map(c=>({c}));
+   prefix=periods.map(period=>disparitySeries(rows,period).slice(0,-1));
+   manualPattern8StageSeedCache.set(scenario,prefix);
+  }
+ }
+ const series=periods.map((period,i)=>prefix[i].concat(disp[period].slice(0,k+1)));
+ const stage=disparityTransitionAt(series[0],series[1],series[2],series[0].length-1);
+ return stage.rank===null?waiting:{label:'미래 예상 · '+stage.label,color:stage.color,predicted:true};
+}
 function updateDisparityStagePanel(info,canvas,top,pw){
  if(dualRenderScope){
   const label=dualRenderScope.rightStagePanel;
@@ -5011,7 +5047,10 @@ function updateDisparityStagePanel(info,canvas,top,pw){
   disparityStagePanel.hidden=true;disparityStagePanel.style.display='none';
   disparityStageCurrent=null;return;
  }
- disparityStageCurrent=info;
+ // An estimate must never become an editable/savable real stage note.
+ const predicted=info.predicted===true;
+ disparityStageCurrent=predicted?null:info;
+ disparityStagePanel.style.pointerEvents=predicted?'none':'auto';
  const parent=canvas.parentElement;
  if(parent&&getComputedStyle(parent).position==='static')parent.style.position='relative';
  const canvasBox=canvas.getBoundingClientRect(),parentBox=parent.getBoundingClientRect();
@@ -5020,11 +5059,11 @@ function updateDisparityStagePanel(info,canvas,top,pw){
  disparityStagePanel.style.maxWidth=Math.max(125,Math.floor(pw-10))+'px';
  disparityStageText.textContent=info.label;
  disparityStageText.style.color=info.color||'#dce8f6';
- const isSaved=disparitySavedStages.some(item=>item.tf===info.tf&&item.t===info.t);
- disparityStageSaveButton.hidden=isSaved;
- disparityStageSaveButton.style.display=isSaved?'none':'';
- disparityStageDeleteButton.hidden=!isSaved;
- disparityStageDeleteButton.style.display=isSaved?'':'none';
+ const isSaved=!predicted&&disparitySavedStages.some(item=>item.tf===info.tf&&item.t===info.t);
+ disparityStageSaveButton.hidden=predicted||isSaved;
+ disparityStageSaveButton.style.display=predicted||isSaved?'none':'';
+ disparityStageDeleteButton.hidden=predicted||!isSaved;
+ disparityStageDeleteButton.style.display=predicted||!isSaved?'none':'';
  disparityStagePanel.hidden=false;disparityStagePanel.style.display='flex';
 }
 disparityStageSaveButton?.addEventListener('click',()=>{
@@ -5102,6 +5141,8 @@ function drawRmi(){
   .map(v=>({...v,metrics:patternForecastMetricsForLock(v.lock,a,forecastTf,MAIN_FORECAST_METRIC_CONFIG)})).filter(v=>v.metrics):[];
  const manualPatternLayer=manualPattern8Layer(a,forecastTf,left,count,pw);
  if(manualPatternLayer?.metrics)forecastMetricLayers.push(manualPatternLayer);
+ const manualFutureSelected=Number.isInteger(futureCrosshairSlot)&&futureCrosshairSlot>=0&&a.length+futureCrosshairSlot>=left&&a.length+futureCrosshairSlot<left+count;
+ const manualFuturePoint=manualFutureSelected?manualPattern8InspectionPoint(manualPatternLayer,futureCrosshairSlot,(a.length+futureCrosshairSlot-left+.5)*bw):null;
  const readyLabel=$('rmiSignalReadyLabel');
  if(readyLabel&&!showRmi)readyLabel.hidden=true;
  if(readyLabel&&showRmi){
@@ -5163,6 +5204,10 @@ function drawRmi(){
   const selectedTime=Number.isInteger(rightStageIndex)&&rightStageIndex>=start&&rightStageIndex<end?
    rightStageIndex:crosshairIndex!==null&&crosshairIndex>=start&&crosshairIndex<end?crosshairIndex:null;
   let info=selectedStageInfo(a,selectedTime,metricOffset,d20,d50,d200);
+  if(!info&&manualFuturePoint){
+   const actualPrefix=end===a.length?[d20,d50,d200]:null;
+   info=manualPattern8DisparityStage(manualPatternLayer,manualFuturePoint,actualPrefix);
+  }
   if(!info&&dualRenderScope?.rightStagePanel&&selectedTime!==null){
    const t=Number(a[selectedTime]?.t);
    const unfinished=Number.isFinite(t)&&nextCandleTime(tf,t,1)>Date.now();
@@ -5172,7 +5217,7 @@ function drawRmi(){
     a.length+futureCrosshairSlot>=left&&a.length+futureCrosshairSlot<left+count){
    info={label:'미래 구간 · 실제 이격도 미확정',color:'#aac1d8'};
   }
-  if(!info&&!dualRenderScope?.rightStagePanel&&disparityStageSelection){
+  if(!info&&!(manualFutureSelected&&manualPatternLayer?.live)&&!dualRenderScope?.rightStagePanel&&disparityStageSelection){
    const saved=disparitySavedStages.find(item=>disparityStageKey(item.tf,item.t)===disparityStageSelection);
    if(saved&&saved.tf===tf){
     info={...saved,key:disparityStageSelection,
@@ -5210,6 +5255,16 @@ function drawRmi(){
     if(yy<dTop||yy>dBottom)continue;
     ctx.beginPath();ctx.arc(x,yy,3,0,Math.PI*2);
     ctx.fillStyle=color;ctx.fill();
+    ctx.lineWidth=1;ctx.strokeStyle='#dce4ef';ctx.stroke();
+   }
+  }else if(manualFuturePoint&&showDisparity){
+   // Dots use the same projected 20/50/200 samples as the dashed lines
+   // and the read-only future stage, rather than the real candle arrays.
+   for(const [period,color] of [[200,'#ed303c'],[50,'#2949ed'],[20,'#15923b']]){
+    const v=manualPatternLayer.metrics.disp[period]?.[manualFuturePoint.k];if(!Number.isFinite(v))continue;
+    const yy=yD(v),xx=manualFuturePoint.x;
+    if(yy<dTop||yy>dBottom||xx<0||xx>pw)continue;
+    ctx.beginPath();ctx.arc(xx,yy,3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
     ctx.lineWidth=1;ctx.strokeStyle='#dce4ef';ctx.stroke();
    }
   }
@@ -20466,6 +20521,37 @@ resumeState();renderState();
   }
   chart.addEventListener('pointermove',hoverAt);
   chart.addEventListener('pointerleave',leaveChartHover);
+  let manualIndicatorHover=false;
+  function clearManualIndicatorHover(){
+    if(!manualIndicatorHover)return;
+    manualIndicatorHover=false;clearHover();
+  }
+  rmiCanvas.addEventListener('pointermove',event=>{
+    if(event.pointerType!=='mouse'||event.buttons||indicatorInspect||dateRangeMode||drawingTool||drawingEditing||chartOrderDraftOpen())return;
+    if(!manualPattern8Visible||!manualPattern8Records.length||chartIndicators.disparity===false||chartIndicators.disparityStages===false){clearManualIndicatorHover();return;}
+    const clientX=event.clientX,clientY=event.clientY,rect=rmiCanvas.getBoundingClientRect(),pw=Math.max(1,rect.width-80);
+    if(clientX<rect.left||clientX>=rect.left+pw||clientY<rect.top||clientY>=rect.bottom){clearManualIndicatorHover();return;}
+    const bars=chartViewBars();if(!bars?.length){clearManualIndicatorHover();return;}
+    const {left,count}=visibleWindow(bars),bw=pw/count,index=Math.floor(left+(clientX-rect.left)/pw*count);
+    if(index<bars.length){clearManualIndicatorHover();return;}
+    // Reuse the same future candle selection as the price-canvas cursor.
+    // Do not alter ordinary indicator hover/long-press behavior.
+    manualIndicatorHover=true;cancelPendingHover();
+    hoverFrame=requestAnimationFrame(()=>{
+     hoverFrame=0;
+     if(!manualIndicatorHover||chartOrderDraftOpen()||dateRangeMode||drawingTool||drawingEditing)return;
+     const a=chartViewBars(),r=rmiCanvas.getBoundingClientRect(),p=Math.max(1,r.width-80);
+     if(!a?.length||clientX<r.left||clientX>=r.left+p||clientY<r.top||clientY>=r.bottom){clearManualIndicatorHover();return;}
+     const win=visibleWindow(a),i=Math.floor(win.left+(clientX-r.left)/p*win.count);
+     const layer=i>=a.length?manualPattern8Layer(a,$('tf').value,win.left,win.count,p):null;
+     const point=manualPattern8InspectionPoint(layer,i-a.length,(i-win.left+.5)*p/win.count);
+     if(point)indicatorInspectAt(clientX);else clearManualIndicatorHover();
+    });
+  });
+  rmiCanvas.addEventListener('pointerleave',event=>{
+    if(event.pointerType==='mouse')clearManualIndicatorHover();
+  });
+  rmiCanvas.addEventListener('pointerdown',()=>{manualIndicatorHover=false;cancelPendingHover();});
   chartHoverLabel.addEventListener('pointerenter',cancelPendingHover);
   chartHoverLabel.addEventListener('pointerleave',leaveChartHover);
   window.addEventListener('blur',clearHover);
