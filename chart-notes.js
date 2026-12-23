@@ -3,12 +3,21 @@
 'use strict';
 const KEY='hanine-chart-notes-v1',MAX=500,LIMIT=500,HOLD_MS=2000;
 const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
+const SLOT_IDS=[1,2,3,4],LEGACY_SLOT=0;
+const slotName=n=>n===4?'순위예측':n===0?'일반 미래 메모 (예측 모두 OFF)':'미래예측 '+n;
+const isSlot=n=>Number.isInteger(n)&&SLOT_IDS.includes(n);
+function selectedSlots(g){return [...new Set((Array.isArray(g?.forecastNoteSlots)?g.forecastNoteSlots:[]).filter(isSlot))].sort((a,b)=>a-b);}
+function noteVisible(n,g){
+ if(!n.free)return true;
+ const slot=isSlot(n.forecastSlot)||n.forecastSlot===0?n.forecastSlot:LEGACY_SLOT,selected=selectedSlots(g);
+ return slot===0?selected.length===0:selected.includes(slot);
+}
 const clean=raw=>{
  try{
   const list=JSON.parse(raw||'[]');if(!Array.isArray(list))return [];
   const valid=list.filter(n=>n&&typeof n.id==='string'&&Number.isFinite(n.time)&&Math.abs(n.time)<8.64e15);
   const messages=valid.filter(n=>n.kind!=='dateLine'&&typeof n.text==='string'&&n.text.trim()&&['above','below'].includes(n.side)).slice(0,MAX)
-   .map(n=>({id:n.id,time:n.time,tf:String(n.tf||''),text:n.text.slice(0,LIMIT),side:n.side,dx:clamp(Number(n.dx)||0,-2000,2000),dy:clamp(Number(n.dy)||32,12,2000),...(n.free===true&&Number.isFinite(n.price)?{free:true,price:n.price}:{})}));
+   .map(n=>({id:n.id,time:n.time,tf:String(n.tf||''),text:n.text.slice(0,LIMIT),side:n.side,dx:clamp(Number(n.dx)||0,-2000,2000),dy:clamp(Number(n.dy)||32,12,2000),...(n.free===true&&Number.isFinite(n.price)?{free:true,price:n.price,forecastSlot:isSlot(n.forecastSlot)||n.forecastSlot===0?n.forecastSlot:LEGACY_SLOT}:{})}));
   const dates=valid.filter(n=>n.kind==='dateLine').slice(0,MAX).map(n=>({id:n.id,time:n.time,tf:String(n.tf||''),kind:'dateLine'}));
   return [...messages,...dates];
  }catch(_){return []}
@@ -125,7 +134,7 @@ function paint(ctx,cv,g,repaint,allowed){
  try{
   ctx.beginPath();ctx.rect(g.left,g.top,g.pw,g.bottom-g.top);ctx.clip();ctx.font='12px sans-serif';ctx.textBaseline='top';ctx.textAlign='left';ctx.setLineDash([]);ctx.globalAlpha=1;
   for(const record of notes){
-   if(record.kind==='dateLine')continue;
+   if(record.kind==='dateLine'||!noteVisible(record,g))continue;
    const n=drag?.cv===cv&&drag.note.id===record.id?drag.note:record,i=n.free?positionForTime(g,n.time):atTime(g,n.time);
    if(n.free?!visiblePosition(g,i):!shown(g,i))continue;
    let side=n.side,a=anchor(g,i,side,n);if(!Number.isFinite(a.y))continue;
@@ -211,11 +220,27 @@ function openEditor(cv,n,isNew){
  const area=el(doc,'textarea','','width:100%;min-height:100px;box-sizing:border-box;background:#0f1b29;color:#fff;border:1px solid #597b98;border-radius:6px;padding:8px;font:inherit;resize:vertical');area.value=n.text;area.maxLength=LIMIT;area.placeholder='메모 내용을 입력하세요';area.setAttribute('aria-label','캔들 메모 내용');
  const side=el(doc,'select','','background:#213b53;color:#fff;border:1px solid #597b98;border-radius:5px;padding:7px;font:inherit');side.setAttribute('aria-label','메모 위치');
  for(const [value,label] of [['above',n.free?'선택 위치 위':'캔들 위'],['below',n.free?'선택 위치 아래':'캔들 아래']]){const o=el(doc,'option',label);o.value=value;side.append(o)}side.value=n.side;
+ // A future note belongs to one explicit forecast slot, not to the
+ // global drawing state. Only an ambiguous multi-selection requires a choice.
+ let scope=null,scopeIds=[];
+ if(n.free){
+  const selected=selectedSlots(geometry(cv));
+  scopeIds=isNew?(selected.length?selected:[0]):[0,...SLOT_IDS];
+  scope=el(doc,'select','','background:#213b53;color:#fff;border:1px solid #597b98;border-radius:5px;padding:7px;font:inherit');
+  scope.setAttribute('aria-label','메모 저장 예측');
+  if(isNew&&scopeIds.length>1){const option=el(doc,'option','저장할 예측을 선택하세요');option.value='';option.disabled=true;scope.append(option);}
+  for(const slot of scopeIds){const option=el(doc,'option',slotName(slot));option.value=String(slot);scope.append(option);}
+  const chosen=n.forecastSlot===0||isSlot(n.forecastSlot)?n.forecastSlot:(isNew&&scopeIds.length>1?null:scopeIds[0]);
+  scope.value=chosen==null?'':String(chosen);
+ }
  const msg=el(doc,'div','','color:#ffbb8c;min-height:15px'),actions=el(doc,'div','','display:flex;gap:6px;flex-wrap:wrap');
  const save=()=>{const text=area.value.trim();if(!text){msg.textContent='메모 내용을 입력하세요.';return}if(isNew&&notes.filter(n=>n.kind!=='dateLine').length>=MAX){msg.textContent='메모는 최대 '+MAX+'개까지 저장할 수 있어요.';return}
-  const next={...n,text,side:side.value};if(!commit(isNew?[...notes,next]:notes.map(o=>o.id===n.id?next:o))){msg.textContent='저장 공간을 확인해 주세요. 메모를 저장하지 못했어요.';return}cancel()};
+  if(scope&&(scope.value===''||!scopeIds.includes(Number(scope.value)))){msg.textContent='메모를 저장할 예측을 선택하세요.';return}
+  const next={...n,text,side:side.value,...(scope?{forecastSlot:Number(scope.value)}:{})};if(!commit(isNew?[...notes,next]:notes.map(o=>o.id===n.id?next:o))){msg.textContent='저장 공간을 확인해 주세요. 메모를 저장하지 못했어요.';return}cancel()};
  actions.append(btn(doc,'저장',save),btn(doc,'취소',cancel));if(!isNew)actions.append(btn(doc,'삭제',()=>{if(commit(notes.filter(o=>o.id!==n.id)))cancel();else msg.textContent='삭제할 수 없어요. 저장 공간을 확인해 주세요.'}));
- p.append(date,area,side,msg,actions);
+ p.append(date,area,side);
+ if(scope)p.append(el(doc,'div','메모 표시 예측','color:#a9cbe6;font-size:12px'),scope);
+ p.append(msg,actions);
  if(!isNew)p.append(el(doc,'div','이동하려면 메모를 마우스 왼쪽 버튼으로 2초간 누른 후 끌어 주세요.','color:#a9cbe6;font-size:11px;line-height:1.4'));
  editor={cv,panel:p,save};area.focus();
 }
@@ -244,7 +269,8 @@ function install(win){
    if(free){
     const exact=timeAtPosition(g,slot-.5);
     if(!Number.isFinite(exact))return;
-    openEditor(cv,{id,time:exact,tf:g.tf,text:'',side:p.y<(g.top+g.bottom)/2?'above':'below',dx:0,dy:32,free:true,price:priceAt(g,p.y)},true);
+    const selected=selectedSlots(g),forecastSlot=selected.length===1?selected[0]:selected.length===0?0:null;
+    openEditor(cv,{id,time:exact,tf:g.tf,text:'',side:p.y<(g.top+g.bottom)/2?'above':'below',dx:0,dy:32,free:true,price:priceAt(g,p.y),forecastSlot},true);
    }else{
     const top=anchor(g,i,'above'),bottom=anchor(g,i,'below'),side=p.y<=(top.y+bottom.y)/2?'above':'below';
     openEditor(cv,{id,time,tf:g.tf,text:'',side,dx:0,dy:32},true);
