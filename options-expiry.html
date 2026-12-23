@@ -27,6 +27,34 @@ select{font:inherit;background:#233952;border:1px solid #46617c;color:var(--text
 .oi-toggle{padding:5px 9px;font-size:12px;min-width:75px}
 .major-note{font-size:12px;color:var(--muted);line-height:1.5}
 .major-total{font-weight:700;color:#8ce6dc}
+.live-expiry-table td.oi-summary,.live-expiry-table td.oi-concentration{white-space:normal;vertical-align:top;min-width:175px}
+.oi-amount-block,.oi-strike-block{margin-top:5px;font-size:12px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.oi-call{color:#8ce6dc}.oi-put{color:#f0a4ba}.oi-summary-label{color:var(--muted);font-size:11px;font-weight:500;display:block}
+.oi-ratio{font-size:12px;margin-top:6px;color:#d8e4f0;font-weight:500}
+.oi-nominal{display:block;font-size:13px;font-weight:650;color:inherit;margin-top:2px;overflow-wrap:anywhere}
+.oi-unit-note{color:var(--muted);font-size:11px;font-weight:400;display:block;margin-top:2px}
+.oi-concentration .oi-strike-block + .oi-strike-block{margin-top:7px}
+@media(max-width:1090px){
+ .live-expiry-table{display:block;width:100%}
+ .live-expiry-table>thead{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .live-expiry-table>tbody{display:block}
+ .live-expiry-table>tbody>tr:not(.oi-detail){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:9px 10px;border-bottom:1px solid var(--line)}
+ .live-expiry-table>tbody>tr:not(.oi-detail)>td{display:block;border:0;padding:7px 8px;text-align:left;min-width:0;white-space:normal;overflow-wrap:anywhere}
+ .live-expiry-table>tbody>tr:not(.oi-detail)>td[data-label]::before{content:attr(data-label);display:block;font-weight:500;font-size:11px;color:var(--muted);margin-bottom:2px}
+ .live-expiry-table>tbody>tr:not(.oi-detail)>td:nth-child(1){order:1}
+ .live-expiry-table>tbody>tr:not(.oi-detail)>td:nth-child(2){order:2}
+ .live-expiry-table>tbody>tr:not(.oi-detail)>td:nth-child(3){order:3}
+ .live-expiry-table>tbody>tr:not(.oi-detail)>td:nth-child(6){order:4}
+ .live-expiry-table>tbody>tr:not(.oi-detail)>td:nth-child(4){order:5;border-top:1px solid var(--line)}
+ .live-expiry-table>tbody>tr:not(.oi-detail)>td:nth-child(5){order:6;border-top:1px solid var(--line)}
+ .live-expiry-table>tbody>tr:not(.oi-detail)>td:nth-child(7){order:7;grid-column:1/-1;text-align:right}
+ .live-expiry-table>tbody>tr:not(.oi-detail)>td.empty{grid-column:1/-1;text-align:center;padding:24px 8px}
+ .live-expiry-table>tbody>tr.oi-detail{display:block}
+ .live-expiry-table>tbody>tr.oi-detail>td{display:block;width:100%}
+}
+@media(max-width:390px){
+ .live-expiry-table>tbody>tr:not(.oi-detail)>td:nth-child(4),.live-expiry-table>tbody>tr:not(.oi-detail)>td:nth-child(5){grid-column:1/-1}
+}
 .major-market-title{margin:8px 0 4px;font-size:12px;color:#afc8de}
 .major-price + .major-price{margin-top:7px;padding-top:5px;border-top:1px solid var(--line)}
 .oi-detail>td{padding:5px 9px 10px;background:#0d1826}
@@ -72,8 +100,9 @@ footer{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.65}footer
 <section id="status" class="status" role="status" aria-live="polite"><strong id="statusText">조회 준비 중</strong><small id="updated">거래소별 데이터 조회 상태 · 1분마다 조회</small></section>
 <div id="sources" class="sources" aria-label="거래소별 조회 상태"></div>
 <div class="toolbar"><label for="venueFilter">거래소 <select id="venueFilter"><option value="all">전체</option><option value="deribit">Deribit</option><option value="binance">Binance</option><option value="bybit">Bybit</option><option value="okx">OKX</option><option value="cme">CME Group</option></select></label><span id="majorExpirySummary" class="major-note" role="status">거래소별 주간·월간·분기 각각 OI 1위만 표시 · 일일 만기 제외</span></div>
+<p class="major-note" style="margin:2px 0 8px">금액 = 행사가 × OI 수량(명목금액, 실제 투자금 아님) · 콜·풋 최대 행사가와 비율은 BTC 수량 기준</p>
 <section id="cmeNote" class="cme-note"><strong>CME Group · 비트코인 선물 옵션</strong> — 자동 OI 데이터 미연동 (공식 데이터 이용 계약 필요). 아래 공식 페이지에서 만기 일정 및 행사가별 콜·풋 OI를 확인할 수 있습니다.<br><a href="https://www.cmegroup.com/markets/cryptocurrencies/bitcoin/bitcoin/calendar/options" target="_blank" rel="noopener noreferrer">만기 일정</a><a href="https://www.cmegroup.com/markets/cryptocurrencies/bitcoin/bitcoin/settlements/options" target="_blank" rel="noopener noreferrer">행사가별 OI</a></section>
-<div class="table-wrap"><table><thead><tr><th scope="col">거래소</th><th scope="col">만기일 (한국시간)</th><th scope="col">남은 시간</th><th scope="col">전체 OI (BTC)</th><th scope="col">맥스페인</th><th scope="col">행사가별 OI</th></tr></thead><tbody id="rows"><tr><td class="empty" colspan="6">옵션 만기 데이터를 불러오는 중입니다.</td></tr></tbody></table></div>
+<div class="table-wrap"><table class="live-expiry-table"><thead><tr><th scope="col">거래소</th><th scope="col">만기일 (한국시간)</th><th scope="col">남은 시간</th><th scope="col">미결제약정 금액 · 비율</th><th scope="col">콜·풋 OI 최대 행사가</th><th scope="col">맥스페인</th><th scope="col">행사가별 OI</th></tr></thead><tbody id="rows"><tr><td class="empty" colspan="7">옵션 만기 데이터를 불러오는 중입니다.</td></tr></tbody></table></div>
 <details id="pastExpiryPanel" class="past-panel">
 <summary>과거 옵션 만기 · 가격 변동 그래프</summary>
 <p class="muted">조회 가능한 전체 거래소 기록. 만기 날짜를 누르면 만기 전 5일(120시간)의 실제 현물 가격과 만기 정산가격을 비교합니다. 과거 행사가별 OI가 제공되지 않는 경우 맥스페인·OI를 임의 계산하지 않습니다.</p>
@@ -92,7 +121,7 @@ footer{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.65}footer
 <div class="past-list"><table><thead><tr><th>거래소</th><th>만기일 (한국시간)</th><th>실제 정산가격</th><th>맥스페인</th><th>최대 콜·풋 OI 행사가</th><th>현물 5일 변동</th></tr></thead><tbody id="pastRows"><tr><td colspan="6" class="empty">과거 기록 열기를 눌러 조회하세요.</td></tr></tbody></table></div>
 <div class="past-tools"><button id="pastPrev" type="button">이전 페이지</button><span id="pastPage" class="muted"></span><button id="pastNext" type="button">다음 페이지</button></div>
 </details>
-<footer>주간·월간·분기는 UTC 금요일 08시(한국시간 17시) 만기를 기준으로 구분하며, 마지막 금요일인 월간 만기와 3·6·9·12월 분기 만기는 중복 표시하지 않습니다. 각 거래소의 동일 만기 BTC OI(전체 콜+풋, 결제상품 합산)를 비교하며 맥스페인은 결제상품별 전체 행사가를 사용합니다. 동률은 더 가까운 만기를 선택합니다. 과거 만기 내역은 기존대로 전체 조회합니다.<br>맥스페인: 해당 거래소·상품·만기의 콜·풋 미결제약정 가중 내재가치 합계(프리미엄 제외)가 최소인 행사가입니다. 실제 만기 가격이 아닙니다. OI 수량은 BTC 단위이며, 환산액은 OI × 해당 행사가로 계산한 명목금액(USD/USDT/USDC)입니다. 옵션 프리미엄 및 실제 투자금과 다릅니다. 0, 미상장, 데이터 누락은 구분해 표시합니다. Deribit OI는 거래소 기준 8시간 지연입니다.</footer>
+<footer>주간·월간·분기는 UTC 금요일 08시(한국시간 17시) 만기를 기준으로 구분하며, 마지막 금요일인 월간 만기와 3·6·9·12월 분기 만기는 중복 표시하지 않습니다. 각 거래소의 동일 만기 BTC OI(전체 콜+풋, 결제상품 합산)를 비교하며 맥스페인은 결제상품별 전체 행사가를 사용합니다. 동률은 더 가까운 만기를 선택합니다. 과거 만기 내역은 기존대로 전체 조회합니다.<br>맥스페인: 해당 거래소·상품·만기의 콜·풋 미결제약정 가중 내재가치 합계(프리미엄 제외)가 최소인 행사가입니다. 실제 만기 가격이 아닙니다. OI 수량은 BTC 단위이며, 환산액은 OI × 해당 행사가로 계산한 명목금액(USD/USDT/USDC)입니다. 옵션 프리미엄 및 실제 투자금과 다릅니다. 목록의 전체·콜·풋 환산액은 행사가별 명목금액 합계이고, 결제 통화별로 따로 표시합니다. 콜·풋 비율과 최대 OI 행사가 순위는 BTC 수량 기준입니다. 동일 행사가·통화의 결제상품은 합산하며, 통화가 다르면 최대 행사가를 각각 표시합니다. 0, 미상장, 데이터 누락은 구분해 표시합니다. Deribit OI는 거래소 기준 8시간 지연입니다.</footer>
 </main>
 <script>
 'use strict';
@@ -394,6 +423,33 @@ function majorExpirySelection(rows,now=Date.now()){
  }
  return {groups:[...winners.values()].sort((a,b)=>a.expiry-b.expiry||a.venue.localeCompare(b.venue)),excluded};
 }
+// Keep quote currencies separate: stablecoin amounts are not silently treated as USD.
+// Ranking uses BTC OI, and nominal values use the same strike × quantity convention as detail rows.
+function summarizeGroupOI(group){
+ const byQuote=new Map();let call=0,put=0;
+ for(const r of group.products){
+  if(!byQuote.has(r.quote))byQuote.set(r.quote,{quote:r.quote,call:0,put:0,callValue:0,putValue:0,strikes:new Map()});
+  const q=byQuote.get(r.quote);
+  for(const s of r.strikes){
+   if(!q.strikes.has(s.strike))q.strikes.set(s.strike,{strike:s.strike,call:0,put:0});
+   const point=q.strikes.get(s.strike);
+   for(const type of ['call','put']){
+    const n=s[type];
+    point[type]+=n;q[type]+=n;q[type+'Value']+=n*s.strike;
+   }
+  }
+ }
+ const quotes=[...byQuote.values()].sort((a,b)=>a.quote.localeCompare(b.quote)).map(q=>{
+  call+=q.call;put+=q.put;
+  const points=[...q.strikes.values()].sort((a,b)=>a.strike-b.strike);
+  const highest=type=>{
+   const max=points.reduce((m,p)=>Math.max(m,p[type]),0);
+   return max>0?points.filter(p=>Math.abs(p[type]-max)<=Math.max(1e-12,max*1e-10)).map(p=>({strike:p.strike,amount:p[type],value:p.strike*p[type]})):[];
+  };
+  return {...q,topCall:highest('call'),topPut:highest('put')};
+ });
+ return {call,put,quotes};
+}
 const get=id=>document.getElementById(id);
 const status=get('status'),statusText=get('statusText'),updated=get('updated'),tbody=get('rows'),refreshButton=get('refresh'),filter=get('venueFilter');
 const states=new Map(VENUES.map(v=>[v.id,{rows:[],lastSuccess:0,state:'waiting',message:'조회 대기',nextAllowed:0}]));
@@ -406,7 +462,7 @@ function hint(parent,message){
  const span=document.createElement('span');span.className='hint';span.textContent=message;parent.append(span);
 }
 function empty(message){
- const tr=document.createElement('tr'),td=cell(message,'empty');td.colSpan=6;tr.append(td);tbody.replaceChildren(tr);
+ const tr=document.createElement('tr'),td=cell(message,'empty');td.colSpan=7;tr.append(td);tbody.replaceChildren(tr);
 }
 function statusCards(){
  const frag=document.createDocumentFragment();
@@ -432,7 +488,7 @@ function oiCell(strike,type,quote){
 }
 function detailRow(group,key){
  const tr=document.createElement('tr');tr.className='oi-detail';tr.id='detail-'+encodeURIComponent(key);
- const td=cell('');td.colSpan=6;
+ const td=cell('');td.colSpan=7;
  const wrap=document.createElement('div');wrap.className='strike-wrap';wrap.tabIndex=0;wrap.setAttribute('aria-label','선택 만기 행사가별 콜·풋 미결제약정');
  for(const r of group.products){
   if(group.products.length>1){const label=document.createElement('div');label.className='major-market-title';label.textContent=r.market+' · '+r.quote;wrap.append(label)}
@@ -449,6 +505,37 @@ function detailRow(group,key){
   table.append(thead,body);wrap.append(table);
  }
  td.append(wrap);tr.append(td);return tr;
+}
+function liveCell(value,label,className=''){
+ const td=cell(value,className);td.dataset.label=label;return td;
+}
+function summaryBlock(parent,label,value,amounts,cls=''){
+ const block=document.createElement('div');block.className='oi-amount-block '+cls;
+ const title=document.createElement('span');title.className='oi-summary-label';title.textContent=label;
+ const strong=document.createElement('strong');strong.textContent=value;block.append(title,strong);
+ for(const amount of amounts){const line=document.createElement('span');line.className='oi-nominal';line.textContent=amount;block.append(line)}
+ parent.append(block);
+}
+function nominalText(amount,quote){return Number.isFinite(amount)?quotePrice(amount,quote):'환산 불가'}
+function oiSummaryCells(group){
+ const s=summarizeGroupOI(group),total=s.call+s.put;
+ const summary=liveCell('','미결제약정 · 금액 및 비율','oi-summary'),concentration=liveCell('','최대 OI 행사가 · 수량 및 금액','oi-concentration');
+ const formatted=type=>s.quotes.map(q=>nominalText(type==='total'?q.callValue+q.putValue:q[type+'Value'],q.quote));
+ summaryBlock(summary,'전체 OI',qtyFormat.format(total)+' BTC',formatted('total'),'major-total');
+ summaryBlock(summary,'콜 OI',qtyFormat.format(s.call)+' BTC',formatted('call'),'oi-call');
+ summaryBlock(summary,'풋 OI',qtyFormat.format(s.put)+' BTC',formatted('put'),'oi-put');
+ const ratio=document.createElement('div');ratio.className='oi-ratio';
+ const percent=x=>(100*x).toFixed(1)+'%';
+ ratio.textContent='수량 비율: 콜 '+percent(s.call/total)+' · 풋 '+percent(s.put/total);
+ const pc=document.createElement('span');pc.className='oi-unit-note';pc.textContent='풋/콜 비율: '+(s.call>0?(s.put/s.call).toFixed(2):'— (콜 OI 0)');ratio.append(pc);summary.append(ratio);
+ for(const q of s.quotes)for(const [type,label,tops] of [['call','콜',q.topCall],['put','풋',q.topPut]]){
+  const block=document.createElement('div');block.className='oi-strike-block oi-'+type;
+  const title=document.createElement('span');title.className='oi-summary-label';title.textContent=label+' OI 최대'+(s.quotes.length>1?' ('+q.quote+')':'')+(tops.length>1?' · 공동 1위':'');block.append(title);
+  if(!tops.length){const line=document.createElement('span');line.textContent='OI 없음';block.append(line)}
+  for(const t of tops){const strike=document.createElement('strong');strike.textContent=quotePrice(t.strike,q.quote);block.append(strike);const amount=document.createElement('span');amount.className='oi-unit-note';amount.textContent=qtyFormat.format(t.amount)+' BTC · '+nominalText(t.value,q.quote);block.append(amount)}
+  concentration.append(block);
+ }
+ return {summary,concentration};
 }
 function productPain(r){
  if(r.state!=='ok'||!r.pain)return '미결제약정 없음';
@@ -477,20 +564,20 @@ function render(now=Date.now()){
  visible.forEach(group=>{
   const key=group.id,tr=document.createElement('tr');
   const isNearest=!nearest.has(group.venue);nearest.add(group.venue);if(isNearest)tr.className='nearest';
-  const label=VENUES.find(v=>v.id===group.venue).label,exchange=cell(label,'exchange');
+  const label=VENUES.find(v=>v.id===group.venue).label,exchange=liveCell(label,'거래소','exchange');
   hint(exchange,group.products.length===1?group.products[0].market:'결제상품 '+group.products.length+'개');
   if(states.get(group.venue).state==='error'||states.get(group.venue).state==='loading')hint(exchange,'이전 조회 데이터');
-  const dt=cell(utcKorea.format(group.expiry));hint(dt,EXPIRY_KIND_LABEL[group.kind]+' OI 1위');
+  const dt=liveCell(utcKorea.format(group.expiry),'만기일 (한국시간)');hint(dt,EXPIRY_KIND_LABEL[group.kind]+' OI 1위');
   if(isNearest)hint(dt,'표시 중 가장 가까운 만기');
-  const total=cell(qtyFormat.format(group.total)+' BTC','major-total');
-  const price=cell('','price');
+  const {summary,concentration}=oiSummaryCells(group);
+  const price=liveCell('','맥스페인','price');
   for(const r of group.products){
    const part=document.createElement('div');part.className='major-price';part.textContent=productPain(r);
    if(group.products.length>1)hint(part,r.market+' · '+r.quote);
    if(r.pain&&r.pain.low!==r.pain.high)hint(part,'공동 최솟값');
    price.append(part);
   }
-  const action=cell(''),button=document.createElement('button'),isOpen=expanded.has(key);
+  const action=liveCell('','행사가별 OI'),button=document.createElement('button'),isOpen=expanded.has(key);
   button.type='button';button.className='oi-toggle';button.dataset.oiKey=key;button.setAttribute('aria-expanded',String(isOpen));if(isOpen)button.setAttribute('aria-controls','detail-'+encodeURIComponent(key));
   button.textContent=(isOpen?'접기':'보기')+' ('+group.products.reduce((n,r)=>n+r.strikes.length,0)+')';
   button.addEventListener('click',()=>{
@@ -498,7 +585,7 @@ function render(now=Date.now()){
    render();
   });
   action.append(button);buttons.set(key,button);
-  tr.append(exchange,dt,cell(remaining(group.expiry,now)),total,price,action);frag.append(tr);
+  tr.append(exchange,dt,liveCell(remaining(group.expiry,now),'남은 시간'),summary,concentration,price,action);frag.append(tr);
   if(isOpen){const detail=detailRow(group,key);frag.append(detail);detailNodes.push(detail)}
  });
  tbody.replaceChildren(frag);
