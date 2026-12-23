@@ -34,16 +34,60 @@ select{font:inherit;background:#233952;border:1px solid #46617c;color:var(--text
 .strike-table td.oi-amount{font-weight:600}.strike-table td.oi-amount .hint{color:var(--muted);font-weight:400}
 footer{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.65}footer a{color:#86bce8}
 @media(max-width:430px){main{padding:12px}h1{font-size:19px}td,th{padding:9px 7px}td.price{font-size:14px}td:first-child{white-space:normal}}
+.past-panel{margin-top:17px;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:12px}
+.past-panel>summary{font-size:16px;font-weight:700;cursor:pointer;padding:4px 0;color:var(--text)}
+.past-panel>summary::marker{color:var(--accent)}
+.past-panel .muted{font-size:12px;color:var(--muted);margin:8px 0;line-height:1.6}
+.past-tools{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.past-tools label{display:flex;gap:6px;align-items:center;color:var(--muted)}
+.past-tools input[type=date]{font:inherit;color:var(--text);background:#233952;border:1px solid #46617c;border-radius:7px;padding:7px}
+.past-sources{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.past-sources>span{border:1px solid var(--line);padding:4px 7px;border-radius:5px;font-size:11px;color:var(--muted)}
+.past-sources>span[data-error=true]{color:#ffbd8c}
+.past-list{overflow:auto;border:1px solid var(--line);border-radius:7px;max-height:450px}
+.past-list table{min-width:680px}
+.past-list td,.past-list th{padding:8px}
+.past-list button{font-size:12px;text-align:left;padding:6px 8px}
+.past-list tr.selected{background:#183b41}
+.past-graph{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:10px;background:#0d1826}
+.past-graph h3{font-size:15px;margin:0 0 6px}
+.past-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:8px 0}
+.past-metrics>div{border:1px solid var(--line);border-radius:6px;padding:8px;min-width:0}
+.past-metrics small{display:block;color:var(--muted);font-size:11px}.past-metrics strong{display:block;font-size:15px;overflow-wrap:anywhere;margin-top:4px}
+.past-metrics .up{color:#8ce6dc}.past-metrics .down{color:#f0a4ba}
+.past-canvas-wrap{position:relative;margin:8px 0}
+#pastCanvas{width:100%;height:260px;display:block;background:#101d2c;border-radius:7px;touch-action:pan-y}
+#pastHover{position:absolute;display:none;pointer-events:none;background:#20364b;border:1px solid #46617c;padding:5px 7px;border-radius:5px;font-size:11px;white-space:nowrap}
+.past-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.past-legend span:before{content:'';display:inline-block;width:13px;height:3px;background:var(--legend);vertical-align:middle;margin-right:4px}
 </style>
 </head>
 <body>
 <main>
-<header><div><h1>BTC 옵션 만기</h1><p>거래소별 BTC 옵션 · 만기별 맥스페인 및 행사가별 OI</p></div><div class="controls"><button id="refresh" type="button">새로고침</button><button id="close" type="button">닫기</button></div></header>
+<header><div><h1>BTC 옵션 만기</h1><p>거래소별 BTC 옵션 · 만기별 맥스페인 및 행사가별 OI</p></div><div class="controls"><button id="pastOpen" type="button" aria-controls="pastExpiryPanel" aria-expanded="false">과거 만기</button><button id="refresh" type="button">새로고침</button><button id="close" type="button">닫기</button></div></header>
 <section id="status" class="status" role="status" aria-live="polite"><strong id="statusText">조회 준비 중</strong><small id="updated">거래소별 데이터 조회 상태 · 1분마다 조회</small></section>
 <div id="sources" class="sources" aria-label="거래소별 조회 상태"></div>
 <div class="toolbar"><label for="venueFilter">거래소 <select id="venueFilter"><option value="all">전체</option><option value="deribit">Deribit</option><option value="binance">Binance</option><option value="bybit">Bybit</option><option value="okx">OKX</option><option value="cme">CME Group</option></select></label></div>
 <section id="cmeNote" class="cme-note"><strong>CME Group · 비트코인 선물 옵션</strong> — 자동 OI 데이터 미연동 (공식 데이터 이용 계약 필요). 아래 공식 페이지에서 만기 일정 및 행사가별 콜·풋 OI를 확인할 수 있습니다.<br><a href="https://www.cmegroup.com/markets/cryptocurrencies/bitcoin/bitcoin/calendar/options" target="_blank" rel="noopener noreferrer">만기 일정</a><a href="https://www.cmegroup.com/markets/cryptocurrencies/bitcoin/bitcoin/settlements/options" target="_blank" rel="noopener noreferrer">행사가별 OI</a></section>
 <div class="table-wrap"><table><thead><tr><th scope="col">거래소</th><th scope="col">만기일 (한국시간)</th><th scope="col">남은 시간</th><th scope="col">맥스페인</th><th scope="col">행사가별 OI</th></tr></thead><tbody id="rows"><tr><td class="empty" colspan="5">옵션 만기 데이터를 불러오는 중입니다.</td></tr></tbody></table></div>
+<details id="pastExpiryPanel" class="past-panel">
+<summary>과거 옵션 만기 · 가격 변동 그래프</summary>
+<p class="muted">조회 가능한 전체 거래소 기록. 만기 날짜를 누르면 만기 전 5일(120시간)의 실제 현물 가격과 만기 정산가격을 비교합니다. 과거 행사가별 OI가 제공되지 않는 경우 맥스페인·OI를 임의 계산하지 않습니다.</p>
+<div class="past-tools"><label>거래소 <select id="pastVenue"><option value="all">전체</option><option value="deribit">Deribit</option><option value="binance">Binance</option><option value="bybit">Bybit</option><option value="okx">OKX</option><option value="cme">CME Group</option></select></label><label>만기일 <input type="date" id="pastDate"></label><button type="button" id="pastRefresh">조회</button><button type="button" id="pastOlder">Binance 이전 기록 더 조회</button></div>
+<div id="pastSources" class="past-sources" role="status"></div>
+<p id="pastArchiveStatus" class="muted">만기 전 조회된 OI는 이 기기에 별도 보관됩니다. 창을 열어 실제 조회한 기록만 저장합니다.</p>
+<section id="pastCme" class="cme-note" hidden>CME Group: 자동 과거 OI 데이터 미연동. <a href="https://www.cmegroup.com/markets/cryptocurrencies/bitcoin/bitcoin/settlements/options" target="_blank" rel="noopener noreferrer">공식 정산·OI</a><a href="https://www.cmegroup.com/market-data/volume-open-interest.html" target="_blank" rel="noopener noreferrer">과거 보고서</a></section>
+<div id="pastGraph" class="past-graph" hidden>
+<div class="past-tools"><h3 id="pastTitle"></h3><button type="button" id="pastCloseGraph">그래프 닫기</button></div>
+<p id="pastGraphStatus" class="muted" role="status"></p>
+<div id="pastMetrics" class="past-metrics"></div>
+<div class="past-canvas-wrap"><canvas id="pastCanvas" aria-label="만기 전 5일 가격 변동 그래프" role="img"></canvas><div id="pastHover"></div></div>
+<div id="pastLegend" class="past-legend"></div>
+<p id="pastSnapshotNote" class="muted"></p><details id="pastStrikePanel" hidden><summary>당시 행사가별 콜·풋 OI 전체 보기</summary><div id="pastStrikes" class="strike-wrap"></div></details>
+</div>
+<div class="past-list"><table><thead><tr><th>거래소</th><th>만기일 (한국시간)</th><th>실제 정산가격</th><th>맥스페인</th><th>최대 콜·풋 OI 행사가</th><th>현물 5일 변동</th></tr></thead><tbody id="pastRows"><tr><td colspan="6" class="empty">과거 기록 열기를 눌러 조회하세요.</td></tr></tbody></table></div>
+<div class="past-tools"><button id="pastPrev" type="button">이전 페이지</button><span id="pastPage" class="muted"></span><button id="pastNext" type="button">다음 페이지</button></div>
+</details>
 <footer>맥스페인: 해당 거래소·상품·만기의 콜·풋 미결제약정 가중 내재가치 합계(프리미엄 제외)가 최소인 행사가입니다. 실제 만기 가격이 아닙니다. OI 수량은 BTC 단위이며, 환산액은 OI × 해당 행사가로 계산한 명목금액(USD/USDT/USDC)입니다. 옵션 프리미엄 및 실제 투자금과 다릅니다. 0, 미상장, 데이터 누락은 구분해 표시합니다. Deribit OI는 거래소 기준 8시간 지연입니다.</footer>
 </main>
 <script>
@@ -424,6 +468,8 @@ async function refresh(){
    if(stopped||controller.signal.aborted)return;
    if(sub.signal.aborted)throw new Error('응답 시간 초과');
    state.rows=next;state.lastSuccess=Date.now();lastSuccess=Math.max(lastSuccess,state.lastSuccess);
+   // Read-only history archival is isolated from live options refresh.
+   try{window.hanineArchiveOptionRows?.(next,state.lastSuccess)}catch(_){}
    state.state='ok';state.message=next.some(r=>r.state==='missing')?'일부 OI 누락':'조회 완료';
   }catch(e){
    if(stopped||controller.signal.aborted)return;
@@ -466,5 +512,6 @@ window.addEventListener('pagehide',stop);
 window.addEventListener('pageshow',()=>{if(stopped)start()});
 start();
 </script>
+<script src="./options-history.js?v=20261223-1"></script>
 </body>
 </html>
