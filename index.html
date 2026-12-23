@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261223-compare-indicator-resize-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261223-candle-notes-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2540,6 +2540,7 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
     <button type="button" id="chartPriceChoiceCancel">취소</button>
   </div>
 </div>
+<script src="./chart-notes.js?v=20261223-1"></script>
 <script>
 "use strict";
 window.addEventListener('error',event=>{
@@ -9886,7 +9887,10 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
   ctx.restore();
  }
  drawPatternComparisonLivePrice(ctx,comparisonQuote,Y,left,pw,pt,pb,width,right,priceView?.inspectPrice);
- if(!dominance)canvas.priceMeasureGeometry={bars,tf,width,height,first:index-n+1+futureShift,slots,left,pw,top:pt,bottom:pb,lo:low,hi:high};
+ if(!dominance){
+  canvas.priceMeasureGeometry={bars,tf,width,height,first:index-n+1+futureShift,slots,left,pw,top:pt,bottom:pb,lo:low,hi:high,last:index};
+  window.hanineChartNotes?.paint(ctx,canvas,canvas.priceMeasureGeometry,renderPatternComparison,()=>canvas.id==='patternCompareCurrentCanvas'?!compareDrawingActive():!compareHistoricalDateRange.enabled);
+ }
 
  paintComplete=true;
  }finally{
@@ -15293,6 +15297,7 @@ function priceMeasureChooseHistorical(cv,reset){
  const outside=e=>{if(!m.contains(e.target))close();};
  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}};
  cv.priceMeasureChoice={close,menu:m};
+ priceMeasureButton(m,'📝 캔들 메모 작성',()=>{close();window.hanineChartNotes?.begin(cv,renderPatternComparison);});
  priceMeasureButton(m,'↔ 날짜 범위 측정',()=>{close();compareRangeStart('historical');});
  priceMeasureButton(m,'↕ 가격 범위',()=>{close();priceMeasureStart(cv,()=>updateCompareToolOverlay(cv));});
  priceMeasureButton(m,'기존 차트 보기 초기화',()=>{close();reset();});priceMeasureButton(m,'닫기',close);
@@ -15402,7 +15407,9 @@ function priceMeasureStart(cv,repaint){
  priceMeasureButton(actions,'지우기',()=>{release();s.a=s.b=null;s.complete=false;update(true);});priceMeasureButton(actions,'종료',()=>priceMeasureExit(cv));update(true);
 }
 function paintPriceMeasure(ctx,cv,g){
- cv.priceMeasureGeometry=g;cv.manualPatternGuide?.refresh();if(cv.priceMeasureChoice)priceMeasurePosition(cv,cv.priceMeasureChoice.menu);
+ cv.priceMeasureGeometry=g;
+ window.hanineChartNotes?.paint(ctx,cv,g,dualRenderScope?null:draw,dualRenderScope?null:()=>!dateRangeMode&&!drawingTool&&!drawingEditing&&!drawingMenuOpen);
+ cv.manualPatternGuide?.refresh();if(cv.priceMeasureChoice)priceMeasurePosition(cv,cv.priceMeasureChoice.menu);
  const s=cv.priceMeasureState;if(!s)return;if(s.tf!==g.tf){priceMeasureExit(cv,false);return;}priceMeasurePosition(cv,s.menu);
  if(!s.a||!g.bars?.length||!(g.hi>g.lo&&g.slots>0&&g.pw>0&&g.bottom>g.top))return;
  const xy=p=>priceMeasureXY(g,p);
@@ -15428,6 +15435,7 @@ function drawingChooser(){
  if(dateRangeMode)return; // preserve enabled date range measurement
  drawingTool=null;drawingDraft=[];drawingEditing=false;drawingSelected=null;
  drawingMenu('차트 그리기',[
+  {label:'📝 캔들 메모 작성',action:()=>{drawingCloseMenu();window.hanineChartNotes?.begin($('chart'),draw);}},
   {label:'📈 추세선 그리기',action:()=>drawingStartTool('line')},
   {label:'━ 가로 가격선 그리기',action:()=>drawingStartTool('horizontal')},
   {label:'🔷 번호 패턴 그리기'+(manualPattern8FreeSlot()?' · 패턴 '+manualPattern8FreeSlot():' (2개 저장됨)'),action:()=>drawingStartTool('pattern8')},
@@ -16087,6 +16095,7 @@ function compareDrawingChoose(){
  const view=patternComparison?.views.current;if(view){view.inspectIndex=null;view.inspectPrice=null;view.inspectFutureOffset=null;}
  if(patternComparison)renderPatternComparison(false,'current');
  compareDrawingMenu('차트 그리기',[
+  {label:'📝 캔들 메모 작성',action:()=>{compareDrawingReset(true);window.hanineChartNotes?.begin(cv,renderPatternComparison);}},
   {label:'📈 추세선 그리기',action:()=>compareDrawingStart('line')},
   {label:'━ 가로 가격선 그리기',action:()=>compareDrawingStart('horizontal')},
   {label:'🔷 번호 패턴 그리기'+(manualPattern8FreeSlot()?' · 패턴 '+manualPattern8FreeSlot():' (2개 저장됨)'),action:()=>compareDrawingStart('pattern8')},
@@ -22207,6 +22216,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  }
  function paint(){
   if(panel.hidden||!chartCanvasVisible(cv))return;
+  window.hanineChartNotes?.bind(cv,paint,()=>!tool&&!rightDateRange.active&&menu.hidden);
   positionDualForecastTools();
   rightStagePanel.hidden=true;rightStagePanel.style.display='none';
   const tf=select.value,status=$('dualChartStatus'),a=pinData();
@@ -22350,8 +22360,8 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   if(rightDateRange.active)return;
   if(tool==='pattern8'){localManualPatternMenu();return;}
   menu.replaceChildren();
-  for(const [kind,label] of [['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['pattern8','🔷 번호 패턴 그리기'+(manualPattern8FreeSlot()?' · 패턴 '+manualPattern8FreeSlot():' (2개 저장됨)')],['patternVisibility',manualPattern8Visible?'번호 패턴 모두 숨기기':'번호 패턴 다시 표시'],['date','↔ 날짜 범위 측정'],['pricePct','↕ 가격 범위'],['range','가격·봉수 측정 (기존)'],['close','닫기']]){
-   rightDateButton(label,()=>{if(kind==='patternVisibility'){tool=null;points=[];menu.hidden=true;setManualPattern8Visible(!manualPattern8Visible);paint();return;}if(kind==='pattern8'&&!prepareManualPattern8Drawing())return;if(kind==='date'){rightDateRangeStart();return;}if(kind==='pricePct'){rightDateRangeExit(false);tool=null;points=[];drag=null;pinTap=null;menu.hidden=true;priceMeasureStart(cv,paint);return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;if(tool==='pattern8'){inspect=null;hoverPrice=null;localManualPatternMenu();}else menu.hidden=true;paint();});
+  for(const [kind,label] of [['note','📝 캔들 메모 작성'],['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['pattern8','🔷 번호 패턴 그리기'+(manualPattern8FreeSlot()?' · 패턴 '+manualPattern8FreeSlot():' (2개 저장됨)')],['patternVisibility',manualPattern8Visible?'번호 패턴 모두 숨기기':'번호 패턴 다시 표시'],['date','↔ 날짜 범위 측정'],['pricePct','↕ 가격 범위'],['range','가격·봉수 측정 (기존)'],['close','닫기']]){
+   rightDateButton(label,()=>{if(kind==='note'){rightDateRangeExit(false);tool=null;points=[];drag=null;pinTap=null;menu.hidden=true;window.hanineChartNotes?.begin(cv,paint);return;}if(kind==='patternVisibility'){tool=null;points=[];menu.hidden=true;setManualPattern8Visible(!manualPattern8Visible);paint();return;}if(kind==='pattern8'&&!prepareManualPattern8Drawing())return;if(kind==='date'){rightDateRangeStart();return;}if(kind==='pricePct'){rightDateRangeExit(false);tool=null;points=[];drag=null;pinTap=null;menu.hidden=true;priceMeasureStart(cv,paint);return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;if(tool==='pattern8'){inspect=null;hoverPrice=null;localManualPatternMenu();}else menu.hidden=true;paint();});
   }
   menu.hidden=false;
  }
@@ -22722,6 +22732,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  function rows(){const tf=select.value;if(tf==='10m')syncTenMinuteCandles();if(tf==='45m')syncFortyFiveMinuteCandles();if(tf==='3h')syncThreeHourCandles();if(tf==='20m')syncTwentyMinuteCandles();return isMultiDayChart(tf)?buildMultiDayChart(candles['1d'],tf):tf==='1m'&&minuteChartArchive?.length?minuteChartArchive:candles[tf]||[];}
  function paint(){
   if(panel.hidden||win.closed||!chartCanvasVisible(cv))return;
+  window.hanineChartNotes?.bind(cv,paint,()=>!tool&&menu.hidden);
   rightStagePanel.hidden=true;rightStagePanel.style.display='none';
   const tf=select.value,a=rows(),status=statusNode;
   if(!a.length){cv.priceMeasureGeometry=null;cv.manualPatternGuide?.clear();status.textContent='캔들 데이터 대기 중';const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);return;}
@@ -22789,7 +22800,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
   const save=()=>{if(tool!=='pattern8'||points.length<2)return;if(saveNewChartDrawing({id:'shape-dual-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),tf:select.value,kind:'pattern8',color:drawingNextColor('pattern8'),points:points.map(p=>({...p}))})){clear();draw();}};
   manualPatternDraftPanel(menu,points,save,()=>{points.pop();localManualPatternMenu();paint();},clear,help);
  }
- function openMenu(){if(tool==='pattern8'){localManualPatternMenu();return;}menu.replaceChildren();for(const [kind,label] of [['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['pattern8','🔷 번호 패턴 그리기'+(manualPattern8FreeSlot()?' · 패턴 '+manualPattern8FreeSlot():' (2개 저장됨)')],['patternVisibility',manualPattern8Visible?'번호 패턴 모두 숨기기':'번호 패턴 다시 표시'],['pricePct','↕ 가격 범위'],['range','가격·봉수 측정 (기존)'],['close','닫기']]){const b=doc.createElement('button');b.textContent=label;b.onclick=()=>{if(kind==='patternVisibility'){tool=null;points=[];menu.hidden=true;setManualPattern8Visible(!manualPattern8Visible);paint();return;}if(kind==='pattern8'&&!prepareManualPattern8Drawing())return;if(kind==='pricePct'){tool=null;points=[];drag=null;menu.hidden=true;priceMeasureStart(cv,paint);return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;if(tool==='pattern8'){inspect=null;hoverPrice=null;localManualPatternMenu();}else menu.hidden=true;paint();};menu.append(b);}menu.hidden=false;}
+ function openMenu(){if(tool==='pattern8'){localManualPatternMenu();return;}menu.replaceChildren();for(const [kind,label] of [['note','📝 캔들 메모 작성'],['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['pattern8','🔷 번호 패턴 그리기'+(manualPattern8FreeSlot()?' · 패턴 '+manualPattern8FreeSlot():' (2개 저장됨)')],['patternVisibility',manualPattern8Visible?'번호 패턴 모두 숨기기':'번호 패턴 다시 표시'],['pricePct','↕ 가격 범위'],['range','가격·봉수 측정 (기존)'],['close','닫기']]){const b=doc.createElement('button');b.textContent=label;b.onclick=()=>{if(kind==='note'){tool=null;points=[];drag=null;menu.hidden=true;window.hanineChartNotes?.begin(cv,paint);return;}if(kind==='patternVisibility'){tool=null;points=[];menu.hidden=true;setManualPattern8Visible(!manualPattern8Visible);paint();return;}if(kind==='pattern8'&&!prepareManualPattern8Drawing())return;if(kind==='pricePct'){tool=null;points=[];drag=null;menu.hidden=true;priceMeasureStart(cv,paint);return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;if(tool==='pattern8'){inspect=null;hoverPrice=null;localManualPatternMenu();}else menu.hidden=true;paint();};menu.append(b);}menu.hidden=false;}
  priceMeasureDoubleTap(cv,()=>{if(menu.hidden)openMenu();},()=>!tool);
   cv.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();openMenu();});
  initManualPatternTimeGuide(cv,'local',()=>tool==='pattern8'&&!panel.hidden&&manualPattern8Visible);
@@ -23183,5 +23194,5 @@ window.addEventListener('pagehide',()=>{if(stop)stop()},{once:true});
  });
 })();
 
-</script><script src="./eth-analysis-host.js?v=20261223-2"></script>
+</script><script src="./eth-analysis-host.js?v=20261223-3"></script>
 </body></html>

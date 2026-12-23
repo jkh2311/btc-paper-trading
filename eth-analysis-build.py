@@ -16,7 +16,7 @@ def section(s,a,b,replacement):
 def symbol(s):
  return re.sub(r'\bBTC\b','ETH',s).replace('비트코인','이더리움').replace('Sep 2019','Nov 2019').replace('BTCUSDT','ETHUSDT').replace('btcusdt','ethusdt').replace('2019-09-09','2019-11-28').replace('Date.UTC(2019,8,9)','Date.UTC(2019,10,28)').replace('localStorage','ethAnalysisStorage')
 scripts=list(re.finditer(r'<script(?:\s[^>]*)?>(.*?)</script>',src,re.S))
-core=scripts[0][1]
+core=next(m[1] for m in scripts if "function draw()" in m[1] and "function initPatternComparison()" in m[1])
 assert 'function draw()' in core and 'function initPatternComparison()' in core
 # Remove actual account and credential code completely; keep inert signatures
 # needed by common analysis/render helpers. The distinct BTC app is unmodified.
@@ -269,7 +269,10 @@ boot=boot.replace("k=String(k);v=String(v);ethValues.set(k,v);","k=String(k);if(
 # Core UI mode detection normally comes from the original runtime; don't let
 # desktop popup handling cross the isolation boundary.
 finish="""(()=>{const selectors=['#tradeBar','#entrySheet','#page-position','#page-history','#page-liquidation','#page-settings','#patternCompareEntryModal','#patternMainEntryBackdrop','#chartPriceOrderChoice','#chartCrosshairPriceTap'];for(const sel of selectors){const el=document.querySelector(sel);if(el)el.inert=true;}for(const el of document.querySelectorAll('#patternCompare button')){if(/예약진입|예약 진입|실전 진입|롱 진입|숏 진입/.test(el.textContent)){el.hidden=true;el.inert=true;el.style.display='none';}}})();"""
-all_scripts=[boot,core,*external,symbol(pc),*map(symbol,full),symbol(dual),symbol(quad),finish]
+# New comparison indicator layout uses this pure geometry helper in BTC.
+layout=re.search(r'function dominancePanelLayout\(height,splits\)\{.*?\n\}',src,re.S)
+assert layout
+all_scripts=[boot,symbol(Path('chart-notes.js').read_text()),layout[0]+'\n'+core,*external,symbol(pc),*map(symbol,full),symbol(dual),symbol(quad),finish]
 for script in all_scripts:assert '</script>' not in script.lower()
 html=replace(html,'</body>','<!--ETH_ANALYSIS_BOOT_SEED-->'+'\n'.join('<script>'+x+'</script>' for x in all_scripts)+'</body>')
 output.write_text(html)
