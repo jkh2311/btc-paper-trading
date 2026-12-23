@@ -1,7 +1,7 @@
 /* Device-local candle annotations. Only chart geometry and note records are used. */
 (()=>{
 'use strict';
-const KEY='hanine-chart-notes-v1',MAX=500,LIMIT=500;
+const KEY='hanine-chart-notes-v1',MAX=500,LIMIT=500,HOLD_MS=2000;
 const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
 const clean=raw=>{
  try{
@@ -150,7 +150,8 @@ function paint(ctx,cv,g,repaint,allowed){
     const angle=Math.atan2(a.y-end.y,a.x-end.x),size=7;
     ctx.fillStyle='#b5e2ff';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x-size*Math.cos(angle-.55),a.y-size*Math.sin(angle-.55));ctx.lineTo(a.x-size*Math.cos(angle+.55),a.y-size*Math.sin(angle+.55));ctx.closePath();ctx.fill();
    }
-   ctx.fillStyle='#172d42';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#8bc5ed';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+   const moving=drag?.cv===cv&&drag.note.id===n.id&&drag.armed;
+   ctx.fillStyle='#172d42';ctx.fillRect(x,y,w,h);ctx.strokeStyle=moving?'#ffcf74':'#8bc5ed';ctx.lineWidth=moving?2:1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
    ctx.fillStyle='#eff7ff';lines.forEach((line,k)=>ctx.fillText(line,x+9,y+6+k*16,w-16));
    s.hits.push({note:n,x,y,w,h,anchor:a,i});
   }
@@ -170,10 +171,28 @@ function panel(cv,title){
  p.style.left=clamp(r.left+10,8,Math.max(8,win.innerWidth-320))+'px';p.style.top=clamp(r.top+10,8,Math.max(8,win.innerHeight-270))+'px';
  p.append(el(doc,'strong',title,'font-size:14px'));(doc.fullscreenElement||doc.body).append(p);return p;
 }
+// Date lines retain direct drag. Text notes require a two-second left
+// press; no position or storage change is made while waiting.
+function clearDrag(){
+ const d=drag;if(!d)return null;drag=null;
+ if(d.timer!=null)clearTimeout(d.timer);
+ if(d.note.kind!=='dateLine'&&d.cv.style.cursor==='grabbing')d.cv.style.cursor=d.oldCursor||'';
+ return d;
+}
+function armDrag(d){
+ if(drag!==d||d.armed||Date.now()-d.started<HOLD_MS)return;
+ d.armed=true;d.start=d.last;
+ try{states.get(d.cv)?.repaint?.()}catch(_){}
+ d.cv.style.cursor='grabbing';
+}
+function releasePointer(pointer){
+ if(!pointer?.capture)return;
+ try{if(pointer.cv.hasPointerCapture?.(pointer.id))pointer.cv.releasePointerCapture(pointer.id)}catch(_){}
+}
 function cancel(){
  if(active){active.panel.remove();active=null}
  if(editor){editor.panel.remove();editor=null}
- if(drag){drag=null;redraw()}
+ if(clearDrag())redraw();
 }
 function begin(cv,repaint,kind='note',id=null){
  if(!cv)return;cancel();bind(cv,repaint);
@@ -196,12 +215,15 @@ function openEditor(cv,n,isNew){
  const save=()=>{const text=area.value.trim();if(!text){msg.textContent='메모 내용을 입력하세요.';return}if(isNew&&notes.filter(n=>n.kind!=='dateLine').length>=MAX){msg.textContent='메모는 최대 '+MAX+'개까지 저장할 수 있어요.';return}
   const next={...n,text,side:side.value};if(!commit(isNew?[...notes,next]:notes.map(o=>o.id===n.id?next:o))){msg.textContent='저장 공간을 확인해 주세요. 메모를 저장하지 못했어요.';return}cancel()};
  actions.append(btn(doc,'저장',save),btn(doc,'취소',cancel));if(!isNew)actions.append(btn(doc,'삭제',()=>{if(commit(notes.filter(o=>o.id!==n.id)))cancel();else msg.textContent='삭제할 수 없어요. 저장 공간을 확인해 주세요.'}));
- p.append(date,area,side,msg,actions);editor={cv,panel:p,save};area.focus();
+ p.append(date,area,side,msg,actions);
+ if(!isNew)p.append(el(doc,'div','이동하려면 메모를 마우스 왼쪽 버튼으로 2초간 누른 후 끌어 주세요.','color:#a9cbe6;font-size:11px;line-height:1.4'));
+ editor={cv,panel:p,save};area.focus();
 }
 function install(win){
  if(!win||windows.has(win))return;windows.add(win);const controller={pointer:null,suppress:null};controllers.set(win,controller);
  win.addEventListener('pointerdown',e=>{
   const cv=eventCanvas(e);if(e.button!==0||e.isPrimary===false)return;
+  if(controller.pointer){const previous=controller.pointer;controller.pointer=null;releasePointer(previous);if(clearDrag())redraw()}
   controller.suppress=null;
   if(active&&cv!==active.cv&&!active.panel.contains(e.target))cancel();
   if(!cv)return;
@@ -231,11 +253,24 @@ function install(win){
   }
   if(active||editor||!isAllowed(cv,s))return;const h=hit(s,p);if(!h)return;
   stop(e);controller.pointer={cv,id:e.pointerId};controller.suppress={cv,until:Date.now()+800};
-  drag={cv,note:{...h.note},start:p,hit:h,moved:false};
+  const immediate=h.note.kind==='dateLine';
+  const d=drag={cv,note:{...h.note},start:p,last:p,hit:h,moved:false,preMoved:false,armed:immediate,started:Date.now(),timer:null,oldCursor:cv.style.cursor};
+  if(!immediate){
+   // Capture the held pointer so releasing outside the chart cannot leave
+   // its annotation stuck in drag mode. Date lines keep their old behavior.
+   try{cv.setPointerCapture?.(e.pointerId);controller.pointer.capture=!!cv.hasPointerCapture?.(e.pointerId)}catch(_){}
+   d.timer=setTimeout(()=>armDrag(d),HOLD_MS);
+  }
  },true);
  win.addEventListener('pointermove',e=>{
   if(!controller.pointer||controller.pointer.id!==e.pointerId)return;stop(e);
   if(!drag)return;const g=geometry(drag.cv),p=g&&coords(drag.cv,g,e);if(!p)return;
+  if(!drag.armed){
+   // The elapsed-time check also works if a minimized opener delayed its
+   // timer while a detached comparison/quad window remained visible.
+   armDrag(drag);
+   if(!drag.armed){drag.preMoved||=Math.hypot(p.x-drag.start.x,p.y-drag.start.y)>=4;drag.last=p;return}
+  }
   if(!drag.moved&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<4)return;drag.moved=true;
   const centerX=drag.hit.x+drag.hit.w/2+p.x-drag.start.x,centerY=drag.hit.y+drag.hit.h/2+p.y-drag.start.y;
   if(drag.note.kind==='dateLine'){
@@ -250,23 +285,31 @@ function install(win){
    const a=anchor(g,i,centerY<drag.hit.anchor.y?'above':'below');drag.note.side=centerY<drag.hit.anchor.y?'above':'below';drag.note.dx=clamp(centerX-a.x,-2000,2000);drag.note.dy=clamp(Math.abs(centerY-a.y)-drag.hit.h/2,12,2000);
   }
   try{states.get(drag.cv)?.repaint?.()}catch(_){}
+  if(drag.note.kind!=='dateLine')drag.cv.style.cursor='grabbing';
  },true);
  const finish=(e,aborted=false)=>{
-  if(!controller.pointer||controller.pointer.id!==e.pointerId)return;stop(e);const {cv}=controller.pointer;controller.pointer=null;controller.suppress={cv,until:Date.now()+400};
-  if(!drag)return;const d=drag;drag=null;
+  if(!controller.pointer||controller.pointer.id!==e.pointerId)return;stop(e);const pointer=controller.pointer,{cv}=pointer;controller.pointer=null;controller.suppress={cv,until:Date.now()+400};
+  const d=clearDrag();releasePointer(pointer);
+  if(!d)return;
   if(aborted){redraw();return}
-  if(!d.moved){if(d.note.kind==='dateLine')openLineEditor(cv,d.note);else openEditor(cv,d.note,false);return}
+  if(!d.moved){
+   if(d.note.kind==='dateLine')openLineEditor(cv,d.note);
+   else if(!d.armed&&!d.preMoved&&Date.now()-d.started<HOLD_MS)openEditor(cv,d.note,false);
+   else redraw();
+   return;
+  }
   if(!commit(notes.map(n=>n.id===d.note.id?d.note:n))){if(d.note.kind==='dateLine')openLineEditor(cv,d.note);else openEditor(cv,d.note,false);redraw()}
  };
  win.addEventListener('pointerup',e=>finish(e),true);win.addEventListener('pointercancel',e=>finish(e,true),true);
+ win.addEventListener('lostpointercapture',e=>{if(controller.pointer?.capture)finish(e,true)},true);
  for(const type of ['mousedown','mouseup','click','dblclick'])win.addEventListener(type,e=>{
   if(controller.suppress?.until>Date.now()&&eventCanvas(e)===controller.suppress.cv)stop(e);
  },true);
  win.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&(editor?.cv.ownerDocument.defaultView===win||active?.cv.ownerDocument.defaultView===win)){stop(e);cancel()}
+  if(e.key==='Escape'&&(editor?.cv.ownerDocument.defaultView===win||active?.cv.ownerDocument.defaultView===win||drag?.cv.ownerDocument.defaultView===win&&drag.note.kind!=='dateLine')){stop(e);cancel()}
   else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&editor?.cv.ownerDocument.defaultView===win){stop(e);editor.save()}
  },true);
- win.addEventListener('blur',()=>{if(controller.pointer){controller.pointer=null;if(drag){drag=null;redraw()}}});
+ win.addEventListener('blur',()=>{if(controller.pointer){const pointer=controller.pointer;controller.pointer=null;releasePointer(pointer);if(clearDrag())redraw()}});
 }
 window.hanineChartNotes={paint,paintIndicators,bind,begin,beginLine};
 install(window);
