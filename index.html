@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261223-eth-analysis-v2"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261223-compare-indicator-resize-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -9361,9 +9361,10 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  if(show.bb300)canvas.patternLongBandReady=bb300.some(Boolean);
  const maVisible=period=>indicators['ma'+period]!==false;
  const left=6,right=70,pw=width-right-left,pt=7;
- const layout=dominance?dominancePanelLayout(height,priceView.splits):null;
+ const layout=dominance?dominancePanelLayout(height,priceView.splits):canvas.compareIndicatorSplits?dominancePanelLayout(height,canvas.compareIndicatorSplits):null;
  const pb=layout?.pb??Math.round(height*.61),volB=layout?.volB??Math.round(height*.70),rt=volB+12,rb=layout?.rb??Math.round(height*.84),dt=rb+12,db=height-19;
  if(dominance)priceView.geometry={left,right,pw,pt,pb,volB,rt,rb,dt,db,width,height};
+ else canvas.compareIndicatorGeometry={width,height,pb,volB,rt,rb,dt,db,axis:left+pw,rmi:show.rmi,disparity:show.disparity};
  // Historical candles use a frozen past-only snapshot. The separate
  // continuation is actual post-match history, never today's candles.
  const futureEnabled=!dominance&&priceView?.futureEnabled===true;
@@ -9665,10 +9666,10 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  for(let i=0;i<=3;i++){const value=low+(high-low)*i/3;ctx.fillText(axisValue(value),width-right+3,Y(value)+3)}
  ctx.strokeStyle='#59718f';ctx.lineWidth=.9;
  for(const y of [pb,rt-9,dt-6]){ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(width-3,y);ctx.stroke()}
- const rmiScale=dominance?(priceView.rmiScale||1):1;
- const yr=v=>dominance?(rt+rb)/2+(50-v)*rmiScale*(rb-rt)/100:rt+(100-v)/100*(rb-rt);
+ const rmiScale=dominance?(priceView.rmiScale||1):(canvas.compareRmiScale||1);
+ const yr=v=>(rt+rb)/2+(50-v)*rmiScale*(rb-rt)/100;
  ctx.setLineDash([3,4]);ctx.strokeStyle='#4b5a77';
- for(const threshold of (show.rmi?[15,20,50,85,90]:[])){const y=yr(threshold);if(dominance&&(y<rt||y>rb))continue;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(left+pw,y);ctx.stroke()}ctx.setLineDash([]);
+ for(const threshold of (show.rmi?[15,20,50,85,90]:[])){const y=yr(threshold);if(y<rt||y>rb)continue;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(left+pw,y);ctx.stroke()}ctx.setLineDash([]);
  if(show.rmi!==false)trace(rmi,'#ff6069',yr,rt,rb,1.7);
  const futureMetricEdge=left+(n-futureShift)*pw/slots;
  const metricLayers=[];
@@ -9681,7 +9682,7 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
  const dv=disp.flat().filter(Number.isFinite);
  if(show.disparity)for(const {metrics,points} of metricLayers)for(const p of points)for(const period of config.disparity){const v=metrics.disp[period]?.[p.k];if(Number.isFinite(v))dv.push(v);}
  const range=Math.max(1,...dv.map(x=>Math.abs(x)))*1.2;
- const dispScale=dominance?(priceView.dispScale||1):1;
+ const dispScale=dominance?(priceView.dispScale||1):(canvas.compareDispScale||1);
  const yd=v=>(dt+db)/2-v/range*(db-dt)/2*dispScale;
  if(show.disparity){ctx.strokeStyle='#4a6275';ctx.beginPath();ctx.moveTo(left,yd(0));ctx.lineTo(left+pw,yd(0));ctx.stroke();}
  if(show.disparity!==false)['#35dd87','#3f75fa','#fd4e65'].slice(0,disp.length).forEach((color,i)=>trace(disp[i],color,yd,dt,db));
@@ -9858,6 +9859,13 @@ function paintPatternCompareCanvas(id,bars,tf,index,config,inspectIndex=null,vis
    ctx.textAlign='left';ctx.fillText(v,width-right+4,py+4,right-10);
    ctx.restore();
   }
+ }
+ if(!dominance){
+  ctx.save();ctx.font='10px system-ui';ctx.textAlign='left';ctx.fillStyle='#aabbd0';
+  if(show.rmi)for(const v of [0,15,30,50,70,85,100]){const y=yr(v);if(y>=rt+9&&y<=rb-2)ctx.fillText(String(v),left+pw+4,y);}
+  if(show.disparity)for(const v of [-range/dispScale*.8,0,range/dispScale*.8]){const y=yd(v);if(y>=dt+8&&y<=db)ctx.fillText(v.toFixed(2)+'%',left+pw+4,y);}
+  for(const y of [rt-9,dt-6]){ctx.fillStyle='#38506a';ctx.fillRect(left+pw-22,y-3,22,6);ctx.fillStyle='#b5c4d4';for(let k=0;k<3;k++)ctx.fillRect(left+pw-18+k*5,y-1,3,2);}
+  ctx.restore();
  }
  if(dominance){
   ctx.save();ctx.font='11px system-ui';ctx.textAlign='left';ctx.fillStyle='#aabbd0';
@@ -12003,6 +12011,51 @@ function initPatternComparison(){
   const canvas=$(which==='current'?'patternCompareCurrentCanvas':'patternCompareHistoricalCanvas');
   if(!canvas)continue;
   if(which==='current')initManualPatternTimeGuide(canvas,'comparison',()=>!!patternComparison&&!$('patternCompare')?.hidden&&!!$('patternCompareEntryModal')?.hidden&&compareDrawing.tool==='pattern8'&&manualPattern8Visible);
+  // Independent comparison indicator layout and scale; never changes signal values.
+  let indicatorDrag=null;
+  const indicatorHit=e=>{
+   const g=canvas.compareIndicatorGeometry,r=canvas.getBoundingClientRect();
+   if(!g||!r.width||!r.height||!patternComparison||!$('patternCompareEntryModal')?.hidden)return null;
+   const x=(e.clientX-r.left)*g.width/r.width,y=(e.clientY-r.top)*g.height/r.height;
+   if(x<0||x>g.width||y<0||y>g.height)return null;
+   if(x<g.axis&&g.rmi&&Math.abs(y-(g.rt-9))<=5)return 'upper';
+   if(x<g.axis&&g.disparity&&Math.abs(y-(g.dt-6))<=5)return 'lower';
+   if(x>=g.axis&&g.rmi&&y>=g.rt&&y<=g.rb)return 'rmi';
+   if(x>=g.axis&&g.disparity&&y>=g.dt&&y<=g.db)return 'disp';
+   return null;
+  };
+  const stopIndicator=e=>{e.preventDefault();e.stopImmediatePropagation();};
+  canvas.addEventListener('pointerdown',e=>{
+   const mode=indicatorHit(e);if(!mode||e.button!==0||indicatorDrag)return;
+   stopIndicator(e);const g=canvas.compareIndicatorGeometry;
+   indicatorDrag={id:e.pointerId,mode,y:e.clientY,g,scale:mode==='rmi'?(canvas.compareRmiScale||1):(canvas.compareDispScale||1)};
+   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+  },true);
+  canvas.addEventListener('pointermove',e=>{
+   if(!indicatorDrag){canvas.style.cursor=indicatorHit(e)?'ns-resize':'';return;}
+   if(e.pointerId!==indicatorDrag.id)return;stopIndicator(e);
+   const {mode,y,g,scale}=indicatorDrag,r=canvas.getBoundingClientRect();if(!r.height)return;
+   const dy=(e.clientY-y)*g.height/r.height;
+   if(mode==='upper'||mode==='lower'){
+    const clamp=(v,l,u)=>Math.max(l,Math.min(u,v));
+    const vol=mode==='upper'?clamp(g.volB+dy,g.pb+34,g.rb-46):g.volB;
+    const rb=mode==='lower'?clamp(g.rb+dy,vol+46,g.height-65):g.rb;
+    canvas.compareIndicatorSplits=[g.pb/g.height,vol/g.height,rb/g.height];
+   }else{
+    const value=Math.max(.25,Math.min(8,scale*Math.exp(-dy/80)));
+    if(mode==='rmi')canvas.compareRmiScale=value;else canvas.compareDispScale=value;
+   }
+   renderPatternComparison(false,which);
+  },true);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{
+   if(indicatorDrag?.id!==e.pointerId)return;stopIndicator(e);indicatorDrag=null;
+  },true);
+  canvas.addEventListener('dblclick',e=>{
+   const mode=indicatorHit(e);if(!mode)return;stopIndicator(e);
+   if(mode==='rmi')canvas.compareRmiScale=1;else if(mode==='disp')canvas.compareDispScale=1;else canvas.compareIndicatorSplits=null;
+   renderPatternComparison(false,which);
+  },true);
+  canvas.addEventListener('pattern-window-reset',()=>{indicatorDrag=null;canvas.compareIndicatorGeometry=null;canvas.style.cursor='';});
   // Pointer capture permits one-finger drag on iOS and mouse dragging.
   // Two touch pointers use their distance to zoom the candle count.
   const pointers=new Map();let pinchStart=null,lastX=0,lastY=0;
