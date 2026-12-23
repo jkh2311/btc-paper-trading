@@ -25,6 +25,10 @@ select{font:inherit;background:#233952;border:1px solid #46617c;color:var(--text
 .cme-note a{margin-right:14px}
 .exchange{font-weight:700}.exchange .hint{font-weight:400}
 .oi-toggle{padding:5px 9px;font-size:12px;min-width:75px}
+.major-note{font-size:12px;color:var(--muted);line-height:1.5}
+.major-total{font-weight:700;color:#8ce6dc}
+.major-market-title{margin:8px 0 4px;font-size:12px;color:#afc8de}
+.major-price + .major-price{margin-top:7px;padding-top:5px;border-top:1px solid var(--line)}
 .oi-detail>td{padding:5px 9px 10px;background:#0d1826}
 .strike-wrap{overflow:auto;max-height:380px;border:1px solid var(--line);border-radius:6px}
 .strike-table{min-width:380px}
@@ -64,12 +68,12 @@ footer{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.65}footer
 </head>
 <body>
 <main>
-<header><div><h1>BTC 옵션 만기</h1><p>거래소별 BTC 옵션 · 만기별 맥스페인 및 행사가별 OI</p></div><div class="controls"><button id="pastOpen" type="button" aria-controls="pastExpiryPanel" aria-expanded="false">과거 만기</button><button id="refresh" type="button">새로고침</button><button id="close" type="button">닫기</button></div></header>
+<header><div><h1>BTC 옵션 만기</h1><p>거래소별 BTC 옵션 · 주간·월간·분기 OI 1위 만기</p></div><div class="controls"><button id="pastOpen" type="button" aria-controls="pastExpiryPanel" aria-expanded="false">과거 만기</button><button id="refresh" type="button">새로고침</button><button id="close" type="button">닫기</button></div></header>
 <section id="status" class="status" role="status" aria-live="polite"><strong id="statusText">조회 준비 중</strong><small id="updated">거래소별 데이터 조회 상태 · 1분마다 조회</small></section>
 <div id="sources" class="sources" aria-label="거래소별 조회 상태"></div>
-<div class="toolbar"><label for="venueFilter">거래소 <select id="venueFilter"><option value="all">전체</option><option value="deribit">Deribit</option><option value="binance">Binance</option><option value="bybit">Bybit</option><option value="okx">OKX</option><option value="cme">CME Group</option></select></label></div>
+<div class="toolbar"><label for="venueFilter">거래소 <select id="venueFilter"><option value="all">전체</option><option value="deribit">Deribit</option><option value="binance">Binance</option><option value="bybit">Bybit</option><option value="okx">OKX</option><option value="cme">CME Group</option></select></label><span id="majorExpirySummary" class="major-note" role="status">거래소별 주간·월간·분기 각각 OI 1위만 표시 · 일일 만기 제외</span></div>
 <section id="cmeNote" class="cme-note"><strong>CME Group · 비트코인 선물 옵션</strong> — 자동 OI 데이터 미연동 (공식 데이터 이용 계약 필요). 아래 공식 페이지에서 만기 일정 및 행사가별 콜·풋 OI를 확인할 수 있습니다.<br><a href="https://www.cmegroup.com/markets/cryptocurrencies/bitcoin/bitcoin/calendar/options" target="_blank" rel="noopener noreferrer">만기 일정</a><a href="https://www.cmegroup.com/markets/cryptocurrencies/bitcoin/bitcoin/settlements/options" target="_blank" rel="noopener noreferrer">행사가별 OI</a></section>
-<div class="table-wrap"><table><thead><tr><th scope="col">거래소</th><th scope="col">만기일 (한국시간)</th><th scope="col">남은 시간</th><th scope="col">맥스페인</th><th scope="col">행사가별 OI</th></tr></thead><tbody id="rows"><tr><td class="empty" colspan="5">옵션 만기 데이터를 불러오는 중입니다.</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">거래소</th><th scope="col">만기일 (한국시간)</th><th scope="col">남은 시간</th><th scope="col">전체 OI (BTC)</th><th scope="col">맥스페인</th><th scope="col">행사가별 OI</th></tr></thead><tbody id="rows"><tr><td class="empty" colspan="6">옵션 만기 데이터를 불러오는 중입니다.</td></tr></tbody></table></div>
 <details id="pastExpiryPanel" class="past-panel">
 <summary>과거 옵션 만기 · 가격 변동 그래프</summary>
 <p class="muted">조회 가능한 전체 거래소 기록. 만기 날짜를 누르면 만기 전 5일(120시간)의 실제 현물 가격과 만기 정산가격을 비교합니다. 과거 행사가별 OI가 제공되지 않는 경우 맥스페인·OI를 임의 계산하지 않습니다.</p>
@@ -88,7 +92,7 @@ footer{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.65}footer
 <div class="past-list"><table><thead><tr><th>거래소</th><th>만기일 (한국시간)</th><th>실제 정산가격</th><th>맥스페인</th><th>최대 콜·풋 OI 행사가</th><th>현물 5일 변동</th></tr></thead><tbody id="pastRows"><tr><td colspan="6" class="empty">과거 기록 열기를 눌러 조회하세요.</td></tr></tbody></table></div>
 <div class="past-tools"><button id="pastPrev" type="button">이전 페이지</button><span id="pastPage" class="muted"></span><button id="pastNext" type="button">다음 페이지</button></div>
 </details>
-<footer>맥스페인: 해당 거래소·상품·만기의 콜·풋 미결제약정 가중 내재가치 합계(프리미엄 제외)가 최소인 행사가입니다. 실제 만기 가격이 아닙니다. OI 수량은 BTC 단위이며, 환산액은 OI × 해당 행사가로 계산한 명목금액(USD/USDT/USDC)입니다. 옵션 프리미엄 및 실제 투자금과 다릅니다. 0, 미상장, 데이터 누락은 구분해 표시합니다. Deribit OI는 거래소 기준 8시간 지연입니다.</footer>
+<footer>주간·월간·분기는 UTC 금요일 08시(한국시간 17시) 만기를 기준으로 구분하며, 마지막 금요일인 월간 만기와 3·6·9·12월 분기 만기는 중복 표시하지 않습니다. 각 거래소의 동일 만기 BTC OI(전체 콜+풋, 결제상품 합산)를 비교하며 맥스페인은 결제상품별 전체 행사가를 사용합니다. 동률은 더 가까운 만기를 선택합니다. 과거 만기 내역은 기존대로 전체 조회합니다.<br>맥스페인: 해당 거래소·상품·만기의 콜·풋 미결제약정 가중 내재가치 합계(프리미엄 제외)가 최소인 행사가입니다. 실제 만기 가격이 아닙니다. OI 수량은 BTC 단위이며, 환산액은 OI × 해당 행사가로 계산한 명목금액(USD/USDT/USDC)입니다. 옵션 프리미엄 및 실제 투자금과 다릅니다. 0, 미상장, 데이터 누락은 구분해 표시합니다. Deribit OI는 거래소 기준 8시간 지연입니다.</footer>
 </main>
 <script>
 'use strict';
@@ -348,6 +352,48 @@ async function readVenue(id,signal){
  if(id==='okx')return readOkx(signal);
  throw new Error('지원하지 않는 거래소');
 }
+// Filter only the display. Full chains remain available for max-pain calculation and archival.
+const EXPIRY_KIND_LABEL={weekly:'주간',monthly:'월간',quarterly:'분기'};
+function standardExpiryKind(expiry){
+ if(!positiveNumber(expiry))return null;
+ const date=new Date(expiry);
+ if(date.getUTCDay()!==5||date.getUTCHours()!==8||date.getUTCMinutes()!==0||date.getUTCSeconds()!==0||date.getUTCMilliseconds()!==0)return null;
+ const lastDay=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+ if(date.getUTCDate()+7<=lastDay)return 'weekly';
+ return date.getUTCMonth()%3===2?'quarterly':'monthly';
+}
+function completeTotalOI(r){
+ if(r.state==='missing'||!Array.isArray(r.strikes)||!r.strikes.length)return null;
+ let total=0;
+ for(const s of r.strikes){
+  if(s.callMissing||s.putMissing||!nonnegativeNumber(s.call)||!nonnegativeNumber(s.put))return null;
+  total+=s.call+s.put;
+ }
+ return nonnegativeNumber(total)?total:null;
+}
+function majorExpirySelection(rows,now=Date.now()){
+ const grouped=new Map(),excluded=new Map(),winners=new Map();
+ for(const r of rows){
+  if(!r||!VENUES.some(v=>v.id===r.venue)||!(r.expiry>now))continue;
+  const kind=standardExpiryKind(r.expiry);
+  if(!kind)continue;
+  const id=r.venue+'|'+r.expiry;
+  if(!grouped.has(id))grouped.set(id,{id,venue:r.venue,expiry:r.expiry,kind,total:0,incomplete:false,products:[]});
+  const g=grouped.get(id),oi=completeTotalOI(r);
+  g.products.push(r);
+  if(oi===null)g.incomplete=true;
+  else{g.total+=oi;if(!nonnegativeNumber(g.total))g.incomplete=true}
+ }
+ for(const g of grouped.values()){
+  if(g.incomplete){excluded.set(g.venue,(excluded.get(g.venue)||0)+1);continue}
+  if(!(g.total>0))continue;
+  g.products.sort((a,b)=>a.market.localeCompare(b.market)||a.quote.localeCompare(b.quote));
+  const k=g.venue+'|'+g.kind,old=winners.get(k);
+  // Each venue/category yields one actual expiration, even if it has multiple settlement products.
+  if(!old||g.total>old.total||(g.total===old.total&&g.expiry<old.expiry))winners.set(k,g);
+ }
+ return {groups:[...winners.values()].sort((a,b)=>a.expiry-b.expiry||a.venue.localeCompare(b.venue)),excluded};
+}
 const get=id=>document.getElementById(id);
 const status=get('status'),statusText=get('statusText'),updated=get('updated'),tbody=get('rows'),refreshButton=get('refresh'),filter=get('venueFilter');
 const states=new Map(VENUES.map(v=>[v.id,{rows:[],lastSuccess:0,state:'waiting',message:'조회 대기',nextAllowed:0}]));
@@ -360,7 +406,7 @@ function hint(parent,message){
  const span=document.createElement('span');span.className='hint';span.textContent=message;parent.append(span);
 }
 function empty(message){
- const tr=document.createElement('tr'),td=cell(message,'empty');td.colSpan=5;tr.append(td);tbody.replaceChildren(tr);
+ const tr=document.createElement('tr'),td=cell(message,'empty');td.colSpan=6;tr.append(td);tbody.replaceChildren(tr);
 }
 function statusCards(){
  const frag=document.createDocumentFragment();
@@ -376,7 +422,6 @@ function statusCards(){
  title.textContent='CME Group';small.textContent='자동 조회 미연동';a.href='https://www.cmegroup.com/market-data/browse-data/catalog/futures-and-options-data.html';a.target='_blank';a.rel='noopener noreferrer';a.textContent='공식 데이터 안내';
  cme.append(title,small,a);frag.append(cme);get('sources').replaceChildren(frag);
 }
-function rowKey(r){return r.venue+'|'+r.market+'|'+r.quote+'|'+r.expiry}
 function oiCell(strike,type,quote){
  if(strike[type+'Missing'])return cell('조회 누락','unavailable');
  if(!strike[type+'Listed'])return cell('미상장','unavailable');
@@ -385,63 +430,76 @@ function oiCell(strike,type,quote){
  hint(d,Number.isFinite(notional)?quotePrice(notional,quote):'환산 불가');
  return d;
 }
-function detailRow(r,key){
+function detailRow(group,key){
  const tr=document.createElement('tr');tr.className='oi-detail';tr.id='detail-'+encodeURIComponent(key);
- const td=cell('');td.colSpan=5;
- const wrap=document.createElement('div');wrap.className='strike-wrap';wrap.tabIndex=0;wrap.setAttribute('aria-label','행사가별 콜·풋 미결제약정');
- const table=document.createElement('table');table.className='strike-table';
- const thead=document.createElement('thead'),head=document.createElement('tr');
- for(const label of ['행사가 ('+r.quote+')','콜 OI / 환산액','풋 OI / 환산액']){
-  const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th);
+ const td=cell('');td.colSpan=6;
+ const wrap=document.createElement('div');wrap.className='strike-wrap';wrap.tabIndex=0;wrap.setAttribute('aria-label','선택 만기 행사가별 콜·풋 미결제약정');
+ for(const r of group.products){
+  if(group.products.length>1){const label=document.createElement('div');label.className='major-market-title';label.textContent=r.market+' · '+r.quote;wrap.append(label)}
+  const table=document.createElement('table');table.className='strike-table';
+  const thead=document.createElement('thead'),head=document.createElement('tr');
+  for(const label of ['행사가 ('+r.quote+')','콜 OI / 환산액','풋 OI / 환산액']){
+   const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th);
+  }
+  thead.append(head);const body=document.createElement('tbody');
+  for(const strike of r.strikes){
+   const item=document.createElement('tr');
+   item.append(cell(quotePrice(strike.strike,r.quote)),oiCell(strike,'call',r.quote),oiCell(strike,'put',r.quote));body.append(item);
+  }
+  table.append(thead,body);wrap.append(table);
  }
- thead.append(head);const body=document.createElement('tbody');
- for(const strike of r.strikes){
-  const item=document.createElement('tr');
-  item.append(cell(quotePrice(strike.strike,r.quote)),oiCell(strike,'call',r.quote),oiCell(strike,'put',r.quote));body.append(item);
- }
- table.append(thead,body);wrap.append(table);td.append(wrap);tr.append(td);return tr;
+ td.append(wrap);tr.append(td);return tr;
+}
+function productPain(r){
+ if(r.state!=='ok'||!r.pain)return '미결제약정 없음';
+ const {low,high}=r.pain;return low===high?quotePrice(low,r.quote):quotePrice(low,r.quote)+' ~ '+quotePrice(high,r.quote);
 }
 function render(now=Date.now()){
  const selection=filter.value||'all',rows=VENUES.flatMap(v=>states.get(v.id).rows);
- const available=rows.filter(r=>r.expiry>now);
- const keys=new Set(available.map(rowKey));
+ const {groups,excluded}=majorExpirySelection(rows,now);
+ const keys=new Set(groups.map(g=>g.id));
  for(const k of expanded)if(!keys.has(k))expanded.delete(k);
  const cmeNote=get('cmeNote');cmeNote.hidden=selection!=='all'&&selection!=='cme';
  // Preserve detail scroll and keyboard focus across periodic updates.
  const scroll=new Map(Array.from(tbody.querySelectorAll('.oi-detail'),el=>[el.id,el.querySelector('.strike-wrap')?.scrollTop||0]));
  const focused=document.activeElement?.dataset?.oiKey;
- const visible=available.filter(r=>selection==='all'||r.venue===selection).sort((a,b)=>a.expiry-b.expiry||a.venue.localeCompare(b.venue)||a.market.localeCompare(b.market));
+ const visible=groups.filter(g=>selection==='all'||g.venue===selection);
+ const omitted=selection==='all'?[...excluded.values()].reduce((a,b)=>a+b,0):excluded.get(selection)||0;
+ const summary=get('majorExpirySummary');
+ if(summary)summary.textContent=selection==='cme'?'CME 공식 조회 링크':('주간·월간·분기 각각 OI 1위 · '+visible.length+'개 표시 · 일일 만기 제외'+(omitted?' · OI 누락 '+omitted+'개 순위 제외':'')+' (완전 조회된 만기 기준)');
  if(!visible.length){
   if(selection==='cme'){empty('CME의 자동 조회는 연결되어 있지 않습니다. 위 공식 조회 링크를 이용하세요.');return}
   const selected=VENUES.filter(v=>selection==='all'||v.id===selection).map(v=>states.get(v.id));
-  empty(selected.some(v=>v.state==='loading'||v.state==='waiting')?'옵션 만기 데이터를 불러오는 중입니다.':selected.every(v=>!v.lastSuccess)?'데이터를 불러오지 못했습니다. 거래소별 상태를 확인하세요.':'예정된 옵션 만기가 없습니다.');return;
+  empty(selected.some(v=>v.state==='loading'||v.state==='waiting')?'옵션 만기 데이터를 불러오는 중입니다.':selected.every(v=>!v.lastSuccess)?'데이터를 불러오지 못했습니다. 거래소별 상태를 확인하세요.':'정상 OI가 조회된 주간·월간·분기 만기가 없습니다.');return;
  }
  const frag=document.createDocumentFragment(),buttons=new Map(),detailNodes=[];
  const nearest=new Set();
- visible.forEach(r=>{
-  const key=rowKey(r),tr=document.createElement('tr');
-  const marketKey=r.venue+'|'+r.market+'|'+r.quote;const isNearest=!nearest.has(marketKey);nearest.add(marketKey);if(isNearest)tr.className='nearest';
-  const label=VENUES.find(v=>v.id===r.venue).label,exchange=cell(label,'exchange');
-  hint(exchange,r.market);
-  if(states.get(r.venue).state==='error'||states.get(r.venue).state==='loading')hint(exchange,'이전 조회 데이터');
-  const dt=cell(utcKorea.format(r.expiry));
-  if(isNearest)hint(dt,'가장 가까운 만기');
-  let price;
-  if(r.state==='ok'){
-   const {low,high}=r.pain;
-   price=cell(low===high?quotePrice(low,r.quote):quotePrice(low,r.quote)+' ~ '+quotePrice(high,r.quote),'price');
-   if(low!==high)hint(price,'공동 최솟값');
-  }else price=cell(r.state==='missing'?'일부 데이터 누락':'미결제약정 없음','unavailable');
+ visible.forEach(group=>{
+  const key=group.id,tr=document.createElement('tr');
+  const isNearest=!nearest.has(group.venue);nearest.add(group.venue);if(isNearest)tr.className='nearest';
+  const label=VENUES.find(v=>v.id===group.venue).label,exchange=cell(label,'exchange');
+  hint(exchange,group.products.length===1?group.products[0].market:'결제상품 '+group.products.length+'개');
+  if(states.get(group.venue).state==='error'||states.get(group.venue).state==='loading')hint(exchange,'이전 조회 데이터');
+  const dt=cell(utcKorea.format(group.expiry));hint(dt,EXPIRY_KIND_LABEL[group.kind]+' OI 1위');
+  if(isNearest)hint(dt,'표시 중 가장 가까운 만기');
+  const total=cell(qtyFormat.format(group.total)+' BTC','major-total');
+  const price=cell('','price');
+  for(const r of group.products){
+   const part=document.createElement('div');part.className='major-price';part.textContent=productPain(r);
+   if(group.products.length>1)hint(part,r.market+' · '+r.quote);
+   if(r.pain&&r.pain.low!==r.pain.high)hint(part,'공동 최솟값');
+   price.append(part);
+  }
   const action=cell(''),button=document.createElement('button'),isOpen=expanded.has(key);
   button.type='button';button.className='oi-toggle';button.dataset.oiKey=key;button.setAttribute('aria-expanded',String(isOpen));if(isOpen)button.setAttribute('aria-controls','detail-'+encodeURIComponent(key));
-  button.textContent=(isOpen?'접기':'보기')+' ('+r.strikes.length+')';
+  button.textContent=(isOpen?'접기':'보기')+' ('+group.products.reduce((n,r)=>n+r.strikes.length,0)+')';
   button.addEventListener('click',()=>{
    if(expanded.has(key))expanded.delete(key);else expanded.add(key);
    render();
   });
   action.append(button);buttons.set(key,button);
-  tr.append(exchange,dt,cell(remaining(r.expiry,now)),price,action);frag.append(tr);
-  if(isOpen){const detail=detailRow(r,key);frag.append(detail);detailNodes.push(detail)}
+  tr.append(exchange,dt,cell(remaining(group.expiry,now)),total,price,action);frag.append(tr);
+  if(isOpen){const detail=detailRow(group,key);frag.append(detail);detailNodes.push(detail)}
  });
  tbody.replaceChildren(frag);
  for(const detail of detailNodes){const wrap=detail.querySelector('.strike-wrap');if(wrap&&scroll.has(detail.id))wrap.scrollTop=scroll.get(detail.id)}
