@@ -8,22 +8,43 @@
 <style>
 :root{color-scheme:dark;--bg:#0d1622;--panel:#142235;--line:#2b4057;--text:#e6eef7;--muted:#99afc6;--accent:#66ddcf}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,"Malgun Gothic",sans-serif}
-main{max-width:980px;margin:auto;padding:18px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+main{max-width:1260px;margin:auto;padding:18px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font-size:22px;margin:0;letter-spacing:-.4px}header p{margin:3px 0 0;color:var(--muted);font-size:12px}
 .controls{display:flex;gap:7px}button{font:inherit;font-weight:600;color:var(--text);background:#233952;border:1px solid #46617c;border-radius:7px;cursor:pointer;padding:8px 12px}button:hover{background:#304e6b}button:disabled{opacity:.55;cursor:wait}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .status{margin:15px 0 11px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;gap:3px;flex-direction:column;font-variant-numeric:tabular-nums}
 .status strong{color:var(--accent);font-size:13px}.status[data-state="error"] strong{color:#ffbd8c}.status small{color:var(--muted)}
 .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:left}thead{position:sticky;top:0;background:#1c2d42}th{padding:11px 12px;color:#afc8de;font-size:12px;white-space:nowrap}td{padding:12px;border-top:1px solid var(--line);white-space:nowrap}th:last-child,td:last-child{text-align:right}td.price{font-size:16px;font-weight:700;color:#8ce6dc}td.unavailable{font-size:12px;color:var(--muted);white-space:normal}tr.nearest{background:#183b41}td.empty{text-align:center;color:var(--muted);padding:24px 8px}td .hint{display:block;font-size:11px;font-weight:600;color:#a8cfdb}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0}
+.toolbar label{display:flex;align-items:center;gap:8px;color:var(--muted)}
+select{font:inherit;background:#233952;border:1px solid #46617c;color:var(--text);border-radius:7px;padding:7px 10px}
+.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px;margin:0 0 12px}
+.source{border:1px solid var(--line);border-radius:7px;padding:8px;background:var(--panel);min-width:0}
+.source strong{display:block;font-size:12px}.source small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}.source[data-state="error"] small{color:#ffbd8c}
+.source a,.cme-note a{color:#86bce8;font-size:12px}
+.cme-note{padding:10px 12px;margin-bottom:10px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:12px}
+.cme-note a{margin-right:14px}
+.exchange{font-weight:700}.exchange .hint{font-weight:400}
+.oi-toggle{padding:5px 9px;font-size:12px;min-width:75px}
+.oi-detail>td{padding:5px 9px 10px;background:#0d1826}
+.strike-wrap{overflow:auto;max-height:380px;border:1px solid var(--line);border-radius:6px}
+.strike-table{min-width:380px}
+.strike-table th,.strike-table td{padding:8px 10px;text-align:right}
+.strike-table th:first-child,.strike-table td:first-child{text-align:left}
+.strike-table th:nth-child(2){color:#8ce6dc}.strike-table th:nth-child(3){color:#f0a4ba}
+.strike-table td.oi-amount{font-weight:600}.strike-table td.oi-amount .hint{color:var(--muted);font-weight:400}
 footer{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.65}footer a{color:#86bce8}
 @media(max-width:430px){main{padding:12px}h1{font-size:19px}td,th{padding:9px 7px}td.price{font-size:14px}td:first-child{white-space:normal}}
 </style>
 </head>
 <body>
 <main>
-<header><div><h1>BTC 옵션 만기</h1><p>Deribit BTC 옵션 (코인 결제) · 만기별 맥스페인</p></div><div class="controls"><button id="refresh" type="button">새로고침</button><button id="close" type="button">닫기</button></div></header>
-<section id="status" class="status" role="status" aria-live="polite"><strong id="statusText">조회 준비 중</strong><small id="updated">미결제약정은 거래소 기준 8시간 지연 제공 · 창이 열려 있는 동안 1분마다 조회</small></section>
-<div class="table-wrap"><table><thead><tr><th scope="col">만기일 (한국시간)</th><th scope="col">남은 시간</th><th scope="col">맥스페인 (USD)</th></tr></thead><tbody id="rows"><tr><td class="empty" colspan="3">옵션 만기 데이터를 불러오는 중입니다.</td></tr></tbody></table></div>
-<footer>맥스페인: 상장 행사가 중 전체 콜·풋 옵션의 미결제약정 기준 만기 내재가치 합계(USD, 프리미엄 제외)가 최소인 가격입니다. 실제 만기 가격을 뜻하지 않습니다. <a href="https://docs.deribit.com/api-reference/market-data/public-get_book_summary_by_currency" target="_blank" rel="noopener noreferrer">데이터 출처</a></footer>
+<header><div><h1>BTC 옵션 만기</h1><p>거래소별 BTC 옵션 · 만기별 맥스페인 및 행사가별 OI</p></div><div class="controls"><button id="refresh" type="button">새로고침</button><button id="close" type="button">닫기</button></div></header>
+<section id="status" class="status" role="status" aria-live="polite"><strong id="statusText">조회 준비 중</strong><small id="updated">거래소별 데이터 조회 상태 · 1분마다 조회</small></section>
+<div id="sources" class="sources" aria-label="거래소별 조회 상태"></div>
+<div class="toolbar"><label for="venueFilter">거래소 <select id="venueFilter"><option value="all">전체</option><option value="deribit">Deribit</option><option value="binance">Binance</option><option value="bybit">Bybit</option><option value="okx">OKX</option><option value="cme">CME Group</option></select></label></div>
+<section id="cmeNote" class="cme-note"><strong>CME Group · 비트코인 선물 옵션</strong> — 자동 OI 데이터 미연동 (공식 데이터 이용 계약 필요). 아래 공식 페이지에서 만기 일정 및 행사가별 콜·풋 OI를 확인할 수 있습니다.<br><a href="https://www.cmegroup.com/markets/cryptocurrencies/bitcoin/bitcoin/calendar/options" target="_blank" rel="noopener noreferrer">만기 일정</a><a href="https://www.cmegroup.com/markets/cryptocurrencies/bitcoin/bitcoin/settlements/options" target="_blank" rel="noopener noreferrer">행사가별 OI</a></section>
+<div class="table-wrap"><table><thead><tr><th scope="col">거래소</th><th scope="col">만기일 (한국시간)</th><th scope="col">남은 시간</th><th scope="col">맥스페인</th><th scope="col">행사가별 OI</th></tr></thead><tbody id="rows"><tr><td class="empty" colspan="5">옵션 만기 데이터를 불러오는 중입니다.</td></tr></tbody></table></div>
+<footer>맥스페인: 해당 거래소·상품·만기의 콜·풋 미결제약정 가중 내재가치 합계(프리미엄 제외)가 최소인 행사가입니다. 실제 만기 가격이 아닙니다. OI 수량은 BTC 단위이며, 환산액은 OI × 해당 행사가로 계산한 명목금액(USD/USDT/USDC)입니다. 옵션 프리미엄 및 실제 투자금과 다릅니다. 0, 미상장, 데이터 누락은 구분해 표시합니다. Deribit OI는 거래소 기준 8시간 지연입니다.</footer>
 </main>
 <script>
 'use strict';
@@ -34,6 +55,32 @@ const REQUESTS=[
 const REFRESH_MS=60000;
 const utcKorea=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
+const qtyFormat=new Intl.NumberFormat('en-US',{maximumFractionDigits:8});
+const quoteFormat=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+const VENUES=[
+ {id:'deribit',label:'Deribit',note:'OI 8시간 지연',url:'https://docs.deribit.com/api-reference/market-data/public-get_book_summary_by_currency'},
+ {id:'binance',label:'Binance',note:'BTCUSDT 옵션',url:'https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-options/api/rest-api/market-data'},
+ {id:'bybit',label:'Bybit',note:'BTC 옵션',url:'https://bybit-exchange.github.io/docs/v5/market/tickers'},
+ {id:'okx',label:'OKX',note:'BTC-USD 옵션',url:'https://www.okx.com/docs-v5/en/'}
+];
+function quotePrice(value,quote){
+ return quote==='USD'?dollars.format(value):quoteFormat.format(value)+' '+quote;
+}
+function numeric(value){
+ if(typeof value==='number')return nonnegativeNumber(value)?value:null;
+ if(typeof value!=='string'||!value.trim()||!/^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(value.trim()))return null;
+ const n=Number(value);return nonnegativeNumber(n)?n:null;
+}
+function indexValues(items,key,amount){
+ const m=new Map();
+ for(const item of items){
+  if(!item||typeof item[key]!=='string')continue;
+  const val=amount(item);
+  if(!m.has(item[key]))m.set(item[key],val);
+  else if(m.get(item[key])!==val)m.set(item[key],null);
+ }
+ return m;
+}
 function positiveNumber(value){
  return typeof value==='number'&&Number.isFinite(value)&&value>0;
 }
@@ -57,37 +104,82 @@ function calculateMaxPain(strikes){
  }
  return {low,high};
 }
+// Normalized positions keep each exchange, settlement product, and expiry separate.
+function aggregatePositions(positions,venue,now=Date.now()){
+ const dates=new Map(),names=new Set();
+ for(const item of positions){
+  const {name,expiry,strike,type,quote,market,oi}=item;
+  if(!positiveNumber(expiry)||!positiveNumber(strike)||!['call','put'].includes(type)||!['USD','USDT','USDC'].includes(quote))throw new Error('옵션 상품 정보 오류');
+  if(expiry<=now||names.has(name))continue;
+  names.add(name);
+  const key=market+'|'+quote+'|'+expiry;
+  if(!dates.has(key))dates.set(key,{expiry,quote,market,strikes:new Map(),missing:0});
+  const group=dates.get(key);
+  if(!group.strikes.has(strike))group.strikes.set(strike,{strike,call:0,put:0,callListed:false,putListed:false,callMissing:false,putMissing:false});
+  const point=group.strikes.get(strike);
+  point[type+'Listed']=true;
+  if(!nonnegativeNumber(oi)){group.missing++;point[type+'Missing']=true}
+  else point[type]+=oi;
+ }
+ return [...dates.values()].sort((a,b)=>a.expiry-b.expiry||a.market.localeCompare(b.market)).map(group=>{
+  const strikes=[...group.strikes.values()].sort((a,b)=>a.strike-b.strike);
+  const pain=group.missing?null:calculateMaxPain(strikes);
+  return {venue,market:group.market,quote:group.quote,expiry:group.expiry,state:group.missing?'missing':pain?'ok':'zero',pain,strikes};
+ });
+}
 function buildExpiryRows(instruments,summaries,now=Date.now()){
  if(!Array.isArray(instruments)||!Array.isArray(summaries))throw new Error('거래소 응답 형식 오류');
- const byName=new Map();
- for(const item of summaries){
-  if(!item||typeof item.instrument_name!=='string')continue;
-  const oi=nonnegativeNumber(item.open_interest)?item.open_interest:null;
-  if(!byName.has(item.instrument_name))byName.set(item.instrument_name,oi);
-  else if(byName.get(item.instrument_name)!==oi)byName.set(item.instrument_name,null);
- }
- const dates=new Map(),names=new Set();
+ const byName=indexValues(summaries,'instrument_name',x=>nonnegativeNumber(x.open_interest)?x.open_interest:null);
+ const positions=[];
  for(const item of instruments){
   if(!item||item.kind!=='option'||item.base_currency!=='BTC'||item.is_active===false)continue;
   const {instrument_name:name,expiration_timestamp:expiry,strike,option_type:type}=item;
-  // Asset and option format isolate inverse BTC contracts (no USDC or futures).
   if(typeof name!=='string'||!/^BTC-\d{1,2}[A-Z]{3}\d{2}-\d+(?:\.\d+)?-[CP]$/.test(name))continue;
   if(!positiveNumber(expiry)||!positiveNumber(strike)||!['call','put'].includes(type)||!name.endsWith(type==='call'?'-C':'-P'))throw new Error('옵션 상품 정보 오류');
-  if(expiry<=now||names.has(name))continue;
-  names.add(name);
-  if(!dates.has(expiry))dates.set(expiry,{expiry,strikes:new Map(),missing:0});
-  const group=dates.get(expiry);
-  if(!group.strikes.has(strike))group.strikes.set(strike,{strike,call:0,put:0});
-  const oi=byName.get(name);
-  if(!nonnegativeNumber(oi))group.missing++;
-  else group.strikes.get(strike)[type]+=oi;
+  positions.push({name,expiry,strike,type,quote:'USD',market:'BTC (코인 결제)',oi:byName.get(name)});
  }
- return [...dates.values()].sort((a,b)=>a.expiry-b.expiry).map(group=>{
-  if(group.missing)return {expiry:group.expiry,state:'missing',pain:null};
-  const strikes=[...group.strikes.values()].sort((a,b)=>a.strike-b.strike);
-  const pain=calculateMaxPain(strikes);
-  return {expiry:group.expiry,state:pain?'ok':'zero',pain};
- });
+ return aggregatePositions(positions,'deribit',now);
+}
+function normalizeBinance(instruments,summaries,now=Date.now()){
+ if(!Array.isArray(instruments)||!Array.isArray(summaries))throw new Error('Binance 응답 형식 오류');
+ const byName=indexValues(summaries,'symbol',x=>numeric(x.sumOpenInterest));
+ const positions=[];
+ for(const item of instruments){
+  if(!item||item.underlying!=='BTCUSDT'||(item.status&&item.status!=='TRADING'))continue;
+  const {symbol:name,side,quoteAsset}=item;
+  const expiry=numeric(item.expiryDate),strike=numeric(item.strikePrice),unit=numeric(item.unit);
+  if(typeof name!=='string'||!/^BTC-\d{6}-\d+(?:\.\d+)?-[CP]$/.test(name)||!['CALL','PUT'].includes(side)||quoteAsset!=='USDT'||!positiveNumber(unit)||!name.endsWith(side==='CALL'?'-C':'-P'))throw new Error('Binance 상품 정보 오류');
+  const raw=byName.get(name),oi=nonnegativeNumber(raw)?raw*unit:null;
+  positions.push({name,expiry,strike,type:side.toLowerCase(),quote:'USDT',market:'BTCUSDT',oi});
+ }
+ return aggregatePositions(positions,'binance',now);
+}
+function normalizeBybit(instruments,tickers,now=Date.now()){
+ if(!Array.isArray(instruments)||!Array.isArray(tickers))throw new Error('Bybit 응답 형식 오류');
+ const byName=indexValues(tickers,'symbol',x=>numeric(x.openInterest));
+ const positions=[];
+ for(const item of instruments){
+  if(!item||item.baseCoin!=='BTC'||item.status!=='Trading')continue;
+  const {symbol:name,optionsType,settleCoin,quoteCoin}=item;
+  const match=typeof name==='string'&&/^BTC-\d{1,2}[A-Z]{3}\d{2}-([0-9]+(?:\.[0-9]+)?)-([CP])(?:-(USDT|USDC))?$/.exec(name);
+  if(!match||!['Call','Put'].includes(optionsType)||!['USDT','USDC'].includes(settleCoin)||!['USDT','USDC','USD'].includes(quoteCoin)||match[2]!==optionsType[0]||(match[3]&&match[3]!==settleCoin))throw new Error('Bybit 상품 정보 오류');
+  const expiry=numeric(item.deliveryTime),strike=numeric(match[1]);
+  // Bybit BTC option order/position quantity is denominated in BTC.
+  positions.push({name,expiry,strike,type:optionsType.toLowerCase(),quote:quoteCoin,market:'BTC ('+settleCoin+' 결제)',oi:byName.get(name)});
+ }
+ return aggregatePositions(positions,'bybit',now);
+}
+function normalizeOkx(instruments,summaries,now=Date.now()){
+ if(!Array.isArray(instruments)||!Array.isArray(summaries))throw new Error('OKX 응답 형식 오류');
+ const byName=indexValues(summaries,'instId',x=>numeric(x.oiCcy));
+ const positions=[];
+ for(const item of instruments){
+  if(!item||item.instType!=='OPTION'||item.instFamily!=='BTC-USD'||item.state!=='live')continue;
+  const {instId:name,optType}=item;
+  if(typeof name!=='string'||!/^BTC-USD-\d{6}-\d+(?:\.\d+)?-[CP]$/.test(name)||!['C','P'].includes(optType)||!name.endsWith('-'+optType))throw new Error('OKX 상품 정보 오류');
+  positions.push({name,expiry:numeric(item.expTime),strike:numeric(item.stk),type:optType==='C'?'call':'put',quote:'USD',market:'BTC-USD',oi:byName.get(name)});
+ }
+ return aggregatePositions(positions,'okx',now);
 }
 function remaining(expiry,now){
  const minutes=Math.max(0,Math.ceil((expiry-now)/60000));
@@ -148,56 +240,206 @@ async function readSnapshot(signal){
  try{return await restSnapshot(signal)}
  catch(e){if(signal.aborted||e.noFallback)throw e;return socketSnapshot(signal)}
 }
+async function publicJson(base,path,params,signal){
+ const url=base+path+(params?'?'+new URLSearchParams(params):'');
+ const response=await fetch(url,{method:'GET',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal});
+ if(!response.ok){const e=new Error('HTTP '+response.status);e.status=response.status;throw e}
+ return response.json();
+}
+function checkedList(payload,codeKey,expected,getList){
+ if(!payload||payload[codeKey]!==expected){const code=payload?.[codeKey],e=new Error('거래소 응답 오류'+(code!=null?' ('+code+')':''));if([10006,10429,'50011','50040'].includes(code))e.status=429;throw e}
+ const list=getList(payload);if(!Array.isArray(list))throw new Error('거래소 응답 형식 오류');return list;
+}
+async function readBinance(signal){
+ const base='https://eapi.binance.com';
+ const info=await publicJson(base,'/eapi/v1/exchangeInfo',null,signal);
+ if(!Array.isArray(info?.optionSymbols))throw new Error('Binance 상품 조회 오류');
+ const symbols=info.optionSymbols.filter(x=>x?.underlying==='BTCUSDT'&&(!x.status||x.status==='TRADING')&&numeric(x.expiryDate)>Date.now());
+ const expirations=[...new Set(symbols.map(x=>{
+  const m=typeof x.symbol==='string'&&/^BTC-(\d{6})-/.exec(x.symbol);
+  if(!m)throw new Error('Binance 만기 형식 오류');return m[1];
+ }))];
+ // One request per expiration, bounded concurrency, no retry on errors.
+ if(expirations.length>80)throw new Error('Binance 만기 조회 한도 초과');
+ let next=0;const results=[];
+ await Promise.all(Array.from({length:Math.min(3,expirations.length)},async()=>{
+  while(next<expirations.length){
+   if(signal.aborted)throw new Error('조회 중지');
+   const expiration=expirations[next++];
+   const result=await publicJson(base,'/eapi/v1/openInterest',{underlyingAsset:'BTC',expiration},signal);
+   if(!Array.isArray(result))throw new Error('Binance OI 조회 오류');
+   results.push(...result);
+  }
+ }));
+ return normalizeBinance(symbols,results);
+}
+async function readBybit(signal){
+ const base='https://api.bybit.com',params={category:'option',baseCoin:'BTC'};
+ const tickersPromise=publicJson(base,'/v5/market/tickers',params,signal).then(x=>checkedList(x,'retCode',0,p=>p.result?.list));
+ // Attach both promises immediately, so one network failure cannot leak an unhandled rejection.
+ const instrumentsPromise=(async()=>{
+  const items=[],seen=new Set();let cursor='';
+  for(let page=0;page<30;page++){
+   const raw=await publicJson(base,'/v5/market/instruments-info',{...params,status:'Trading',limit:1000,...(cursor?{cursor}: {})},signal);
+   items.push(...checkedList(raw,'retCode',0,p=>p.result?.list));
+   const next=raw.result.nextPageCursor;
+   if(!next)return items;
+   if(typeof next!=='string'||seen.has(next))throw new Error('Bybit 상품 페이지 오류');
+   seen.add(next);cursor=next;
+  }
+  throw new Error('Bybit 상품 조회 한도 초과');
+ })();
+ const [instruments,tickers]=await Promise.all([instrumentsPromise,tickersPromise]);
+ return normalizeBybit(instruments,tickers);
+}
+async function readOkx(signal){
+ const base='https://www.okx.com',params={instType:'OPTION',instFamily:'BTC-USD'};
+ const [a,b]=await Promise.all([publicJson(base,'/api/v5/public/instruments',params,signal),publicJson(base,'/api/v5/public/open-interest',params,signal)]);
+ return normalizeOkx(checkedList(a,'code','0',p=>p.data),checkedList(b,'code','0',p=>p.data));
+}
+async function readVenue(id,signal){
+ if(id==='deribit'){const [a,b]=await readSnapshot(signal);return buildExpiryRows(a,b)}
+ if(id==='binance')return readBinance(signal);
+ if(id==='bybit')return readBybit(signal);
+ if(id==='okx')return readOkx(signal);
+ throw new Error('지원하지 않는 거래소');
+}
 const get=id=>document.getElementById(id);
-const status=get('status'),statusText=get('statusText'),updated=get('updated'),tbody=get('rows'),refreshButton=get('refresh');
-const delayNote='미결제약정 8시간 지연 · 1분마다 조회';
-let rows=[],lastSuccess=0,lastAttempt=0,inflight=null,stopped=false,refreshTimer=null,clockTimer=null;
+const status=get('status'),statusText=get('statusText'),updated=get('updated'),tbody=get('rows'),refreshButton=get('refresh'),filter=get('venueFilter');
+const states=new Map(VENUES.map(v=>[v.id,{rows:[],lastSuccess:0,state:'waiting',message:'조회 대기',nextAllowed:0}]));
+const expanded=new Set();
+let lastSuccess=0,lastAttempt=0,inflight=null,stopped=false,refreshTimer=null,clockTimer=null;
 function cell(value,className=''){
  const td=document.createElement('td');td.textContent=value;if(className)td.className=className;return td;
 }
+function hint(parent,message){
+ const span=document.createElement('span');span.className='hint';span.textContent=message;parent.append(span);
+}
 function empty(message){
- const tr=document.createElement('tr'),td=cell(message,'empty');td.colSpan=3;tr.append(td);tbody.replaceChildren(tr);
+ const tr=document.createElement('tr'),td=cell(message,'empty');td.colSpan=5;tr.append(td);tbody.replaceChildren(tr);
+}
+function statusCards(){
+ const frag=document.createDocumentFragment();
+ for(const v of VENUES){
+  const state=states.get(v.id),box=document.createElement('section');box.className='source';box.dataset.state=state.state;
+  const title=document.createElement('strong'),small=document.createElement('small'),a=document.createElement('a');
+  title.textContent=v.label;small.textContent=state.message+(state.lastSuccess?' · '+utcKorea.format(state.lastSuccess):'');
+  a.href=v.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=v.note+' · 출처';
+  box.append(title,small,a);frag.append(box);
+ }
+ const cme=document.createElement('section');cme.className='source';
+ const title=document.createElement('strong'),small=document.createElement('small'),a=document.createElement('a');
+ title.textContent='CME Group';small.textContent='자동 조회 미연동';a.href='https://www.cmegroup.com/market-data/browse-data/catalog/futures-and-options-data.html';a.target='_blank';a.rel='noopener noreferrer';a.textContent='공식 데이터 안내';
+ cme.append(title,small,a);frag.append(cme);get('sources').replaceChildren(frag);
+}
+function rowKey(r){return r.venue+'|'+r.market+'|'+r.quote+'|'+r.expiry}
+function oiCell(strike,type,quote){
+ if(strike[type+'Missing'])return cell('조회 누락','unavailable');
+ if(!strike[type+'Listed'])return cell('미상장','unavailable');
+ const amount=strike[type],d=cell(qtyFormat.format(amount)+' BTC','oi-amount');
+ const notional=amount*strike.strike;
+ hint(d,Number.isFinite(notional)?quotePrice(notional,quote):'환산 불가');
+ return d;
+}
+function detailRow(r,key){
+ const tr=document.createElement('tr');tr.className='oi-detail';tr.id='detail-'+encodeURIComponent(key);
+ const td=cell('');td.colSpan=5;
+ const wrap=document.createElement('div');wrap.className='strike-wrap';wrap.tabIndex=0;wrap.setAttribute('aria-label','행사가별 콜·풋 미결제약정');
+ const table=document.createElement('table');table.className='strike-table';
+ const thead=document.createElement('thead'),head=document.createElement('tr');
+ for(const label of ['행사가 ('+r.quote+')','콜 OI / 환산액','풋 OI / 환산액']){
+  const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th);
+ }
+ thead.append(head);const body=document.createElement('tbody');
+ for(const strike of r.strikes){
+  const item=document.createElement('tr');
+  item.append(cell(quotePrice(strike.strike,r.quote)),oiCell(strike,'call',r.quote),oiCell(strike,'put',r.quote));body.append(item);
+ }
+ table.append(thead,body);wrap.append(table);td.append(wrap);tr.append(td);return tr;
 }
 function render(now=Date.now()){
- const visible=rows.filter(r=>r.expiry>now);
- if(!visible.length){empty(lastSuccess?'예정된 옵션 만기가 없습니다.':'옵션 만기 데이터를 불러오는 중입니다.');return}
- const frag=document.createDocumentFragment();
- visible.forEach((r,index)=>{
-  const tr=document.createElement('tr');if(index===0)tr.className='nearest';
+ const selection=filter.value||'all',rows=VENUES.flatMap(v=>states.get(v.id).rows);
+ const available=rows.filter(r=>r.expiry>now);
+ const keys=new Set(available.map(rowKey));
+ for(const k of expanded)if(!keys.has(k))expanded.delete(k);
+ const cmeNote=get('cmeNote');cmeNote.hidden=selection!=='all'&&selection!=='cme';
+ // Preserve detail scroll and keyboard focus across periodic updates.
+ const scroll=new Map(Array.from(tbody.querySelectorAll('.oi-detail'),el=>[el.id,el.querySelector('.strike-wrap')?.scrollTop||0]));
+ const focused=document.activeElement?.dataset?.oiKey;
+ const visible=available.filter(r=>selection==='all'||r.venue===selection).sort((a,b)=>a.expiry-b.expiry||a.venue.localeCompare(b.venue)||a.market.localeCompare(b.market));
+ if(!visible.length){
+  if(selection==='cme'){empty('CME의 자동 조회는 연결되어 있지 않습니다. 위 공식 조회 링크를 이용하세요.');return}
+  const selected=VENUES.filter(v=>selection==='all'||v.id===selection).map(v=>states.get(v.id));
+  empty(selected.some(v=>v.state==='loading'||v.state==='waiting')?'옵션 만기 데이터를 불러오는 중입니다.':selected.every(v=>!v.lastSuccess)?'데이터를 불러오지 못했습니다. 거래소별 상태를 확인하세요.':'예정된 옵션 만기가 없습니다.');return;
+ }
+ const frag=document.createDocumentFragment(),buttons=new Map(),detailNodes=[];
+ const nearest=new Set();
+ visible.forEach(r=>{
+  const key=rowKey(r),tr=document.createElement('tr');
+  const marketKey=r.venue+'|'+r.market+'|'+r.quote;const isNearest=!nearest.has(marketKey);nearest.add(marketKey);if(isNearest)tr.className='nearest';
+  const label=VENUES.find(v=>v.id===r.venue).label,exchange=cell(label,'exchange');
+  hint(exchange,r.market);
+  if(states.get(r.venue).state==='error'||states.get(r.venue).state==='loading')hint(exchange,'이전 조회 데이터');
   const dt=cell(utcKorea.format(r.expiry));
-  if(index===0){const hint=document.createElement('span');hint.className='hint';hint.textContent='가장 가까운 만기';dt.append(hint)}
+  if(isNearest)hint(dt,'가장 가까운 만기');
   let price;
   if(r.state==='ok'){
    const {low,high}=r.pain;
-   price=cell(low===high?dollars.format(low):dollars.format(low)+' ~ '+dollars.format(high),'price');
-   if(low!==high){const hint=document.createElement('span');hint.className='hint';hint.textContent='공동 최솟값';price.append(hint)}
+   price=cell(low===high?quotePrice(low,r.quote):quotePrice(low,r.quote)+' ~ '+quotePrice(high,r.quote),'price');
+   if(low!==high)hint(price,'공동 최솟값');
   }else price=cell(r.state==='missing'?'일부 데이터 누락':'미결제약정 없음','unavailable');
-  tr.append(dt,cell(remaining(r.expiry,now)),price);frag.append(tr);
+  const action=cell(''),button=document.createElement('button'),isOpen=expanded.has(key);
+  button.type='button';button.className='oi-toggle';button.dataset.oiKey=key;button.setAttribute('aria-expanded',String(isOpen));if(isOpen)button.setAttribute('aria-controls','detail-'+encodeURIComponent(key));
+  button.textContent=(isOpen?'접기':'보기')+' ('+r.strikes.length+')';
+  button.addEventListener('click',()=>{
+   if(expanded.has(key))expanded.delete(key);else expanded.add(key);
+   render();
+  });
+  action.append(button);buttons.set(key,button);
+  tr.append(exchange,dt,cell(remaining(r.expiry,now)),price,action);frag.append(tr);
+  if(isOpen){const detail=detailRow(r,key);frag.append(detail);detailNodes.push(detail)}
  });
  tbody.replaceChildren(frag);
+ for(const detail of detailNodes){const wrap=detail.querySelector('.strike-wrap');if(wrap&&scroll.has(detail.id))wrap.scrollTop=scroll.get(detail.id)}
+ if(focused&&buttons.has(focused))buttons.get(focused).focus({preventScroll:true});
 }
 function showStatus(state,message){
  status.dataset.state=state;statusText.textContent=message;
- updated.textContent=(lastSuccess?'마지막 정상 조회: '+utcKorea.format(lastSuccess)+' · ':'')+delayNote;
+ updated.textContent=(lastSuccess?'마지막 정상 조회: '+utcKorea.format(lastSuccess)+' · ':'')+'거래소별 OI 기준 · 1분마다 조회 (Deribit 8시간 지연)';
 }
 async function refresh(){
  if(stopped||inflight)return;
  const controller=new AbortController();inflight=controller;lastAttempt=Date.now();refreshButton.disabled=true;
- showStatus('loading',lastSuccess?'최신 데이터 조회 중 · 이전 조회 결과 표시':'거래소 옵션 데이터 조회 중');
- try{
-  const [instruments,summaries]=await readSnapshot(controller.signal);
-  if(stopped||controller.signal.aborted)return;
-  const next=buildExpiryRows(instruments,summaries);
-  rows=next;lastSuccess=Date.now();render(lastSuccess);
-  showStatus('ok',next.some(r=>r.state==='missing')?'조회 완료 · 일부 만기 데이터 누락':'조회 완료');
- }catch(e){
-  if(stopped||controller.signal.aborted)return;
-  const reason=e instanceof Error?e.message:'연결 실패';
-  showStatus('error',lastSuccess?'갱신 실패 · 마지막 정상 데이터 표시 ('+reason+')':'조회 실패 · '+reason);
-  if(!lastSuccess)empty('데이터를 불러오지 못했습니다. 새로고침을 눌러 다시 시도하세요.');
- }finally{
-  if(inflight===controller)inflight=null;
-  if(!stopped)refreshButton.disabled=false;
+ showStatus('loading','거래소별 옵션 데이터 조회 중');
+ await Promise.all(VENUES.map(async v=>{
+  const state=states.get(v.id);
+  if(Date.now()<state.nextAllowed)return;
+  const sub=new AbortController(),abort=()=>sub.abort();
+  controller.signal.addEventListener('abort',abort,{once:true});
+  if(controller.signal.aborted)abort();
+  const timer=setTimeout(abort,35000);
+  state.state='loading';state.message='조회 중';statusCards();
+  try{
+   const next=await readVenue(v.id,sub.signal);
+   if(stopped||controller.signal.aborted)return;
+   if(sub.signal.aborted)throw new Error('응답 시간 초과');
+   state.rows=next;state.lastSuccess=Date.now();lastSuccess=Math.max(lastSuccess,state.lastSuccess);
+   state.state='ok';state.message=next.some(r=>r.state==='missing')?'일부 OI 누락':'조회 완료';
+  }catch(e){
+   if(stopped||controller.signal.aborted)return;
+   state.state='error';state.message=(state.lastSuccess?'갱신 실패 · 이전 데이터':'조회 실패')+' ('+(sub.signal.aborted?'시간 초과':e?.message||'연결 오류')+')';
+   if(e?.status===429||/HTTP 429|HTTP 418/.test(e?.message||''))state.nextAllowed=Date.now()+300000;
+  }finally{
+   clearTimeout(timer);controller.signal.removeEventListener('abort',abort);sub.abort();
+   if(!stopped&&!controller.signal.aborted){statusCards();render()}
+  }
+ }));
+ if(inflight!==controller)return;
+ inflight=null;
+ if(!stopped){
+  const all=[...states.values()],good=all.filter(v=>v.state==='ok').length,bad=all.filter(v=>v.state==='error').length;
+  showStatus(bad?'error':'ok',good+'개 거래소 조회 완료'+(bad?' · '+bad+'개 조회 실패':''));
+  refreshButton.disabled=false;
  }
 }
 function refreshIfDue(){
@@ -215,6 +457,8 @@ function stop(){
  if(inflight){inflight.abort();inflight=null}
 }
 refreshButton.addEventListener('click',()=>void refresh());
+filter.addEventListener('change',()=>render());
+statusCards();
 get('close').addEventListener('click',()=>window.close());
 document.addEventListener('visibilitychange',refreshIfDue);
 window.addEventListener('focus',refreshIfDue);
