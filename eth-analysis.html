@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://fapi.binance.com https://data-api.binance.vision https://data.binance.vision https://open.er-api.com wss://fstream.binance.com; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261223-forecast-slot-notes-v1"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네 · ETHUSDT 분석</title><style>
+<!doctype html><html lang="ko"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://fapi.binance.com https://data-api.binance.vision https://data.binance.vision https://open.er-api.com wss://fstream.binance.com; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261224-fib-parallel-channels-v1"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네 · ETHUSDT 분석</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -3106,6 +3106,13 @@ function noteVisible(n,g){
  const slot=isSlot(n.forecastSlot)||n.forecastSlot===0?n.forecastSlot:LEGACY_SLOT,selected=selectedSlots(g);
  return slot===0?selected.length===0:selected.includes(slot);
 }
+// Parallel and Fibonacci channels share the annotation timeline, not the
+// forecast memo filters. Store exact lower anchor times/prices and a price width.
+const channelKind=k=>k==='channel'||k==='fibChannel';
+const channelName=k=>k==='fibChannel'?'피보나치 채널':'추세선 채널';
+const channelColor=k=>k==='fibChannel'?'#d7a5ff':'#64d9dc';
+const channelLevels=k=>k==='fibChannel'?[0,.236,.382,.5,.618,.786,1]:[0,.5,1];
+const validChannel=n=>channelKind(n?.kind)&&Array.isArray(n.points)&&n.points.length===2&&n.points.every(p=>Number.isFinite(p?.t)&&Math.abs(p.t)<8.64e15&&Number.isFinite(p.p)&&p.p>0)&&n.points[0].t<n.points[1].t&&Number.isFinite(n.width)&&n.width>0;
 const clean=raw=>{
  try{
   const list=JSON.parse(raw||'[]');if(!Array.isArray(list))return [];
@@ -3113,12 +3120,13 @@ const clean=raw=>{
   const messages=valid.filter(n=>n.kind!=='dateLine'&&typeof n.text==='string'&&n.text.trim()&&['above','below'].includes(n.side)).slice(0,MAX)
    .map(n=>({id:n.id,time:n.time,tf:String(n.tf||''),text:n.text.slice(0,LIMIT),side:n.side,dx:clamp(Number(n.dx)||0,-2000,2000),dy:clamp(Number(n.dy)||32,12,2000),...(n.free===true&&Number.isFinite(n.price)?{free:true,price:n.price,forecastSlot:isSlot(n.forecastSlot)||n.forecastSlot===0?n.forecastSlot:LEGACY_SLOT}:{})}));
   const dates=valid.filter(n=>n.kind==='dateLine').slice(0,MAX).map(n=>({id:n.id,time:n.time,tf:String(n.tf||''),kind:'dateLine'}));
-  return [...messages,...dates];
+  const channels=valid.filter(validChannel).slice(0,200).map(n=>({id:n.id,time:n.points[0].t,tf:String(n.tf||''),kind:n.kind,points:n.points.map(p=>({t:p.t,p:p.p})),width:n.width}));
+  return [...messages,...dates,...channels];
  }catch(_){return []}
 };
 let notes=[];try{notes=clean(ethAnalysisStorage.getItem(KEY))}catch(_){}
 const states=new WeakMap(),canvases=new Set(),windows=new WeakSet(),controllers=new WeakMap();
-let active=null,editor=null,drag=null,refreshQueued=false;
+let active=null,editor=null,drag=null,channelSelection=null,refreshQueued=false;
 function redraw(){
  if(refreshQueued)return;refreshQueued=true;
  setTimeout(()=>{refreshQueued=false;const callbacks=new Set();
@@ -3211,6 +3219,194 @@ function paintDateLines(ctx,g,hits=null){
 }
 function paintIndicators(ctx,g){if(notes.some(n=>n.kind==='dateLine'))paintDateLines(ctx,g)}
 
+function channelIndex(g,t){
+ const i=positionForTime(g,t);if(Number.isFinite(i))return i;
+ if(t<g.bars[0].t)return futureIndex({...g,last:0},t);
+ // Historical archives can have gaps. Use elapsed time rather than snapping
+ // the two saved anchors onto an unrelated loaded candle.
+ const k=atTime(g,t);if(k>=0)return k;
+ return futureIndex({...g,last:0},t);
+}
+function channelGeometry(g,n){
+ const pts=n.points||[];if(!pts.length)return null;
+ const xy=pt=>({x:xAt(g,channelIndex(g,pt.t)),y:yAt(g,pt.p)});
+ const a=xy(pts[0]),b=pts[1]?xy(pts[1]):null;
+ if(!Number.isFinite(a.x)||!Number.isFinite(a.y))return null;
+ if(!b||!Number.isFinite(b.x)||!Number.isFinite(b.y)||b.x<=a.x+.001)return {a,b:null};
+ const height=(n.width||0)/(g.hi-g.lo)*(g.bottom-g.top),slope=(b.y-a.y)/(b.x-a.x);
+ return {a,b,height,slope,at:x=>a.y+(x-a.x)*slope};
+}
+function channelSegment(g,c,ratio,x0,x1){
+ if(!c.b||x1<x0)return null;
+ let l=Math.max(g.left,x0),r=Math.min(g.left+g.pw,x1);if(r<l)return null;
+ const y=x=>c.at(x)-ratio*c.height;
+ if(Math.abs(c.slope)<1e-12){if(y(l)<g.top||y(l)>g.bottom)return null;}
+ else{
+  const u=c.a.x+(g.top+ratio*c.height-c.a.y)/c.slope,v=c.a.x+(g.bottom+ratio*c.height-c.a.y)/c.slope;
+  l=Math.max(l,Math.min(u,v));r=Math.min(r,Math.max(u,v));if(r<l)return null;
+ }
+ return [{x:l,y:y(l)},{x:r,y:y(r)}];
+}
+function segmentDistance(p,a,b){
+ const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
+ const f=d?clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/d,0,1):0;
+ return Math.hypot(p.x-a.x-f*dx,p.y-a.y-f*dy);
+}
+function channelHandles(c){
+ if(!c.b)return [{...c.a,mode:'a'}];
+ return [{...c.a,mode:'a'},{...c.b,mode:'b'},...(c.height>0?[{x:c.b.x,y:c.b.y-c.height,mode:'width'}]:[])];
+}
+function channelHit(h,p){
+ const {geo:c,g,note:n}=h;if(!c?.b||p.x<g.left||p.x>g.left+g.pw||p.y<g.top||p.y>g.bottom)return null;
+ let best=null,d=10;
+ for(const q of channelHandles(c)){if(q.x<g.left||q.x>g.left+g.pw||q.y<g.top||q.y>g.bottom)continue;const v=Math.hypot(q.x-p.x,q.y-p.y);if(v<d){best={...h,mode:q.mode,dist:v};d=v}}
+ if(best)return best;
+ d=7;for(const ratio of channelLevels(n.kind)){const q=channelSegment(g,c,ratio,c.a.x,g.left+g.pw);if(!q)continue;const v=segmentDistance(p,q[0],q[1]);if(v<d){d=v;best={...h,mode:ratio===1?'width':'move',dist:v}}}
+ return best;
+}
+function paintChannel(ctx,g,n,selected,draft=false){
+ const c=channelGeometry(g,n);if(!c)return null;
+ const ink=channelColor(n.kind);
+ ctx.save();try{
+  ctx.beginPath();ctx.rect(g.left,g.top,g.pw,g.bottom-g.top);ctx.clip();
+  const line=(q,color,width,dash=[])=>{if(!q)return;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(q[0].x,q[0].y);ctx.lineTo(q[1].x,q[1].y);ctx.stroke()};
+  if(c.b){
+   // A faint fill does not obscure the candles or existing indicators.
+   const x0=Math.max(g.left,c.a.x),x1=Math.min(g.left+g.pw,c.b.x);
+   if(c.height>0&&x1>x0){
+    ctx.fillStyle=ink;ctx.globalAlpha=.045;ctx.beginPath();ctx.moveTo(x0,clamp(c.at(x0),g.top,g.bottom));ctx.lineTo(x1,clamp(c.at(x1),g.top,g.bottom));ctx.lineTo(x1,clamp(c.at(x1)-c.height,g.top,g.bottom));ctx.lineTo(x0,clamp(c.at(x0)-c.height,g.top,g.bottom));ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+   }
+   const levels=c.height>0?channelLevels(n.kind):[0];
+   for(const ratio of levels){
+    const edge=ratio===0||ratio===1,stroke=selected?2.4:edge?1.8:1.15;
+    ctx.globalAlpha=edge?1:.76;
+    line(channelSegment(g,c,ratio,c.a.x,c.b.x),ink,stroke,edge?[]:n.kind==='channel'?[5,5]:[]);
+    line(channelSegment(g,c,ratio,c.b.x,g.left+g.pw),ink,edge?1.45:1,[5,5]);
+    ctx.globalAlpha=1;
+    if(n.kind==='fibChannel'&&c.height>0){
+     const q=channelSegment(g,c,ratio,c.a.x,g.left+g.pw);if(q){
+      const t=String(ratio),p=q[1],x=clamp(p.x-3-ctx.measureText(t).width,g.left+3,g.left+g.pw-36),y=clamp(p.y-12,g.top+1,g.bottom-13);
+      ctx.font='11px sans-serif';ctx.fillStyle=ink;ctx.textBaseline='top';ctx.textAlign='left';ctx.fillText(t,x,y);
+     }
+    }
+   }
+  }
+  ctx.setLineDash([]);for(const q of channelHandles(c)){
+   if(q.x<g.left||q.x>g.left+g.pw||q.y<g.top||q.y>g.bottom)continue;
+   ctx.fillStyle='#102b3e';ctx.strokeStyle=ink;ctx.lineWidth=selected||draft?2.3:1.4;ctx.beginPath();ctx.arc(q.x,q.y,selected||draft?5:3,0,Math.PI*2);ctx.fill();ctx.stroke();
+  }
+ }finally{ctx.restore();ctx.beginPath()}
+ return c;
+}
+// Comparison already uses a reusable SVG layer for legacy drawing tools.
+// Keep channels in their own lightweight layer as well, so pointer movement
+// never rebuilds the expensive historical/forecast canvas.
+function useChannelOverlay(cv){return /^patternCompare(Current|Historical|Past)Canvas$/.test(cv.id||'')&&typeof cv.ownerDocument.createElementNS==='function'&&!!cv.parentElement}
+function channelOverlay(cv,s,g){
+ let l=s.channelOverlay;const doc=cv.ownerDocument;
+ if(l&&l.root.ownerDocument!==doc){l.root.remove();l=null}
+ if(!l){const root=doc.createElementNS('http://www.w3.org/2000/svg','svg');root.setAttribute('aria-hidden','true');root.setAttribute('preserveAspectRatio','none');root.style.cssText='position:fixed;pointer-events:none;overflow:hidden;z-index:58;user-select:none';cv.parentElement.appendChild(root);l=s.channelOverlay={root,nodes:[],used:0}}
+ const r=cv.getBoundingClientRect(),sx=r.width/g.width,sy=r.height/g.height;
+ if(!(sx>0&&sy>0)){l.root.style.display='none';return null}
+ l.used=0;l.root.setAttribute('viewBox','0 0 '+g.pw+' '+(g.bottom-g.top));
+ Object.assign(l.root.style,{left:(r.left+g.left*sx)+'px',top:(r.top+g.top*sy)+'px',width:g.pw*sx+'px',height:(g.bottom-g.top)*sy+'px',display:'block'});
+ return l;
+}
+function channelSvgNode(l,tag,attrs,text){
+ const i=l.used++;let n=l.nodes[i];if(!n||n.localName!==tag){const next=l.root.ownerDocument.createElementNS('http://www.w3.org/2000/svg',tag);if(n)n.replaceWith(next);else l.root.appendChild(next);l.nodes[i]=n=next}
+ for(const a of Array.from(n.attributes))if(!(a.name in attrs))n.removeAttribute(a.name);
+ for(const k in attrs){const v=String(attrs[k]);if(n.getAttribute(k)!==v)n.setAttribute(k,v)}
+ if(text!==undefined&&n.textContent!==text)n.textContent=text;
+}
+function paintSvgChannel(l,g,n,selected){
+ const c=channelGeometry(g,n);if(!c)return null;const ink=channelColor(n.kind);
+ const line=(q,w,dash,alpha)=>{if(q)channelSvgNode(l,'line',{x1:q[0].x-g.left,y1:q[0].y-g.top,x2:q[1].x-g.left,y2:q[1].y-g.top,stroke:ink,'stroke-width':w,'stroke-dasharray':dash,opacity:alpha})};
+ if(c.b)for(const ratio of c.height>0?channelLevels(n.kind):[0]){
+  const edge=ratio===0||ratio===1;
+  line(channelSegment(g,c,ratio,c.a.x,c.b.x),selected?2.4:edge?1.8:1.15,edge||n.kind==='fibChannel'?'':'5 5',edge?1:.76);
+  line(channelSegment(g,c,ratio,c.b.x,g.left+g.pw),edge?1.45:1,'5 5',edge?1:.76);
+  if(n.kind==='fibChannel'&&c.height>0){const q=channelSegment(g,c,ratio,c.a.x,g.left+g.pw);if(q){const p=q[1];channelSvgNode(l,'text',{x:clamp(p.x-g.left-34,3,g.pw-36),y:clamp(p.y-g.top-3,11,g.bottom-g.top-3),fill:ink,'font-size':11,'font-family':'sans-serif'},String(ratio))}}
+ }
+ for(const q of channelHandles(c))if(q.x>=g.left&&q.x<=g.left+g.pw&&q.y>=g.top&&q.y<=g.bottom)channelSvgNode(l,'circle',{cx:q.x-g.left,cy:q.y-g.top,r:selected?5:3,fill:'#102b3e',stroke:ink,'stroke-width':selected?2.3:1.4});
+ return c;
+}
+function paintChannels(ctx,cv,g,s){
+ const overlay=useChannelOverlay(cv),l=overlay?channelOverlay(cv,s,g):null;
+ if(overlay&&!l)return;
+ const paint=(n,selected,draft=false)=>l?paintSvgChannel(l,g,n,selected||draft):paintChannel(ctx,g,n,selected,draft);
+ for(const record of notes){
+  if(!channelKind(record.kind))continue;
+  const n=drag?.cv===cv&&drag.note.id===record.id?drag.note:record,c=paint(n,channelSelection?.id===n.id,false);
+  if(c)s.hits.push({note:n,geo:c,g});
+ }
+ if(active?.cv===cv&&channelKind(active.kind)&&active.points.length){
+  const points=active.points.length===1&&active.preview?[active.points[0],active.preview]:active.points;
+  paint({kind:active.kind,points,width:active.width||0},true,true);
+ }
+ if(l){while(l.nodes.length>l.used)l.nodes.pop().remove();if(!l.used)l.root.style.display='none'}
+}
+function queueChannelPaint(cv){
+ const s=states.get(cv);if(!s||s.channelFrame!=null)return;
+ s.channelFrame=setTimeout(()=>{s.channelFrame=null;if(cv.isConnected)try{
+  const g=geometry(cv);
+  if(useChannelOverlay(cv)&&g){s.hits=s.hits.filter(h=>!channelKind(h.note.kind));paintChannels(null,cv,g,s)}
+  else s.repaint?.();
+ }catch(e){console.warn('채널 다시 그리기:',e)}},32);
+}
+function channelPoint(g,p){
+ if(p.x<g.left||p.x>=g.left+g.pw||p.y<g.top||p.y>g.bottom)return null;
+ const i=Math.floor(g.first+(p.x-g.left)*g.slots/g.pw),t=timeAtSlot(g,i),price=priceAt(g,p.y);
+ return Number.isFinite(t)&&price>0?{t,p:price}:null;
+}
+function channelWidthAt(g,p,points){
+ const c=channelGeometry(g,{points,width:0});if(!c?.b)return null;
+ const value=(c.at(clamp(p.x,g.left,g.left+g.pw))-clamp(p.y,g.top,g.bottom))*(g.hi-g.lo)/(g.bottom-g.top);
+ return value>Math.max(1e-8,(g.hi-g.lo)/(g.bottom-g.top)*2)?value:null;
+}
+function channelPreview(cv,g,p){
+ if(active?.cv!==cv||!channelKind(active.kind))return;
+ if(active.points.length===1){const pt=channelPoint(g,p);active.preview=pt&&pt.t>active.points[0].t?pt:null}
+ else if(active.points.length===2)active.width=channelWidthAt(g,p,active.points);
+ queueChannelPaint(cv);
+}
+function beginChannel(cv,repaint,kind='channel'){
+ if(!cv||!channelKind(kind))return;cancel();bind(cv,repaint);
+ const doc=cv.ownerDocument,p=panel(cv,channelName(kind)),msg=el(doc,'div','왼쪽 하단 시작점을 클릭하세요.','color:#bbd4e9;line-height:1.5');
+ p.append(msg,btn(doc,'취소',cancel));active={cv,panel:p,msg,kind,points:[],preview:null,width:null};
+}
+function saveChannel(cv,g,p){
+ if(active?.cv!==cv||!channelKind(active.kind)||active.points.length!==2)return false;
+ const width=channelWidthAt(g,p,active.points);
+ if(!width){active.msg.textContent='하단 기준선 위쪽으로 이동해서 채널 폭을 지정하세요.';return false}
+ if(notes.filter(n=>channelKind(n.kind)).length>=200){active.msg.textContent='채널은 최대 200개까지 저장할 수 있어요.';return false}
+ const n={id:'channel-'+Date.now()+'-'+Math.random().toString(36).slice(2,10),time:active.points[0].t,tf:g.tf,kind:active.kind,points:active.points.map(v=>({...v})),width};
+ if(!validChannel(n)||!commit([...notes,n])){active.msg.textContent='채널을 저장하지 못했어요.';return false}
+ cancel();showChannelMenu(cv,n.id);return true;
+}
+function showChannelMenu(cv,id,editing=false){
+ if(channelSelection)channelSelection.panel.remove();channelSelection=null;
+ const n=notes.find(o=>o.id===id&&channelKind(o.kind));if(!n)return;
+ const doc=cv.ownerDocument,p=panel(cv,channelName(n.kind)+(editing?' 수정 모드':'')),msg=el(doc,'div',editing?'아래 두 점은 기울기, 위쪽 점/선을 끌면 폭을 수정합니다. 하단이나 중간선을 끌면 전체 채널이 이동합니다.':'선을 선택해 위치·기울기·폭을 수정할 수 있습니다.','color:#bbd4e9;font-size:12px;line-height:1.5');
+ p.append(msg,btn(doc,editing?'수정 완료':'✏️ 수정하기',()=>{if(editing){cancel();redraw()}else showChannelMenu(cv,id,true)}));
+ p.append(btn(doc,'삭제하기',()=>{if(commit(notes.filter(o=>o.id!==id)))cancel();else msg.textContent='채널 삭제에 실패했습니다.'}),btn(doc,'닫기',()=>{cancel();redraw()}));
+ channelSelection={cv,id,editing,panel:p,msg};queueChannelPaint(cv);
+}
+function channelDragMove(d,g,p){
+ const base=d.original,dx=p.x-d.start.x,dy=p.y-d.start.y,per=(g.hi-g.lo)/(g.bottom-g.top),step=Math.round(dx*g.slots/g.pw);
+ const shift=t=>stepTime(g.tf,t,step)-stepTime(g.tf,t,0),minGap=1;
+ let pts=base.points.map(q=>({...q})),width=base.width;
+ if(d.hit.mode==='width'){
+  width=Math.max(per*2,base.width+(d.start.y-p.y)*per);
+ }else{
+  const indices=d.hit.mode==='a'?[0]:d.hit.mode==='b'?[1]:[0,1],dt=shift(pts[indices[0]].t),dp=Math.max(-Math.min(...indices.map(i=>pts[i].p))+.000001,-dy*per);
+  for(const i of indices){pts[i].t+=dt;pts[i].p+=dp}
+  if(d.hit.mode==='a')pts[0].t=Math.min(pts[0].t,pts[1].t-minGap);
+  if(d.hit.mode==='b')pts[1].t=Math.max(pts[1].t,pts[0].t+minGap);
+ }
+ const n={...base,points:pts,width,time:pts[0].t};
+ if(validChannel(n)){d.note=n;return true}return false;
+}
+
 function linesFor(ctx,text,maxWidth,maxLines){
  const out=[];let line='';
  for(const ch of text){if(ch==='\n'){out.push(line);line=''}else if(line&&ctx.measureText(line+ch).width>maxWidth){out.push(line);line=ch}else line+=ch;
@@ -3222,13 +3418,13 @@ function linesFor(ctx,text,maxWidth,maxLines){
 }
 function paint(ctx,cv,g,repaint,allowed){
  const s=state(cv);if(repaint)s.repaint=repaint;if(allowed)s.allowed=allowed;s.g=g;s.hits=[];
- if(!notes.length||!geometry(cv)||g.pw<40||g.bottom-g.top<38)return;
- paintDateLines(ctx,g,s.hits);
+ if((!notes.length&&!(active?.cv===cv&&channelKind(active.kind)))||!geometry(cv)||g.pw<40||g.bottom-g.top<38){if(s.channelOverlay)s.channelOverlay.root.style.display='none';return;}
+ paintChannels(ctx,cv,g,s);paintDateLines(ctx,g,s.hits);
  ctx.save();
  try{
   ctx.beginPath();ctx.rect(g.left,g.top,g.pw,g.bottom-g.top);ctx.clip();ctx.font='12px sans-serif';ctx.textBaseline='top';ctx.textAlign='left';ctx.setLineDash([]);ctx.globalAlpha=1;
   for(const record of notes){
-   if(record.kind==='dateLine'||!noteVisible(record,g))continue;
+   if(record.kind==='dateLine'||channelKind(record.kind)||!noteVisible(record,g))continue;
    const n=drag?.cv===cv&&drag.note.id===record.id?drag.note:record,i=n.free?positionForTime(g,n.time):atTime(g,n.time);
    if(n.free?!visiblePosition(g,i):!shown(g,i))continue;
    let side=n.side,a=anchor(g,i,side,n);if(!Number.isFinite(a.y))continue;
@@ -3263,7 +3459,15 @@ function paint(ctx,cv,g,repaint,allowed){
 function stop(e){e.preventDefault();e.stopImmediatePropagation()}
 function coords(cv,g,e){const r=cv.getBoundingClientRect();return r.width&&r.height?{x:(e.clientX-r.left)*g.width/r.width,y:(e.clientY-r.top)*g.height/r.height}:null}
 function eventCanvas(e){const path=e.composedPath?.()||[e.target];return path.find(el=>states.has(el))||null}
-function hit(s,p){return p&&[...s.hits].reverse().find(h=>(p.x>=h.x&&p.x<=h.x+h.w&&p.y>=h.y&&p.y<=h.y+h.h)||(h.note.kind==='dateLine'&&Math.abs(p.x-h.lineX)<=4&&p.y>=h.lineTop&&p.y<=h.lineBottom))}
+function hit(s,p){
+ if(!p)return null;
+ if(channelSelection?.editing){const selected=s.hits.find(h=>h.note.id===channelSelection.id&&channelKind(h.note.kind));const h=selected&&channelHit(selected,p);if(h)return h}
+ for(const h of [...s.hits].reverse()){
+  if(channelKind(h.note.kind)){const found=channelHit(h,p);if(found)return found;continue}
+  if((p.x>=h.x&&p.x<=h.x+h.w&&p.y>=h.y&&p.y<=h.y+h.h)||(h.note.kind==='dateLine'&&Math.abs(p.x-h.lineX)<=4&&p.y>=h.lineTop&&p.y<=h.lineBottom))return h;
+ }
+ return null;
+}
 
 function el(doc,tag,text,css){const n=doc.createElement(tag);if(text)n.textContent=text;if(css)n.style.cssText=css;return n}
 const buttonCss='background:#25415a;color:#f0f7ff;border:1px solid #5b7894;border-radius:6px;padding:8px;cursor:pointer;font:inherit';
@@ -3293,9 +3497,11 @@ function releasePointer(pointer){
  try{if(pointer.cv.hasPointerCapture?.(pointer.id))pointer.cv.releasePointerCapture(pointer.id)}catch(_){}
 }
 function cancel(){
+ const repaint=!!(active&&channelKind(active.kind)||channelSelection);
  if(active){active.panel.remove();active=null}
  if(editor){editor.panel.remove();editor=null}
- if(clearDrag())redraw();
+ if(channelSelection){channelSelection.panel.remove();channelSelection=null}
+ if(clearDrag()||repaint)redraw();
 }
 function begin(cv,repaint,kind='note',id=null){
  if(!cv)return;cancel();bind(cv,repaint);
@@ -3328,7 +3534,7 @@ function openEditor(cv,n,isNew){
   scope.value=chosen==null?'':String(chosen);
  }
  const msg=el(doc,'div','','color:#ffbb8c;min-height:15px'),actions=el(doc,'div','','display:flex;gap:6px;flex-wrap:wrap');
- const save=()=>{const text=area.value.trim();if(!text){msg.textContent='메모 내용을 입력하세요.';return}if(isNew&&notes.filter(n=>n.kind!=='dateLine').length>=MAX){msg.textContent='메모는 최대 '+MAX+'개까지 저장할 수 있어요.';return}
+ const save=()=>{const text=area.value.trim();if(!text){msg.textContent='메모 내용을 입력하세요.';return}if(isNew&&notes.filter(n=>n.kind!=='dateLine'&&!channelKind(n.kind)).length>=MAX){msg.textContent='메모는 최대 '+MAX+'개까지 저장할 수 있어요.';return}
   if(scope&&(scope.value===''||!scopeIds.includes(Number(scope.value)))){msg.textContent='메모를 저장할 예측을 선택하세요.';return}
   const next={...n,text,side:side.value,...(scope?{forecastSlot:Number(scope.value)}:{})};if(!commit(isNew?[...notes,next]:notes.map(o=>o.id===n.id?next:o))){msg.textContent='저장 공간을 확인해 주세요. 메모를 저장하지 못했어요.';return}cancel()};
  actions.append(btn(doc,'저장',save),btn(doc,'취소',cancel));if(!isNew)actions.append(btn(doc,'삭제',()=>{if(commit(notes.filter(o=>o.id!==n.id)))cancel();else msg.textContent='삭제할 수 없어요. 저장 공간을 확인해 주세요.'}));
@@ -3351,6 +3557,19 @@ function install(win){
    stop(e);controller.pointer={cv,id:e.pointerId,pick:true};controller.suppress={cv,until:Date.now()+800};
    const slot=g.first+(p.x-g.left)*g.slots/g.pw,i=Math.floor(slot),onPlot=p.x>=g.left&&p.x<g.left+g.pw&&p.y>=g.top&&p.y<=(active.kind==='dateLine'?g.height:g.bottom);
    const time=timeAtSlot(g,i);
+   if(channelKind(active.kind)){
+    const ptr=controller.pointer;ptr.channelPlace=true;ptr.start=p;
+    try{cv.setPointerCapture?.(e.pointerId);ptr.capture=!!cv.hasPointerCapture?.(e.pointerId)}catch(_){}
+    if(!onPlot||!Number.isFinite(time)){active.msg.textContent='가격 차트 안에서 위치를 선택하세요.';return}
+    if(active.points.length<2){
+     const pt=channelPoint(g,p);if(!pt)return;
+     if(active.points.length===1&&pt.t<=active.points[0].t){active.msg.textContent='첫 점보다 오른쪽의 하단 끝점을 선택하세요.';return}
+     active.points.push(pt);active.preview=null;
+     active.msg.textContent=active.points.length===1?'오른쪽 하단 끝점을 클릭하세요.':'위로 움직이거나 드래그해 폭을 정한 뒤 클릭 또는 버튼을 놓아 저장하세요.';
+     ptr.baseline=active.points.length===2;queueChannelPaint(cv);
+    }else{ptr.width=true;channelPreview(cv,g,p)}
+    return;
+   }
    if(!onPlot||!Number.isFinite(time)){active.msg.textContent='차트의 실제 또는 미래 구간을 선택하세요.';return}
    const id=active.id||'note-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
    if(active.kind==='dateLine'){
@@ -3372,7 +3591,22 @@ function install(win){
    return;
   }
   if(active||editor||!isAllowed(cv,s))return;const h=hit(s,p);if(!h)return;
+  // Preserve the existing real-order hit priority when merely selecting
+  // an overlapping channel. Explicit channel edit mode owns its handles.
+  if(channelKind(h.note.kind)&&!(channelSelection?.editing&&channelSelection.id===h.note.id&&channelSelection.cv===cv)){
+   if(cv.id==='chart'&&window.btcRealProtectionHit?.(e.clientX,e.clientY))return;
+   if(cv.id==='patternCompareCurrentCanvas'&&typeof compareDrawingOrderHit==='function'&&compareDrawingOrderHit(cv,e.clientX,e.clientY))return;
+  }
   stop(e);controller.pointer={cv,id:e.pointerId};controller.suppress={cv,until:Date.now()+800};
+  if(channelKind(h.note.kind)){
+   const ptr=controller.pointer;ptr.channelPick=h;ptr.start=p;
+   try{cv.setPointerCapture?.(e.pointerId);ptr.capture=!!cv.hasPointerCapture?.(e.pointerId)}catch(_){}
+   if(channelSelection?.id===h.note.id&&channelSelection.editing&&channelSelection.cv===cv){
+    const n={...h.note,points:h.note.points.map(v=>({...v}))};
+    drag={cv,note:n,original:n,start:p,last:p,hit:h,moved:false,armed:true,timer:null,oldCursor:cv.style.cursor,channel:true};
+   }
+   return;
+  }
   const immediate=h.note.kind==='dateLine';
   const d=drag={cv,note:{...h.note},start:p,last:p,hit:h,moved:false,preMoved:false,armed:immediate,started:Date.now(),timer:null,oldCursor:cv.style.cursor};
   if(!immediate){
@@ -3383,7 +3617,19 @@ function install(win){
   }
  },true);
  win.addEventListener('pointermove',e=>{
-  if(!controller.pointer||controller.pointer.id!==e.pointerId)return;stop(e);
+  if(!controller.pointer||controller.pointer.id!==e.pointerId){
+   const cv=eventCanvas(e),g=cv&&geometry(cv),p=g&&coords(cv,g,e);
+   if(active?.cv===cv&&channelKind(active.kind)&&p){stop(e);channelPreview(cv,g,p)}
+   return;
+  }
+  stop(e);
+  const ptr=controller.pointer;
+  if(ptr.channelPlace){
+   const g=geometry(ptr.cv),p=g&&coords(ptr.cv,g,e);if(!p)return;
+   if(ptr.baseline&&Math.hypot(p.x-ptr.start.x,p.y-ptr.start.y)>6)ptr.width=true;
+   channelPreview(ptr.cv,g,p);return;
+  }
+  if(ptr.channelPick&&!drag){const g=geometry(ptr.cv),p=g&&coords(ptr.cv,g,e);if(p&&Math.hypot(p.x-ptr.start.x,p.y-ptr.start.y)>5)ptr.moved=true;return}
   if(!drag)return;const g=geometry(drag.cv),p=g&&coords(drag.cv,g,e);if(!p)return;
   if(!drag.armed){
    // The elapsed-time check also works if a minimized opener delayed its
@@ -3392,6 +3638,7 @@ function install(win){
    if(!drag.armed){drag.preMoved||=Math.hypot(p.x-drag.start.x,p.y-drag.start.y)>=4;drag.last=p;return}
   }
   if(!drag.moved&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<4)return;drag.moved=true;
+  if(drag.channel){if(channelDragMove(drag,g,p))queueChannelPaint(drag.cv);drag.cv.style.cursor='grabbing';return}
   const centerX=drag.hit.x+drag.hit.w/2+p.x-drag.start.x,centerY=drag.hit.y+drag.hit.h/2+p.y-drag.start.y;
   if(drag.note.kind==='dateLine'){
    const x=clamp(drag.hit.lineX+p.x-drag.start.x,g.left,g.left+g.pw-.01),i=Math.floor(g.first+(x-g.left)*g.slots/g.pw),time=timeAtSlot(g,i);
@@ -3410,6 +3657,20 @@ function install(win){
  const finish=(e,aborted=false)=>{
   if(!controller.pointer||controller.pointer.id!==e.pointerId)return;stop(e);const pointer=controller.pointer,{cv}=pointer;controller.pointer=null;controller.suppress={cv,until:Date.now()+400};
   const d=clearDrag();releasePointer(pointer);
+  if(pointer.channelPlace){
+   if(!aborted&&pointer.width){const g=geometry(cv),p=g&&coords(cv,g,e);if(p)saveChannel(cv,g,p)}
+   if(aborted&&active?.cv===cv){active.width=null;queueChannelPaint(cv)}
+   return;
+  }
+  if(pointer.channelPick){
+   if(aborted){redraw();return}
+   if(d?.channel&&d.moved){
+    const g=geometry(cv),p=g&&coords(cv,g,e);if(p)channelDragMove(d,g,p);
+    if(!commit(notes.map(n=>n.id===d.note.id?d.note:n))){if(channelSelection)channelSelection.msg.textContent='수정 내용을 저장하지 못했어요.';redraw()}
+   }else if(!d&&!pointer.moved)showChannelMenu(cv,pointer.channelPick.note.id);
+   else redraw();
+   return;
+  }
   if(!d)return;
   if(aborted){redraw();return}
   if(!d.moved){
@@ -3426,12 +3687,12 @@ function install(win){
   if(controller.suppress?.until>Date.now()&&eventCanvas(e)===controller.suppress.cv)stop(e);
  },true);
  win.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&(editor?.cv.ownerDocument.defaultView===win||active?.cv.ownerDocument.defaultView===win||drag?.cv.ownerDocument.defaultView===win&&drag.note.kind!=='dateLine')){stop(e);cancel()}
+  if(e.key==='Escape'&&(editor?.cv.ownerDocument.defaultView===win||active?.cv.ownerDocument.defaultView===win||channelSelection?.cv.ownerDocument.defaultView===win||drag?.cv.ownerDocument.defaultView===win&&drag.note.kind!=='dateLine')){stop(e);cancel()}
   else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&editor?.cv.ownerDocument.defaultView===win){stop(e);editor.save()}
  },true);
  win.addEventListener('blur',()=>{if(controller.pointer){const pointer=controller.pointer;controller.pointer=null;releasePointer(pointer);if(clearDrag())redraw()}});
 }
-window.hanineChartNotes={paint,paintIndicators,bind,begin,beginLine};
+window.hanineChartNotes={paint,paintIndicators,bind,begin,beginLine,beginChannel};
 install(window);
 })();
 </script>
@@ -15407,12 +15668,12 @@ function setManualPattern8Visible(value,persist=true){
   manualPattern8AutoFit=null;manualPattern8FitTf=null;
   const isPattern=id=>drawings.some(d=>d.id===id&&d.kind==='pattern8');
   if(drawingTool==='pattern8'||isPattern(drawingSelected)||drawingDrag?.pattern8){
-   if(drawingDrag?.pattern8){const d=drawings.find(d=>d.id===drawingDrag.id);if(d)d.points=drawingDrag.original.map(p=>({...p}));}
+   if(drawingDrag?.pattern8||drawingDrag?.trendLine){const d=drawings.find(d=>d.id===drawingDrag.id);if(d)d.points=drawingDrag.original.map(p=>({...p}));}
    drawingTool=null;drawingDraft=[];drawingDrag=null;drawingTouch=null;drawingSelected=null;drawingEditing=false;drawingCloseMenu();
   }
   if(typeof compareDrawing!=='undefined'&&(compareDrawing.tool==='pattern8'||isPattern(compareDrawing.selected)||compareDrawing.gesture?.drag?.pattern8)){
    const g=compareDrawing.gesture;
-   if(g?.drag?.pattern8){const d=drawings.find(d=>d.id===g.drag.id);if(d)d.points=g.drag.original.map(p=>({...p}));}
+   if(g?.drag?.pattern8||g?.drag?.trendLine){const d=drawings.find(d=>d.id===g.drag.id);if(d)d.points=g.drag.original.map(p=>({...p}));}
    Object.assign(compareDrawing,{tool:null,draft:[],selected:null,editing:false,gesture:null,lastTap:null});
    const cv=$('patternCompareCurrentCanvas');if(g&&cv)try{if(cv.hasPointerCapture(g.id))cv.releasePointerCapture(g.id);}catch{}
    const menu=$('patternCurrentDrawingMenu');if(menu)menu.hidden=true;
@@ -15826,9 +16087,31 @@ function manualPattern8MoveDrag(shape,drag,x,y){
  if(next.every((p,i)=>p.t===shape.points[i].t&&p.p===shape.points[i].p))return false;
  shape.points=next;return true;
 }
+// Trendlines use relative time/price displacement. This preserves both
+// original anchors while dragging the ray, including future/offscreen points.
+function trendLineDragState(shape,hit,x,y,scale,count,tf){
+ if(shape?.kind!=='line'||shape.points.length!==2||!Number.isFinite(x)||!Number.isFinite(y)||!(count>0&&scale?.plotW>0&&scale.priceBottom>scale.top&&scale.hi>scale.lo))return null;
+ const indices=Number.isInteger(hit.point)?[hit.point]:[0,1];
+ if(indices.some(i=>i<0||i>1))return null;
+ return {id:shape.id,trendLine:true,indices,original:shape.points.map(p=>({...p})),x,y,tf,bw:scale.plotW/count,pricePerPixel:(scale.hi-scale.lo)/(scale.priceBottom-scale.top)};
+}
+function trendLineMoveDrag(shape,d,x,y){
+ if(!d?.trendLine||!Number.isFinite(x)||!Number.isFinite(y))return false;
+ const {original,indices,tf}=d,t=original[indices[0]].t,step=Math.round((x-d.x)/d.bw);
+ const dt=nextCandleTime(tf,t,step)-nextCandleTime(tf,t,0);
+ const dp=Math.max((d.y-y)*d.pricePerPixel,-Math.min(...indices.map(i=>original[i].p))+.000001);
+ if(!Number.isFinite(dt)||!Number.isFinite(dp))return false;
+ const next=original.map((p,i)=>indices.includes(i)?{t:p.t+dt,p:p.p+dp}:{...p});
+ if(next.some(p=>!Number.isFinite(p.t)||Math.abs(p.t)>=8.64e15||!Number.isFinite(p.p)||p.p<=0)||next.every((p,i)=>p.t===shape.points[i].t&&p.p===shape.points[i].p))return false;
+ shape.points=next;return true;
+}
 function drawingEditDrag(hit,clientX,clientY){
  const shape=drawings.find(d=>d.id===hit?.id);
  if(!drawingEditing||hit?.id!==drawingSelected||!shape)return null;
+ if(shape.kind==='line'){
+  const bars=chartViewBars(),{count}=visibleWindow(bars);
+  return trendLineDragState(shape,hit,clientX,clientY,chartPriceScale,count,$('tf').value);
+ }
  if(shape.kind==='pattern8'){
   const bars=chartViewBars(),{count}=visibleWindow(bars);
   return manualPattern8DragState(shape,hit,clientX,clientY,bars,$('tf').value,chartPriceScale,count,!!hit.projected);
@@ -15839,6 +16122,7 @@ function drawingEditDrag(hit,clientX,clientY){
 function drawingMoveDrag(drag,clientX,clientY){
  const shape=drawings.find(d=>d.id===drag?.id);
  if(!shape)return false;
+ if(drag.trendLine)return trendLineMoveDrag(shape,drag,clientX,clientY);
  if(drag.pattern8)return manualPattern8MoveDrag(shape,drag,clientX,clientY);
  // A horizontal ray can be repriced anywhere in the visible price pane,
  // even over the future area; the timestamp changes only at its handle.
@@ -15854,7 +16138,7 @@ function drawingHit(clientX,clientY){
  if(x<0||x>scale.plotW||y<scale.top||y>scale.priceBottom)return null;
  const {left,count}=visibleWindow(bars),tf=$('tf').value;
  const manual=manualPattern8Layers(bars,tf,left,count,scale.plotW);
- return drawingHitInView(bars,left,count,scale,x,y,tf,false,false,manual);
+ return drawingHitInView(bars,left,count,scale,x,y,tf,false,false,manual,drawingEditing?drawingSelected:null);
 }
 function manualPattern8Hit(layer,scale,x,y){
  const {vertices,pivots,minX,maxX}=manualPattern8DrawableGeometry(layer);
@@ -15878,26 +16162,27 @@ function manualPattern8Hit(layer,scale,x,y){
  }
  return hit;
 }
-function drawingHitInView(bars,left,count,scale,x,y,tf,linesOnly=false,allowBefore=false,manual=null){
+function drawingHitInView(bars,left,count,scale,x,y,tf,linesOnly=false,allowBefore=false,manual=null,onlyId=null){
  const layers=Array.isArray(manual)?manual:manual?[manual]:[];
  let result=null,best=16;
  if(manualPattern8Visible&&!linesOnly)for(const layer of layers){
-  if(!drawings.some(d=>d.id===layer.shapeId&&manualPattern8ShapeVisible(d)))continue;
+  if(onlyId&&layer.shapeId!==onlyId||!drawings.some(d=>d.id===layer.shapeId&&manualPattern8ShapeVisible(d)))continue;
   const hit=manualPattern8Hit(layer,scale,x,y);if(hit&&hit.dist<best){result=hit;best=hit.dist;}
  }
  for(let d=drawings.length-1;d>=0;d--){
   const entry=drawings[d]; // All saved drawings, regardless of creation timeframe
-  if(!manualPattern8ShapeVisible(entry)||layers.some(layer=>layer.shapeId===entry.id)||linesOnly&&isChartWavePattern(entry.kind))continue;
+  if(onlyId&&entry.id!==onlyId||!manualPattern8ShapeVisible(entry)||layers.some(layer=>layer.shapeId===entry.id)||linesOnly&&isChartWavePattern(entry.kind))continue;
   if(entry.kind==='horizontal'){
    const hit=drawingHorizontalHit(entry.points[0],bars,left,count,scale,x,y,tf);
    if(hit&&hit.dist<best){best=hit.dist;result={id:entry.id,...hit};}
    continue;
   }
-  const pts=entry.points.map(pt=>drawCanvasCoords(pt,bars,left,count,scale,tf,allowBefore));
+  const pts=entry.points.map(pt=>drawCanvasCoords(pt,bars,left,count,scale,tf,allowBefore||entry.kind==='line'));
   for(let i=0;i<pts.length;i++)if(pts[i]){
    const dist=Math.hypot(pts[i].x-x,pts[i].y-y);
    if(dist<best){best=dist;result={id:entry.id,point:i,dist};}
   }
+  if(onlyId&&entry.kind==='line'&&result?.id===entry.id&&Number.isInteger(result.point)&&best<=10)return result;
   // A trendline is a rightward ray through its two timestamp-price
   // anchors. Its projection remains selectable on shorter timeframes where
   // the original 4h points may be outside the loaded 1m archive.
@@ -15953,7 +16238,7 @@ function drawingCloseMenu(){
  drawingMenuOpen=false;
 }
 function drawingAbort(){
- if(drawingDrag?.pattern8){const shape=drawings.find(d=>d.id===drawingDrag.id);if(shape)shape.points=drawingDrag.original.map(p=>({...p}));}
+ if(drawingDrag?.pattern8||drawingDrag?.trendLine){const shape=drawings.find(d=>d.id===drawingDrag.id);if(shape)shape.points=drawingDrag.original.map(p=>({...p}));}
  drawingTool=null;drawingDraft=[];drawingDrag=null;drawingEditing=false;drawingSelected=null;
  drawingCloseMenu();draw();if(manualPattern8Records.length)drawRmi();
 }
@@ -15963,12 +16248,12 @@ function drawingSelect(id){
  const item=drawings.find(x=>x.id===id);
  if(!item)return drawingAbort();
  drawingMenu(manualPattern8SlotLabel(item),[
-  {label:item.kind==='horizontal'?'✏️ 수정하기 (선 또는 시작점 이동)':item.kind==='pattern8'?'✏️ 수정하기 (점 또는 구간 이동)':'✏️ 수정하기 (점을 끌어서 이동)',action:()=>{
+  {label:item.kind==='horizontal'?'✏️ 수정하기 (선 또는 시작점 이동)':item.kind==='pattern8'?'✏️ 수정하기 (점 또는 구간 이동)':item.kind==='line'?'✏️ 수정하기 (선 또는 양쪽 점 이동)':'✏️ 수정하기 (점을 끌어서 이동)',action:()=>{
    drawingEditing=true;drawingCloseMenu();draw();
    drawingMenu('수정 모드',[
     {label:'수정 완료',action:()=>{drawingEditing=false;drawingCloseMenu();draw();}},
     {label:'그림 삭제',kind:'delete',action:()=>drawingRemove(id)}
-   ],item.kind==='horizontal'?'선을 위아래로 끌면 가격만, 시작점을 끌면 시각과 가격이 바뀝니다.':item.kind==='pattern8'?'각 번호의 꼭짓점이나 구간 선을 끌어서 수정하세요. 선택한 시간과 가격에 고정됩니다.':'차트의 파란 점을 손가락으로 끌어서 수정하고 완료를 눌러 줘.');}},
+   ],item.kind==='horizontal'?'선을 위아래로 끌면 가격만, 시작점을 끌면 시각과 가격이 바뀝니다.':item.kind==='pattern8'?'각 번호의 꼭짓점이나 구간 선을 끌어서 수정하세요. 선택한 시간과 가격에 고정됩니다.':item.kind==='line'?'양쪽 점을 끌면 기울기가 바뀌고, 선을 끌면 전체가 이동합니다.':'차트의 파란 점을 손가락으로 끌어서 수정하고 완료를 눌러 줘.');}},
   ...(item.kind==='pattern8'?[{label:'번호 패턴 모두 숨기기',action:()=>setManualPattern8Visible(false)}]:[]),
   {label:'🗑 삭제하기',kind:'delete',action:()=>drawingRemove(id)},
   {label:'닫기',action:()=>{drawingCloseMenu();drawingSelected=null;draw();if(item.kind==='pattern8')drawRmi();}}
@@ -16162,6 +16447,8 @@ function priceMeasureChooseHistorical(cv,reset){
  cv.priceMeasureChoice={close,menu:m};
  priceMeasureButton(m,'📝 캔들 메모 작성',()=>{close();window.hanineChartNotes?.begin(cv,renderPatternComparison);});
  priceMeasureButton(m,'│ 세로 날짜·시간선',()=>{close();window.hanineChartNotes?.beginLine(cv,renderPatternComparison);});
+ priceMeasureButton(m,'📐 추세선 채널',()=>{close();window.hanineChartNotes?.beginChannel(cv,renderPatternComparison,'channel');});
+ priceMeasureButton(m,'📐 피보나치 채널',()=>{close();window.hanineChartNotes?.beginChannel(cv,renderPatternComparison,'fibChannel');});
  priceMeasureButton(m,'↔ 날짜 범위 측정',()=>{close();compareRangeStart('historical');});
  priceMeasureButton(m,'↕ 가격 범위',()=>{close();priceMeasureStart(cv,()=>updateCompareToolOverlay(cv));});
  priceMeasureButton(m,'기존 차트 보기 초기화',()=>{close();reset();});priceMeasureButton(m,'닫기',close);
@@ -16302,6 +16589,8 @@ function drawingChooser(){
   {label:'📝 캔들 메모 작성',action:()=>{drawingCloseMenu();window.hanineChartNotes?.begin($('chart'),()=>{draw();drawRmi();});}},
   {label:'│ 세로 날짜·시간선',action:()=>{drawingCloseMenu();window.hanineChartNotes?.beginLine($('chart'),()=>{draw();drawRmi();});}},
   {label:'📈 추세선 그리기',action:()=>drawingStartTool('line')},
+  {label:'📐 추세선 채널',action:()=>{drawingCloseMenu();window.hanineChartNotes?.beginChannel($('chart'),()=>{draw();drawRmi();},'channel');}},
+  {label:'📐 피보나치 채널',action:()=>{drawingCloseMenu();window.hanineChartNotes?.beginChannel($('chart'),()=>{draw();drawRmi();},'fibChannel');}},
   {label:'━ 가로 가격선 그리기',action:()=>drawingStartTool('horizontal')},
   {label:'🔷 번호 패턴 그리기'+(manualPattern8FreeSlot()?' · 패턴 '+manualPattern8FreeSlot():' (2개 저장됨)'),action:()=>drawingStartTool('pattern8')},
   {label:manualPattern8Visible?'번호 패턴 모두 숨기기':'번호 패턴 다시 표시',action:()=>{setManualPattern8Visible(!manualPattern8Visible);drawingCloseMenu();}},
@@ -16366,7 +16655,7 @@ function drawSavedChartShapes(ctx,bars,left,count,plotW,top,bottom,options=null,
    }
    return;
   }
-  const xy=pts.map(pt=>drawCanvasCoords(pt,bars,left,count,scale,tf,!!options?.allowBefore));
+  const xy=pts.map(pt=>drawCanvasCoords(pt,bars,left,count,scale,tf,!!options?.allowBefore||kind==='line'));
   ctx.beginPath();let prev=null,started=false;
   for(const p of xy){
    if(!p)continue;
@@ -16506,7 +16795,7 @@ function initChartDrawingGestures(){
   if(drawingMoveDrag(drawingDrag,e.clientX,e.clientY))draw();
  },true);
  window.addEventListener('mouseup',e=>{
-  if(mouseDrag){stop(e);drawSave();ignoreMouseClick=mouseMoved;mouseDrag=false;drawingDrag=null;mouseMoved=false;}
+  if(mouseDrag){stop(e);if(drawingDrag?.trendLine&&drawingMoveDrag(drawingDrag,e.clientX,e.clientY))draw();drawSave();ignoreMouseClick=mouseMoved;mouseDrag=false;drawingDrag=null;mouseMoved=false;}
  },true);
  root.addEventListener('click',e=>{
   if(e.target!==canvas||dateRangeMode)return;
@@ -16799,7 +17088,7 @@ function comparisonDrawingHit(canvas,x,y){
  if(!drawings.length)return null;
  const q=comparisonDrawingPosition(canvas,x,y);if(!q)return null;
  const {g,px,py,scale}=q;
- return drawingHitInView(comparisonDrawingBars(g),g.first,g.slots,scale,px,py,g.tf,false,true);
+ return drawingHitInView(comparisonDrawingBars(g),g.first,g.slots,scale,px,py,g.tf,false,true,null,compareDrawing.editing?compareDrawing.selected:null);
 }
 // The five tools no longer redraw the expensive comparison raster on each
 // interaction. Date range keeps its DOM layer; drawings and price ruler use
@@ -16963,6 +17252,8 @@ function compareDrawingChoose(){
   {label:'📝 캔들 메모 작성',action:()=>{compareDrawingReset(true);window.hanineChartNotes?.begin(cv,renderPatternComparison);}},
   {label:'│ 세로 날짜·시간선',action:()=>{compareDrawingReset(true);window.hanineChartNotes?.beginLine(cv,renderPatternComparison);}},
   {label:'📈 추세선 그리기',action:()=>compareDrawingStart('line')},
+  {label:'📐 추세선 채널',action:()=>{compareDrawingReset(true);window.hanineChartNotes?.beginChannel(cv,renderPatternComparison,'channel');}},
+  {label:'📐 피보나치 채널',action:()=>{compareDrawingReset(true);window.hanineChartNotes?.beginChannel(cv,renderPatternComparison,'fibChannel');}},
   {label:'━ 가로 가격선 그리기',action:()=>compareDrawingStart('horizontal')},
   {label:'🔷 번호 패턴 그리기'+(manualPattern8FreeSlot()?' · 패턴 '+manualPattern8FreeSlot():' (2개 저장됨)'),action:()=>compareDrawingStart('pattern8')},
   {label:manualPattern8Visible?'번호 패턴 모두 숨기기':'번호 패턴 다시 표시',action:()=>{setManualPattern8Visible(!manualPattern8Visible);compareDrawingReset(true);}},
@@ -17006,7 +17297,7 @@ function compareDrawingSelect(id){
    compareDrawingMenu('수정 모드',[
     {label:'수정 완료',action:()=>compareDrawingReset(true)},
     {label:'그림 삭제',kind:'delete',action:()=>compareDrawingDelete(id)}
-   ],item.kind==='horizontal'?'선을 위아래로 이동하거나 시작점을 끌어 수정하세요.':item.kind==='pattern8'?'각 번호 또는 두 번호 사이의 선을 끌어 수정하세요.':isChartWavePattern(item.kind)?'각 번호의 꼭짓점을 끌어 수정하세요.':'두 시작·끝 점을 끌어 수정하세요.');
+   ],item.kind==='horizontal'?'선을 위아래로 이동하거나 시작점을 끌어 수정하세요.':item.kind==='pattern8'?'각 번호 또는 두 번호 사이의 선을 끌어 수정하세요.':isChartWavePattern(item.kind)?'각 번호의 꼭짓점을 끌어 수정하세요.':'양쪽 점을 끌면 기울기가 바뀌고, 선을 끌면 전체가 이동합니다.');
    redrawComparisonDrawings();
   }},
   ...(item.kind==='pattern8'?[{label:'번호 패턴 모두 숨기기',action:()=>setManualPattern8Visible(false)}]:[]),
@@ -17034,6 +17325,11 @@ function compareDrawingPick(canvas,x,y){
 function compareDrawingDrag(hit,canvas,x,y){
  if(!compareDrawing.editing||hit?.id!==compareDrawing.selected)return null;
  const shape=drawings.find(d=>d.id===hit.id);if(!shape)return null;
+ if(shape.kind==='line'){
+  const q=comparisonDrawingPosition(canvas,x,y);if(!q)return null;
+  const r=canvas.getBoundingClientRect(),scale={...q.scale,plotW:q.scale.plotW*r.width/q.g.width,top:0,priceBottom:(q.scale.priceBottom-q.scale.top)*r.height/q.g.height};
+  return trendLineDragState(shape,hit,x,y,scale,q.g.slots,q.g.tf);
+ }
  if(shape.kind==='pattern8'){
   const q=comparisonDrawingPosition(canvas,x,y);if(!q)return null;
   const r=canvas.getBoundingClientRect(),scale={...q.scale,plotW:q.scale.plotW*r.width/q.g.width,top:0,priceBottom:(q.scale.priceBottom-q.scale.top)*r.height/q.g.height};
@@ -17043,6 +17339,7 @@ function compareDrawingDrag(hit,canvas,x,y){
 }
 function compareDrawingMove(canvas,drag,x,y){
  const shape=drawings.find(d=>d.id===drag?.id);if(!shape)return false;
+ if(drag.trendLine)return trendLineMoveDrag(shape,drag,x,y);
  if(drag.pattern8)return manualPattern8MoveDrag(shape,drag,x,y);
  const pt=comparisonDrawingPoint(canvas,x,y,shape.kind==='horizontal'&&!drag.priceOnly);if(!pt)return false;
  shape.points[drag.point]=drag.priceOnly?{...shape.points[drag.point],p:pt.p}:pt;return true;
@@ -19960,8 +20257,8 @@ void main(){
   if(rightDateRange.active)return;
   if(tool==='pattern8'){localManualPatternMenu();return;}
   menu.replaceChildren();
-  for(const [kind,label] of [['note','📝 캔들 메모 작성'],['dateLine','│ 세로 날짜·시간선'],['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['pattern8','🔷 번호 패턴 그리기'+(manualPattern8FreeSlot()?' · 패턴 '+manualPattern8FreeSlot():' (2개 저장됨)')],['patternVisibility',manualPattern8Visible?'번호 패턴 모두 숨기기':'번호 패턴 다시 표시'],['date','↔ 날짜 범위 측정'],['pricePct','↕ 가격 범위'],['range','가격·봉수 측정 (기존)'],['close','닫기']]){
-   rightDateButton(label,()=>{if(kind==='note'||kind==='dateLine'){rightDateRangeExit(false);tool=null;points=[];drag=null;pinTap=null;menu.hidden=true;if(kind==='note')window.hanineChartNotes?.begin(cv,paint);else window.hanineChartNotes?.beginLine(cv,paint);return;}if(kind==='patternVisibility'){tool=null;points=[];menu.hidden=true;setManualPattern8Visible(!manualPattern8Visible);paint();return;}if(kind==='pattern8'&&!prepareManualPattern8Drawing())return;if(kind==='date'){rightDateRangeStart();return;}if(kind==='pricePct'){rightDateRangeExit(false);tool=null;points=[];drag=null;pinTap=null;menu.hidden=true;priceMeasureStart(cv,paint);return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;if(tool==='pattern8'){inspect=null;hoverPrice=null;localManualPatternMenu();}else menu.hidden=true;paint();});
+  for(const [kind,label] of [['note','📝 캔들 메모 작성'],['dateLine','│ 세로 날짜·시간선'],['line','📈 추세선 그리기'],['channel','📐 추세선 채널'],['fibChannel','📐 피보나치 채널'],['horizontal','━ 가로 가격선 그리기'],['pattern8','🔷 번호 패턴 그리기'+(manualPattern8FreeSlot()?' · 패턴 '+manualPattern8FreeSlot():' (2개 저장됨)')],['patternVisibility',manualPattern8Visible?'번호 패턴 모두 숨기기':'번호 패턴 다시 표시'],['date','↔ 날짜 범위 측정'],['pricePct','↕ 가격 범위'],['range','가격·봉수 측정 (기존)'],['close','닫기']]){
+   rightDateButton(label,()=>{if(kind==='note'||kind==='dateLine'||kind==='channel'||kind==='fibChannel'){rightDateRangeExit(false);tool=null;points=[];drag=null;pinTap=null;menu.hidden=true;if(kind==='note')window.hanineChartNotes?.begin(cv,paint);else if(kind==='dateLine')window.hanineChartNotes?.beginLine(cv,paint);else window.hanineChartNotes?.beginChannel(cv,paint,kind);return;}if(kind==='patternVisibility'){tool=null;points=[];menu.hidden=true;setManualPattern8Visible(!manualPattern8Visible);paint();return;}if(kind==='pattern8'&&!prepareManualPattern8Drawing())return;if(kind==='date'){rightDateRangeStart();return;}if(kind==='pricePct'){rightDateRangeExit(false);tool=null;points=[];drag=null;pinTap=null;menu.hidden=true;priceMeasureStart(cv,paint);return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;if(tool==='pattern8'){inspect=null;hoverPrice=null;localManualPatternMenu();}else menu.hidden=true;paint();});
   }
   menu.hidden=false;
  }
@@ -20401,7 +20698,7 @@ void main(){
   const save=()=>{if(tool!=='pattern8'||points.length<2)return;if(saveNewChartDrawing({id:'shape-dual-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),tf:select.value,kind:'pattern8',color:drawingNextColor('pattern8'),points:points.map(p=>({...p}))})){clear();draw();}};
   manualPatternDraftPanel(menu,points,save,()=>{points.pop();localManualPatternMenu();paint();},clear,help);
  }
- function openMenu(){if(tool==='pattern8'){localManualPatternMenu();return;}menu.replaceChildren();for(const [kind,label] of [['note','📝 캔들 메모 작성'],['dateLine','│ 세로 날짜·시간선'],['line','📈 추세선 그리기'],['horizontal','━ 가로 가격선 그리기'],['pattern8','🔷 번호 패턴 그리기'+(manualPattern8FreeSlot()?' · 패턴 '+manualPattern8FreeSlot():' (2개 저장됨)')],['patternVisibility',manualPattern8Visible?'번호 패턴 모두 숨기기':'번호 패턴 다시 표시'],['pricePct','↕ 가격 범위'],['range','가격·봉수 측정 (기존)'],['close','닫기']]){const b=doc.createElement('button');b.textContent=label;b.onclick=()=>{if(kind==='note'||kind==='dateLine'){tool=null;points=[];drag=null;menu.hidden=true;if(kind==='note')window.hanineChartNotes?.begin(cv,paint);else window.hanineChartNotes?.beginLine(cv,paint);return;}if(kind==='patternVisibility'){tool=null;points=[];menu.hidden=true;setManualPattern8Visible(!manualPattern8Visible);paint();return;}if(kind==='pattern8'&&!prepareManualPattern8Drawing())return;if(kind==='pricePct'){tool=null;points=[];drag=null;menu.hidden=true;priceMeasureStart(cv,paint);return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;if(tool==='pattern8'){inspect=null;hoverPrice=null;localManualPatternMenu();}else menu.hidden=true;paint();};menu.append(b);}menu.hidden=false;}
+ function openMenu(){if(tool==='pattern8'){localManualPatternMenu();return;}menu.replaceChildren();for(const [kind,label] of [['note','📝 캔들 메모 작성'],['dateLine','│ 세로 날짜·시간선'],['line','📈 추세선 그리기'],['channel','📐 추세선 채널'],['fibChannel','📐 피보나치 채널'],['horizontal','━ 가로 가격선 그리기'],['pattern8','🔷 번호 패턴 그리기'+(manualPattern8FreeSlot()?' · 패턴 '+manualPattern8FreeSlot():' (2개 저장됨)')],['patternVisibility',manualPattern8Visible?'번호 패턴 모두 숨기기':'번호 패턴 다시 표시'],['pricePct','↕ 가격 범위'],['range','가격·봉수 측정 (기존)'],['close','닫기']]){const b=doc.createElement('button');b.textContent=label;b.onclick=()=>{if(kind==='note'||kind==='dateLine'||kind==='channel'||kind==='fibChannel'){tool=null;points=[];drag=null;menu.hidden=true;if(kind==='note')window.hanineChartNotes?.begin(cv,paint);else if(kind==='dateLine')window.hanineChartNotes?.beginLine(cv,paint);else window.hanineChartNotes?.beginChannel(cv,paint,kind);return;}if(kind==='patternVisibility'){tool=null;points=[];menu.hidden=true;setManualPattern8Visible(!manualPattern8Visible);paint();return;}if(kind==='pattern8'&&!prepareManualPattern8Drawing())return;if(kind==='pricePct'){tool=null;points=[];drag=null;menu.hidden=true;priceMeasureStart(cv,paint);return;}tool=kind==='close'?null:kind;points=[];if(kind==='close')measurement=null;if(tool==='pattern8'){inspect=null;hoverPrice=null;localManualPatternMenu();}else menu.hidden=true;paint();};menu.append(b);}menu.hidden=false;}
  priceMeasureDoubleTap(cv,()=>{if(menu.hidden)openMenu();},()=>!tool);
   cv.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();openMenu();});
  initManualPatternTimeGuide(cv,'local',()=>tool==='pattern8'&&!panel.hidden&&manualPattern8Visible);
