@@ -418,7 +418,7 @@ function beginLine(cv,repaint){begin(cv,repaint,'dateLine')}
 function openLineEditor(cv,n){
  cancel();const doc=cv.ownerDocument,p=panel(cv,'세로 날짜·시간선'),date=el(doc,'div',dateText(n.time)+' KST','color:#ded0ff;font-size:13px'),msg=el(doc,'div','','color:#ffbb8c'),actions=el(doc,'div','','display:flex;gap:6px;flex-wrap:wrap');
  actions.append(btn(doc,'날짜 다시 지정',()=>begin(cv,states.get(cv)?.repaint,'dateLine',n.id)),btn(doc,'삭제',()=>{if(commit(notes.filter(o=>o.id!==n.id)))cancel();else msg.textContent='삭제할 수 없어요.'}),btn(doc,'닫기',cancel));
- p.append(date,actions,msg);editor={cv,panel:p,save:cancel};
+ p.append(date,actions,msg);editor={cv,panel:p,save:cancel,id:n.id};
 }
 
 function openEditor(cv,n,isNew){
@@ -448,7 +448,7 @@ function openEditor(cv,n,isNew){
  if(scope)p.append(el(doc,'div','메모 표시 예측','color:#a9cbe6;font-size:12px'),scope);
  p.append(msg,actions);
  if(!isNew)p.append(el(doc,'div','이동하려면 메모를 마우스 왼쪽 버튼으로 2초간 누른 후 끌어 주세요.','color:#a9cbe6;font-size:11px;line-height:1.4'));
- editor={cv,panel:p,save};area.focus();
+ editor={cv,panel:p,save,id:isNew?null:n.id};area.focus();
 }
 function install(win){
  if(!win||windows.has(win))return;windows.add(win);const controller={pointer:null,suppress:null};controllers.set(win,controller);
@@ -593,6 +593,11 @@ function install(win){
   if(controller.suppress?.until>Date.now()&&eventCanvas(e)===controller.suppress.cv)stop(e);
  },true);
  win.addEventListener('keydown',e=>{
+  const target=e.composedPath?.()[0]||e.target;
+  if(e.key==='Delete'&&!e.repeat&&!e.defaultPrevented&&!target?.isContentEditable&&!target?.closest?.('input,textarea,select,[contenteditable="true"]')){
+   const selected=channelSelection?.cv.ownerDocument.defaultView===win?channelSelection:editor?.cv.ownerDocument.defaultView===win?editor:null;
+   if(selected?.id){stop(e);if(commit(notes.filter(n=>n.id!==selected.id)))cancel();return;}
+  }
   if(e.key==='Escape'&&(editor?.cv.ownerDocument.defaultView===win||active?.cv.ownerDocument.defaultView===win||channelSelection?.cv.ownerDocument.defaultView===win||drag?.cv.ownerDocument.defaultView===win&&drag.note.kind!=='dateLine')){stop(e);cancel()}
   else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&editor?.cv.ownerDocument.defaultView===win){stop(e);editor.save()}
  },true);

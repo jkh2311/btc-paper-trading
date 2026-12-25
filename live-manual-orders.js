@@ -1581,20 +1581,20 @@ const quickCloseMethods=['MARKET','LIMIT','POST_ONLY'];
 function quickCloseMethodName(method){return method==='MARKET'?'시장가':method==='POST_ONLY'?'Post Only':'지정가';}
 function quickCloseRefPrice(side,method,q){
  if(!['LONG','SHORT'].includes(side)||!quickCloseMethods.includes(method))throw Error('청산 방향/방식 확인 실패');
- const raw=method==='LIMIT'?q.last+(side==='LONG'?-QUICK_CLOSE_OFFSET:QUICK_CLOSE_OFFSET):
-  method==='POST_ONLY'?(side==='LONG'?q.ask:q.bid):(side==='LONG'?q.bid:q.ask);
+ const raw=method!=='MARKET'?q.last+(side==='LONG'?-QUICK_CLOSE_OFFSET:QUICK_CLOSE_OFFSET):(side==='LONG'?q.bid:q.ask);
  if(!Number.isFinite(raw)||raw<=0)throw Error('유효한 실시간 청산 가격 확인 실패');
  return raw;
 }
 async function quickCloseReadQuote(method,read=publicJson){
- if(method==='LIMIT'){
+ let lastQuote=null;
+ if(method!=='MARKET'){
   const d=await read('/fapi/v2/ticker/price?symbol='+symbol),last=Number(d?.price),at=Number(d?.time);
   if(d?.symbol!==symbol||!Number.isFinite(last)||last<=0||(at>0&&Math.abs(Date.now()-at)>30000))throw Error('최신 BTCUSDT 현재가 조회 실패');
-  return {method,last,at:Date.now()};
+  lastQuote={method,last,at:Date.now()};if(method==='LIMIT')return lastQuote;
  }
  const d=await read('/fapi/v1/ticker/bookTicker?symbol='+symbol),bid=Number(d?.bidPrice),ask=Number(d?.askPrice);
  if(d?.symbol!==symbol||!Number.isFinite(bid)||!Number.isFinite(ask)||!(bid>0&&ask>=bid))throw Error('실시간 바이낸스 호가 조회 실패');
- return {method,bid,ask,at:Date.now()};
+ return {...lastQuote,method,bid,ask,at:Date.now()};
 }
 function quickCloseLimitPrice(side,method,quote,filter){
  const raw=quickCloseRefPrice(side,method,quote),tick=Number(filter?.tickSize);
@@ -1604,7 +1604,7 @@ function quickCloseLimitPrice(side,method,quote,filter){
  const steps=side==='LONG'?Math.ceil((raw-tick*1e-7)/tick):Math.floor((raw+tick*1e-7)/tick);
  const digits=Math.min(8,(String(filter.tickSize).split('.')[1]||'').length),price=Number((steps*tick).toFixed(digits));
  if(!(price>0&&(Number(filter.minPrice)<=0||price>=Number(filter.minPrice))&&(Number(filter.maxPrice)<=0||price<=Number(filter.maxPrice))))throw Error('지정가 가격 단위 또는 허용 범위 확인 실패');
- if(method==='POST_ONLY'&&(side==='LONG'?price<=quote.bid:price>=quote.ask))throw Error('Post Only 청산이 즉시 체결되는 호가입니다. 가격을 다시 확인하세요.');
+ if(method==='POST_ONLY'&&(side==='LONG'?price<=quote.bid:price>=quote.ask))throw Error('Post Only ±15달러 가격이 즉시 체결 호가와 겹쳐 주문하지 않았습니다. 지정가 또는 시장가를 직접 선택하세요.');
  return String(price);
 }
 function quickCloseSetStatus(text,isError=false){
@@ -1645,7 +1645,7 @@ function quickCloseRender(){
  if(method==='MARKET'){
   quickCloseQuote.textContent='시장가 · 체결가 변동 가능';
  }else if(quickCloseBook.method===method&&Date.now()-quickCloseBook.at<=6000){
-  try{quickCloseQuote.textContent='롱 '+fmt(quickCloseRefPrice('LONG',method,quickCloseBook))+' / 숏 '+fmt(quickCloseRefPrice('SHORT',method,quickCloseBook))+' USDT · '+(method==='LIMIT'?'현재가 ±15':'Post Only 호가');}
+  try{quickCloseQuote.textContent='롱 '+fmt(quickCloseRefPrice('LONG',method,quickCloseBook))+' / 숏 '+fmt(quickCloseRefPrice('SHORT',method,quickCloseBook))+' USDT · '+(method==='LIMIT'?'현재가 ±15':'현재가 ±15 · Post Only');}
   catch(_){quickCloseQuote.textContent='청산 호가 갱신 중…';}
  }else{
   quickCloseQuote.textContent='청산 호가 갱신 중…';
@@ -1830,7 +1830,7 @@ quickCloseReview.hidden=true;
 quickCloseReview.style.cssText='position:fixed;inset:0;z-index:100100;background:rgba(3,10,21,.88);display:none;align-items:center;justify-content:center;padding:16px';
 quickCloseReview.innerHTML='<section role="dialog" aria-modal="true" aria-label="실전 청산 최종 확인" style="width:min(440px,100%);max-height:90dvh;overflow:auto;background:#14243b;color:#edf5ff;border:1px solid #6183a2;border-radius:17px;padding:18px;box-shadow:0 12px 36px #0009">'+
  '<h3 id="qcrTitle" style="margin:0 0 12px;font-size:19px">실전 청산 확인</h3>'+
- '<label style="display:block;margin:9px 0 4px">청산 방식</label><select id="qcrMethod" style="width:100%"><option value="MARKET">시장가 청산</option><option value="LIMIT">지정가 청산 (현재가 ±15 USDT)</option><option value="POST_ONLY">Post Only 청산</option></select>'+
+ '<label style="display:block;margin:9px 0 4px">청산 방식</label><select id="qcrMethod" style="width:100%"><option value="MARKET">시장가 청산</option><option value="LIMIT">지정가 청산 (현재가 ±15 USDT)</option><option value="POST_ONLY">Post Only 청산 (현재가 ±15 USDT)</option></select>'+
  '<label style="display:block;margin:9px 0 4px">청산 비율 (%)</label><input id="qcrPercent" type="number" min="1" max="100" step="1" inputmode="numeric" style="width:100%">'+
  '<div id="qcrPreview" aria-live="polite" style="line-height:1.75;font-size:13px;margin:13px 0;color:#cce3f4">바이낸스 포지션 조회 중…</div>'+
  '<div style="font-size:11px;color:#f6c18a;line-height:1.6">표시 금액과 수익률은 예상치입니다. 최종 체결 결과에 따라 달라지며 지정가는 미체결될 수 있습니다.</div>'+
@@ -1965,12 +1965,12 @@ async function qcrRefresh(){
   };
   const profitColor=netRoi>=0?'#65edab':'#ff8a9d';
   const pnlColor=gross-fee>=0?'#65edab':'#ff8a9d';
-  if(method==='LIMIT'){
+  if(method!=='MARKET'){
    line('실시간 현재가',fmt(quote.last)+' USDT');
-   line('청산 지정가 ('+(side==='LONG'?'−':'+')+QUICK_CLOSE_OFFSET+')',fmt(exitPrice)+' USDT');
+   line((method==='POST_ONLY'?'Post Only':'청산 지정가')+' ('+(side==='LONG'?'−':'+')+QUICK_CLOSE_OFFSET+')',fmt(exitPrice)+' USDT');
   }else line(method==='POST_ONLY'?'Post Only 청산 호가':'실시간 '+(side==='LONG'?'매도가':'매수가'),fmt(exitPrice)+' USDT');
   line('청산 가격 원화 환산',wonAmount(exitPrice));
-  line('현재 보유 평가금액',wonAmount(Math.abs(Number(position.positionAmt))*(method==='LIMIT'?quote.last:exitPrice)));
+  line('현재 보유 평가금액',wonAmount(Math.abs(Number(position.positionAmt))*(method!=='MARKET'?quote.last:exitPrice)));
   line('청산 예정 평가금액',wonAmount(qty*exitPrice)+' ('+pct+'%)');
   line('예상 총손익',wonAmount(gross),gross>=0?'#65edab':'#ff8a9d');
   line('예상 수수료',wonAmount(fee),'#f4c58d');
@@ -1981,7 +1981,7 @@ async function qcrRefresh(){
   foot.style.cssText='padding-top:9px;color:#abc0d4;font-size:11px';
   foot.textContent='적용 환율 '+Math.round(fx).toLocaleString('ko-KR')+'원 · '+
    (method==='LIMIT'?'최종 확인 시 최신 현재가 '+(side==='LONG'?'−':'+')+QUICK_CLOSE_OFFSET+' USDT 지정가(GTC) 제출 · 실제 체결가는 주문가와 다를 수 있고 미체결 가능':
-    method==='POST_ONLY'?'최종 확인 시 최신 호가로 Post Only(GTX) 제출 · 미체결 가능':
+    method==='POST_ONLY'?'최종 확인 시 최신 현재가 ±15로 Post Only(GTX) 제출 · 즉시 체결 호가와 겹치면 전송하지 않음 · 미체결 가능':
     '최종 확인 시 시장가 주문 · 체결가격 변동 가능');
   preview.append(foot);
   qcr('qcrSubmit').disabled=false;
