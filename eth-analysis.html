@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://fapi.binance.com https://data-api.binance.vision https://data.binance.vision https://open.er-api.com wss://fstream.binance.com; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261224-fib-parallel-channels-v1"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네 · ETHUSDT 분석</title><style>
+<!doctype html><html lang="ko"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://fapi.binance.com https://data-api.binance.vision https://data.binance.vision https://open.er-api.com wss://fstream.binance.com; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261225-close-offset-trend-preview-v1"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네 · ETHUSDT 분석</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2500,7 +2500,8 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
  </div>
  <div class="quick-close-options">
   <select id="quickCloseMethod" aria-label="실전 청산 주문 방식">
-   <option value="LIMIT" selected>Post Only 청산</option>
+   <option value="POST_ONLY">Post Only 청산</option>
+   <option value="LIMIT" selected>지정가 청산 (±15)</option>
    <option value="MARKET">시장가 청산</option>
   </select>
   <label class="quick-close-percent-label" for="quickClosePercent">청산
@@ -15674,7 +15675,7 @@ function setManualPattern8Visible(value,persist=true){
   if(typeof compareDrawing!=='undefined'&&(compareDrawing.tool==='pattern8'||isPattern(compareDrawing.selected)||compareDrawing.gesture?.drag?.pattern8)){
    const g=compareDrawing.gesture;
    if(g?.drag?.pattern8||g?.drag?.trendLine){const d=drawings.find(d=>d.id===g.drag.id);if(d)d.points=g.drag.original.map(p=>({...p}));}
-   Object.assign(compareDrawing,{tool:null,draft:[],selected:null,editing:false,gesture:null,lastTap:null});
+   Object.assign(compareDrawing,{tool:null,draft:[],preview:null,selected:null,editing:false,gesture:null,lastTap:null});
    const cv=$('patternCompareCurrentCanvas');if(g&&cv)try{if(cv.hasPointerCapture(g.id))cv.releasePointerCapture(g.id);}catch{}
    const menu=$('patternCurrentDrawingMenu');if(menu)menu.hidden=true;
   }
@@ -16238,6 +16239,7 @@ function drawingCloseMenu(){
  drawingMenuOpen=false;
 }
 function drawingAbort(){
+ clearTrendLinePreview($('chart'));
  if(drawingDrag?.pattern8||drawingDrag?.trendLine){const shape=drawings.find(d=>d.id===drawingDrag.id);if(shape)shape.points=drawingDrag.original.map(p=>({...p}));}
  drawingTool=null;drawingDraft=[];drawingDrag=null;drawingEditing=false;drawingSelected=null;
  drawingCloseMenu();draw();if(manualPattern8Records.length)drawRmi();
@@ -16382,7 +16384,7 @@ function drawingStartTool(kind){
  if(kind==='pattern8'){drawingManualPatternMenu();return;}
  drawingMenu(drawingKindLabel(kind)+' · 점 1/'+drawingPointCount(kind),[
   {label:'그리기 취소',action:drawingAbort}
- ],kind==='horizontal'?'실제 캔들 위 원하는 가격을 한 번 선택하세요.':'차트에서 시작점부터 차례대로 터치해 줘.');
+ ],kind==='horizontal'?'실제 캔들 위 원하는 가격을 한 번 선택하세요.':kind==='line'?'시작점을 클릭하고 끝점에서 왼쪽 버튼을 누른 채 이동해 미리본 뒤 놓으세요.':'차트에서 시작점부터 차례대로 터치해 줘.');
 }
 function drawingPick(clientX,clientY){
  const pt=drawingTool==='pattern8'?manualPatternPlacementHit($('chart'),clientX,clientY)?.point:drawPricePoint(clientX,clientY,drawingTool==='horizontal');if(!pt)return;
@@ -16401,7 +16403,7 @@ function drawingPick(clientX,clientY){
  }
  drawingMenu(drawingKindLabel(drawingTool)+' · 점 '+(drawingDraft.length+1)+'/'+target,[
   {label:'그리기 취소',action:drawingAbort}
- ],'다음 '+(drawingTool==='line'?'끝점':drawingPatternLabel(drawingTool,drawingDraft.length)+'번 꼭짓점')+'을 차트에서 터치해 줘.');
+ ],drawingTool==='line'?'끝점에서 왼쪽 버튼을 누른 채 이동하면 미리보기, 놓으면 확정됩니다.':'다음 '+drawingPatternLabel(drawingTool,drawingDraft.length)+'번 꼭짓점을 차트에서 터치해 줘.');
  draw();
 }
 // Read-only price ruler: independent canvas state, never a trading instruction.
@@ -16705,12 +16707,61 @@ function drawSavedChartShapes(ctx,bars,left,count,plotW,top,bottom,options=null,
  if(draft.length&&(manualPattern8Visible||tool!=='pattern8'))paint(draft,tool,drawingNextColor(tool),true);
  ctx.restore();
 }
+function clearTrendLinePreview(cv){
+ const l=cv?.trendLinePreview;if(l)l.root.style.display='none';
+}
+function paintTrendLinePreview(cv,start,end){
+ const g=cv?.priceMeasureGeometry,r=cv?.getBoundingClientRect();
+ if(!start||!end||!g?.bars?.length||!r?.width||!r.height||!(g.slots>0&&g.hi>g.lo&&g.pw>0&&g.bottom>g.top)){clearTrendLinePreview(cv);return;}
+ const scale={plotW:g.pw,top:g.top,priceBottom:g.bottom,lo:g.lo,hi:g.hi};
+ const a=drawCanvasCoords(start,g.bars,g.first,g.slots,scale,g.tf,true),b=drawCanvasCoords(end,g.bars,g.first,g.slots,scale,g.tf,true);
+ const pair=a&&b&&compareToolClip({x:a.x,y:a.y-g.top},{x:b.x,y:b.y-g.top},g.pw,g.bottom-g.top);
+ if(!pair){clearTrendLinePreview(cv);return;}
+ const doc=cv.ownerDocument;if(!cv.parentElement||typeof doc.createElementNS!=='function')return;
+ let l=cv.trendLinePreview;
+ if(l&&l.root.ownerDocument!==doc){l.root.remove();l=null;}
+ if(!l){const root=doc.createElementNS('http://www.w3.org/2000/svg','svg'),line=doc.createElementNS('http://www.w3.org/2000/svg','line');
+  root.setAttribute('aria-hidden','true');root.setAttribute('preserveAspectRatio','none');root.style.cssText='position:fixed;pointer-events:none;overflow:hidden;z-index:60';
+  line.setAttribute('stroke-width','2.4');line.setAttribute('stroke-dasharray','6 3');root.appendChild(line);cv.parentElement.appendChild(root);l=cv.trendLinePreview={root,line};
+ }
+ const sx=r.width/g.width,sy=r.height/g.height,[p,q]=pair;
+ l.root.setAttribute('viewBox','0 0 '+g.pw+' '+(g.bottom-g.top));
+ Object.assign(l.root.style,{display:'block',left:(r.left+g.left*sx)+'px',top:(r.top+g.top*sy)+'px',width:g.pw*sx+'px',height:(g.bottom-g.top)*sy+'px'});
+ for(const [k,v] of Object.entries({x1:p.x,y1:p.y,x2:q.x,y2:q.y,stroke:drawingNextColor('line')}))l.line.setAttribute(k,String(v));
+}
+// The first press/release fixes the start. The second press previews the
+// line; only pointerup saves its exact endpoint. Canceled gestures save none.
+function initLocalTrendLinePlacement(cv,active,points,pick){
+ let held=null;
+ const stop=e=>{e.preventDefault();e.stopImmediatePropagation();};
+ const point=e=>manualPatternPlacementHit(cv,e.clientX,e.clientY,'local')?.point;
+ const cancel=()=>{const h=held;held=null;clearTrendLinePreview(cv);if(h!=null)try{if(cv.hasPointerCapture?.(h))cv.releasePointerCapture(h);}catch(_){}};
+ cv.cancelTrendLinePlacement=cancel;
+ cv.addEventListener('pointerdown',e=>{
+  if(!active()||e.pointerType!=='mouse'||e.button!==0||e.isPrimary===false)return;
+  stop(e);const p=point(e);if(!p)return;
+  held=e.pointerId;try{cv.setPointerCapture(held)}catch(_){}
+  if(points().length===1)paintTrendLinePreview(cv,points()[0],p);
+ },true);
+ cv.addEventListener('pointermove',e=>{
+  if(held!==e.pointerId)return;stop(e);
+  if(!active()||!(e.buttons&1)){cancel();return;}
+  if(points().length===1)paintTrendLinePreview(cv,points()[0],point(e));
+ },true);
+ cv.addEventListener('pointerup',e=>{
+  if(held!==e.pointerId)return;stop(e);const p=active()?point(e):null;
+  cancel();if(p)pick(p);
+ },true);
+ for(const type of ['pointercancel','lostpointercapture'])cv.addEventListener(type,e=>{if(held===e.pointerId){stop(e);cancel()}},true);
+ cv.addEventListener('dblclick',e=>{if(active())stop(e)},true);
+}
 function initChartDrawingGestures(){
  const root=$('combinedChart'),canvas=$('chart');if(!root||!canvas)return;
  initManualPatternTimeGuide(canvas,'main',()=>drawingTool==='pattern8'&&!dateRangeMode&&manualPattern8Visible);
  const stop=e=>{e.preventDefault();e.stopImmediatePropagation()};
  const rectPoint=(e)=>[e.clientX,e.clientY];
- let mouseDrag=false,mouseMoved=false,ignoreMouseClick=false;
+ let mouseDrag=false,mouseMoved=false,ignoreMouseClick=false,linePlacement=false;
+ const cancelLinePlacement=()=>{linePlacement=false;clearTrendLinePreview(canvas);};
  const ipadExpanded=()=>document.documentElement.classList.contains('hanine-ipad-desktop')&&document.body.classList.contains('chart-focus-mode');
  let drawingHold=null,holdTimer=null,holdConsumed=false;
  const cancelDrawingHold=()=>{if(holdTimer!==null)clearTimeout(holdTimer);holdTimer=null;drawingHold=null;};
@@ -16783,23 +16834,34 @@ function initChartDrawingGestures(){
  // Desktop mouse: one click chooses a completed drawing, doubleclick opens tools.
  root.addEventListener('mousedown',e=>{
   if(e.target!==canvas||dateRangeMode||e.button!==0)return;
+  ignoreMouseClick=false;
   if(window.btcRealProtectionHit?.(e.clientX,e.clientY))return;
+  if(drawingTool==='line'){
+   stop(e);linePlacement=!!drawPricePoint(e.clientX,e.clientY);
+   if(linePlacement&&drawingDraft.length===1)paintTrendLinePreview(canvas,drawingDraft[0],drawPricePoint(e.clientX,e.clientY));
+   return;
+  }
   const hit=drawingHit(e.clientX,e.clientY);
   if(drawingTool||hit||drawingEditing){
    stop(e);drawingDrag=drawingEditDrag(hit,e.clientX,e.clientY);mouseDrag=!!drawingDrag;
   }
  },true);
  window.addEventListener('mousemove',e=>{
+  if(linePlacement){stop(e);if(drawingTool!=='line'||!(e.buttons&1)){cancelLinePlacement();return;}
+   if(drawingDraft.length===1)paintTrendLinePreview(canvas,drawingDraft[0],drawPricePoint(e.clientX,e.clientY));return;
+  }
   if(!mouseDrag||!drawingDrag)return;
   stop(e);mouseMoved=true;
   if(drawingMoveDrag(drawingDrag,e.clientX,e.clientY))draw();
  },true);
  window.addEventListener('mouseup',e=>{
+  if(linePlacement&&e.button===0){stop(e);cancelLinePlacement();ignoreMouseClick=true;if(drawingTool==='line')drawingPick(e.clientX,e.clientY);return;}
   if(mouseDrag){stop(e);if(drawingDrag?.trendLine&&drawingMoveDrag(drawingDrag,e.clientX,e.clientY))draw();drawSave();ignoreMouseClick=mouseMoved;mouseDrag=false;drawingDrag=null;mouseMoved=false;}
  },true);
  root.addEventListener('click',e=>{
   if(e.target!==canvas||dateRangeMode)return;
   if(ignoreMouseClick){ignoreMouseClick=false;stop(e);return;}
+  if(drawingTool==='line'){stop(e);return;}
   if(drawingTool){stop(e);drawingPick(e.clientX,e.clientY);return}
   const hit=drawingHit(e.clientX,e.clientY);
   if(hit){stop(e);if(!drawingEditing&&!mouseMoved)drawingSelect(hit.id);}
@@ -16807,14 +16869,15 @@ function initChartDrawingGestures(){
  priceMeasureDoubleTap(canvas,()=>{if(!drawingMenuOpen)drawingChooser();},e=>!dateRangeMode&&!drawingTool&&!drawingEditing&&!drawingHit(e.clientX,e.clientY)&&!window.btcRealProtectionHit?.(e.clientX,e.clientY)&&!focusVolumeDividerHit(e.clientX,e.clientY));
   root.addEventListener('dblclick',e=>{
   if(e.target!==canvas||dateRangeMode)return;
-  stop(e);if(drawingTool==='pattern8')return;drawingChooser();
+  stop(e);if(drawingTool==='pattern8'||drawingTool==='line')return;drawingChooser();
  },true);
- $('tf')?.addEventListener('change',()=>{drawingTool=null;drawingDraft=[];
+ window.addEventListener('blur',cancelLinePlacement);
+ $('tf')?.addEventListener('change',()=>{cancelLinePlacement();drawingTool=null;drawingDraft=[];
   drawingSelected=null;drawingEditing=false;drawingCloseMenu();});
- document.addEventListener('keydown',e=>{if(e.key==='Escape')drawingAbort();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){cancelLinePlacement();drawingAbort();}});
 }
 
-const compareDrawing={tool:null,draft:[],selected:null,editing:false,gesture:null,lastTap:null,handledAt:0};
+const compareDrawing={tool:null,draft:[],preview:null,selected:null,editing:false,gesture:null,lastTap:null,handledAt:0};
 // The comparison measurement is local to its current pane; it never
 // changes the main chart's range, drawings, forecast or trading state.
 const newCompareDateRange=()=>({enabled:false,tf:null,anchor:null,end:null,complete:false,pointer:null,hold:null,pan:null,owner:null,paint:null,paintOwner:null,volumeCache:null,comparison:null});
@@ -17143,7 +17206,7 @@ function updateCompareToolOverlay(cv){
  if(cv.priceMeasureChoice)priceMeasurePosition(cv,cv.priceMeasureChoice.menu);
  if(s&&s.tf!==g.tf)priceMeasureExit(cv,false);
  else if(s)priceMeasurePosition(cv,s.menu);
- const shownDrawings=current?drawings.filter(manualPattern8ShapeVisible):[],shownDraft=current&&(manualPattern8Visible||compareDrawing.tool!=='pattern8')?compareDrawing.draft:[];
+ const shownDrawings=current?drawings.filter(manualPattern8ShapeVisible):[],shownDraft=current&&(manualPattern8Visible||compareDrawing.tool!=='pattern8')?(compareDrawing.tool==='line'&&compareDrawing.preview?[...compareDrawing.draft,compareDrawing.preview]:compareDrawing.draft):[];
  if(!shownDrawings.length&&!shownDraft.length&&!cv.priceMeasureState?.a){hide();return;}
  const r=cv.getBoundingClientRect(),w=g.pw,h=g.bottom-g.top,sx=r.width/g.width,sy=r.height/g.height;
  if(![w,h,sx,sy].every(Number.isFinite)||sx<=0||sy<=0){hide();return;}
@@ -17218,7 +17281,8 @@ function redrawComparisonDrawings(syncMain=false){
 }
 function cancelCompareDrawingGesture(canvas){
  const g=compareDrawing.gesture;if(!g)return;
- compareDrawing.gesture=null;
+ compareDrawing.gesture=null;compareDrawing.preview=null;
+ if(canvas)queueCompareToolOverlay(canvas);
  if(canvas)try{if(canvas.hasPointerCapture(g.id))canvas.releasePointerCapture(g.id);}catch(_){}
  if(g.mode==='edit'){drawSave();redrawComparisonDrawings(true);}
 }
@@ -17227,7 +17291,7 @@ function compareDrawingReset(redraw=false){
  $('patternCompareCurrentCanvas')?.manualPatternGuide?.clear();
  compareRangeReset();
  cancelCompareDrawingGesture($('patternCompareCurrentCanvas'));
- Object.assign(compareDrawing,{tool:null,draft:[],selected:null,editing:false,gesture:null,lastTap:null});
+ Object.assign(compareDrawing,{tool:null,draft:[],preview:null,selected:null,editing:false,gesture:null,lastTap:null});
  const m=$('patternCurrentDrawingMenu');if(m)m.hidden=true;
  if(redraw&&!wasDateRange)redrawComparisonDrawings();
 }
@@ -17319,7 +17383,7 @@ function compareDrawingPick(canvas,x,y){
   if(!saveNewChartDrawing(entry)){compareDrawingReset(true);return;}compareDrawingSelect(entry.id);draw();return;
  }
  const next=compareDrawing.draft.length+1,target=drawingPointCount(kind);
- compareDrawingMenu(drawingKindLabel(kind)+' · 점 '+next+'/'+target,[{label:'그리기 취소',action:()=>compareDrawingReset(true)}],isChartWavePattern(kind)?'다음 '+drawingPatternLabel(kind,next-1)+'번 점을 선택하세요.':'끝점을 선택하세요.');
+ compareDrawingMenu(drawingKindLabel(kind)+' · 점 '+next+'/'+target,[{label:'그리기 취소',action:()=>compareDrawingReset(true)}],isChartWavePattern(kind)?'다음 '+drawingPatternLabel(kind,next-1)+'번 점을 선택하세요.':kind==='line'?'끝점에서 왼쪽 버튼을 누른 채 이동하면 미리보기, 놓으면 확정됩니다.':'끝점을 선택하세요.');
  redrawComparisonDrawings();
 }
 function compareDrawingDrag(hit,canvas,x,y){
@@ -17354,10 +17418,11 @@ function compareDrawingPointerDown(canvas,e){
  if(compareDrawing.gesture)return true;
  if(!compareDrawing.tool&&!compareDrawing.editing&&compareDrawingOrderHit(canvas,e.clientX,e.clientY))return false;
  const hit=compareDrawing.tool?null:comparisonDrawingHit(canvas,e.clientX,e.clientY),drag=compareDrawingDrag(hit,canvas,e.clientX,e.clientY);
- const mode=compareDrawing.tool?'place':drag?'edit':hit?'select':compareDrawing.editing?'ignore':null;
+ const mode=compareDrawing.tool==='line'&&compareDrawing.draft.length===1?'linePlace':compareDrawing.tool?'place':drag?'edit':hit?'select':compareDrawing.editing?'ignore':null;
  if(!mode)return false;
  compareDrawing.gesture={id:e.pointerId,mode,hit,drag,x:e.clientX,y:e.clientY,moved:false};
  compareDrawing.lastTap=null;
+ if(mode==='linePlace'){compareDrawing.preview=comparisonDrawingPoint(canvas,e.clientX,e.clientY);queueCompareToolOverlay(canvas);}
  try{canvas.setPointerCapture(e.pointerId);}catch(_){}
  return true;
 }
@@ -17365,12 +17430,14 @@ function compareDrawingPointerMove(canvas,e){
  const g=compareDrawing.gesture;if(!g||g.id!==e.pointerId)return false;
  if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>6)g.moved=true;
  if(e.pointerType==='mouse'&&!(e.buttons&1)){cancelCompareDrawingGesture(canvas);return true;}
+ if(g.mode==='linePlace'){compareDrawing.preview=comparisonDrawingPoint(canvas,e.clientX,e.clientY);queueCompareToolOverlay(canvas);}
  if(g.mode==='edit'&&compareDrawingMove(canvas,g.drag,e.clientX,e.clientY))queueCompareToolOverlay(canvas);
  return true;
 }
 function compareDrawingPointerEnd(canvas,e){
  const g=compareDrawing.gesture;if(!g||g.id!==e.pointerId)return false;
  compareDrawing.gesture=null;compareDrawing.handledAt=Date.now();
+ if(g.mode==='linePlace'){compareDrawing.preview=null;if(e.type==='pointerup')compareDrawingPick(canvas,e.clientX,e.clientY);queueCompareToolOverlay(canvas);return true;}
  if(g.mode==='edit'){if(e.type==='pointerup')compareDrawingMove(canvas,g.drag,e.clientX,e.clientY);drawSave();redrawComparisonDrawings(true);}
  else if(e.type==='pointerup'&&!g.moved){
   if(g.mode==='place')compareDrawingPick(canvas,e.clientX,e.clientY);
@@ -20148,7 +20215,7 @@ void main(){
    const w=visibleWindow(a);rangeAnchor=chartRangeAnchor;volumeAnchor=chartVolumeAnchor;
    if(!chartPriceScale){cv.dualGeometry=null;pinLabel.remove();return;}
    cv.dualGeometry={first:w.left,slots:w.count,left:0,pw:chartPriceScale.plotW,scale:{...chartPriceScale},blank,tf,dataLength:a.length,dataStart:a[0].t,dataEnd:a.at(-1).t};
-   if(tool==='pattern8'&&points.length)drawSavedChartShapes(cv.getContext('2d'),a,w.left,w.count,chartPriceScale.plotW,chartPriceScale.top,chartPriceScale.priceBottom,{draftOnly:true,scale:chartPriceScale,tf,draft:points,tool,selected:null});
+   if((tool==='pattern8'||tool==='line')&&points.length)drawSavedChartShapes(cv.getContext('2d'),a,w.left,w.count,chartPriceScale.plotW,chartPriceScale.top,chartPriceScale.priceBottom,{draftOnly:true,scale:chartPriceScale,tf,draft:points,tool,selected:null});
    if(measurement){const ctx=cv.getContext('2d'),p=measurement[0],q=measurement[1],u=drawCanvasCoords(p,a,w.left,w.count,chartPriceScale,tf,true),v=drawCanvasCoords(q,a,w.left,w.count,chartPriceScale,tf,true);if(u&&v){ctx.save();ctx.fillStyle='#68b8ff33';ctx.fillRect(u.x,u.y,v.x-u.x,v.y-u.y);ctx.fillStyle='#bce2ff';ctx.font='12px sans-serif';ctx.fillText(((q.p/p.p-1)*100).toFixed(2)+'% · '+Math.round((q.t-p.t)/(candleDuration[tf]||60000))+'봉',Math.min(u.x,v.x),Math.min(u.y,v.y)-5);ctx.restore();}}
    if(pinnedIndex>=0){
     const g=cv.dualGeometry,x=g.left+(pinnedIndex+.5-g.first)*g.pw/g.slots;
@@ -20191,7 +20258,7 @@ void main(){
  splitObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
  style.textContent+=`#expandedChartOverlay .chart-panel.dual-live-open{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important} #expandedChartOverlay .chart-panel.dual-live-open>#combinedChart{grid-column:1!important;grid-row:1!important} #expandedChartOverlay .chart-panel.dual-live-open>#dualChartPanel:not([hidden]){grid-column:2!important;grid-row:1!important}`;
  syncSplitMode();
- select.onchange=()=>{priceMeasureExit(cv,false);rightDateRangeExit(false);cancelPinRequest();drag=null;offset=0;zoom=1;rightPriceViewport=null;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;pinCenter=pinTime!==null;paint();};
+ select.onchange=()=>{cv.cancelTrendLinePlacement?.();if(tool==='line'){tool=null;points=[];}priceMeasureExit(cv,false);rightDateRangeExit(false);cancelPinRequest();drag=null;offset=0;zoom=1;rightPriceViewport=null;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;pinCenter=pinTime!==null;paint();};
  $('dualChartLatest').onclick=()=>{rightDateRangeExit(false);clearPin();drag=null;offset=0;zoom=1;rightPriceViewport=null;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
  divider.addEventListener('pointerdown',e=>{e.preventDefault();divider.setPointerCapture(e.pointerId);const y=e.clientY,h=rmi.clientHeight;divider.onpointermove=v=>{indicatorHeight=Math.max(52,Math.min(panel.clientHeight-100,h+y-v.clientY));paint();};divider.onpointerup=divider.onpointercancel=()=>{divider.onpointermove=null;};});
  rmi.addEventListener('pointerdown',e=>{const rect=rmi.getBoundingClientRect(),y=e.clientY-rect.top,axisHit=e.clientX-rect.left>rect.width-80;if(!axisHit&&Math.abs(y-rect.height*ratio)>12)return;e.preventDefault();rmi.setPointerCapture(e.pointerId);const base=y<rect.height*ratio?rz:dz;rmi.onpointermove=v=>{if(axisHit){const z=Math.max(.35,Math.min(8,base*Math.exp((e.clientY-v.clientY)/110)));if(y<rect.height*ratio)rz=z;else dz=z;}else ratio=Math.max(.2,Math.min(.85,(v.clientY-rect.top)/rect.height));paint();};rmi.onpointerup=rmi.onpointercancel=()=>{rmi.onpointermove=null;};});
@@ -20351,6 +20418,11 @@ void main(){
  priceMeasureDoubleTap(cv,()=>{if(menu.hidden)openMenu();},e=>!rightDateRange.active&&!tool&&!pinHit(e));
   cv.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();openMenu();});
  initManualPatternTimeGuide(cv,'local',()=>tool==='pattern8'&&!panel.hidden&&manualPattern8Visible);
+ initLocalTrendLinePlacement(cv,()=>tool==='line',()=>points,pt=>{
+  points.push(pt);
+  if(points.length===2){saveNewChartDrawing({id:'shape-dual-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),tf:select.value,kind:'line',color:drawingNextColor('line'),points:points.map(p=>({...p}))});tool=null;points=[];paint();draw();}
+  else paint();
+ });
  cv.style.touchAction='none';cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;const g=cv.dualGeometry;if(!g)return;pinTap=!tool&&pinHit(e)?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;const rect=cv.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,sc=g.scale;if(tool==='pattern8'){const hit=manualPatternPlacementHit(cv,e.clientX,e.clientY,'local');if(hit){const pt=hit.point;if(!manualPatternCanAppend(points,pt)){localManualPatternMenu(points.length>=MANUAL_PATTERN_MAX_POINTS?manualPatternDraftHelp(points):'이전 번호보다 오른쪽의 다음 봉을 선택하세요.');return;}points.push(pt);localManualPatternMenu();paint();return;}}if(tool&&x<g.pw&&y>=sc.top&&y<=sc.priceBottom){if(tool==='pattern8')return;const a=pinData()||rows(),i=Math.max(0,Math.floor(g.first+x/g.pw*g.slots)),t=i<a.length?a[i].t:nextCandleTime(select.value,a.at(-1).t,i-a.length+1),p=sc.hi-(y-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);points.push({t,p});const n=tool==='range'?2:drawingPointCount(tool);if(points.length>=n){if(tool==='range')measurement=points.slice();else{saveNewChartDrawing({id:'shape-dual-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),tf:select.value,kind:tool,color:drawingNextColor(tool),points:points.slice()});}tool=null;points=[];paint();draw();}else if(tool==='pattern8')paint();return;}if(!Number.isFinite(sc.lo)||!Number.isFinite(sc.hi)||sc.hi<=sc.lo)return;e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,first:g.first,zoom,scale:{...sc},slots:g.slots,pw:g.pw,started:false,targetLeft:null,mode:x>=g.pw?'price':Math.abs(y-sc.priceBottom)<14?'volume':'pan'};cv.setPointerCapture(e.pointerId);});
  cv.addEventListener('pointermove',e=>{
   const g=cv.dualGeometry;if(!g||tool==='pattern8'&&!drag)return;
@@ -20643,14 +20715,14 @@ void main(){
    dualRenderScope={nodes,selected,volumeFraction,rightStagePanel,quadStageInspection:true};viewCount=count;viewOffset=offset;verticalZoom=zoom;verticalPan=pan;chartRangeAnchor=rangeAnchor;chartVolumeAnchor=volumeAnchor;chartJumpSegment=null;crosshairIndex=inspect!==null&&inspect<a.length?inspect:null;crosshairPrice=hoverPrice;futureCrosshairSlot=inspect!==null&&inspect>=a.length?inspect-a.length:null;
    draw();drawRmi();
    const w=visibleWindow(a);rangeAnchor=chartRangeAnchor;volumeAnchor=chartVolumeAnchor;cv.dualGeometry={first:w.left,slots:w.count,left:0,pw:chartPriceScale?.plotW||cv.clientWidth-80,scale:{...chartPriceScale}};
-   if(tool==='pattern8'&&points.length&&chartPriceScale)drawSavedChartShapes(cv.getContext('2d'),a,w.left,w.count,chartPriceScale.plotW,chartPriceScale.top,chartPriceScale.priceBottom,{draftOnly:true,scale:chartPriceScale,tf,draft:points,tool,selected:null});
+   if((tool==='pattern8'||tool==='line')&&points.length&&chartPriceScale)drawSavedChartShapes(cv.getContext('2d'),a,w.left,w.count,chartPriceScale.plotW,chartPriceScale.top,chartPriceScale.priceBottom,{draftOnly:true,scale:chartPriceScale,tf,draft:points,tool,selected:null});
    if(measurement){const ctx=cv.getContext('2d'),p=measurement[0],q=measurement[1],u=drawCanvasCoords(p,a,w.left,w.count,chartPriceScale,tf,true),v=drawCanvasCoords(q,a,w.left,w.count,chartPriceScale,tf,true);if(u&&v){ctx.save();ctx.fillStyle='#68b8ff33';ctx.fillRect(u.x,u.y,v.x-u.x,v.y-u.y);ctx.fillStyle='#bce2ff';ctx.font='12px sans-serif';ctx.fillText(((q.p/p.p-1)*100).toFixed(2)+'% · '+Math.round((q.t-p.t)/(candleDuration[tf]||60000))+'봉',Math.min(u.x,v.x),Math.min(u.y,v.y)-5);ctx.restore();}}
    status.textContent='';alignDocks();paintMini();savePane();
   }catch(e){status.textContent='차트 표시 오류: '+e.message;console.error(e);}
   finally{dualRenderScope=null;({viewCount,viewOffset,verticalZoom,verticalPan,chartRangeAnchor,chartVolumeAnchor,chartJumpSegment,crosshairIndex,crosshairPrice,futureCrosshairSlot,chartPriceScale,disparityStageHitboxes,rmiDisparityRatio,rmiValueZoom,disparityValueZoom}=saved);}
 
  }
- select.onchange=()=>{priceMeasureExit(cv,false);restoreTime=null;offset=0;zoom=1;pan=0;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
+ select.onchange=()=>{cv.cancelTrendLinePlacement?.();if(tool==='line'){tool=null;points=[];}priceMeasureExit(cv,false);restoreTime=null;offset=0;zoom=1;pan=0;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
  latest.onclick=()=>{restoreTime=null;offset=0;zoom=1;pan=0;inspect=null;hoverPrice=null;rangeAnchor=null;volumeAnchor=null;paint();};
  divider.addEventListener('pointerdown',e=>{e.preventDefault();divider.setPointerCapture(e.pointerId);const y=e.clientY,h=rmi.clientHeight;divider.onpointermove=v=>{indicatorHeight=Math.max(52,Math.min(panel.clientHeight-100,h+y-v.clientY));paint();};divider.onpointerup=divider.onpointercancel=()=>{divider.onpointermove=null;};});
  // Indicator inspection uses the same per-pane candle index as the price
@@ -20702,6 +20774,11 @@ void main(){
  priceMeasureDoubleTap(cv,()=>{if(menu.hidden)openMenu();},()=>!tool);
   cv.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();openMenu();});
  initManualPatternTimeGuide(cv,'local',()=>tool==='pattern8'&&!panel.hidden&&manualPattern8Visible);
+ initLocalTrendLinePlacement(cv,()=>tool==='line',()=>points,pt=>{
+  points.push(pt);
+  if(points.length===2){saveNewChartDrawing({id:'shape-dual-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),tf:select.value,kind:'line',color:drawingNextColor('line'),points:points.map(p=>({...p}))});tool=null;points=[];paint();draw();}
+  else paint();
+ });
  cv.style.touchAction='none';cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;const g=cv.dualGeometry;if(!g)return;const rect=cv.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,sc=g.scale;if(tool==='pattern8'){const hit=manualPatternPlacementHit(cv,e.clientX,e.clientY,'local');if(hit){const pt=hit.point;if(!manualPatternCanAppend(points,pt)){localManualPatternMenu(points.length>=MANUAL_PATTERN_MAX_POINTS?manualPatternDraftHelp(points):'이전 번호보다 오른쪽의 다음 봉을 선택하세요.');return;}points.push(pt);localManualPatternMenu();paint();return;}}if(tool&&x<g.pw&&y>=sc.top&&y<=sc.priceBottom){if(tool==='pattern8')return;const a=rows(),i=Math.max(0,Math.floor(g.first+x/g.pw*g.slots)),t=i<a.length?a[i].t:nextCandleTime(select.value,a.at(-1).t,i-a.length+1),p=sc.hi-(y-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);points.push({t,p});const n=tool==='range'?2:drawingPointCount(tool);if(points.length>=n){if(tool==='range')measurement=points.slice();else{saveNewChartDrawing({id:'shape-dual-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),tf:select.value,kind:tool,color:drawingNextColor(tool),points:points.slice()});}tool=null;points=[];paint();draw();}else if(tool==='pattern8')paint();return;}e.preventDefault();drag={x:e.clientX,y:e.clientY,offset,zoom,pan,scale:{...sc},slots:g.slots,pw:g.pw,mode:x>g.pw?'price':Math.abs(y-sc.priceBottom)<14?'volume':'pan'};cv.setPointerCapture(e.pointerId);});
  cv.addEventListener('pointermove',e=>{const g=cv.dualGeometry;if(!g||tool==='pattern8'&&!drag)return;if(drag){if(drag.mode==='price')zoom=Math.max(.12,Math.min(20,drag.zoom*Math.exp((drag.y-e.clientY)/110)));else if(drag.mode==='volume')volumeFraction=Math.max(.07,Math.min(.4,(cv.getBoundingClientRect().bottom-e.clientY)/cv.clientHeight));else {offset=Math.max(-1000,Math.min(Math.max(0,rows().length-count),drag.offset+(e.clientX-drag.x)*drag.slots/Math.max(1,drag.pw)));const sc=drag.scale;if(Number.isFinite(sc.hi-sc.lo))pan=drag.pan+(e.clientY-drag.y)*(sc.hi-sc.lo)/Math.max(1,sc.priceBottom-sc.top);}}else{inspect=Math.floor(g.first+(e.offsetX-g.left)*g.slots/g.pw);if(inspect<0||e.offsetX>g.pw)inspect=null;const sc=g.scale;hoverPrice=sc.hi-(Math.max(sc.top,Math.min(sc.priceBottom,e.offsetY))-sc.top)/(sc.priceBottom-sc.top)*(sc.hi-sc.lo);}paint();});
  for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,()=>{drag=null;});

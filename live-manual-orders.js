@@ -1526,7 +1526,7 @@ const quickCloseLong=$('quickCloseLong'),quickCloseShort=$('quickCloseShort');
 const quickCloseMethod=$('quickCloseMethod'),quickClosePercent=$('quickClosePercent'),quickCloseQuote=$('quickCloseQuote');
 const quickCloseStatus=$('quickCloseStatus');
 let quickCloseBusy=false,quickCloseUncertain=false,quickCloseQuoteBusy=false,quickCloseErrorAt=0;
-let quickCloseBook={bid:NaN,ask:NaN,at:0},quickCloseTrack=null,quickCloseTrackBusy=false;
+let quickCloseBook={method:null,bid:NaN,ask:NaN,last:NaN,at:0},quickCloseTrack=null,quickCloseTrackBusy=false;
 let quickCloseRiskSnapshot=null,quickCloseRiskBusy=false,quickCloseRiskRequestedAt=0,quickCloseRiskRetryAt=0,quadRiskError='';
 function quickClosePositions(){
  // Prefer a fresh signed positionRisk snapshot to avoid stale UI/account events.
@@ -1576,9 +1576,36 @@ function quickCloseHasSwitchWatcher(){
  const x=window.btcLiveSwitchSnapshot?.();
  return !!x&&['ARMED','PAUSED'].includes(x.state);
 }
-function quickClosePrice(side){
- const n=side==='LONG'?quickCloseBook.bid:quickCloseBook.ask;
- return Number.isFinite(n)&&n>0&&Date.now()-quickCloseBook.at<=6000?n:NaN;
+const QUICK_CLOSE_OFFSET=15;
+const quickCloseMethods=['MARKET','LIMIT','POST_ONLY'];
+function quickCloseMethodName(method){return method==='MARKET'?'시장가':method==='POST_ONLY'?'Post Only':'지정가';}
+function quickCloseRefPrice(side,method,q){
+ if(!['LONG','SHORT'].includes(side)||!quickCloseMethods.includes(method))throw Error('청산 방향/방식 확인 실패');
+ const raw=method==='LIMIT'?q.last+(side==='LONG'?-QUICK_CLOSE_OFFSET:QUICK_CLOSE_OFFSET):
+  method==='POST_ONLY'?(side==='LONG'?q.ask:q.bid):(side==='LONG'?q.bid:q.ask);
+ if(!Number.isFinite(raw)||raw<=0)throw Error('유효한 실시간 청산 가격 확인 실패');
+ return raw;
+}
+async function quickCloseReadQuote(method,read=publicJson){
+ if(method==='LIMIT'){
+  const d=await read('/fapi/v2/ticker/price?symbol='+symbol),last=Number(d?.price),at=Number(d?.time);
+  if(d?.symbol!==symbol||!Number.isFinite(last)||last<=0||(at>0&&Math.abs(Date.now()-at)>30000))throw Error('최신 BTCUSDT 현재가 조회 실패');
+  return {method,last,at:Date.now()};
+ }
+ const d=await read('/fapi/v1/ticker/bookTicker?symbol='+symbol),bid=Number(d?.bidPrice),ask=Number(d?.askPrice);
+ if(d?.symbol!==symbol||!Number.isFinite(bid)||!Number.isFinite(ask)||!(bid>0&&ask>=bid))throw Error('실시간 바이낸스 호가 조회 실패');
+ return {method,bid,ask,at:Date.now()};
+}
+function quickCloseLimitPrice(side,method,quote,filter){
+ const raw=quickCloseRefPrice(side,method,quote),tick=Number(filter?.tickSize);
+ if(!(tick>0&&Number.isFinite(tick)))throw Error('가격 단위 조회 실패');
+ // Round sell UP / buy DOWN so the requested minimum sell or maximum buy
+ // price is never made worse by exchange tick rounding.
+ const steps=side==='LONG'?Math.ceil((raw-tick*1e-7)/tick):Math.floor((raw+tick*1e-7)/tick);
+ const digits=Math.min(8,(String(filter.tickSize).split('.')[1]||'').length),price=Number((steps*tick).toFixed(digits));
+ if(!(price>0&&(Number(filter.minPrice)<=0||price>=Number(filter.minPrice))&&(Number(filter.maxPrice)<=0||price<=Number(filter.maxPrice))))throw Error('지정가 가격 단위 또는 허용 범위 확인 실패');
+ if(method==='POST_ONLY'&&(side==='LONG'?price<=quote.bid:price>=quote.ask))throw Error('Post Only 청산이 즉시 체결되는 호가입니다. 가격을 다시 확인하세요.');
+ return String(price);
 }
 function quickCloseSetStatus(text,isError=false){
  if(!quickCloseStatus)return;
@@ -1602,7 +1629,7 @@ function quickCloseRender(){
   // account snapshots, API unlock or watcher states are missing/stale.
   // All safety conditions are checked on tap and before the exchange POST.
   button.disabled=false;
-  button.title=side+' '+pct+'% '+(method==='LIMIT'?'지정가':'시장가')+
+  button.title=side+' '+pct+'% '+quickCloseMethodName(method)+
    ' 청산 · 누르면 실계좌 검증'+(count?'':' (화면 포지션 갱신 대기)');
  }
  if(!quickCloseBusy&&!quickCloseUncertain&&!quickCloseTrack&&
@@ -1617,31 +1644,28 @@ function quickCloseRender(){
  }
  if(method==='MARKET'){
   quickCloseQuote.textContent='시장가 · 체결가 변동 가능';
- }else if(Number.isFinite(quickCloseBook.bid)&&Number.isFinite(quickCloseBook.ask)&&
-          Date.now()-quickCloseBook.at<=6000){
-  quickCloseQuote.textContent='롱 '+fmt(quickCloseBook.ask)+' / 숏 '+
-   fmt(quickCloseBook.bid)+' USDT · 현재 호가';
+ }else if(quickCloseBook.method===method&&Date.now()-quickCloseBook.at<=6000){
+  try{quickCloseQuote.textContent='롱 '+fmt(quickCloseRefPrice('LONG',method,quickCloseBook))+' / 숏 '+fmt(quickCloseRefPrice('SHORT',method,quickCloseBook))+' USDT · '+(method==='LIMIT'?'현재가 ±15':'Post Only 호가');}
+  catch(_){quickCloseQuote.textContent='청산 호가 갱신 중…';}
  }else{
-  quickCloseQuote.textContent='지정가 호가 갱신 중…';
+  quickCloseQuote.textContent='청산 호가 갱신 중…';
  }
 }
 async function quickCloseRefreshQuote(){
- if(quickCloseQuoteBusy||!visible()||quickCloseMethod?.value!=='LIMIT'||
+ const method=quickCloseMethod?.value;
+ if(quickCloseQuoteBusy||!visible()||!['LIMIT','POST_ONLY'].includes(method)||
     !quickClosePositions().length)return;
  quickCloseQuoteBusy=true;
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4800);
  try{
-  const res=await fetch(base+'/fapi/v1/ticker/bookTicker?symbol='+symbol,
-   {cache:'no-store',signal:controller.signal});
-  if(!res.ok)throw Error('HTTP '+res.status);
-  const q=await res.json();
-  const bid=Number(q?.bidPrice),ask=Number(q?.askPrice);
-  if(q.symbol!==symbol||!(bid>0&&ask>=bid))
-   throw Error('최우선 호가 데이터 오류');
-  quickCloseBook={bid,ask,at:Date.now()};
+  const q=await quickCloseReadQuote(method,async path=>{
+   const res=await fetch(base+path,{cache:'no-store',signal:controller.signal});
+   if(!res.ok)throw Error('HTTP '+res.status);return res.json();
+  });
+  if(quickCloseMethod?.value===method)quickCloseBook=q;
  }catch(_){
   if(Date.now()-quickCloseBook.at>6000)
-   quickCloseBook={bid:NaN,ask:NaN,at:0};
+   quickCloseBook={method:null,bid:NaN,ask:NaN,last:NaN,at:0};
  }finally{clearTimeout(timeout);quickCloseQuoteBusy=false;quickCloseRender();}
 }
 async function quickCloseFollowOrder(){
@@ -1677,15 +1701,15 @@ async function quickCloseSubmit(side,selection){
   quickCloseSetStatus('⚠ 기존 청산 주문 결과/미체결 확인 필요 · 바이낸스에서 확인 후 진행하세요.',true);return;
  }
  const method=selection.method;
- if(!['LIMIT','MARKET'].includes(method)){
-  quickCloseSetStatus('⚠ 청산 방식을 지정가 또는 시장가로 선택하세요.',true);return;
+ if(!quickCloseMethods.includes(method)){
+  quickCloseSetStatus('⚠ 청산 방식을 시장가, 지정가 또는 Post Only로 선택하세요.',true);return;
  }
  const pct=Number(selection.pct);
  if(!Number.isInteger(pct)||pct<1||pct>100){
   quickCloseSetStatus('⚠ 청산 비율은 1~100%의 정수여야 합니다.',true);return;
  }
  quickCloseBusy=true;quickCloseRender();
- quickCloseSetStatus(side+' '+(method==='LIMIT'?'지정가':'시장가')+' '+pct+'% 청산 · 실계좌 검증 중…');
+ quickCloseSetStatus(side+' '+quickCloseMethodName(method)+' '+pct+'% 청산 · 실계좌 검증 중…');
  try{
   if(!visible())throw Error('앱이 화면에 표시된 상태에서만 청산할 수 있습니다.');
   const closeApi=credentials(),closeHost=quadHost;
@@ -1718,7 +1742,7 @@ async function quickCloseSubmit(side,selection){
      Date.now()-quickCloseRiskSnapshot.at<3000&&
      Math.abs(quantity-listed[0].amount)>1e-8)
    throw Error('포지션이 조회 중 변경되었습니다. 계좌 새로고침 후 다시 청산하세요.');
-  const lot=method==='LIMIT'?f.lot:f.market;
+  const lot=method==='MARKET'?f.market:f.lot;
   // All quantities are exchange-rounded DOWN. Only 100% may send the
   // full original position; partial percentages must never round up to full.
   const rawQty=quantity*pct/100;
@@ -1731,39 +1755,29 @@ async function quickCloseSubmit(side,selection){
   if(pct<100&&Number(qty)>=quantity-1e-8)
    throw Error('선택 비율이 거래소 최소 수량 단위 때문에 전량 청산이 됩니다. 비율을 낮춰 주세요.');
   const exitSide=side==='LONG'?'SELL':'BUY';
-  const order={symbol,side:exitSide,positionSide:ps,type:method,
+  const order={symbol,side:exitSide,positionSide:ps,type:method==='MARKET'?'MARKET':'LIMIT',
    quantity:qty,newOrderRespType:'RESULT',
    newClientOrderId:'btcQClose'+Date.now().toString(36)+
     Math.floor(Math.random()*65535).toString(36)};
   if(!dual)order.reduceOnly='true';
-  if(method==='LIMIT'){
-   // Refresh BBO at click time; do NOT send a stale UI displayed price.
-   const book=await publicJson('/fapi/v1/ticker/bookTicker?symbol='+symbol);
-   const bid=Number(book?.bidPrice),ask=Number(book?.askPrice);
-   const tick=Number(f.price.tickSize);
-   if(book.symbol!==symbol||!(bid>0&&ask>=bid&&tick>0))
-    throw Error('실시간 바이낸스 지정가 호가 조회 실패');
-   const raw=side==='LONG'?ask:bid;
-   const steps=side==='LONG'?Math.ceil((raw-tick*1e-7)/tick):
-    Math.floor((raw+tick*1e-7)/tick);
-   const digits=Math.min(8,(String(f.price.tickSize).split('.')[1]||'').length);
-   const price=Number((steps*tick).toFixed(digits));
-   if(!(price>0&&
-    (Number(f.price.minPrice)<=0||price>=Number(f.price.minPrice))&&
-    (Number(f.price.maxPrice)<=0||price<=Number(f.price.maxPrice))))
-    throw Error('지정가 가격 단위 또는 허용 범위 확인 실패');
-   order.price=String(price);order.timeInForce='GTX';
-   quickCloseBook={bid,ask,at:Date.now()};
-  }
   if(!visible()||quickCloseSwitchInProgress()||!sameApi(closeApi,cred())||(closeHost&&(!quadDialogVisible()||quadHost!==closeHost)))
    throw Error('주문 전 앱 또는 계좌 상태가 변경되었습니다. 청산 요청 중단');
   // A final signed snapshot prevents sending the reverse of a closed position.
-  const latest=await signed('GET','/fapi/v3/positionRisk',{symbol});
+  const [latest,quote]=await Promise.all([
+   signed('GET','/fapi/v3/positionRisk',{symbol}),
+   method==='MARKET'?Promise.resolve(null):quickCloseReadQuote(method)
+  ]);
   const final=(Array.isArray(latest)?latest:[latest]).find(x=>
    x.symbol===symbol&&x.positionSide===ps&&
    (side==='LONG'?Number(x.positionAmt)>0:Number(x.positionAmt)<0));
   if(!final||Math.abs(Math.abs(Number(final.positionAmt))-quantity)>1e-8)
    throw Error('주문 직전 포지션 수량이 변경되었습니다. 미전송');
+  if(method!=='MARKET'){
+   if(!quote||Date.now()-quote.at>3500)throw Error('청산 기준 시세가 지연되었습니다. 다시 확인해 주세요.');
+   order.price=quickCloseLimitPrice(side,method,quote,f.price);
+   order.timeInForce=method==='POST_ONLY'?'GTX':'GTC';
+   quickCloseBook=quote;
+  }
   if(!visible()||!sameApi(closeApi,cred())||(closeHost&&(!quadDialogVisible()||quadHost!==closeHost)))throw Error('주문 직전 창 또는 계좌 변경 · 미전송');
   // Before the final POST, retire only an untriggered app-only reversal
   // watcher. If a switch order is being sent or monitored, do not compete.
@@ -1771,7 +1785,7 @@ async function quickCloseSubmit(side,selection){
    throw Error('스위칭 안전 상태 확인 기능이 로드되지 않았습니다. 주문 미전송');
   const watch=window.btcDisarmSwitchForManualClose(side);
   if(!watch?.ok)throw Error(watch?.reason||'스위칭 해제 상태 미확정 · 주문 미전송');
-  quickCloseSetStatus(side+' '+method+' '+pct+'% 청산 주문 전송 중…'+
+  quickCloseSetStatus(side+' '+quickCloseMethodName(method)+' '+pct+'% 청산 주문 전송 중…'+(order.price?' · '+order.price+' USDT':'')+
    (watch.disarmed?' · 스위칭 감시 해제됨':''));
   let response;
   try{response=await signed('POST','/fapi/v1/order',order);}
@@ -1792,11 +1806,11 @@ async function quickCloseSubmit(side,selection){
    throw Error('바이낸스 주문 상태 확인 필요 · 주문번호 '+String(response?.orderId||order.newClientOrderId)+
     ' · 자동 재주문 차단');
   }
-  quickCloseTrack={id:order.newClientOrderId,side,kind:method,qty,pct};
-  quickCloseSetStatus(side+' '+pct+'% '+(method==='LIMIT'?'지정가':'시장가')+
+  quickCloseTrack={id:order.newClientOrderId,side,kind:quickCloseMethodName(method),qty,pct};
+  quickCloseSetStatus(side+' '+pct+'% '+quickCloseMethodName(method)+
    ' 청산 #'+response.orderId+' · '+response.status+
    ' · '+fmt(Number(response.executedQty||0))+'/'+qty+' BTC');
-  message('빠른 '+side+' '+pct+'% '+method+' 청산 주문 #'+response.orderId+
+  message('빠른 '+side+' '+pct+'% '+quickCloseMethodName(method)+' 청산 주문 #'+response.orderId+
    ' · '+response.status+' · '+fmt(Number(response.executedQty||0))+'/'+qty+
    ' BTC (기존 손절/익절 보호주문은 거래소에서 별도 확인)');
   $('realAccountRefresh')?.click();
@@ -1816,7 +1830,7 @@ quickCloseReview.hidden=true;
 quickCloseReview.style.cssText='position:fixed;inset:0;z-index:100100;background:rgba(3,10,21,.88);display:none;align-items:center;justify-content:center;padding:16px';
 quickCloseReview.innerHTML='<section role="dialog" aria-modal="true" aria-label="실전 청산 최종 확인" style="width:min(440px,100%);max-height:90dvh;overflow:auto;background:#14243b;color:#edf5ff;border:1px solid #6183a2;border-radius:17px;padding:18px;box-shadow:0 12px 36px #0009">'+
  '<h3 id="qcrTitle" style="margin:0 0 12px;font-size:19px">실전 청산 확인</h3>'+
- '<label style="display:block;margin:9px 0 4px">청산 방식</label><select id="qcrMethod" style="width:100%"><option value="LIMIT">Post Only 청산</option><option value="MARKET">시장가 청산</option></select>'+
+ '<label style="display:block;margin:9px 0 4px">청산 방식</label><select id="qcrMethod" style="width:100%"><option value="MARKET">시장가 청산</option><option value="LIMIT">지정가 청산 (현재가 ±15 USDT)</option><option value="POST_ONLY">Post Only 청산</option></select>'+
  '<label style="display:block;margin:9px 0 4px">청산 비율 (%)</label><input id="qcrPercent" type="number" min="1" max="100" step="1" inputmode="numeric" style="width:100%">'+
  '<div id="qcrPreview" aria-live="polite" style="line-height:1.75;font-size:13px;margin:13px 0;color:#cce3f4">바이낸스 포지션 조회 중…</div>'+
  '<div style="font-size:11px;color:#f6c18a;line-height:1.6">표시 금액과 수익률은 예상치입니다. 최종 체결 결과에 따라 달라지며 지정가는 미체결될 수 있습니다.</div>'+
@@ -1902,14 +1916,14 @@ async function qcrRefresh(){
  qcr('qcrSubmit').disabled=true;
  qcr('qcrPreview').textContent='바이낸스 실시간 포지션·호가 확인 중…';
  const method=qcr('qcrMethod').value,pct=Number(qcr('qcrPercent').value);
- if(!['LIMIT','MARKET'].includes(method)||!Number.isInteger(pct)||pct<1||pct>100){
+ if(!quickCloseMethods.includes(method)||!Number.isInteger(pct)||pct<1||pct>100){
   qcr('qcrPreview').textContent='청산 비율은 1~100% 정수여야 합니다.';return;
  }
  try{
   credentials();
-  const [details,book,dual]=await Promise.all([
+  const [details,quote,dual]=await Promise.all([
    signed('GET','/fapi/v3/positionRisk',{symbol}),
-   publicJson('/fapi/v1/ticker/bookTicker?symbol='+symbol),mode()
+   quickCloseReadQuote(method),mode()
   ]);
   if(seq!==qcrPreviewSeq||qcrSide!==side)return;
   const list=Array.isArray(details)?details:[details];
@@ -1917,13 +1931,12 @@ async function qcrRefresh(){
   const position=list.find(x=>x.symbol===symbol&&x.positionSide===ps&&
     (side==='LONG'?Number(x.positionAmt)>0:Number(x.positionAmt)<0));
   if(!position)throw Error('바이낸스에서 '+side+' 보유 포지션을 찾지 못했습니다');
-  const bid=Number(book.bidPrice),ask=Number(book.askPrice),entry=Number(position.entryPrice);
-  if(!(bid>0&&ask>=bid&&entry>0))throw Error('실시간 호가/진입가 확인 실패');
-  const exitPrice=side==='LONG'?ask:bid;
+  const entry=Number(position.entryPrice),exitPrice=quickCloseRefPrice(side,method,quote);
+  if(!(entry>0))throw Error('실시간 호가/진입가 확인 실패');
   const qty=Math.abs(Number(position.positionAmt))*pct/100;
   const gross=(side==='LONG'?exitPrice-entry:entry-exitPrice)*qty;
   // Estimates only: maker exit 0.02%, taker exit 0.05%, entry 0.05%.
-  const exitFeeRate=method==='LIMIT'?0.0002:0.0005,entryFeeRate=0.0005;
+  const exitFeeRate=method==='POST_ONLY'?0.0002:0.0005,entryFeeRate=0.0005;
   const fee=qty*entry*entryFeeRate+qty*exitPrice*exitFeeRate;
   const leverage=Number((account?.positions||[]).find(x=>x.side===side||x.side===ps)?.leverage);
   const margin=Number(position.positionInitialMargin)>0?
@@ -1952,8 +1965,12 @@ async function qcrRefresh(){
   };
   const profitColor=netRoi>=0?'#65edab':'#ff8a9d';
   const pnlColor=gross-fee>=0?'#65edab':'#ff8a9d';
-  line('실시간 '+(side==='LONG'?'매도가':'매수가'),wonAmount(exitPrice));
-  line('현재 보유 평가금액',wonAmount(Math.abs(Number(position.positionAmt))*exitPrice));
+  if(method==='LIMIT'){
+   line('실시간 현재가',fmt(quote.last)+' USDT');
+   line('청산 지정가 ('+(side==='LONG'?'−':'+')+QUICK_CLOSE_OFFSET+')',fmt(exitPrice)+' USDT');
+  }else line(method==='POST_ONLY'?'Post Only 청산 호가':'실시간 '+(side==='LONG'?'매도가':'매수가'),fmt(exitPrice)+' USDT');
+  line('청산 가격 원화 환산',wonAmount(exitPrice));
+  line('현재 보유 평가금액',wonAmount(Math.abs(Number(position.positionAmt))*(method==='LIMIT'?quote.last:exitPrice)));
   line('청산 예정 평가금액',wonAmount(qty*exitPrice)+' ('+pct+'%)');
   line('예상 총손익',wonAmount(gross),gross>=0?'#65edab':'#ff8a9d');
   line('예상 수수료',wonAmount(fee),'#f4c58d');
@@ -1963,7 +1980,8 @@ async function qcrRefresh(){
   const foot=document.createElement('div');
   foot.style.cssText='padding-top:9px;color:#abc0d4;font-size:11px';
   foot.textContent='적용 환율 '+Math.round(fx).toLocaleString('ko-KR')+'원 · '+
-   (method==='LIMIT'?'최종 확인 시 최신 호가로 Post Only 제출 · 미체결 가능':
+   (method==='LIMIT'?'최종 확인 시 최신 현재가 '+(side==='LONG'?'−':'+')+QUICK_CLOSE_OFFSET+' USDT 지정가(GTC) 제출 · 실제 체결가는 주문가와 다를 수 있고 미체결 가능':
+    method==='POST_ONLY'?'최종 확인 시 최신 호가로 Post Only(GTX) 제출 · 미체결 가능':
     '최종 확인 시 시장가 주문 · 체결가격 변동 가능');
   preview.append(foot);
   qcr('qcrSubmit').disabled=false;
@@ -2002,17 +2020,17 @@ setInterval(()=>{if(!quickCloseReview.hidden&&!qcrBusy&&visible())void qcrRefres
 for(const [side,button] of [['LONG',quickCloseLong],['SHORT',quickCloseShort]])
  if(button)button.addEventListener('click',()=>qcrShow(side));
 quickCloseMethod?.addEventListener('change',()=>{
- quickCloseRender();if(quickCloseMethod.value==='LIMIT')void quickCloseRefreshQuote();
+ quickCloseRender();if(quickCloseMethod.value!=='MARKET')void quickCloseRefreshQuote();
 });
 quickClosePercent?.addEventListener('input',quickCloseRender);
 quickClosePercent?.addEventListener('change',quickCloseRender);
 document.addEventListener('btc:real-account-updated',()=>{
  quickCloseRender();
  void quickCloseRefreshPositions();
- if(quickCloseMethod?.value==='LIMIT')void quickCloseRefreshQuote();
+ if(quickCloseMethod?.value!=='MARKET')void quickCloseRefreshQuote();
 });
 document.addEventListener('btc:real-account-cleared',()=>{
- quickCloseBook={bid:NaN,ask:NaN,at:0};
+ quickCloseBook={method:null,bid:NaN,ask:NaN,last:NaN,at:0};
  quickCloseRiskSnapshot=null;quickCloseRiskRequestedAt=0;quickCloseRiskRetryAt=0;quadRiskError='';
  quickCloseRender();quickCloseSetStatus('실전 계좌 연결 필요');
 });
@@ -2021,7 +2039,7 @@ setInterval(()=>{
  if(!visible())return;
  quickCloseRender();
  void quickCloseRefreshPositions();
- if(quickCloseMethod?.value==='LIMIT'&&Date.now()-quickCloseBook.at>2000)
+ if(quickCloseMethod?.value!=='MARKET'&&(quickCloseBook.method!==quickCloseMethod?.value||Date.now()-quickCloseBook.at>2000))
   void quickCloseRefreshQuote();
  if(quickCloseTrack)void quickCloseFollowOrder();
 },2300);
