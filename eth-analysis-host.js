@@ -3,7 +3,7 @@
  * The bridge accepts only chart records in a dedicated ETH IndexedDB database. */
 (()=>{
 'use strict';
-const source='./eth-analysis.html?v=20261225-5',dbName='hanine-eth-analysis-v1';
+const source='./eth-analysis.html?v=20261225-6',dbName='hanine-eth-analysis-v1';
 const chartKeys=new Set(['hanine-chart-trading-mode-v1','hanine-scalp-market-mode-v1','hanine-chart-notes-v1','btc-chart-drawings-v188','btc-chart-manual-pattern8-visible-v1','btc-chart-indicators-v130','btc-ma-forecast-horizon-v191','btc-price-pattern-ma-basis-v194','btc-pattern-compare-future-bars-v316','btc-pattern-comparison-blend-v355','btc-rmi-axis-value-zoom-v154','btc-disparity-axis-value-zoom-v154','btc-normal-rmi-height-v150','btc-rmi-disparity-ratio-v150','btc-disparity-stage-notes-v300','hanine.chart.rmi.overlays.v1','btc-chart-focus-heights-v1','btc-chart-normal-volume-fraction-v155','hanine-candle-dimension-mode-v252','hanine-shared-pattern-selection-v1','hanine-last-screen-v345','hanine-saved-comparison-v1','hanine-auto-comparison-v1','hanine-previous-comparison-view-v1','hanine-daily-bb-convergence-v251','hanine-ethusdt-oi-cache-v1','hanine-eth-timeframe-v1','btc-local-live-signal-strategies-v1','hanine.quad.layout.v1','hanine.quad.pane.v1.0','hanine.quad.pane.v1.1','hanine.quad.pane.v1.2','hanine.quad.pane.v1.3']);
 const allowedKey=k=>typeof k==='string'&&(chartKeys.has(k)||/^hanine-(?:local-forecast-(?:previous-)?v2-|forecast-slot-(?:previous-)?v1-)[1-4]$/.test(k));
 const tfs=new Set(['1s','30s','1m','3m','5m','10m','15m','20m','30m','45m','1h','2h','3h','4h','6h','8h','12h','1d','2d','3d','1w','1M']);

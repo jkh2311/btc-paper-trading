@@ -603,6 +603,8 @@ function install(win){
  },true);
  win.addEventListener('blur',()=>{if(controller.pointer){const pointer=controller.pointer;controller.pointer=null;releasePointer(pointer);if(clearDrag())redraw()}});
 }
-window.hanineChartNotes={paint,paintIndicators,bind,begin,beginLine,beginChannel};
+// The local shape menu owns Del only after any prior channel selection closes.
+function claimDrawingSelection(){if(active||editor||drag)return false;if(channelSelection)cancel();return true;}
+window.hanineChartNotes={paint,paintIndicators,bind,begin,beginLine,beginChannel,claimDrawingSelection};
 install(window);
 })();
