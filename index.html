@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261225-scalp-market-mode-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261225-scalp-1m-only-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -5151,7 +5151,7 @@ function drawRmi(){
  if(readyLabel&&!showRmi)readyLabel.hidden=true;
  if(readyLabel&&showRmi){
   const asOf=Date.now()-1800,closed=confirmedSignalBars('1m',asOf);
-  const markers=!scalpSignalStrategies()&&rmiSignalStrategy==='bear'&&closed.length>=23?chartRmiZoneMarkers(closed,0,closed.length,asOf):null;
+  const markers=!scalpSignalStrategies('1m')&&rmiSignalStrategy==='bear'&&closed.length>=23?chartRmiZoneMarkers(closed,0,closed.length,asOf):null;
   const expiryMs=40*60000;
   readyLabel.hidden=!($('tf').value==='1m'&&markers?.readyActive===true&&Number.isFinite(markers.readyAt)&&Date.now()-markers.readyAt<expiryMs);
  }
@@ -5875,7 +5875,7 @@ function scalpRmiMarkers(bars,start,end,asOf,tf,strategies){
 }
 function selectedAlertMarkers(tf,bars,now){
  const bar=bars.at(-1),closedAt=bar.t+candleDuration[tf],result=[];
- const scalp=scalpSignalStrategies();
+ const scalp=scalpSignalStrategies(tf);
  if(scalp)return closedAt<=chartTradingModeChangedAt?[]:scalpRmiMarkers(bars,bars.length-1,bars.length,now-1800,tf,scalp).filter(m=>m.barTime===bar.t);
  for(const strategy of chartRmiModes()){
   const since=chartRmiSelection===null?rmiStrategyChangedAt:(alertStrategySince.get(strategy)||0);
@@ -5888,7 +5888,7 @@ function selectedAlertMarkers(tf,bars,now){
  return result;
 }
 function displayRmiMarkers(bars,start,end,asOf,tf){
- const scalp=scalpSignalStrategies();if(scalp)return scalpRmiMarkers(bars,start,end,asOf,tf,scalp);
+ const scalp=scalpSignalStrategies(tf);if(scalp)return scalpRmiMarkers(bars,start,end,asOf,tf,scalp);
  const modes=chartRmiModes();
  if(modes.length===1)return chartRmiZoneMarkers(bars,start,end,asOf,tf,modes[0]);
  const merged=new Map(),indices=new Map();
@@ -5990,6 +5990,13 @@ function loadLiveSignalStrategies(){
 function saveLiveSignalStrategies(value){
  try{localStorage.setItem(LIVE_SIGNAL_STRATEGY_KEY,JSON.stringify(normalizeLiveSignalStrategies(value)));}catch{}
 }
+function liveSignalFrameStrategies(state,tf){
+ return scalpSignalStrategies(tf)||state.strategies;
+}
+function integratedSignalStrategyKey(strategies){
+ const one=scalpSignalStrategies('1m'),base=liveSignalStrategyKey(strategies);
+ return one?'1m:'+liveSignalStrategyKey(one)+'|other:'+base:base;
+}
 function liveSignalStrategyKey(strategies){
  const mode=normalizeLiveSignalStrategies(strategies);
  return [mode.long,mode.short,readAutoSetting('autoMinuteHighFrom'),readAutoSetting('autoMinuteLowTo')].join('|');
@@ -6088,11 +6095,11 @@ function liveSignalMarkerAt(rows,tf,target,forming,now,strategies=LIVE_SIGNAL_DE
  return {state:'none',label:'신호 없음',rmi,price:bar.c};
 }
 function liveSignalCachedMarker(state,slot,source,tf,target,forming,now){
- const bar=source.find(b=>b.t===target);
- const key=[tf,target,forming,slot.closedRevision||0,liveSignalStrategyKey(state.strategies),bar?.closed,bar?.o,bar?.h,bar?.l,bar?.c,bar?.v,!!bar&&now-bar.receivedAt>LIVE_SIGNAL_FRESH_MS].join('|');
+ const bar=source.find(b=>b.t===target),strategies=liveSignalFrameStrategies(state,tf);
+ const key=[tf,target,forming,slot.closedRevision||0,liveSignalStrategyKey(strategies),bar?.closed,bar?.o,bar?.h,bar?.l,bar?.c,bar?.v,!!bar&&now-bar.receivedAt>LIVE_SIGNAL_FRESH_MS].join('|');
  const id=tf+':'+(forming?'live':'confirmed'),cache=state.markerCache||(state.markerCache=new Map()),old=cache.get(id);
  if(old?.key===key)return old.value;
- const value=liveSignalMarkerAt(source,tf,target,forming,now,state.strategies);cache.set(id,{key,value});return value;
+ const value=liveSignalMarkerAt(source,tf,target,forming,now,strategies);cache.set(id,{key,value});return value;
 }
 // Keep all confirmed LONG/SHORT markers in the last four hours, by
 // exchange candle-close time rather than candle count. The outer cache
@@ -6101,7 +6108,7 @@ function liveSignalCachedMarker(state,slot,source,tf,target,forming,now){
 // new closes and genuinely corrected history are recalculated.
 function liveSignalRecentWindow(state,slot,source,tf,now){
  const step=candleDuration[tf],firstClose=Math.ceil((now-LIVE_SIGNAL_HISTORY_MS)/step)*step,lastClose=Math.floor(now/step)*step;
- const strategyKey=liveSignalStrategyKey(state.strategies);
+ const strategies=liveSignalFrameStrategies(state,tf),strategyKey=liveSignalStrategyKey(strategies);
  const key=[tf,firstClose,lastClose,slot.closedRevision||0,strategyKey].join('|');
  const cache=state.historyCache||(state.historyCache=new Map()),old=cache.get(tf);
  if(old?.key===key)return old.value;
@@ -6123,7 +6130,7 @@ function liveSignalRecentWindow(state,slot,source,tf,now){
   if(!complete){missing++;entryCache.delete(target);continue;}
   let saved=entryCache.get(target);
   if(!saved||saved.rev!==rev){
-   saved={rev,result:liveSignalMarkerAt(source,tf,target,false,now,state.strategies)};
+   saved={rev,result:liveSignalMarkerAt(source,tf,target,false,now,strategies)};
    if(saved.result.state!=='waiting')entryCache.set(target,saved);
   }
   const result=saved.result;
@@ -6153,13 +6160,13 @@ function liveSignalCountdown(ms){
  const n=Math.ceil(ms/1000);return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 }
 function liveSignalText(el,value){if(el&&el.textContent!==value)el.textContent=value}
-function scalpMonitorSignalLabel(data){
- if(!scalpSignalStrategies())return data.label;
+function scalpMonitorSignalLabel(data,tf){
+ if(!scalpSignalStrategies(tf))return data.label;
  const signals=data.signals||[data];
  return signals.map(s=>s.strategy?chartRmiNames[s.strategy]+' '+s.label:s.label).join(' / ');
 }
-function renderLiveSignalHistoryCell(row,history){
- const signature=JSON.stringify([!!scalpSignalStrategies(),history.missing,history.checked,history.items.map(e=>[e.closedAt,e.side,e.label,e.rmi,e.price,e.strategy])]);
+function renderLiveSignalHistoryCell(row,history,tf){
+ const signature=JSON.stringify([!!scalpSignalStrategies(tf),history.missing,history.checked,history.items.map(e=>[e.closedAt,e.side,e.label,e.rmi,e.price,e.strategy])]);
  if(row.historySignature===signature)return;
  row.historySignature=signature;
  const cell=row.history,list=cell.querySelector('.history-list'),caption=cell.querySelector('.history-caption'),doc=cell.ownerDocument;
@@ -6167,7 +6174,7 @@ function renderLiveSignalHistoryCell(row,history){
  for(const event of history.items){
   const chip=doc.createElement('span');chip.className='history-chip';chip.dataset.signal=event.side;
   const time=doc.createElement('span');time.className='history-time';time.textContent=liveSignalClock(event.closedAt);
-  const label=doc.createElement('strong');label.textContent=scalpMonitorSignalLabel(event);
+  const label=doc.createElement('strong');label.textContent=scalpMonitorSignalLabel(event,tf);
   chip.append(time,label);
   chip.title='확정 '+liveSignalClock(event.closedAt,true)+' KST'+(event.strategy?' · '+({range:'모의매매(횡보)',bear:'하락추세',bull:'상승추세'}[event.strategy]||''):'')+(Number.isFinite(event.rmi)?' · RMI '+event.rmi.toFixed(1):'')+(Number.isFinite(event.price)?' · '+event.price.toLocaleString('en-US',{maximumFractionDigits:2})+' USDT':'');
   list.append(chip);
@@ -6177,13 +6184,17 @@ function renderLiveSignalHistoryCell(row,history){
 }
 function renderLiveSignalMonitor(state){
  if(state.closed||state.win.closed){disposeLiveSignalMonitor(state);return;}
- const scalp=scalpSignalStrategies();
- state.strategies=scalp||state.baseStrategies||state.strategies;
- for(const [side,select] of Object.entries(state.strategySelects||{})){select.disabled=!!scalp;select.value=state.strategies[side];}
+ const scalp=scalpSignalStrategies('1m');
+ state.strategies=state.baseStrategies||state.strategies;
+ for(const [side,select] of Object.entries(state.strategySelects||{})){
+  select.disabled=false;
+  if(select.value!==state.strategies[side])select.value=state.strategies[side];
+  select.title=scalp?'1분봉 제외 · 나머지 분봉에 적용':'전체 분봉에 적용';
+ }
  const now=Date.now();if(demo){
   liveSignalText(state.status,'데모 모드 · 실제 선물 신호 감시 중지');liveSignalText(state.integration,'통합신호 실제 데이터 대기');
   state.status.dataset.status='waiting';liveSignalText(state.longCount,'—');liveSignalText(state.shortCount,'—');liveSignalText(state.historyCount,'—');
-  for(const row of Object.values(state.rows)){for(const c of [row.live,row.confirmed]){c.dataset.signal='waiting';liveSignalText(c.querySelector('strong'),'실시간 연결 필요');liveSignalText(c.querySelector('small'),'—');}liveSignalText(row.timing,'—');renderLiveSignalHistoryCell(row,{items:[],missing:1,checked:0});}
+  for(const [tf,row] of Object.entries(state.rows)){for(const c of [row.live,row.confirmed]){c.dataset.signal='waiting';liveSignalText(c.querySelector('strong'),'실시간 연결 필요');liveSignalText(c.querySelector('small'),'—');}liveSignalText(row.timing,'—');renderLiveSignalHistoryCell(row,{items:[],missing:1,checked:0},tf);}
   return;
  }
  const mostRecent=Math.max(0,...LIVE_SIGNAL_NATIVE.map(tf=>state.frames[tf].lastReceived||0));
@@ -6192,7 +6203,7 @@ function renderLiveSignalMonitor(state){
  const status=connected?'실시간 캔들 연결':anyFresh?'REST 캔들 갱신 · 스트림 재연결':'캔들 연결 대기';
  liveSignalText(state.status,status);state.status.dataset.status=connected?'live':anyFresh?'fallback':'waiting';
  const mode=normalizeLiveSignalStrategies(state.strategies),shortThreshold=mode.short==='bull'?90:readAutoSetting('autoMinuteHighFrom');
- liveSignalText(state.strategy,(scalp?scalpStrategySummary():'알림창 전용 전략')+' · 숏 RMI 기준 '+shortThreshold+(mode.short==='bull'?' (상승추세 반복 조건 포함)':''));
+ liveSignalText(state.strategy,(scalp?scalpStrategySummary()+' · 3분봉 이상 롱 '+chartRmiNames[mode.long]+' / 숏 '+chartRmiNames[mode.short]:'알림창 전용 전략 · 숏 RMI 기준 '+shortThreshold+(mode.short==='bull'?' (상승추세 반복 조건 포함)':'')));
  liveSignalText(state.updated,mostRecent?'최근 수신 '+liveSignalClock(mostRecent,true)+' KST':'최근 수신 대기');
  let active=0,longCount=0,shortCount=0,recentCount=0,partialHistory=false;const integratedSnapshots={};
  for(const tf of LIVE_SIGNAL_FRAMES){
@@ -6201,7 +6212,7 @@ function renderLiveSignalMonitor(state){
   if(row.progress)row.progress.style.width=(Math.max(0,Math.min(1,1-snap.remaining/candleDuration[tf]))*100).toFixed(1)+'%';
   for(const [cell,data] of [[row.live,snap.live],[row.confirmed,snap.confirmed]]){
    if(cell.dataset.signal!==data.state)cell.dataset.signal=data.state;
-   liveSignalText(cell.querySelector('strong'),scalpMonitorSignalLabel(data));
+   liveSignalText(cell.querySelector('strong'),scalpMonitorSignalLabel(data,tf));
    const detail=Number.isFinite(data.rmi)?'RMI '+data.rmi.toFixed(1):'—';
    liveSignalText(cell.querySelector('small'),detail);
   }
@@ -6209,7 +6220,7 @@ function renderLiveSignalMonitor(state){
    const liveSignals=snap.live.signals||[snap.live];active+=liveSignals.length;
    longCount+=liveSignals.filter(x=>x.state==='LONG').length;shortCount+=liveSignals.filter(x=>x.state==='SHORT').length;
   }
-  renderLiveSignalHistoryCell(row,snap.history);recentCount+=snap.history.items.length;partialHistory ||= snap.history.missing>0;
+  renderLiveSignalHistoryCell(row,snap.history,tf);recentCount+=snap.history.items.length;partialHistory ||= snap.history.missing>0;
  }
  updateIntegratedSignalDisplay(state,integratedSnapshots,now);
  // A status from incomplete market data is not equivalent to no signal.
@@ -6355,7 +6366,6 @@ function openLiveSignalMonitor(){
   state.baseStrategies=state.strategies;state.strategySelects={long:longSelect,short:shortSelect};
   longSelect.value=state.strategies.long;shortSelect.value=state.strategies.short;
   const changeStrategy=()=>{
-   if(scalpSignalStrategies())return;
    state.baseStrategies=state.strategies=normalizeLiveSignalStrategies({long:longSelect.value,short:shortSelect.value});
    saveLiveSignalStrategies(state.baseStrategies);
    // Cache keys include both independent strategies, immediately replacing
@@ -7888,16 +7898,16 @@ try{
  if(localStorage.getItem(CHART_TRADING_MODE_KEY)==='scalp')chartTradingMode='scalp';
  if(localStorage.getItem(SCALP_MARKET_MODE_KEY)==='bear')scalpMarketMode='bear';
 }catch{}
-function scalpSignalStrategies(){
- return chartTradingMode==='scalp'?{long:'bull',short:scalpMarketMode==='bear'?'bull':'range'}:null;
+function scalpSignalStrategies(tf){
+ return chartTradingMode==='scalp'&&tf==='1m'?{long:'bull',short:scalpMarketMode==='bear'?'bull':'range'}:null;
 }
 function scalpMarketModeLabel(){return scalpMarketMode==='bear'?'하락장':'상승장'}
 function scalpStrategySummary(){
- const strategies=scalpSignalStrategies();
- return strategies?'스캘핑 '+scalpMarketModeLabel()+' · 롱 '+chartRmiNames[strategies.long]+' / 숏 '+chartRmiNames[strategies.short]:'';
+ const strategies=scalpSignalStrategies('1m');
+ return strategies?'스캘핑 1분봉 '+scalpMarketModeLabel()+' · 롱 '+chartRmiNames[strategies.long]+' / 숏 '+chartRmiNames[strategies.short]:'';
 }
-function activeChartRmiModes(){
- const strategies=scalpSignalStrategies();
+function activeChartRmiModes(tf){
+ const strategies=scalpSignalStrategies(tf);
  return strategies?[...new Set([strategies.long,strategies.short])]:chartRmiModes();
 }
 function isScalpChart(tf){return chartTradingMode==='scalp'&&['1m','3m','5m'].includes(tf)}
@@ -12858,9 +12868,9 @@ const chartRmiButtons=new Set();
 function syncChartRmiButtons(){
  const modes=chartRmiModes();
  for(const button of chartRmiButtons){
-  const scalp=scalpSignalStrategies(),label=modes.length===1?chartRmiNames[modes[0]]:modes.map(k=>chartRmiTags[k]).join('+')||'신호 끔';
-  button.textContent=(scalp?'스캘핑 '+scalpMarketModeLabel():label)+' ▾';
-  button.title=(scalp?scalpStrategySummary():'차트 RMI 표시 및 알림 · '+label)+' / 기준 전략 · '+chartRmiNames[rmiSignalStrategy];
+  const scalp=scalpSignalStrategies('1m'),label=modes.length===1?chartRmiNames[modes[0]]:modes.map(k=>chartRmiTags[k]).join('+')||'신호 끔';
+  button.textContent=label+' ▾';
+  button.title=(scalp?scalpStrategySummary()+' / 3분봉 이상 '+label:'차트 RMI 표시 및 알림 · '+label)+' / 기준 전략 · '+chartRmiNames[rmiSignalStrategy];
   button.setAttribute('aria-label',button.title);
  }
 }
@@ -12879,7 +12889,7 @@ function bindChartRmiStrategy(button){
   panel.popover='auto';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','차트 RMI 전략');
   panel.style.cssText='position:fixed;inset:auto;margin:0;width:218px;box-sizing:border-box;max-height:90vh;overflow:auto;padding:12px;background:#122338;color:#ecf4ff;border:1px solid #526e90;border-radius:10px;box-shadow:0 8px 28px #0008;font:13px sans-serif';
   panel.innerHTML='<strong>차트 표시 및 알림 · 복수 선택</strong>';
-  if(scalpSignalStrategies()){const notice=doc.createElement('div');notice.style.cssText='color:#bce5fa;font-size:12px;line-height:1.45;margin-top:7px';notice.textContent=scalpStrategySummary()+' · 아래 체크는 일반 스윙 모드 설정';panel.append(notice);}
+  if(scalpSignalStrategies('1m')){const notice=doc.createElement('div');notice.style.cssText='color:#bce5fa;font-size:12px;line-height:1.45;margin-top:7px';notice.textContent=scalpStrategySummary()+' · 아래 체크는 3분봉 이상 및 일반 스윙 모드 설정';panel.append(notice);}
   const boxes=[];
   for(const mode of RMI_SIGNAL_STRATEGIES){
    const row=doc.createElement('label'),box=doc.createElement('input');
@@ -18813,7 +18823,7 @@ function enqueueDesktopSignal(signal){
 async function pollDesktopSignalFrame(tf){
  if(!desktopThirtyAlertEnabled||demo||desktopSignalPollBusy[tf])return;
  const now=Date.now(),step=candleDuration[tf],end=Math.floor((now-1800)/step)*step;
- if(!activeChartRmiModes().length||now-end>DESKTOP_SIGNAL_MAX_DELAY||desktopSignalCheckedEnd[tf]===end||now<(desktopSignalRetryAt[tf]||0))return;
+ if(!activeChartRmiModes(tf).length||now-end>DESKTOP_SIGNAL_MAX_DELAY||desktopSignalCheckedEnd[tf]===end||now<(desktopSignalRetryAt[tf]||0))return;
  desktopSignalPollBusy[tf]=true;
  try{
   const bars=await fetchSignalAlertBars(tf,end,500);
@@ -18901,7 +18911,7 @@ for(const tf of INTEGRATED_SIGNAL_FRAMES.filter(tf=>tf!=='10m'))integratedSignal
 let integratedSignalBusy=false,integratedSignalLast='';
 window.hanineIntegratedSignalUpdate=(result,now,strategies)=>{
  if(!result||!signalAlertEnabled||demo)return;
- const key=liveSignalStrategyKey(strategies)+'|'+(result.count?(result.side+'|'+result.start+'|'+result.count):'none');
+ const key=integratedSignalStrategyKey(strategies)+'|'+(result.count?(result.side+'|'+result.start+'|'+result.count):'none');
  if(!integratedSignalLast)try{integratedSignalLast=localStorage.getItem('hanine-integrated-signal-last-v1')||''}catch{}
  if(key===integratedSignalLast)return;
  integratedSignalLast=key;try{localStorage.setItem('hanine-integrated-signal-last-v1',key)}catch{}
@@ -18916,14 +18926,14 @@ async function pollIntegratedSignals(){
  if(!signalAlertEnabled||demo||integratedSignalBusy||liveSignalMonitor&&!liveSignalMonitor.closed)return;
  integratedSignalBusy=true;const state=integratedSignalBackground;
  try{
-  state.strategies=scalpSignalStrategies()||loadLiveSignalStrategies();
+  state.strategies=loadLiveSignalStrategies();
   await Promise.allSettled(Object.keys(state.frames).map(tf=>{
    const slot=state.frames[tf],step=candleDuration[tf],at=Date.now(),target=Math.floor((at-1800)/step)*step-step;
    if(slot.loaded&&slot.bars.get(target)?.closed)return Promise.resolve(true);
    return fetchLiveSignalHistory(state,tf,!slot.loaded||at-slot.lastReceived>step*6);
   }));
   if(liveSignalMonitor&&!liveSignalMonitor.closed)return;
-  state.strategies=scalpSignalStrategies()||loadLiveSignalStrategies();
+  state.strategies=loadLiveSignalStrategies();
   const now=Date.now(),snapshots={};
   for(const tf of INTEGRATED_SIGNAL_FRAMES)snapshots[tf]=liveSignalSnapshot(state,tf,now);
   updateIntegratedSignalDisplay(state,snapshots,now);
@@ -18931,11 +18941,12 @@ async function pollIntegratedSignals(){
 }
 async function pollSignalAlertsIndependently(){
  void pollIntegratedSignals().catch(e=>console.warn('통합신호 확인 실패',e));
- if(!signalAlertEnabled||demo||signalSystemPollBusy||!activeChartRmiModes().length)return;
+ if(!signalAlertEnabled||demo||signalSystemPollBusy||!['1m','3m','5m'].some(tf=>activeChartRmiModes(tf).length))return;
  signalSystemPollBusy=true;
  try{
   const now=Date.now();
   await Promise.allSettled(['1m','3m','5m'].map(async tf=>{
+   if(!activeChartRmiModes(tf).length)return;
    const step=candleDuration[tf],end=Math.floor((now-1800)/step)*step;
    if(now-end>45000||alertFetchedEnds.get(tf)===end)return;
    const bars=await fetchSignalAlertBars(tf,end,tf==='5m'?1000:500);
@@ -19557,7 +19568,7 @@ setInterval(()=>{
 },5000);
 timer=setInterval(()=>{if(demo){for(let tf of [...tfs,'3h','20m']){let a=candles[tf],v=a.at(-1),p=Math.max(1000,v.c*(1+(Math.random()-.5)*.001));if(tf==='8h'||tf==='3h'||tf==='20m'){const t=candleOpenTime(tf,Date.now()),volume=Math.round(30+Math.random()*200);if(t===v.t){v.c=p;v.h=Math.max(v.h,p);v.l=Math.min(v.l,p);v.v+=volume;}else if(t>v.t){a.push({t,o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:volume});a.shift();}}else{a.push({t:Date.now(),o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:Math.round(30+Math.random()*200)});a.shift()}}last=candles['1m'].at(-1).c;process();render()}else refresh()},45000);
 
-</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=period-returns-20261217"></script><script src="./live-trade-journal.js?v=journal-20261215-6"></script><script src="./whale-tracker.js?v=20261216-8"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=scalp-integrated-20261225-v1"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=auto-tp-reprice-20261220-v5"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
+</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=period-returns-20261217"></script><script src="./live-trade-journal.js?v=journal-20261215-6"></script><script src="./whale-tracker.js?v=20261216-8"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=scalp-entry-offset-20261225-v1"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=auto-tp-reprice-20261220-v5"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
 <script>
 /* v200: Opt-in foreground-only live switch. Standalone single TP trigger or
  * manual price. No 3-part TP integration. Never auto-arm after reload.
@@ -23508,5 +23519,5 @@ window.addEventListener('pagehide',()=>{if(stop)stop()},{once:true});
  });
 })();
 
-</script><script src="./eth-analysis-host.js?v=20261225-3"></script>
+</script><script src="./eth-analysis-host.js?v=20261225-4"></script>
 </body></html>
