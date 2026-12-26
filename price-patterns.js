@@ -48,46 +48,46 @@ function countWave(ps,close){
     ps.length===8&&now>=B||ps.length===9&&now<C)return false;
  return true;
 }
-// Test a new impulse from a completed downward fifth before ranking the
-// older ABC interpretation. The final provisional leg uses only closed bars.
-function reboundFromFive(ps,bars,end){
- for(let j=ps.length-1;j>=Math.max(5,ps.length-6);j--){
-  const base=ps[j],down=ps.slice(j-5,j+1);
-  if(base.s!==-1||!countWave(down,base.v))continue;
-  const points=ps.slice(j),k=points.length-1;
-  const [,one,two,three,four]=points;
-  if(k>=1&&one.v<=base.v||k>=2&&two.v<=base.v)continue;
+// Use confirmed pivots for the old cycle and closed candles for its successor.
+// Mirror price comparisons for a falling impulse after an upward ABC.
+function nextImpulse(ps,bars,end,fromC){
+ const offset=fromC?8:5;
+ for(let j=ps.length-1;j>=Math.max(offset,ps.length-(fromC?9:6));j--){
+  const base=ps[j],previous=ps.slice(j-offset,j+1),dir=-base.s;
+  if(!fromC&&dir<0||!countWave(previous,base.v))continue;
+  const points=ps.slice(j),k=points.length-1,confirmed=points.length;
+  const [,one,two,three]=points,anchor=last(points),side=-anchor.s;
+  if(k>=1&&(one.v-base.v)*dir<=0||k>=2&&(two.v-base.v)*dir<=0)continue;
   if(k>=3&&!countWave(points,bars[end].c))continue;
-  const anchor=last(points),side=-anchor.s;
+  if(end-anchor.i>base.i-previous[0].i)continue;
   let tip=null,invalid=false;
   for(let i=anchor.i+1;i<=end;i++){
-   const b=bars[i],v=side>0?b.h:b.l;
-   if(b.l<=base.v||k===3&&b.l<=one.v){invalid=true;break}
+   const b=bars[i],v=side>0?b.h:b.l,extreme=dir>0?b.l:b.h;
+   if((extreme-base.v)*dir<=0||k===3&&(extreme-one.v)*dir<=0){invalid=true;break}
    if(!tip||(v-tip.v)*side>0)tip={i,v,s:side};
   }
-  if(invalid||!tip||end-anchor.i>base.i-down[0].i)continue;
-  if(k===2&&tip.v<=two.v||k===4&&tip.v<=four.v)continue;
-  const confirmed=points.length;
-  // A third or fifth impulse leg needs to break the previous high.
-  const waiting=k===2&&tip.v<=one.v||k===4&&tip.v<=three.v;
+  if(invalid||!tip)continue;
+  if((k===2||k===4)&&(tip.v-anchor.v)*dir<=0)continue;
+  const waiting=k===2&&(tip.v-one.v)*dir<=0||k===4&&(tip.v-three.v)*dir<=0;
+  // Only project the numbered legs. ABC requires confirmed turns.
   if(k<5&&!waiting&&(tip.v-anchor.v)*side>0)points.push(tip);
-  if(points.length<2)continue;
-  if(points.length===6&&!countWave(points,bars[end].c))continue;
-  return {down,points,confirmed,waiting,tip,stage:points.length-1};
+  if(points.length<2||points.length===6&&!countWave(points,bars[end].c))continue;
+  return {previous,down:fromC?null:previous,fromC,dir,points,confirmed,waiting,tip,stage:points.length-1};
  }
 }
 function reboundTrend(w,start,end,bars){
- const r=w?.rebound;if(!r||r.confirmed<3)return;
+ const r=w?.rebound;if(!r||r.confirmed<3||r.stage>5)return;
  const make=(i,j)=>{
   const p={...r.points[i],i:r.points[i].i-start},q={...r.points[j],i:r.points[j].i-start};
-  if(q.v<=p.v)return;
+  if((q.v-p.v)*r.dir<=0)return;
   return {p,q,at:edge(p,q)};
  };
- const l=r.confirmed>=5?make(2,4):make(0,2);
- if(!l)return;
- for(let i=l.q.i+1;i<=end-start;i++)if(bars[start+i].c<l.at(i))return;
- const h=r.confirmed>=6?make(3,5):r.confirmed>=4?make(1,3):null;
- if(!h||h.at(end-start)<=l.at(end-start))return {l,end:Infinity};
+ const primary=r.confirmed>=5?make(2,4):make(0,2);
+ if(!primary)return;
+ for(let i=primary.q.i+1;i<=end-start;i++)if((bars[start+i].c-primary.at(i))*r.dir<0)return;
+ const other=r.confirmed>=6?make(3,5):r.confirmed>=4?make(1,3):null;
+ const [l,h]=r.dir>0?[primary,other]:[other,primary];
+ if(!other||h.at(end-start)<=l.at(end-start))return {[r.dir>0?'l':'h']:primary,end:Infinity};
  const closing=(l.at(1)-l.at(0))-(h.at(1)-h.at(0));
  return {l,h,end:closing>0?(h.at(0)-l.at(0))/closing:Infinity};
 }
@@ -104,10 +104,10 @@ function elliott(bars,tf,end){
    const target=Math.max(0,end-size+1);
    while(first>target&&validBar(bars[first-1])&&nextCandleTime(tf,bars[first-1].t)===bars[first].t)first--;
    ps=waveTurns(bars,first,end,scale);
-   if(ps.length>=14||first===0||first>target)break;
+   if(ps.length>=17||first===0||first>target)break;
    size*=2;
   }
-  const rebound=reboundFromFive(ps,bars,end);
+  const rebound=nextImpulse(ps,bars,end,true)||nextImpulse(ps,bars,end,false);
   if(rebound&&(!reversal||rebound.points[0].i>reversal.points[0].i))reversal=rebound;
   for(let len=Math.min(ps.length,9);len>=4;len--){
    const points=ps.slice(-len);
@@ -120,15 +120,19 @@ function elliott(bars,tf,end){
   }
  }
  if(reversal&&(!best||best.points[0].i<=reversal.points[0].i)){
-  const points=reversal.down;
-  return {points,dir:-1,degree,rebound:reversal};
+  const points=reversal.previous;
+  return {points,dir:-points[0].s,degree,rebound:reversal};
  }
  return best;
 }
 function waveText(w){
  if(w.rebound){
   const r=w.rebound;
-  return w.degree+' 엘리어트 · 하락 5파 → 상승 '+r.stage+'파 후보'+(r.waiting?' · 전고점 돌파 대기':'');
+  const up=r.dir>0;
+  const start=r.fromC?(up?'하락 C파':'상승 C파'):'하락 5파';
+  const direction=(up?'상승':'하락')+(r.stage>5?' 조정':'');
+  const wait=r.waiting?(up?' · 전고점 돌파 대기':' · 전저점 이탈 대기'):'';
+  return w.degree+' 엘리어트 · '+start+' → '+direction+' '+waveNames[r.stage]+'파 후보'+wait;
  }
  const k=w.points.length-1;
  return w.degree+' 엘리어트 · '+(w.dir>0?'상승':'하락')+' '+(k>5?'조정 ':'')+waveNames[k]+'파 후보';
@@ -136,6 +140,10 @@ function waveText(w){
 function paintWave(ctx,g,w,x,y,line,badge){
  const right=g.left+g.pw,top=g.top,bottom=g.bottom;
  const color='#ffda78',marks=[],r=w.rebound;
+ const pivot=w.points.length-1,up=r?.dir>0;
+ const fresh=up?'#58f5bc':'#ff8c91',old=up?'#ff8c91':'#58f5bc';
+ const turn=j=>r&&(j===pivot||j===pivot+1);
+ const shade=j=>r&&j===pivot?old:r&&j>pivot?(j-pivot>5?'#bbadff':fresh):j<=5?'#ffda78db':'#bbadffed';
  const points=r?w.points.concat(r.points.slice(1)):w.points;
  if(r?.waiting)points.push(r.tip);
  ctx.save();
@@ -143,8 +151,8 @@ function paintWave(ctx,g,w,x,y,line,badge){
  for(let j=1;j<points.length;j++){
   const p=points[j-1],q=points[j];
   if(x(q.i)<g.left||x(p.i)>right)continue;
-  ctx.lineWidth=r&&(j===5||j===6)?2.5:1.55;
-  line(x(p.i),y(p.v),x(q.i),y(q.v),r&&j===5?'#ff8c91':j<=5?'#ffda78db':r?'#58f5bc':'#bbadffed');
+  ctx.lineWidth=turn(j)?2.5:1.55;
+  line(x(p.i),y(p.v),x(q.i),y(q.v),shade(j));
  }
  ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
  // Reserve both turning-point labels before placing the smaller wave numbers.
@@ -153,12 +161,13 @@ function paintWave(ctx,g,w,x,y,line,badge){
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
   const compact=g.pw<230||bottom-top<100;
   const h=compact?16:20;
-  for(const j of [5,6]){
-   const low=j===5,p=points[j],px=x(p.i),py=y(p.v);
+  for(const j of [pivot,pivot+1]){
+   const low=points[j].s<0,p=points[j],px=x(p.i),py=y(p.v);
    if(px<g.left||px>right||py<top||py>bottom)continue;
    const sign=low?1:-1,ink=low?'#ff8c91':'#58f5bc';
-   const label=low?'▼ 하락 5파':r.stage===1?'▲ 상승 1파 후보':'▲ 상승 1파';
-   const text=compact?(low?'▼5파':'▲1파'):label;
+   const number=j===pivot?waveNames[pivot]:'1';
+   const label=(low?'▼ 하락 ':'▲ 상승 ')+number+'파'+(j!==pivot&&r.stage===1?' 후보':'');
+   const text=compact?(low?'▼':'▲')+number+'파':label;
    const width=Math.min(g.pw-4,Math.ceil(ctx.measureText(text).width)+14);
    const leftEdge=g.left+width/2+2,rightEdge=right-width/2-2;
    const ceiling=top+21+h/2,floor=bottom-h/2-2;
@@ -167,7 +176,7 @@ function paintWave(ctx,g,w,x,y,line,badge){
     for(const dx of [-sign*width*.28,0,-sign*(width/2+10),sign*(width/2+10)]){
      const cx=clamp(px+dx,leftEdge,rightEdge),cy=clamp(py+dy,ceiling,floor);
      if(tags.some(t=>Math.abs(t.cx-cx)<(t.width+width)/2+3&&Math.abs(t.cy-cy)<h+3))continue;
-     const covers=[points[5],points[6]].some(q=>Math.abs(x(q.i)-cx)<width/2+4&&Math.abs(y(q.v)-cy)<h/2+4);
+     const covers=[points[pivot],points[pivot+1]].some(q=>Math.abs(x(q.i)-cx)<width/2+4&&Math.abs(y(q.v)-cy)<h/2+4);
      const cost=(covers?500:0)+Math.abs(cy-py-sign*23)+Math.abs(cx-px+sign*width*.28)*.45;
      if(!best||cost<best.cost)best={cost,px,py,cx,cy,text,width,h,ink};
     }
@@ -176,7 +185,7 @@ function paintWave(ctx,g,w,x,y,line,badge){
   }
  }
  for(let j=points.length-1;j>=0;j--){
-  if(r&&(j===5||j===6))continue;
+  if(turn(j))continue;
   const p=points[j],px=x(p.i),py=y(p.v);
   if(px<g.left||px>right||py<top||py>bottom)continue;
   const cx=Math.max(g.left+9,Math.min(right-9,px));
@@ -185,11 +194,11 @@ function paintWave(ctx,g,w,x,y,line,badge){
   if(tags.some(t=>Math.abs(t.cx-cx)<t.width/2+10&&Math.abs(t.cy-cy)<t.h/2+10))continue;
   marks.push({cx,cy});
   ctx.fillStyle='#101827f5';ctx.fillRect(cx-8,cy-8,16,16);
-  ctx.fillStyle=j<=5?color:r?'#58f5bc':'#bbadff';
-  ctx.fillText(r?.waiting&&j===points.length-1?'?':r&&j>5?String(j-5):waveNames[j],cx,cy);
+  ctx.fillStyle=shade(j);
+  ctx.fillText(r?.waiting&&j===points.length-1?'?':waveNames[r&&j>pivot?j-pivot:j],cx,cy);
  }
  ctx.restore();
- if(marks.length||r&&x(last(points).i)>=g.left)badge(waveText(w),g.left+3,top+2,r?'#58f5bc':color);
+ if(marks.length||r&&x(last(points).i)>=g.left)badge(waveText(w),g.left+3,top+2,r?fresh:color);
  if(!tags.length)return;
  return ()=>{
   ctx.save();ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
