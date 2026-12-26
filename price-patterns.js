@@ -184,20 +184,21 @@ function validBar(x){
 // Independent of RSI. Rank pairs of confirmed swing highs and swing lows
 // by repeated touches, recency and how well they contain the candles.
 const trendKey='hanine.auto-trend.v1',trendToggle=document.getElementById('autoTrendToggle');
-const trendFrames=new Set(['1m','3m','5m','10m']);
+const higherFrames=new Set(['12h','1d','1w','1M']);
+const trendFrames=new Set(['1m','3m','5m','10m',...higherFrames]);
 try{trendToggle.checked=localStorage.getItem(trendKey)!=='off'}catch{}
 trendToggle.addEventListener('change',()=>{
  try{localStorage.setItem(trendKey,trendToggle.checked?'on':'off')}catch{}
  window.hanineChartNotes?.redraw();
 });
-function autoTrend(a){
+function autoTrend(a,higher=false){
  const n=a.length-1;
  if(n<8)return;
  const recent=a.slice(-32);
  const noise=recent.reduce((sum,b)=>sum+b.h-b.l,0)/recent.length;
  if(!(noise>0))return;
  const upper=[],lower=[];
- for(const r of [2,4,7]){
+ for(const r of higher?[2,4,7,1]:[2,4,7]){
   const turns=pivots(a,r);
   for(const side of [1,-1]){
    const points=turns.filter(p=>p.s===side).slice(-9);
@@ -206,7 +207,7 @@ function autoTrend(a){
     const q=points[j];if(n-q.i>36)break;
     for(let k=j-1;k>=0;k--){
      const p=points[k],span=q.i-p.i;
-     if(span<4||n-q.i>Math.max(12,span))continue;
+     if(span<(higher?3:4)||n-q.i>Math.max(12,span))continue;
      const at=edge(p,q);
      let outside=0,touches=0;
      for(let i=p.i;i<=n;i++){
@@ -233,7 +234,29 @@ function autoTrend(a){
   const end=closing>0?n+(h.at(n)-l.at(n))/closing:Infinity;
   best={h,l,end,score};
  }
+ // Sparse higher frames may have only one established boundary.
+ if(!best&&higher&&(highs.length||lows.length)){
+  const h=highs[0],l=lows[0];
+  return !l||h&&h.score>=l.score?{h,end:Infinity}:{l,end:Infinity};
+ }
  return best;
+}
+// Replay a bounded closed-candle prefix for each confirmation candidate.
+// A past signal must never contribute to the current direction arrow.
+function lastConfirmed(a,sets){
+ const ends=new Set();
+ sets.forEach((ps,k)=>{
+  const radius=[2,4,7][k];
+  for(const p of ps){
+   const end=p.i+radius;
+   if(end>=19&&end<a.length-1&&end>=a.length-61)ends.add(end);
+  }
+ });
+ for(const end of [...ends].sort((a,b)=>b-a)){
+  const prefix=a.slice(0,end+1);
+  const prior=divergence(prefix,[2,4,7].map(r=>pivots(prefix,r)));
+  if(prior)return prior;
+ }
 }
 function read(bars,tf,end,live=false,onlyTrend=false){
  if(!Array.isArray(bars)||!bars.length)return;
@@ -249,6 +272,7 @@ function read(bars,tf,end,live=false,onlyTrend=false){
  if(!a.every(validBar))return;
  const sets=!onlyTrend&&toggle.checked?[2,4,7].map(r=>pivots(a,r)):null;
  const result={tag,start,a,match:sets?detect(a,sets):null,div:sets?divergence(a,sets):null,channel:sets?longChannel(bars,tf,i,i-start):null};
+ if(sets&&higherFrames.has(tf)&&!result.div&&!result.channel)result.prior=lastConfirmed(a,sets);
  cache.set(bars,result);return result;
 }
 const ink=d=>d>0?'#50efbc':d<0?'#ff899a':'#ffd17b';
@@ -274,6 +298,12 @@ function scan(){
    const detail=document.createElement('div');detail.style.color=ink(d.dir);
    detail.textContent=divText(d);row.appendChild(detail);
   }
+  if(higherFrames.has(tf)&&!data?.div&&!data?.channel){
+   const note=document.createElement('div');note.style.color='#a6b7cb';
+   note.textContent=!data||data.a.length<20?'RSI 자료 대기':'현재 다이버전스 없음';
+   if(data?.prior)note.textContent+=' · 과거 '+data.prior.name+' ('+(data.a.length-1-data.prior.n)+'봉 전 확인)';
+   row.appendChild(note);
+  }
   frag.appendChild(row);
  }
  rows.replaceChildren(frag);syncLists();
@@ -290,11 +320,13 @@ function levels(a){
  return [...lines.values()];
 }
 function paint(ctx,g,drawing,onlyTrend=false){
+ const higher=higherFrames.has(g.tf),past=higher&&onlyTrend;
+ if(past)onlyTrend=false;
  const showTrend=trendToggle.checked&&trendFrames.has(g.tf);
  if((!showTrend&&(onlyTrend||!toggle.checked&&!drawing))||!(g.hi>g.lo&&g.pw>40&&g.bottom>g.top&&g.slots>0))return;
  const end=Math.min(g.last??Infinity,Math.ceil(g.first+g.slots)-1);
  const result=read(g.bars,g.tf,end,false,onlyTrend);if(!result)return;
- const {a,match:m,div:d,channel:ch,start}=result,L=g.left,R=L+g.pw,T=g.top,B=g.bottom;
+ const {a,div:d,channel:ch,start}=result,m=past?null:result.match,L=g.left,R=L+g.pw,T=g.top,B=g.bottom;
  const x=i=>L+(i+start-g.first+.5)*g.pw/g.slots,y=v=>B-(v-g.lo)*(B-T)/(g.hi-g.lo);
  const line=(x1,y1,x2,y2,color,dash=[])=>{
   ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
@@ -307,11 +339,12 @@ function paint(ctx,g,drawing,onlyTrend=false){
  try{
   ctx.beginPath();ctx.rect(L,T,g.pw,B-T);ctx.clip();ctx.font='bold 11px sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineWidth=1.4;
   if(showTrend){
-   if(!('trend' in result))result.trend=autoTrend(a);
+   if(!('trend' in result))result.trend=autoTrend(a,higher);
    const trend=result.trend;
    if(trend){
     const limit=Math.min(trend.end,g.first+g.slots-start-.5);
     for(const [bound,color] of [[trend.h,'#ffb658'],[trend.l,'#61ceff']]){
+     if(!bound)continue;
      const {p,q,at}=bound;
      line(x(p.i),y(p.v),x(q.i),y(q.v),color);
      if(limit>q.i)line(x(q.i),y(q.v),x(limit),y(at(limit)),color,[6,4]);
@@ -321,6 +354,19 @@ function paint(ctx,g,drawing,onlyTrend=false){
    }
   }
   if(onlyTrend)return;
+  if(higher&&!drawing&&toggle.checked){
+   const prior=result.prior;
+   if(prior&&x(prior.at)>=L&&x(prior.at)<=R){
+    const ps=prior.points;
+    for(let i=1;i<ps.length;i++){
+     const u=ps[i-1],v=ps[i];
+     line(x(u.i),y(u.v),x(v.i),y(v.v),'#ce9bd9',[3,3]);
+    }
+    badge('과거 '+prior.name+' · '+(a.length-1-prior.n)+'봉 전 확인',L+3,B-(m?39:20),'#e7c1ee');
+   }else if(!d&&!ch){
+    badge(a.length<20?'RSI 자료 대기':'다이버전스 없음',L+3,B-(m?39:20),'#aec1d4');
+   }
+  }
   if(!drawing&&ch&&x(ch.n)>=L&&x(ch.n)<=R){
    const color=ink(ch.dir);
    ctx.lineWidth=1.65;
@@ -357,7 +403,7 @@ function paint(ctx,g,drawing,onlyTrend=false){
   }
   const signal=m||d||ch;
   const conflict=ch&&[m,d].some(v=>v?.dir&&v.dir!==ch.dir);
-  if(!drawing&&!conflict&&signal&&x(signal.n)>=L&&x(signal.n)<=R&&!(m&&d&&m.dir&&m.dir!==d.dir)){
+  if(!past&&!drawing&&!conflict&&signal&&x(signal.n)>=L&&x(signal.n)<=R&&!(m&&d&&m.dir&&m.dir!==d.dir)){
    const color=ink(signal.dir);
    const ax=x(signal.n),ay=y(last(a).c),bx=Math.min(R-5,ax+Math.min(65,g.pw*.16));
    if(bx-ax>10)for(const d of signal.dir?[signal.dir]:[1,-1]){
