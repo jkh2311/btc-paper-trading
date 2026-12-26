@@ -41,8 +41,8 @@ function redraw(){
   for(const repaint of callbacks){try{repaint()}catch(e){console.warn('캔들 메모 다시 그리기:',e)}}
  },0);
 }
-function commit(next){
- try{localStorage.setItem(KEY,JSON.stringify(next));notes=next;redraw();return true}catch(_){return false}
+function commit(next,trendCanvas=null){
+ try{localStorage.setItem(KEY,JSON.stringify(next));notes=next;if(trendCanvas)queueChannelPaint(trendCanvas);else redraw();return true}catch(_){return false}
 }
 window.addEventListener('storage',e=>{if(e.key===KEY){notes=clean(e.newValue);redraw()}});
 function state(cv){let s=states.get(cv);if(!s){s={hits:[],g:null,repaint:null,allowed:null};states.set(cv,s)}canvases.add(cv);install(cv.ownerDocument.defaultView);return s}
@@ -237,15 +237,26 @@ function paintSvgChannel(l,g,n,selected){
  for(const q of channelHandles(c))if(q.x>=g.left&&q.x<=g.left+g.pw&&q.y>=g.top&&q.y<=g.bottom)channelSvgNode(l,'circle',{cx:q.x-g.left,cy:q.y-g.top,r:selected?5:3,fill:'#102b3e',stroke:ink,'stroke-width':selected?2.3:1.4});
  return c;
 }
-function paintChannels(ctx,cv,g,s){
+function paintChannels(ctx,cv,g,s,fast=false){
  const overlay=useChannelOverlay(cv),l=overlay?channelOverlay(cv,s,g):null;
  if(overlay&&!l)return;
  const paint=(n,selected,draft=false)=>l?paintSvgChannel(l,g,n,selected||draft):paintChannel(ctx,g,n,selected,draft);
- for(const record of notes){
-  if(!channelKind(record.kind)||historical(record.kind)&&cv.id!=='patternCompareHistoricalCanvas')continue;
-  const n=drag?.cv===cv&&drag.note.id===record.id?drag.note:record,c=paint(n,channelSelection?.id===n.id,false);
-  if(c)s.hits.push({note:n,geo:c,g});
+ // Keep the saved SVG nodes in place while the last (moving) shape changes.
+ const moving=drag?.cv===cv&&historical(drag.note.kind)?drag:null;
+ const preview=active?.cv===cv&&historical(active.kind)?active:moving;
+ const fixed=s.fixedTrend;
+ if(fast&&preview&&fixed?.tool===preview&&fixed.g===g&&fixed.notes===notes&&fixed.layer===l){
+  l.used=fixed.count;
+ }else{
+  if(fast)s.hits=s.hits.filter(h=>!channelKind(h.note.kind));
+  for(const record of notes){
+   if(!channelKind(record.kind)||historical(record.kind)&&cv.id!=='patternCompareHistoricalCanvas'||moving?.note.id===record.id)continue;
+   const n=drag?.cv===cv&&drag.note.id===record.id?drag.note:record,c=paint(n,channelSelection?.id===n.id,false);
+   if(c)s.hits.push({note:n,geo:c,g});
+  }
+  s.fixedTrend=l&&preview?{tool:preview,g,notes,layer:l,count:l.used}:null;
  }
+ if(moving)paint(moving.note,true);
  if(active?.cv===cv&&channelKind(active.kind)&&active.points.length){
   const points=active.points.length===1&&active.preview?[active.points[0],active.preview]:active.points;
   if(historical(active.kind)&&points[1]?.t<points[0].t)points.reverse();
@@ -254,6 +265,27 @@ function paintChannels(ctx,cv,g,s){
  if(l){while(l.nodes.length>l.used)l.nodes.pop().remove();if(!l.used)l.root.style.display='none'}
 }
 function queueChannelPaint(cv){
+ if(cv.id==='patternCompareHistoricalCanvas'&&useChannelOverlay(cv)){
+  const s=states.get(cv),win=cv.ownerDocument.defaultView;
+  if(!s||s.frameWindow===win)return;
+  s.frameWindow=win;
+  const flush=()=>{
+   if(s.frameWindow!==win)return;
+   s.frameWindow=null;
+   const g=geometry(cv);if(!g||!cv.isConnected||cv.ownerDocument.defaultView!==win)return;
+   const sample=s.pendingTrend;s.pendingTrend=null;
+   if(sample&&sample.tool===active&&active){
+    const p=coords(cv,g,sample);
+    if(p)channelPreview(cv,g,p,false);
+   }
+   if(sample&&sample.tool===drag&&drag?.channel){
+    const p=coords(cv,g,sample);if(p)channelDragMove(drag,g,p);
+   }
+   paintChannels(null,cv,g,s,true);
+  };
+  if(win.requestAnimationFrame)win.requestAnimationFrame(flush);else setTimeout(flush,16);
+  return;
+ }
  const s=states.get(cv);if(!s||s.channelFrame!=null)return;
  s.channelFrame=setTimeout(()=>{s.channelFrame=null;if(cv.isConnected)try{
   const g=geometry(cv);
@@ -271,11 +303,11 @@ function channelWidthAt(g,p,points){
  const value=(c.at(clamp(p.x,g.left,g.left+g.pw))-clamp(p.y,g.top,g.bottom))*(g.hi-g.lo)/(g.bottom-g.top);
  return value>Math.max(1e-8,(g.hi-g.lo)/(g.bottom-g.top)*2)?value:null;
 }
-function channelPreview(cv,g,p){
+function channelPreview(cv,g,p,schedule=true){
  if(active?.cv!==cv||!channelKind(active.kind))return;
  if(active.points.length===1){const pt=channelPoint(g,p);active.preview=pt&&(historical(active.kind)?pt.t!==active.points[0].t:pt.t>active.points[0].t)?pt:null}
  else if(active.points.length===2)active.width=channelWidthAt(g,p,active.points);
- queueChannelPaint(cv);
+ if(schedule)queueChannelPaint(cv);
 }
 function beginChannel(cv,repaint,kind='channel'){
  if(!cv||!channelKind(kind))return;cancel();bind(cv,repaint);
@@ -288,16 +320,16 @@ function saveChannel(cv,g,p){
  if(!width&&!historical(active.kind)){active.msg.textContent='하단 기준선 위쪽으로 이동해서 채널 폭을 지정하세요.';return false}
  if(notes.filter(n=>channelKind(n.kind)).length>=200){active.msg.textContent='채널은 최대 200개까지 저장할 수 있어요.';return false}
  const n={id:'channel-'+Date.now()+'-'+Math.random().toString(36).slice(2,10),time:active.points[0].t,tf:g.tf,kind:active.kind,points:active.points.map(v=>({...v})),width};
- if(!validChannel(n)||!commit([...notes,n])){active.msg.textContent='채널을 저장하지 못했어요.';return false}
+ if(!validChannel(n)||!commit([...notes,n],historical(n.kind)?cv:null)){active.msg.textContent='채널을 저장하지 못했어요.';return false}
  cancel();showChannelMenu(cv,n.id);return true;
 }
 function showChannelMenu(cv,id,editing=false){
  if(channelSelection)channelSelection.panel.remove();channelSelection=null;
  const n=notes.find(o=>o.id===id&&channelKind(o.kind));if(!n)return;
  const doc=cv.ownerDocument,p=panel(cv,channelName(n.kind)+(editing?' 수정 모드':'')),msg=el(doc,'div',historical(n.kind)?(editing?'끝점으로 기울기를 바꾸거나 선을 끌어 이동하세요.':'수정하기를 눌러 선을 이동하거나 기울기를 바꿀 수 있습니다.'):editing?'아래 두 점은 기울기, 위쪽 점/선을 끌면 폭을 수정합니다. 하단이나 중간선을 끌면 전체 채널이 이동합니다.':'선을 선택해 위치·기울기·폭을 수정할 수 있습니다.','color:#bbd4e9;font-size:12px;line-height:1.5');
- p.append(msg,btn(doc,editing?'수정 완료':'✏️ 수정하기',()=>{if(editing){cancel();redraw()}else showChannelMenu(cv,id,true)}));
- p.append(btn(doc,'삭제하기',()=>{if(commit(notes.filter(o=>o.id!==id)))cancel();else msg.textContent='채널 삭제에 실패했습니다.'}),btn(doc,'닫기',()=>{cancel();redraw()}));
- channelSelection={cv,id,editing,panel:p,msg};queueChannelPaint(cv);
+ p.append(msg,btn(doc,editing?'수정 완료':'✏️ 수정하기',()=>{if(editing){cancel()}else showChannelMenu(cv,id,true)}));
+ p.append(btn(doc,'삭제하기',()=>{if(commit(notes.filter(o=>o.id!==id),historical(n.kind)?cv:null))cancel();else msg.textContent='채널 삭제에 실패했습니다.'}),btn(doc,'닫기',cancel));
+ channelSelection={cv,id,kind:n.kind,editing,panel:p,msg};queueChannelPaint(cv);
 }
 function channelDragMove(d,g,p){
  const base=d.original,dx=p.x-d.start.x,dy=p.y-d.start.y,per=(g.hi-g.lo)/(g.bottom-g.top),step=Math.round(dx*g.slots/g.pw);
@@ -405,11 +437,13 @@ function releasePointer(pointer){
  try{if(pointer.cv.hasPointerCapture?.(pointer.id))pointer.cv.releasePointerCapture(pointer.id)}catch(_){}
 }
 function cancel(){
+ const target=active||channelSelection;
+ const trend=historical(target?.kind)&&(!active||!channelSelection)?target.cv:null;
  const repaint=!!(active&&channelKind(active.kind)||channelSelection);
  if(active){active.panel.remove();active=null}
  if(editor){editor.panel.remove();editor=null}
  if(channelSelection){channelSelection.panel.remove();channelSelection=null}
- if(clearDrag()||repaint)redraw();
+ if(clearDrag()||repaint){if(trend)queueChannelPaint(trend);else redraw()}
 }
 function begin(cv,repaint,kind='note',id=null){
  if(!cv)return;cancel();bind(cv,repaint);
@@ -513,7 +547,7 @@ function install(win){
   }
   stop(e);controller.pointer={cv,id:e.pointerId};controller.suppress={cv,until:Date.now()+800};
   if(channelKind(h.note.kind)){
-   const ptr=controller.pointer;ptr.channelPick=h;ptr.start=p;
+   const ptr=controller.pointer;ptr.channelPick=h;ptr.start=p;ptr.originX=e.clientX;ptr.originY=e.clientY;
    try{cv.setPointerCapture?.(e.pointerId);ptr.capture=!!cv.hasPointerCapture?.(e.pointerId)}catch(_){}
    if(channelSelection?.id===h.note.id&&channelSelection.editing&&channelSelection.cv===cv){
     const n={...h.note,points:h.note.points.map(v=>({...v}))};
@@ -532,19 +566,40 @@ function install(win){
  },true);
  win.addEventListener('pointermove',e=>{
   if(!controller.pointer||controller.pointer.id!==e.pointerId){
-   const cv=eventCanvas(e),g=cv&&geometry(cv),p=g&&coords(cv,g,e);
+   const cv=eventCanvas(e);
+   if(!cv||active?.cv!==cv||!channelKind(active.kind))return;
+   if(historical(active.kind)&&useChannelOverlay(cv)){
+    stop(e);
+    if(active.points.length){
+     states.get(cv).pendingTrend={tool:active,clientX:e.clientX,clientY:e.clientY};
+     queueChannelPaint(cv);
+    }
+    return;
+   }
+   const g=geometry(cv),p=g&&coords(cv,g,e);
    if(active?.cv===cv&&channelKind(active.kind)&&p){stop(e);channelPreview(cv,g,p)}
    return;
   }
   stop(e);
   const ptr=controller.pointer;
   if(ptr.channelPlace){
+   if(historical(active?.kind)&&active.cv===ptr.cv&&useChannelOverlay(ptr.cv)){
+    states.get(ptr.cv).pendingTrend={tool:active,clientX:e.clientX,clientY:e.clientY};
+    queueChannelPaint(ptr.cv);return;
+   }
    const g=geometry(ptr.cv),p=g&&coords(ptr.cv,g,e);if(!p)return;
    if(ptr.baseline&&Math.hypot(p.x-ptr.start.x,p.y-ptr.start.y)>6)ptr.width=true;
    channelPreview(ptr.cv,g,p);return;
   }
   if(ptr.channelPick&&!drag){const g=geometry(ptr.cv),p=g&&coords(ptr.cv,g,e);if(p&&Math.hypot(p.x-ptr.start.x,p.y-ptr.start.y)>5)ptr.moved=true;return}
-  if(!drag)return;const g=geometry(drag.cv),p=g&&coords(drag.cv,g,e);if(!p)return;
+  if(!drag)return;
+  if(historical(drag.note.kind)&&useChannelOverlay(drag.cv)){
+   if(!drag.moved&&Math.hypot(e.clientX-ptr.originX,e.clientY-ptr.originY)<4)return;
+   drag.moved=true;
+   states.get(drag.cv).pendingTrend={tool:drag,clientX:e.clientX,clientY:e.clientY};
+   drag.cv.style.cursor='grabbing';queueChannelPaint(drag.cv);return;
+  }
+  const g=geometry(drag.cv),p=g&&coords(drag.cv,g,e);if(!p)return;
   if(!drag.armed){
    // The elapsed-time check also works if a minimized opener delayed its
    // timer while a detached comparison/quad window remained visible.
@@ -587,9 +642,9 @@ function install(win){
    if(aborted){redraw();return}
    if(d?.channel&&d.moved){
     const g=geometry(cv),p=g&&coords(cv,g,e);if(p)channelDragMove(d,g,p);
-    if(!commit(notes.map(n=>n.id===d.note.id?d.note:n))){if(channelSelection)channelSelection.msg.textContent='수정 내용을 저장하지 못했어요.';redraw()}
+    if(!commit(notes.map(n=>n.id===d.note.id?d.note:n),historical(d.note.kind)?cv:null)){if(channelSelection)channelSelection.msg.textContent='수정 내용을 저장하지 못했어요.';redraw()}
    }else if(!d&&!pointer.moved)showChannelMenu(cv,pointer.channelPick.note.id);
-   else redraw();
+   else if(historical(d?.note.kind))queueChannelPaint(cv);else redraw();
    return;
   }
   if(!d)return;
@@ -611,7 +666,7 @@ function install(win){
   const target=e.composedPath?.()[0]||e.target;
   if(e.key==='Delete'&&!e.repeat&&!e.defaultPrevented&&!target?.isContentEditable&&!target?.closest?.('input,textarea,select,[contenteditable="true"]')){
    const selected=channelSelection?.cv.ownerDocument.defaultView===win?channelSelection:editor?.cv.ownerDocument.defaultView===win?editor:null;
-   if(selected?.id){stop(e);if(commit(notes.filter(n=>n.id!==selected.id)))cancel();return;}
+   if(selected?.id){stop(e);if(commit(notes.filter(n=>n.id!==selected.id),historical(selected.kind)?selected.cv:null))cancel();return;}
   }
   if(e.key==='Escape'&&(editor?.cv.ownerDocument.defaultView===win||active?.cv.ownerDocument.defaultView===win||channelSelection?.cv.ownerDocument.defaultView===win||drag?.cv.ownerDocument.defaultView===win&&drag.note.kind!=='dateLine')){stop(e);cancel()}
   else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&editor?.cv.ownerDocument.defaultView===win){stop(e);editor.save()}

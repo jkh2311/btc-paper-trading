@@ -21,6 +21,53 @@ function pivots(a,r){
  return out;
 }
 const edge=(p,q=p)=>i=>p.v+(q.v-p.v)*(i-p.i)/(q.i-p.i||1);
+// Wilder RSI on contiguous closed candles only. Never use the chart's RMI series.
+function rsi14(a){
+ const values=Array(a.length).fill(null);
+ let gain=0,loss=0;
+ for(let i=1;i<a.length;i++){
+  const d=a[i].c-a[i-1].c,up=Math.max(d,0),down=Math.max(-d,0);
+  if(i<=14){gain+=up/14;loss+=down/14}
+  else{gain=(gain*13+up)/14;loss=(loss*13+down)/14}
+  if(i>=14)values[i]=gain+loss?100*gain/(gain+loss):50;
+ }
+ return values;
+}
+function divergence(a,sets){
+ if(a.length<20)return;
+ const rs=rsi14(a),n=a.length-1,found=[];
+ for(const ps of sets)for(const s of [-1,1]){
+  const points=ps.filter(p=>p.s===s).slice(-3).map(p=>{
+   // Match a nearby RSI turning point even if the wick and close differ by one bar.
+   let k=p.i;
+   for(const j of [p.i-1,p.i+1])if(Number.isFinite(rs[j])&&(rs[j]-rs[k])*s>0)k=j;
+   if(![rs[k-1],rs[k],rs[k+1]].every(Number.isFinite)||
+      (rs[k]-rs[k-1])*s<0||(rs[k]-rs[k+1])*s<0)return null;
+   return {...p,k,r:rs[k]};
+  });
+  const [b,c]=points.slice(-2);
+  if(!b||!c||n-c.i>10||c.i-b.i>65||c.k<=b.k)continue;
+  if(a.slice(c.i+1).some(bar=>((s>0?bar.h:bar.l)-c.v)*s>0))continue;
+  const regular=(x,y)=>(y.v-x.v)*s>0&&(y.r-x.r)*s<0;
+  const hidden=(c.v-b.v)*s<0&&(c.r-b.r)*s>0;
+  if(!hidden&&!regular(b,c))continue;
+  const triple=!hidden&&points.length===3&&points[0]&&b.i-points[0].i<=65&&regular(points[0],b);
+  const name=(triple?'트리플':hidden?'히든':'일반')+(s<0?' 상승':' 하락')+' 다이버전스';
+  found.push({name,dir:-s,points:triple?points:[b,c],n,at:c.i});
+ }
+ return found.sort((x,y)=>y.at-x.at||y.points.length-x.points.length)[0];
+}
+// The pole must end at the first consolidation pivot and dominate the pullback.
+function impulse(a,p,span,height){
+ const base=Math.max(0,p.i-Math.min(30,Math.max(6,span)));
+ let path=0;
+ for(let i=p.i-1;i>=base;i--){
+  path+=Math.abs(a[i+1].c-a[i].c);
+  const move=(a[p.i].c-a[i].c)*p.s;
+  if(move>height*1.25&&move>=path*.65)return p.s;
+ }
+ return 0;
+}
 function classify(a,points,atr){
  const n=a.length-1,[p,q,u,v,w]=points,span=last(points).i-p.i;
  const max=Math.max(...points.map(b=>b.v)),min=Math.min(...points.map(b=>b.v)),height=max-min;
@@ -42,8 +89,7 @@ function classify(a,points,atr){
  }else{
   const top=upper(last(points).i)-upper(p.i),bot=lower(last(points).i)-lower(p.i);
   const flatH=Math.abs(top)<=tol,flatL=Math.abs(bot)<=tol;
-  const before=Math.max(0,p.i-Math.max(6,span)),move=a[p.i].c-a[before].c;
-  const pole=Math.abs(move)>height*1.25?Math.sign(move):0;
+  const pole=impulse(a,p,span,height);
   if(upper(p.i)<=lower(p.i)||upper(n)<=lower(n))return;
   if(flatH&&flatL){name='직사각형';dir=pole}
   else if(flatH&&bot>tol){name='상승 삼각형';dir=1}
@@ -58,18 +104,20 @@ function classify(a,points,atr){
  }
  const side=i=>a[i].c>upper(i)+atr*.12?1:a[i].c<lower(i)-atr*.12?-1:0;
  const broken=side(n);
+ const continuation=name==='깃발'||name==='페넌트';
+ if(continuation&&broken===-dir)return;
  if(points.length!==4){
   if(broken===-dir)return;
   for(let i=q.i+1;i<last(points).i;i++)if(side(i)===dir)return;
  }
  for(let i=last(points).i+1;i<n;i++)if(side(i)&&(i<n-2||side(i)!==broken))return;
- return {name,dir:broken||dir,broken,upper,lower,points,n};
+ return {name,dir:broken||dir,broken,upper,lower,points,n,continuation};
 }
-function detect(a){
+function detect(a,sets=[2,4,7].map(r=>pivots(a,r))){
  if(a.length<12)return;
  const tail=a.slice(-20),atr=tail.reduce((s,b,i)=>s+Math.max(b.h-b.l,Math.abs(b.h-(tail[i-1]?.c??b.c)),Math.abs(b.l-(tail[i-1]?.c??b.c))),0)/tail.length;
  if(!(atr>0))return;
- const sets=[2,4,7].map(r=>pivots(a,r));
+
  for(const k of [5,4,3])for(const ps of sets)if(ps.length>=k){
   const match=classify(a,ps.slice(-k),atr);
   if(match)return match;
@@ -87,11 +135,13 @@ function read(bars,tf,end,live=false){
  while(start>0&&i-start<159&&nextCandleTime(tf,bars[start-1].t)===bars[start].t)start--;
  const a=bars.slice(start,i+1);
  if(a.some(x=>![x.t,x.h,x.l,x.c].every(Number.isFinite)||x.l<=0||x.h<x.l||x.c>x.h||x.c<x.l||x.forecast||x.predicted))return;
- const result={tag,start,a,match:toggle.checked?detect(a):null};
+ const sets=toggle.checked?[2,4,7].map(r=>pivots(a,r)):null;
+ const result={tag,start,a,match:sets?detect(a,sets):null,div:sets?divergence(a,sets):null};
  cache.set(bars,result);return result;
 }
 const ink=d=>d>0?'#50efbc':d<0?'#ff899a':'#ffd17b';
-const description=m=>m.name+' · '+(m.dir?(m.dir>0?'↑ 상승':'↓ 하락')+(m.broken?' 돌파':' 예상'):'↕ 돌파 대기');
+const description=m=>(m.continuation?(m.dir>0?'상승 ':'하락 '):'')+m.name+' · '+(m.dir?(m.dir>0?'↑ 상승':'↓ 하락')+(m.broken?' 돌파':' 예상'):'↕ 돌파 대기');
+const divText=d=>d.name+' '+(d.dir>0?'↑':'↓')+' · RSI '+d.points.map(p=>p.r.toFixed(1)).join(' → ');
 const mirrors=new Set();
 function syncLists(){
  for(const copy of mirrors){
@@ -104,10 +154,14 @@ function scan(){
  list.hidden=!toggle.checked;if(!toggle.checked){syncLists();return}
  const frag=document.createDocumentFragment();
  for(const tf of frames){
-  const a=tf==='2d'||tf==='3d'?buildMultiDayChart(candles['1d']?.slice(-486),tf):candles[tf],data=read(a,tf,Infinity,true),m=data?.match;
+  const a=tf==='2d'||tf==='3d'?buildMultiDayChart(candles['1d']?.slice(-486),tf):candles[tf],data=read(a,tf,Infinity,true),m=data?.match,d=data?.div;
   const row=document.createElement('div');
   row.style.cssText='border-top:1px solid #314359;padding:4px 0;color:'+(m?ink(m.dir):'#a6b7cb');
-  row.textContent=tf.replace('m','분').replace('h','시간').replace('d','일').replace('w','주').replace('M','개월')+'  '+(m?description(m):!data||data.a.length<12?'자료 대기':'감지 없음');
+  row.textContent=tf.replace('m','분').replace('h','시간').replace('d','일').replace('w','주').replace('M','개월')+'  '+(m?description(m):d?'':!data||data.a.length<12?'자료 대기':'감지 없음');
+  if(d){
+   const detail=document.createElement('div');detail.style.color=ink(d.dir);
+   detail.textContent=divText(d);row.appendChild(detail);
+  }
   frag.appendChild(row);
  }
  rows.replaceChildren(frag);syncLists();
@@ -127,7 +181,7 @@ function paint(ctx,g,drawing){
  if((!toggle.checked&&!drawing)||!(g.hi>g.lo&&g.pw>40&&g.bottom>g.top&&g.slots>0))return;
  const end=Math.min(g.last??Infinity,Math.ceil(g.first+g.slots)-1);
  const result=read(g.bars,g.tf,end);if(!result)return;
- const {a,match:m,start}=result,L=g.left,R=L+g.pw,T=g.top,B=g.bottom;
+ const {a,match:m,div:d,start}=result,L=g.left,R=L+g.pw,T=g.top,B=g.bottom;
  const x=i=>L+(i+start-g.first+.5)*g.pw/g.slots,y=v=>B-(v-g.lo)*(B-T)/(g.hi-g.lo);
  const line=(x1,y1,x2,y2,color,dash=[])=>{
   ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
@@ -159,14 +213,31 @@ function paint(ctx,g,drawing){
     const bound=s>0?m.upper:m.lower;
     line(x(p[0].i),y(bound(p[0].i)),x(m.n),y(bound(m.n)),color,[5,3]);
    }
-   const ax=x(m.n),ay=y(last(a).c),bx=Math.min(R-5,ax+Math.min(65,g.pw*.16));
-   if(bx-ax>10)for(const d of m.dir?[m.dir]:[1,-1]){
+   badge(description(m),L+3,B-20,color);
+  }
+  const signal=m||d;
+  if(!drawing&&signal&&x(signal.n)>=L&&x(signal.n)<=R&&!(m&&d&&m.dir&&m.dir!==d.dir)){
+   const color=ink(signal.dir);
+   const ax=x(signal.n),ay=y(last(a).c),bx=Math.min(R-5,ax+Math.min(65,g.pw*.16));
+   if(bx-ax>10)for(const d of signal.dir?[signal.dir]:[1,-1]){
     const by=Math.max(T+6,Math.min(B-6,ay-d*Math.min(38,(B-T)*.16)));
     line(ax,ay,bx,by,color,[4,3]);
     const angle=Math.atan2(by-ay,bx-ax);
     for(const offset of [-.55,.55])line(bx,by,bx-7*Math.cos(angle+offset),by-7*Math.sin(angle+offset),color);
    }
-   badge(description(m),L+3,B-20,color);
+  }
+  if(!drawing&&d&&x(d.n)>=L&&x(d.n)<=R){
+   const color=ink(d.dir),ps=d.points;
+   ctx.lineWidth=2;
+   for(let i=1;i<ps.length;i++){
+    const u=ps[i-1],v=ps[i];
+    line(x(u.i),y(u.v),x(v.i),y(v.v),'#fa8df5');
+   }
+   for(const p of ps){
+    const px=x(p.i),py=y(p.v);
+    ctx.fillStyle='#fa8df5';ctx.fillRect(px-2.5,py-2.5,5,5);
+   }
+   badge(divText(d),L+3,B-(m?39:20),color);
   }
  }finally{ctx.restore()}
 }
