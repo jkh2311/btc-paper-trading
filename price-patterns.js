@@ -143,15 +143,46 @@ function paintWave(ctx,g,w,x,y,line,badge){
  for(let j=1;j<points.length;j++){
   const p=points[j-1],q=points[j];
   if(x(q.i)<g.left||x(p.i)>right)continue;
-  line(x(p.i),y(p.v),x(q.i),y(q.v),j<=5?'#ffda78db':r?'#58f5bc':'#bbadffed');
+  ctx.lineWidth=r&&(j===5||j===6)?2.5:1.55;
+  line(x(p.i),y(p.v),x(q.i),y(q.v),r&&j===5?'#ff8c91':j<=5?'#ffda78db':r?'#58f5bc':'#bbadffed');
  }
  ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ // Reserve both turning-point labels before placing the smaller wave numbers.
+ const tags=[];
+ if(r){
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const compact=g.pw<230||bottom-top<100;
+  const h=compact?16:20;
+  for(const j of [5,6]){
+   const low=j===5,p=points[j],px=x(p.i),py=y(p.v);
+   if(px<g.left||px>right||py<top||py>bottom)continue;
+   const sign=low?1:-1,ink=low?'#ff8c91':'#58f5bc';
+   const label=low?'▼ 하락 5파':r.stage===1?'▲ 상승 1파 후보':'▲ 상승 1파';
+   const text=compact?(low?'▼5파':'▲1파'):label;
+   const width=Math.min(g.pw-4,Math.ceil(ctx.measureText(text).width)+14);
+   const leftEdge=g.left+width/2+2,rightEdge=right-width/2-2;
+   const ceiling=top+21+h/2,floor=bottom-h/2-2;
+   let best;
+   for(const dy of [sign*23,sign*46,-sign*23,-sign*46,0]){
+    for(const dx of [-sign*width*.28,0,-sign*(width/2+10),sign*(width/2+10)]){
+     const cx=clamp(px+dx,leftEdge,rightEdge),cy=clamp(py+dy,ceiling,floor);
+     if(tags.some(t=>Math.abs(t.cx-cx)<(t.width+width)/2+3&&Math.abs(t.cy-cy)<h+3))continue;
+     const covers=[points[5],points[6]].some(q=>Math.abs(x(q.i)-cx)<width/2+4&&Math.abs(y(q.v)-cy)<h/2+4);
+     const cost=(covers?500:0)+Math.abs(cy-py-sign*23)+Math.abs(cx-px+sign*width*.28)*.45;
+     if(!best||cost<best.cost)best={cost,px,py,cx,cy,text,width,h,ink};
+    }
+   }
+   if(best)tags.push(best);
+  }
+ }
  for(let j=points.length-1;j>=0;j--){
+  if(r&&(j===5||j===6))continue;
   const p=points[j],px=x(p.i),py=y(p.v);
   if(px<g.left||px>right||py<top||py>bottom)continue;
   const cx=Math.max(g.left+9,Math.min(right-9,px));
   const cy=Math.max(top+29,Math.min(bottom-10,py-14*p.s));
   if(marks.some(m=>Math.abs(m.cx-cx)<17&&Math.abs(m.cy-cy)<17))continue;
+  if(tags.some(t=>Math.abs(t.cx-cx)<t.width/2+10&&Math.abs(t.cy-cy)<t.h/2+10))continue;
   marks.push({cx,cy});
   ctx.fillStyle='#101827f5';ctx.fillRect(cx-8,cy-8,16,16);
   ctx.fillStyle=j<=5?color:r?'#58f5bc':'#bbadff';
@@ -159,6 +190,19 @@ function paintWave(ctx,g,w,x,y,line,badge){
  }
  ctx.restore();
  if(marks.length||r&&x(last(points).i)>=g.left)badge(waveText(w),g.left+3,top+2,r?'#58f5bc':color);
+ if(!tags.length)return;
+ return ()=>{
+  ctx.save();ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineWidth=1;
+  for(const t of tags)line(t.px,t.py,t.cx,t.cy,t.ink);
+  for(const {px,py,cx,cy,width,h,ink,text} of tags){
+   ctx.fillStyle='#07121f';ctx.fillRect(px-4,py-4,8,8);
+   ctx.fillStyle=ink;ctx.fillRect(px-3,py-3,6,6);
+   ctx.fillRect(cx-width/2,cy-h/2,width,h);
+   ctx.fillStyle='#091421';ctx.fillText(text,cx,cy+.5,width-6);
+  }
+  ctx.restore();
+ };
 }
 function pivots(a,r){
  const out=[];
@@ -584,7 +628,7 @@ function paint(ctx,g,drawing,onlyTrend=false){
    }
   }
   if(onlyTrend)return;
-  if(result.wave&&!drawing)paintWave(ctx,g,result.wave,i=>x(i-start),y,line,badge);
+  const paintTurn=result.wave&&!drawing?paintWave(ctx,g,result.wave,i=>x(i-start),y,line,badge):null;
   if(drawing){
    const lines=levels(a).sort((a,b)=>b.value-a.value);
    const step=Math.min(18,(B-T)/Math.max(1,lines.length));
@@ -625,7 +669,7 @@ function paint(ctx,g,drawing,onlyTrend=false){
   }
   // The last candle can be partly visible. Clip the lines themselves,
   // not the entire signal based on the center of that candle.
-  if(!toggle.checked)return;
+  if(!toggle.checked){paintTurn?.();return;}
   const prior=!d&&result.prior,shown=d||prior;
   let labelY=B-20-(!drawing&&m?19:0);
   function highlight(x1,y1,x2,y2,color,width){
@@ -662,6 +706,7 @@ function paint(ctx,g,drawing,onlyTrend=false){
    badge(a.length<20?'RSI 자료 대기':prior?'과거 다이버전스 · 화면 왼쪽':'현재 다이버전스 없음',L+3,Math.max(T,labelY),'#aec1d4');
   }
   if(ch&&x(ch.n)>=L&&x(ch.from)<=R)badge(divText(ch),L+3,Math.max(T,labelY),ink(ch.dir));
+  paintTurn?.();
  }finally{ctx.restore()}
 }
 toggle.addEventListener('change',()=>{
