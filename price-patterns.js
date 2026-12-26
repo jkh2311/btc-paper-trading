@@ -5,6 +5,105 @@ const key='hanine.price-patterns.v1', frames=['1m','3m','5m','10m','15m','20m','
 const toggle=document.getElementById('pricePatternToggle'),list=document.getElementById('pricePatternList'),rows=document.getElementById('pricePatternRows');
 try{toggle.checked=localStorage.getItem(key)!=='off'}catch{}
 const last=a=>a[a.length-1], cache=new WeakMap();
+// Wave degree follows the timeframe. Reversals are measured in smoothed
+// true ranges; the number of candles between pivots is unrestricted.
+const waveToggle=document.getElementById('elliottToggle'),waveKey='hanine.elliott.v1';
+try{waveToggle.checked=localStorage.getItem(waveKey)!=='off'}catch{}
+waveToggle.addEventListener('change',()=>{
+ try{localStorage.setItem(waveKey,waveToggle.checked?'on':'off')}catch{}
+ scan();window.hanineChartNotes?.redraw();
+});
+const shortWave=tf=>tf.endsWith('m')||tf==='1h';
+const waveNames=['0','1','2','3','4','5','A','B','C'];
+function waveTurns(bars,from,end,multiple){
+ const turns=[];
+ let peak,base,side=0,range=0;
+ for(let i=from;i<=end;i++){
+  const b=bars[i],prev=i===from?b.c:bars[i-1].c;
+  const tr=Math.max(b.h,prev)-Math.min(b.l,prev);
+  range=range?(range*13+tr)/14:tr;
+  const threshold=Math.max(range*multiple,b.c*.00001);
+  if(!peak||b.h>peak.v)peak={v:b.h,i,s:1};
+  if(!base||b.l<base.v)base={v:b.l,i,s:-1};
+  if(side>=0&&peak.i<i&&peak.v-b.c>=threshold){
+   turns.push(peak);side=-1;base={v:b.l,i,s:-1};peak=null;
+  }else if(side<=0&&base.i<i&&b.c-base.v>=threshold){
+   turns.push(base);side=1;peak={v:b.h,i,s:1};base=null;
+  }
+ }
+ return turns;
+}
+function countWave(ps,close){
+ if(ps.length<4||ps.length>9)return false;
+ const dir=-ps[0].s,vals=ps.map(p=>(p.v-ps[0].v)*dir),now=(close-ps[0].v)*dir;
+ const [,one,two,three,four,five,A,B,C]=vals;
+ if(!(one>0&&two>0&&two<one&&three>one))return false;
+ if(ps.length>=5&&!(four>one&&four<three))return false;
+ if(ps.length>=6&&!(five>three&&three-two>=Math.min(one,five-four)))return false;
+ if(ps.length>=7&&!(A<five&&A>0))return false;
+ if(ps.length>=8&&!(B>A&&B<five))return false;
+ if(ps.length===9&&!(C<A&&C>0))return false;
+ if(ps.length===4&&now<=one||ps.length===5&&now<=four||
+    ps.length===6&&now<=0||ps.length===7&&now>=five||
+    ps.length===8&&now>=B||ps.length===9&&now<C)return false;
+ return true;
+}
+function elliott(bars,tf,end){
+ const short=shortWave(tf),degree=short?'단기':'중장기';
+ let first=end;
+ const scales=short?[1.55,2.25,3.1]:[3.6,4.8,2.8];
+ let best;
+ for(const scale of scales){
+  let ps;
+  // Grow the data window until there is enough swing history or a real gap.
+  let size=96;
+  while(true){
+   const target=Math.max(0,end-size+1);
+   while(first>target&&validBar(bars[first-1])&&nextCandleTime(tf,bars[first-1].t)===bars[first].t)first--;
+   ps=waveTurns(bars,first,end,scale);
+   if(ps.length>=14||first===0||first>target)break;
+   size*=2;
+  }
+  for(let len=Math.min(ps.length,9);len>=4;len--){
+   const points=ps.slice(-len);
+   if(!countWave(points,bars[end].c))continue;
+   const span=last(points).i-points[0].i;
+   if(end-last(points).i>span)continue;
+   const score=len*3-scales.indexOf(scale)+(short?0:Math.log1p(span));
+   if(!best||score>best.score)best={points,degree,dir:-points[0].s,score};
+   break;
+  }
+ }
+ return best;
+}
+function waveText(w){
+ const k=w.points.length-1;
+ return w.degree+' 엘리어트 · '+(w.dir>0?'상승':'하락')+' '+(k>5?'조정 ':'')+waveNames[k]+'파 후보';
+}
+function paintWave(ctx,g,w,x,y,line,badge){
+ const right=g.left+g.pw,top=g.top,bottom=g.bottom;
+ const color='#ffda78',marks=[];
+ ctx.save();
+ ctx.lineWidth=1.55;
+ for(let j=1;j<w.points.length;j++){
+  const p=w.points[j-1],q=w.points[j];
+  if(x(q.i)<g.left||x(p.i)>right)continue;
+  line(x(p.i),y(p.v),x(q.i),y(q.v),j<=5?'#ffda78db':'#bbadffed');
+ }
+ ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(let j=w.points.length-1;j>=0;j--){
+  const p=w.points[j],px=x(p.i),py=y(p.v);
+  if(px<g.left||px>right||py<top||py>bottom)continue;
+  const cx=Math.max(g.left+9,Math.min(right-9,px));
+  const cy=Math.max(top+29,Math.min(bottom-10,py-14*p.s));
+  if(marks.some(m=>Math.abs(m.cx-cx)<17&&Math.abs(m.cy-cy)<17))continue;
+  marks.push({cx,cy});
+  ctx.fillStyle='#101827f5';ctx.fillRect(cx-8,cy-8,16,16);
+  ctx.fillStyle=j<=5?color:'#bbadff';ctx.fillText(waveNames[j],cx,cy);
+ }
+ ctx.restore();
+ if(marks.length)badge(waveText(w),g.left+3,top+2,color);
+}
 function pivots(a,r){
  const out=[];
  for(let i=r;i<a.length-r;i++){
@@ -123,6 +222,55 @@ function impulse(a,p,span,height){
  }
  return 0;
 }
+// Additional price structures use confirmed closes, never account data.
+function roundBase(a,atr){
+ const n=a.length-1;
+ for(const span of [20,32,48,72,108,144]){
+  if(n<span)continue;
+  const left=n-span,right=n-1,rim=a[left].c;
+  let bottom=left;
+  for(let i=left;i<=right;i++)if(a[i].c<a[bottom].c)bottom=i;
+  const depth=rim-a[bottom].c;
+  if(depth<atr*3||(bottom-left)/span<.32||(bottom-left)/span>.68||
+     a[n].c<rim-depth*.17||a[n].c>rim+depth*.45)continue;
+  let err=0;
+  for(let i=left;i<=right;i++){
+   const f=(i-left)/span;
+   err+=Math.abs(a[i].c-(rim-4*depth*f*(1-f)));
+  }
+  if(err/span>depth*.095)continue;
+  const points=Array.from({length:11},(_,j)=>{
+   const i=Math.round(left+span*j/10);return {i,v:a[i].c};
+  });
+  return {name:'원형 바닥',dir:1,n,points,upper:()=>rim,lower:()=>a[bottom].c,broken:a[n].c>rim+atr*.12?1:0,edges:[1]};
+ }
+}
+function risingSupport(a,ps,atr){
+ const lows=ps.filter(p=>p.s<0).slice(-3),n=a.length-1;
+ if(lows.length<3)return;
+ const [p,q,r]=lows,lower=edge(p,r);
+ if(!(p.v<q.v&&q.v<r.v)||Math.abs(lower(q.i)-q.v)>atr*.65||
+    n-r.i>Math.max(4,(r.i-p.i)*.4)||a[n].c<=lower(n)+atr*.25)return;
+ for(let i=p.i;i<=n;i++)if(a[i].c<lower(i)-atr*.25)return;
+ return {name:'상승 추세선 지지',points:lows,lower,edges:[-1],dir:1,n,broken:0};
+}
+function boxBreak(a,ps,atr){
+ const n=a.length-1;
+ for(const len of [6,5,4]){
+  const points=ps.slice(-len);
+  if(points.length<len)continue;
+  const highs=points.filter(p=>p.s>0).map(p=>p.v),lows=points.filter(p=>p.s<0).map(p=>p.v);
+  const high=Math.max(...highs),low=Math.min(...lows),width=high-low;
+  if(width<2*atr||Math.max(high-Math.min(...highs),Math.max(...lows)-low)>width*.16)continue;
+  const dir=a[n].c>high+atr*.12?1:a[n].c<low-atr*.12?-1:0;
+  if(!dir||a.slice(points[0].i,n).some(b=>b.c>high+atr*.12||b.c<low-atr*.12))continue;
+  const volumes=a.slice(Math.max(0,n-20),n).map(b=>b.v);
+  if(volumes.length<10||!volumes.every(v=>Number.isFinite(v)&&v>=0))continue;
+  const avg=volumes.reduce((s,v)=>s+v,0)/volumes.length;
+  if(!(avg>0&&Number.isFinite(a[n].v)&&a[n].v>=avg*1.5))continue;
+  return {name:'박스권 · 거래량 '+(a[n].v/avg).toFixed(1)+'배',upper:()=>high,lower:()=>low,points,edges:[1,-1],dir,broken:dir,n};
+ }
+}
 function classify(a,points,atr){
  const n=a.length-1,[p,q,u,v,w]=points,span=last(points).i-p.i;
  const max=Math.max(...points.map(b=>b.v)),min=Math.min(...points.map(b=>b.v)),height=max-min;
@@ -147,6 +295,7 @@ function classify(a,points,atr){
   const pole=impulse(a,p,span,height);
   if(upper(p.i)<=lower(p.i)||upper(n)<=lower(n))return;
   if(flatH&&flatL){name='직사각형';dir=pole}
+  else if(top>tol&&bot< -tol){name='확장형 탑';dir=-1}
   else if(flatH&&bot>tol){name='상승 삼각형';dir=1}
   else if(flatL&&top< -tol){name='하락 삼각형';dir=-1}
   else if(top< -tol&&bot>tol){name=pole?'페넌트':'대칭 삼각형';dir=pole}
@@ -159,7 +308,9 @@ function classify(a,points,atr){
  }
  const side=i=>a[i].c>upper(i)+atr*.12?1:a[i].c<lower(i)-atr*.12?-1:0;
  const broken=side(n);
- const continuation=name==='깃발'||name==='페넌트';
+ if((name==='상승 채널'&&broken===-1)||(name==='하락 채널'&&broken===1))name+=' 이탈';
+ if(name==='확장형 탑'&&broken===1)return;
+ const continuation=name==='깃발'||name==='페넌트'||name==='직사각형'&&!!dir;
  if(continuation&&broken===-dir)return;
  if(points.length!==4){
   if(broken===-dir)return;
@@ -173,10 +324,23 @@ function detect(a,sets=[2,4,7].map(r=>pivots(a,r))){
  const tail=a.slice(-20),atr=tail.reduce((s,b,i)=>s+Math.max(b.h-b.l,Math.abs(b.h-(tail[i-1]?.c??b.c)),Math.abs(b.l-(tail[i-1]?.c??b.c))),0)/tail.length;
  if(!(atr>0))return;
 
+ for(const ps of sets){
+  const box=boxBreak(a,ps,atr);if(box)return box;
+ }
+ const round=roundBase(a,atr);if(round)return round;
+ let candidate;
  for(const k of [5,4,3])for(const ps of sets)if(ps.length>=k){
   const match=classify(a,ps.slice(-k),atr);
-  if(match)return match;
+  if(match?.broken)return match;
+  if(!candidate&&match)candidate=match;
  }
+ for(const ps of sets){
+  const support=risingSupport(a,ps,atr);
+  if(!support)continue;
+  if(candidate){if(candidate.dir===1)candidate.support=support;break}
+  return support;
+ }
+ return candidate;
 }
 function validBar(x){
  return x&&[x.t,x.h,x.l,x.c].every(Number.isFinite)&&x.l>0&&x.h>=x.l&&x.c<=x.h&&x.c>=x.l&&!x.forecast&&!x.predicted;
@@ -264,7 +428,7 @@ function read(bars,tf,end,live=false,onlyTrend=false){
  let i=Math.min(end,bars.length-1);
  while(i>=0&&nextCandleTime(tf,bars[i].t)>now)i--;
  if(i<0||live&&nextCandleTime(tf,bars[i].t,2)<=now)return;
- const b=bars[i],tag=[onlyTrend,toggle.checked,tf,i,b.t,b.h,b.l,b.c,Math.floor(now/5000)].join('/');
+ const b=bars[i],tag=[onlyTrend,toggle.checked,waveToggle.checked,tf,i,b.t,b.h,b.l,b.c,Math.floor(now/5000)].join('/');
  const hit=cache.get(bars);if(hit?.tag===tag)return hit;
  let start=i;
  while(start>0&&i-start<159&&nextCandleTime(tf,bars[start-1].t)===bars[start].t)start--;
@@ -273,10 +437,16 @@ function read(bars,tf,end,live=false,onlyTrend=false){
  const sets=!onlyTrend&&toggle.checked?[2,4,7].map(r=>pivots(a,r)):null;
  const result={tag,start,a,match:sets?detect(a,sets):null,div:sets?divergence(a,sets):null,channel:sets?longChannel(bars,tf,i,i-start):null};
  if(sets&&frames.includes(tf)&&!result.div)result.prior=lastConfirmed(a,sets);
+ if(!onlyTrend&&waveToggle.checked&&frames.includes(tf))result.wave=elliott(bars,tf,i);
  cache.set(bars,result);return result;
 }
 const ink=d=>d>0?'#50efbc':d<0?'#ff899a':'#ffd17b';
-const description=m=>(m.continuation?(m.dir>0?'상승 ':'하락 '):'')+m.name+' · '+(m.dir?(m.dir>0?'↑ 상승':'↓ 하락')+(m.broken?' 돌파':' 예상'):'↕ 돌파 대기');
+function description(m){
+ const title=(m.continuation?(m.dir>0?'상승 ':'하락 '):'')+m.name;
+ const direction=m.dir>0?'↑ 상승':'↓ 하락';
+ const state=m.name.endsWith('채널 이탈')?'':m.broken?(m.dir>0?' 돌파':' 이탈'):' 예상';
+ return title+' · '+(m.dir?direction+state:'↕ 돌파 대기')+(m.support?' · 추세선 지지':'');
+}
 const divText=d=>d.name+' '+(d.dir>0?'↑':'↓')+' · RSI '+d.points.map(p=>p.r.toFixed(1)).join(' → ');
 const mirrors=new Set();
 function syncLists(){
@@ -287,18 +457,22 @@ function syncLists(){
  }
 }
 function scan(){
- list.hidden=!toggle.checked;if(!toggle.checked){syncLists();return}
+ list.hidden=!toggle.checked&&!waveToggle.checked;if(list.hidden){syncLists();return}
  const frag=document.createDocumentFragment();
  for(const tf of frames){
   const a=tf==='2d'||tf==='3d'?buildMultiDayChart(candles['1d']?.slice(-486),tf):candles[tf],data=read(a,tf,Infinity,true),m=data?.match;
   const row=document.createElement('div');
   row.style.cssText='border-top:1px solid #314359;padding:4px 0;color:'+(m?ink(m.dir):'#a6b7cb');
-  row.textContent=tf.replace('m','분').replace('h','시간').replace('d','일').replace('w','주').replace('M','개월')+'  '+(m?description(m):data?.div||data?.channel?'':!data||data.a.length<12?'자료 대기':'감지 없음');
+  row.textContent=tf.replace('m','분').replace('h','시간').replace('d','일').replace('w','주').replace('M','개월')+'  '+(m?description(m):data?.div||data?.channel||data?.wave?'':!data||data.a.length<12?'자료 대기':'감지 없음');
   for(const d of [data?.div,data?.channel])if(d){
    const detail=document.createElement('div');detail.style.color=ink(d.dir);
    detail.textContent=divText(d);row.appendChild(detail);
   }
-  if(!data?.div&&(!data?.channel||data?.prior)){
+  if(data?.wave){
+   const info=document.createElement('div');info.style.color='#ffda78';
+   info.textContent=waveText(data.wave);row.appendChild(info);
+  }
+  if(toggle.checked&&!data?.div&&(!data?.channel||data?.prior)){
    const note=document.createElement('div');note.style.color='#a6b7cb';
    note.textContent=data?.channel?'단기 신호 없음':!data||data.a.length<20?'RSI 자료 대기':'현재 다이버전스 없음';
    if(data?.prior)note.textContent+=' · 과거 '+data.prior.name+' ('+(data.a.length-1-data.prior.n)+'봉 전 확인)';
@@ -323,7 +497,7 @@ function paint(ctx,g,drawing,onlyTrend=false){
  const higher=higherFrames.has(g.tf),past=frames.includes(g.tf)&&onlyTrend;
  if(past)onlyTrend=false;
  const showTrend=trendToggle.checked&&trendFrames.has(g.tf);
- if((!showTrend&&(onlyTrend||!toggle.checked&&!drawing))||!(g.hi>g.lo&&g.pw>40&&g.bottom>g.top&&g.slots>0))return;
+ if((!showTrend&&(onlyTrend||!toggle.checked&&!drawing&&!(waveToggle.checked&&frames.includes(g.tf))))||!(g.hi>g.lo&&g.pw>40&&g.bottom>g.top&&g.slots>0))return;
  const end=Math.min(g.last??Infinity,Math.ceil(g.first+g.slots)-1);
  const result=read(g.bars,g.tf,end,false,onlyTrend);if(!result)return;
  const {a,div:d,channel:ch,start}=result,m=past?null:result.match,L=g.left,R=L+g.pw,T=g.top,B=g.bottom;
@@ -354,6 +528,7 @@ function paint(ctx,g,drawing,onlyTrend=false){
    }
   }
   if(onlyTrend)return;
+  if(result.wave&&!drawing)paintWave(ctx,g,result.wave,i=>x(i-start),y,line,badge);
   if(drawing){
    const lines=levels(a).sort((a,b)=>b.value-a.value);
    const step=Math.min(18,(B-T)/Math.max(1,lines.length));
@@ -369,10 +544,14 @@ function paint(ctx,g,drawing,onlyTrend=false){
   }else if(m&&x(m.n)>=L&&x(m.n)<=R){
    const color=ink(m.dir),p=m.points;
    for(let i=1;i<p.length;i++)line(x(p[i-1].i),y(p[i-1].v),x(p[i].i),y(p[i].v),color);
-   for(const s of [1,-1]){
-    if(p.length!==4&&s===p[0].s)continue;
+   for(const s of m.edges||[1,-1]){
+    if(!m.edges&&p.length!==4&&s===p[0].s)continue;
     const bound=s>0?m.upper:m.lower;
     line(x(p[0].i),y(bound(p[0].i)),x(m.n),y(bound(m.n)),color);
+   }
+   if(m.support){
+    const support=m.support;
+    line(x(support.points[0].i),y(support.points[0].v),x(m.n),y(support.lower(m.n)),color);
    }
    badge(description(m),L+3,B-20,color);
   }
@@ -433,6 +612,6 @@ toggle.addEventListener('change',()=>{
  try{localStorage.setItem(key,toggle.checked?'on':'off')}catch{}
  scan();window.hanineChartNotes?.redraw();
 });
-window.addEventListener('DOMContentLoaded',()=>{scan();setInterval(()=>{if(toggle.checked&&!document.hidden)scan()},5000)});
+window.addEventListener('DOMContentLoaded',()=>{scan();setInterval(()=>{if((toggle.checked||waveToggle.checked)&&!document.hidden)scan()},5000)});
 window.haninePatterns={paint,mirror(copy){if(copy)mirrors.add(copy)}};
 })();
