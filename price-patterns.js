@@ -4,6 +4,12 @@
 const key='hanine.price-patterns.v1', frames=['1m','3m','5m','10m','15m','20m','30m','45m','1h','2h','3h','4h','6h','8h','12h','1d','2d','3d','1w','1M'];
 const toggle=document.getElementById('pricePatternToggle'),list=document.getElementById('pricePatternList'),rows=document.getElementById('pricePatternRows');
 try{toggle.checked=localStorage.getItem(key)!=='off'}catch{}
+const longLines=document.getElementById('longChannelLinesToggle'),longLinesKey='hanine.long-channel-lines.v1';
+try{longLines.checked=localStorage.getItem(longLinesKey)!=='off'}catch{}
+longLines.addEventListener('change',()=>{
+ try{localStorage.setItem(longLinesKey,longLines.checked?'on':'off')}catch{}
+ window.hanineChartNotes?.redraw();
+});
 const last=a=>a[a.length-1], cache=new WeakMap();
 // Wave degree follows the timeframe. Reversals are measured in smoothed
 // true ranges; the number of candles between pivots is unrestricted.
@@ -137,7 +143,7 @@ function waveText(w){
  const k=w.points.length-1;
  return w.degree+' 엘리어트 · '+(w.dir>0?'상승':'하락')+' '+(k>5?'조정 ':'')+waveNames[k]+'파 후보';
 }
-function paintWave(ctx,g,w,x,y,line,badge){
+function paintWave(ctx,g,w,x,y,line,badge,bounds){
  const right=g.left+g.pw,top=g.top,bottom=g.bottom;
  const marks=[],r=w.rebound,pivot=w.points.length-1;
  const turn=j=>r&&(j===pivot||j===pivot+1);
@@ -174,14 +180,34 @@ function paintWave(ctx,g,w,x,y,line,badge){
    const text=compact?(low?'▼':'▲')+number+'파':label;
    const width=Math.min(g.pw-4,Math.ceil(ctx.measureText(text).width)+14);
    const leftEdge=g.left+width/2+2,rightEdge=right-width/2-2;
-   const ceiling=top+21+h/2,floor=bottom-h/2-2;
+   const ceiling=top+(compact?2:21)+h/2,floor=bottom-h/2-2;
    let best;
-   for(const dy of [sign*23,sign*46,-sign*23,-sign*46,0]){
-    for(const dx of [-sign*width*.28,0,-sign*(width/2+10),sign*(width/2+10)]){
-     const cx=clamp(px+dx,leftEdge,rightEdge),cy=clamp(py+dy,ceiling,floor);
-     if(tags.some(t=>Math.abs(t.cx-cx)<(t.width+width)/2+3&&Math.abs(t.cy-cy)<h+3))continue;
-     const covers=[points[pivot],points[pivot+1]].some(q=>Math.abs(x(q.i)-cx)<width/2+4&&Math.abs(y(q.v)-cy)<h/2+4);
-     const cost=(covers?500:0)+Math.abs(cy-py-sign*23)+Math.abs(cx-px+sign*width*.28)*.45;
+   // Test the whole box against candle wicks and sloped lines, not just the pivot.
+   const step=g.pw/g.slots;
+   for(const dx of [0,-sign*.32,.32*sign,.65,-.65,1,-1,1.6,-1.6,2.4,-2.4]){
+    const cx=clamp(px+dx*width,leftEdge,rightEdge);
+    const left=cx-width/2-4,right=cx+width/2+4;
+    const blocks=[];
+    const first=Math.max(0,Math.floor(g.first+(left-g.left)/step));
+    const end=Math.min(g.bars.length-1,g.last??Infinity,Math.floor(g.first+(right-g.left)/step));
+    for(let i=first;i<=end;i++){
+     const b=g.bars[i];if(b)blocks.push([y(b.h),y(b.l)]);
+    }
+    let lineTop=Infinity;
+    for(const [x1,y1,x2,y2] of bounds){
+     if(x2<left||x1>right||x2<=x1)continue;
+     const at=t=>y1+(y2-y1)*(t-x1)/(x2-x1);
+     const a=at(Math.max(left,x1)),b=at(Math.min(right,x2));
+     blocks.push([Math.min(a,b),Math.max(a,b)]);
+     lineTop=Math.min(lineTop,a,b);
+    }
+    for(const t of tags)if(Math.abs(t.cx-cx)<(t.width+width)/2+3)blocks.push([t.cy-t.h/2,t.cy+t.h/2]);
+    for(const side of [sign,-sign]){
+     let cy=clamp(py+side*23,ceiling,floor);
+     blocks.sort((a,b)=>side<0?b[1]-a[1]:a[0]-b[0]);
+     for(const [a,b] of blocks)if(cy+h/2+4>a&&cy-h/2-4<b)cy=side<0?a-h/2-4:b+h/2+4;
+     if(cy<ceiling||cy>floor)continue;
+     const cost=Math.abs(cy-py-sign*23)+Math.abs(cx-px)*.8+(!low&&cy+h/2>=lineTop?g.pw:0);
      if(!best||cost<best.cost)best={cost,px,py,cx,cy,text,width,h,ink};
     }
    }
@@ -202,7 +228,7 @@ function paintWave(ctx,g,w,x,y,line,badge){
   ctx.fillText(r?.waiting&&j===points.length-1?'?':waveNames[r&&j>pivot?j-pivot:j],cx,cy);
  }
  ctx.restore();
- if(marks.length||r&&x(last(points).i)>=g.left)badge(waveText(w),g.left+3,top+2,shade(points.length-1));
+ if((!r||g.pw>=230&&bottom-top>=100)&&(marks.length||r&&x(last(points).i)>=g.left))badge(waveText(w),g.left+3,top+2,shade(points.length-1));
  if(!tags.length)return;
  return ()=>{
   ctx.save();ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -462,7 +488,7 @@ function validBar(x){
 // by repeated touches, recency and how well they contain the candles.
 const trendKey='hanine.auto-trend.v1',trendToggle=document.getElementById('autoTrendToggle');
 const higherFrames=new Set(['12h','1d','1w','1M']);
-const trendFrames=new Set([...frames.filter(tf=>tf.endsWith('m')),...higherFrames]);
+const trendFrames=new Set(frames);
 try{trendToggle.checked=localStorage.getItem(trendKey)!=='off'}catch{}
 trendToggle.addEventListener('change',()=>{
  try{localStorage.setItem(trendKey,trendToggle.checked?'on':'off')}catch{}
@@ -607,6 +633,57 @@ function levels(a){
  }
  return [...lines.values()];
 }
+// Recover non-overlapping, confirmed formations in the visible history.
+// No replay of live signals, forecasts or trading logic.
+function pastGeometry(g,result,trend,waves){
+ const first=Math.max(0,Math.floor(g.first)),end=result.start+result.a.length-1;
+ const max=Math.max(1,Math.floor(g.pw/115)),key=[first,end,max,trend,waves].join('/');
+ if(result.history?.key===key)return result.history;
+ const history=result.history={key,trends:[],waves:[]};
+ const bars=g.bars,tf=g.tf;
+ const cutoff=trend&&result.trend?result.start+Math.min(...[result.trend.h,result.trend.l].filter(Boolean).map(b=>b.p.i)):end+1;
+ const waveEnd=result.wave?.points[0].i??end+1;
+ const stride=Math.max(8,Math.ceil((end-first+1)/(max*4)));
+ let i=end;
+ while(i>=first){
+  if(!validBar(bars[i])){i--;continue}
+  const lastBar=i;
+  while(i>Math.max(0,first-96)&&validBar(bars[i-1])&&nextCandleTime(tf,bars[i-1].t)===bars[i].t)i--;
+  const begin=i--;
+  if(trend){
+   const stop=Math.min(lastBar,cutoff-1);
+   for(let j=stop;j>=first+8&&j>=begin+8&&history.trends.length<max;){
+    const offset=Math.max(begin,j-159),tr=autoTrend(bars.slice(offset,j+1),higherFrames.has(tf));
+    if(!tr){j-=stride;continue}
+    const edges=[tr.h,tr.l].filter(Boolean);
+    const start=offset+Math.min(...edges.map(e=>e.p.i));
+    if(start>=stop||offset+Math.max(...edges.map(e=>e.q.i))<first)break;
+    history.trends.push({offset,edges,j});
+    j=Math.min(start-1,j-Math.ceil((end-first+1)/max));
+   }
+  }
+  const until=Math.min(lastBar,waveEnd-1);
+  if(!waves||until<=first||until-begin<4)continue;
+  const candidates=[];
+  for(const scale of shortWave(tf)?[1.55,2.25,3.1]:[3.6,4.8,2.8]){
+   const ps=waveTurns(bars,begin,until,scale);
+   for(let k=ps.length;k>=4&&ps[k-1].i>=first;k--){
+    for(let len=Math.min(9,k);len>=4;len--){
+     const points=ps.slice(k-len,k),tail=last(points);
+     if(!countWave(points,tail.v))continue;
+     const span=tail.i-points[0].i;
+     candidates.push({points,from:points[0].i,to:tail.i,score:len*Math.sqrt(span)});
+     break;
+    }
+   }
+  }
+  for(const c of candidates.sort((a,b)=>b.score-a.score)){
+   if(history.waves.length>=max)break;
+   if(history.waves.every(w=>w.to<=c.from||w.from>=c.to))history.waves.push(c);
+  }
+ }
+ return history;
+}
 function paint(ctx,g,drawing,onlyTrend=false){
  const higher=higherFrames.has(g.tf),past=frames.includes(g.tf)&&onlyTrend;
  if(past)onlyTrend=false;
@@ -626,6 +703,10 @@ function paint(ctx,g,drawing,onlyTrend=false){
  ctx.save();
  try{
   ctx.beginPath();ctx.rect(L,T,g.pw,B-T);ctx.clip();ctx.font='bold 11px sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineWidth=1.4;
+  const bounds=[],ax=i=>x(i-start);
+  const trendLine=(a,b,c,d)=>{
+   bounds.push([a,b,c,d]);line(a,b,c,d,trendColor);
+  };
   if(showTrend||trendToggle.checked&&result.wave?.rebound){
    if(!('trend' in result))result.trend=reboundTrend(result.wave,start,start+a.length-1,g.bars)||(showTrend?autoTrend(a,higher):null);
    const trend=result.trend;
@@ -635,15 +716,37 @@ function paint(ctx,g,drawing,onlyTrend=false){
     for(const bound of [trend.h,trend.l]){
      if(!bound)continue;
      const {p,q,at}=bound;
-     line(x(p.i),y(p.v),x(q.i),y(q.v),color);
-     if(limit>q.i)line(x(q.i),y(q.v),x(limit),y(at(limit)),color);
+     trendLine(x(p.i),y(p.v),x(q.i),y(q.v));
+     if(limit>q.i)trendLine(x(q.i),y(q.v),x(limit),y(at(limit)));
      ctx.fillStyle=color;
      for(const t of [p,q])ctx.fillRect(x(t.i)-2,y(t.v)-2,4,4);
     }
    }
   }
+  const wantWaves=waveToggle.checked&&!drawing&&frames.includes(g.tf);
+  if(!drawing&&(showTrend||wantWaves)&&start+a.length-g.first>=10){
+   const history=pastGeometry(g,result,showTrend,wantWaves);
+   ctx.save();ctx.globalAlpha=.72;ctx.lineWidth=1.2;
+   for(const {offset,edges,j} of history.trends)for(const {p,at} of edges){
+    trendLine(ax(offset+p.i),y(p.v),ax(j),y(at(j-offset)));
+   }
+   ctx.font='bold 11px sans-serif';ctx.textAlign='center';
+   for(const {points} of history.waves){
+    const dir=-points[0].s;
+    let prev=-Infinity;
+    for(let k=1;k<points.length;k++){
+     const p=points[k-1],q=points[k],px=ax(q.i),py=y(q.v);
+     const color=(k>5?-dir:dir)>0?'#31ed79':'#ff5050';
+     line(ax(p.i),y(p.v),px,py,color);
+     if(px>=L&&px-prev>=16){
+      ctx.fillStyle=color;ctx.fillText(waveNames[k],px,py-11*q.s);prev=px;
+     }
+    }
+   }
+   ctx.restore();
+  }
   if(onlyTrend)return;
-  const paintTurn=result.wave&&!drawing?paintWave(ctx,g,result.wave,i=>x(i-start),y,line,badge):null;
+  const paintTurn=result.wave&&!drawing?paintWave(ctx,g,result.wave,ax,y,line,badge,bounds):null;
   if(drawing){
    const lines=levels(a).sort((a,b)=>b.value-a.value);
    const step=Math.min(18,(B-T)/Math.max(1,lines.length));
@@ -688,7 +791,7 @@ function paint(ctx,g,drawing,onlyTrend=false){
     ctx.fillStyle=color;ctx.fillRect(px-3,py-3,6,6);
    }
   }
-  if(ch&&x(ch.n)>=L&&x(ch.from)<=R){
+  if(longLines.checked&&ch&&x(ch.n)>=L&&x(ch.from)<=R){
    const color=channelColor;
    for(const boundary of [ch.upper,ch.lower]){
     highlight(x(ch.from),y(boundary(ch.from)),x(ch.n),y(boundary(ch.n)),color,1.9);
