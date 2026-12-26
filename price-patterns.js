@@ -244,18 +244,18 @@ function autoTrend(a,higher=false){
 // Replay a bounded closed-candle prefix for each confirmation candidate.
 // A past signal must never contribute to the current direction arrow.
 function lastConfirmed(a,sets){
- const ends=new Set();
+ const candidates=[];
  sets.forEach((ps,k)=>{
   const radius=[2,4,7][k];
   for(const p of ps){
    const end=p.i+radius;
-   if(end>=19&&end<a.length-1&&end>=a.length-61)ends.add(end);
+   if(end>=19&&end<a.length-1&&end>=a.length-61)candidates.push({end,radius,p});
   }
  });
- for(const end of [...ends].sort((a,b)=>b-a)){
+ for(const {end,radius,p} of candidates.sort((a,b)=>b.end-a.end)){
   const prefix=a.slice(0,end+1);
-  const prior=divergence(prefix,[2,4,7].map(r=>pivots(prefix,r)));
-  if(prior)return prior;
+  const prior=divergence(prefix,[pivots(prefix,radius)]);
+  if(prior?.at===p.i)return prior;
  }
 }
 function read(bars,tf,end,live=false,onlyTrend=false){
@@ -272,7 +272,7 @@ function read(bars,tf,end,live=false,onlyTrend=false){
  if(!a.every(validBar))return;
  const sets=!onlyTrend&&toggle.checked?[2,4,7].map(r=>pivots(a,r)):null;
  const result={tag,start,a,match:sets?detect(a,sets):null,div:sets?divergence(a,sets):null,channel:sets?longChannel(bars,tf,i,i-start):null};
- if(sets&&higherFrames.has(tf)&&!result.div&&!result.channel)result.prior=lastConfirmed(a,sets);
+ if(sets&&frames.includes(tf)&&!result.div)result.prior=lastConfirmed(a,sets);
  cache.set(bars,result);return result;
 }
 const ink=d=>d>0?'#50efbc':d<0?'#ff899a':'#ffd17b';
@@ -298,9 +298,9 @@ function scan(){
    const detail=document.createElement('div');detail.style.color=ink(d.dir);
    detail.textContent=divText(d);row.appendChild(detail);
   }
-  if(higherFrames.has(tf)&&!data?.div&&!data?.channel){
+  if(!data?.div&&(!data?.channel||data?.prior)){
    const note=document.createElement('div');note.style.color='#a6b7cb';
-   note.textContent=!data||data.a.length<20?'RSI 자료 대기':'현재 다이버전스 없음';
+   note.textContent=data?.channel?'단기 신호 없음':!data||data.a.length<20?'RSI 자료 대기':'현재 다이버전스 없음';
    if(data?.prior)note.textContent+=' · 과거 '+data.prior.name+' ('+(data.a.length-1-data.prior.n)+'봉 전 확인)';
    row.appendChild(note);
   }
@@ -320,7 +320,7 @@ function levels(a){
  return [...lines.values()];
 }
 function paint(ctx,g,drawing,onlyTrend=false){
- const higher=higherFrames.has(g.tf),past=higher&&onlyTrend;
+ const higher=higherFrames.has(g.tf),past=frames.includes(g.tf)&&onlyTrend;
  if(past)onlyTrend=false;
  const showTrend=trendToggle.checked&&trendFrames.has(g.tf);
  if((!showTrend&&(onlyTrend||!toggle.checked&&!drawing))||!(g.hi>g.lo&&g.pw>40&&g.bottom>g.top&&g.slots>0))return;
@@ -354,31 +354,6 @@ function paint(ctx,g,drawing,onlyTrend=false){
    }
   }
   if(onlyTrend)return;
-  if(higher&&!drawing&&toggle.checked){
-   const prior=result.prior;
-   if(prior&&x(prior.at)>=L&&x(prior.at)<=R){
-    const ps=prior.points;
-    for(let i=1;i<ps.length;i++){
-     const u=ps[i-1],v=ps[i];
-     line(x(u.i),y(u.v),x(v.i),y(v.v),'#ce9bd9');
-    }
-    badge('과거 '+prior.name+' · '+(a.length-1-prior.n)+'봉 전 확인',L+3,B-(m?39:20),'#e7c1ee');
-   }else if(!d&&!ch){
-    badge(a.length<20?'RSI 자료 대기':'다이버전스 없음',L+3,B-(m?39:20),'#aec1d4');
-   }
-  }
-  if(!drawing&&ch&&x(ch.n)>=L&&x(ch.n)<=R){
-   const color=ink(ch.dir);
-   ctx.lineWidth=1.65;
-   for(const boundary of [ch.upper,ch.lower]){
-    line(x(ch.from),y(boundary(ch.from)),x(ch.n),y(boundary(ch.n)),color);
-   }
-   for(const p of ch.points){
-    ctx.fillStyle=color;ctx.fillRect(x(p.i)-3,y(p.v)-3,6,6);
-   }
-   ctx.lineWidth=1.4;
-   badge(divText(ch),L+3,Math.max(T,B-20-19*(Number(!!m)+Number(!!d))),color);
-  }
   if(drawing){
    const lines=levels(a).sort((a,b)=>b.value-a.value);
    const step=Math.min(18,(B-T)/Math.max(1,lines.length));
@@ -413,19 +388,45 @@ function paint(ctx,g,drawing,onlyTrend=false){
     for(const offset of [-.55,.55])line(bx,by,bx-7*Math.cos(angle+offset),by-7*Math.sin(angle+offset),color);
    }
   }
-  if(!drawing&&d&&x(d.n)>=L&&x(d.n)<=R){
-   const color=ink(d.dir),ps=d.points;
-   ctx.lineWidth=2;
+  // The last candle can be partly visible. Clip the lines themselves,
+  // not the entire signal based on the center of that candle.
+  if(!toggle.checked)return;
+  const prior=!d&&result.prior,shown=d||prior;
+  let labelY=B-20-(!drawing&&m?19:0);
+  function highlight(x1,y1,x2,y2,color,width){
+   ctx.lineWidth=width+2;
+   line(x1,y1,x2,y2,'#080f19ce');
+   ctx.lineWidth=width;
+   line(x1,y1,x2,y2,color);
+  }
+  function mark(points,color){
+   for(const p of points){
+    const px=x(p.i),py=y(p.v);
+    ctx.fillStyle='#0b1120';ctx.fillRect(px-4,py-4,8,8);
+    ctx.fillStyle=color;ctx.fillRect(px-3,py-3,6,6);
+   }
+  }
+  if(ch&&x(ch.n)>=L&&x(ch.from)<=R){
+   const color=ink(ch.dir);
+   for(const boundary of [ch.upper,ch.lower]){
+    highlight(x(ch.from),y(boundary(ch.from)),x(ch.n),y(boundary(ch.n)),color,1.9);
+   }
+   mark(ch.points,color);
+  }
+  const onScreen=shown&&x(shown.at)>=L&&x(shown.points[0].i)<=R;
+  if(onScreen){
+   const color=d?'#ff77df':'#d6a5ff',ps=shown.points;
    for(let i=1;i<ps.length;i++){
     const u=ps[i-1],v=ps[i];
-    line(x(u.i),y(u.v),x(v.i),y(v.v),'#fa8df5');
+    highlight(x(u.i),y(u.v),x(v.i),y(v.v),color,d?2.7:2.1);
    }
-   for(const p of ps){
-    const px=x(p.i),py=y(p.v);
-    ctx.fillStyle='#fa8df5';ctx.fillRect(px-2.5,py-2.5,5,5);
-   }
-   badge(divText(d),L+3,B-(m?39:20),color);
+   mark(ps,color);
+   const text=d?divText(d):'과거 '+prior.name+' · '+(a.length-1-prior.n)+'봉 전 확인';
+   badge(text,L+3,Math.max(T,labelY),color);labelY-=19;
+  }else if(!drawing&&!d&&!ch&&(higher||showTrend&&result.trend)){
+   badge(a.length<20?'RSI 자료 대기':prior?'과거 다이버전스 · 화면 왼쪽':'현재 다이버전스 없음',L+3,Math.max(T,labelY),'#aec1d4');
   }
+  if(ch&&x(ch.n)>=L&&x(ch.from)<=R)badge(divText(ch),L+3,Math.max(T,labelY),ink(ch.dir));
  }finally{ctx.restore()}
 }
 toggle.addEventListener('change',()=>{
