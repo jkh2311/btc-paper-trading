@@ -33,18 +33,73 @@ function rsi14(a){
  }
  return values;
 }
+function rsiTurn(p,rs){
+ const s=p.s;
+ // Match a nearby RSI turning point even if the wick and close differ by one bar.
+ let k=p.i;
+ for(const j of [p.i-1,p.i+1])if(Number.isFinite(rs[j])&&(rs[j]-rs[k])*s>0)k=j;
+ if(![rs[k-1],rs[k],rs[k+1]].every(Number.isFinite)||
+    (rs[k]-rs[k-1])*s<0||(rs[k]-rs[k+1])*s<0)return null;
+ return {...p,k,r:rs[k]};
+}
+// Look beyond adjacent pivots. Require two confirmed touches on each side
+// and price/RSI disagreement at the ends of the selected boundary.
+function longChannel(bars,tf,end,offset){
+ let first=end-offset;
+ while(first>0&&end-first<319){
+  const b=bars[first-1];
+  if(!validBar(b)||nextCandleTime(tf,b.t)!==bars[first].t)break;
+  first--;
+ }
+ const a=bars.slice(first,end+1),n=a.length-1;
+ if(n<59)return;
+ const rs=rsi14(a);
+ let best;
+ for(const radius of [5,10,16]){
+  const ps=pivots(a,radius);
+  for(const s of [-1,1]){
+   const j=ps.findLastIndex(p=>p.s===s);
+   if(j<2)continue;
+   const q=rsiTurn(ps[j],rs);
+   if(!q||n-q.i>24||a.slice(q.i+1).some(b=>((s>0?b.h:b.l)-q.v)*s>0))continue;
+   for(let k=0;k<j;k++){
+    if(ps[k].s!==s)continue;
+    const span=q.i-ps[k].i;
+    if(span<40||span>240)continue;
+    const p=rsiTurn(ps[k],rs);
+    if(!p||(q.v-p.v)*(q.r-p.r)>=0||Math.abs(q.r-p.r)<1)continue;
+    const other=ps.slice(Math.max(0,k-1),j+2).filter(t=>t.s!==s&&t.i>=p.i-span*.45);
+    if(other.length<2||last(other).i-other[0].i<span*.4)continue;
+    const main=edge(p,q),opposite=edge(other[0],last(other));
+    const upper=s>0?main:opposite,lower=s<0?main:opposite;
+    const from=Math.min(p.i,other[0].i),width=upper(p.i)-lower(p.i);
+    if(width<=0||upper(from)<=lower(from)||upper(n)<=lower(n))continue;
+    const drift=upper(q.i)-upper(p.i),rise=lower(q.i)-lower(p.i);
+    if(drift*rise<=0||Math.min(Math.abs(drift),Math.abs(rise))<width*.035)continue;
+    let outside=0;
+    for(let i=from;i<=q.i;i++){
+     const pad=(upper(i)-lower(i))*.13;
+     if(a[i].h>upper(i)+pad||a[i].l<lower(i)-pad)outside++;
+    }
+    if(outside>(q.i-from+1)*.1)continue;
+    const dir=-s,hidden=(q.v-p.v)*s<0;
+    if(a.slice(q.i+1).some((b,h)=>dir>0?b.c<lower(q.i+h+1):b.c>upper(q.i+h+1)))continue;
+    const score=span-2*outside-2*(n-q.i);
+    if(best&&score<=best.score)continue;
+    const shift=offset-n;
+    best={score,dir,span,n:offset,from:from+shift,points:[p,q].map(t=>({...t,i:t.i+shift})),
+     upper:i=>upper(i-shift),lower:i=>lower(i-shift),
+     name:'긴 채널 '+span+'봉 · '+(hidden?'히든 ':'')+(dir>0?'상승':'하락')};
+   }
+  }
+ }
+ return best;
+}
 function divergence(a,sets){
  if(a.length<20)return;
  const rs=rsi14(a),n=a.length-1,found=[];
  for(const ps of sets)for(const s of [-1,1]){
-  const points=ps.filter(p=>p.s===s).slice(-3).map(p=>{
-   // Match a nearby RSI turning point even if the wick and close differ by one bar.
-   let k=p.i;
-   for(const j of [p.i-1,p.i+1])if(Number.isFinite(rs[j])&&(rs[j]-rs[k])*s>0)k=j;
-   if(![rs[k-1],rs[k],rs[k+1]].every(Number.isFinite)||
-      (rs[k]-rs[k-1])*s<0||(rs[k]-rs[k+1])*s<0)return null;
-   return {...p,k,r:rs[k]};
-  });
+  const points=ps.filter(p=>p.s===s).slice(-3).map(p=>rsiTurn(p,rs));
   const [b,c]=points.slice(-2);
   if(!b||!c||n-c.i>10||c.i-b.i>65||c.k<=b.k)continue;
   if(a.slice(c.i+1).some(bar=>((s>0?bar.h:bar.l)-c.v)*s>0))continue;
@@ -123,6 +178,9 @@ function detect(a,sets=[2,4,7].map(r=>pivots(a,r))){
   if(match)return match;
  }
 }
+function validBar(x){
+ return x&&[x.t,x.h,x.l,x.c].every(Number.isFinite)&&x.l>0&&x.h>=x.l&&x.c<=x.h&&x.c>=x.l&&!x.forecast&&!x.predicted;
+}
 function read(bars,tf,end,live=false){
  if(!Array.isArray(bars)||!bars.length)return;
  const now=Date.now();
@@ -134,9 +192,9 @@ function read(bars,tf,end,live=false){
  let start=i;
  while(start>0&&i-start<159&&nextCandleTime(tf,bars[start-1].t)===bars[start].t)start--;
  const a=bars.slice(start,i+1);
- if(a.some(x=>![x.t,x.h,x.l,x.c].every(Number.isFinite)||x.l<=0||x.h<x.l||x.c>x.h||x.c<x.l||x.forecast||x.predicted))return;
+ if(!a.every(validBar))return;
  const sets=toggle.checked?[2,4,7].map(r=>pivots(a,r)):null;
- const result={tag,start,a,match:sets?detect(a,sets):null,div:sets?divergence(a,sets):null};
+ const result={tag,start,a,match:sets?detect(a,sets):null,div:sets?divergence(a,sets):null,channel:sets?longChannel(bars,tf,i,i-start):null};
  cache.set(bars,result);return result;
 }
 const ink=d=>d>0?'#50efbc':d<0?'#ff899a':'#ffd17b';
@@ -154,11 +212,11 @@ function scan(){
  list.hidden=!toggle.checked;if(!toggle.checked){syncLists();return}
  const frag=document.createDocumentFragment();
  for(const tf of frames){
-  const a=tf==='2d'||tf==='3d'?buildMultiDayChart(candles['1d']?.slice(-486),tf):candles[tf],data=read(a,tf,Infinity,true),m=data?.match,d=data?.div;
+  const a=tf==='2d'||tf==='3d'?buildMultiDayChart(candles['1d']?.slice(-486),tf):candles[tf],data=read(a,tf,Infinity,true),m=data?.match;
   const row=document.createElement('div');
   row.style.cssText='border-top:1px solid #314359;padding:4px 0;color:'+(m?ink(m.dir):'#a6b7cb');
-  row.textContent=tf.replace('m','분').replace('h','시간').replace('d','일').replace('w','주').replace('M','개월')+'  '+(m?description(m):d?'':!data||data.a.length<12?'자료 대기':'감지 없음');
-  if(d){
+  row.textContent=tf.replace('m','분').replace('h','시간').replace('d','일').replace('w','주').replace('M','개월')+'  '+(m?description(m):data?.div||data?.channel?'':!data||data.a.length<12?'자료 대기':'감지 없음');
+  for(const d of [data?.div,data?.channel])if(d){
    const detail=document.createElement('div');detail.style.color=ink(d.dir);
    detail.textContent=divText(d);row.appendChild(detail);
   }
@@ -181,7 +239,7 @@ function paint(ctx,g,drawing){
  if((!toggle.checked&&!drawing)||!(g.hi>g.lo&&g.pw>40&&g.bottom>g.top&&g.slots>0))return;
  const end=Math.min(g.last??Infinity,Math.ceil(g.first+g.slots)-1);
  const result=read(g.bars,g.tf,end);if(!result)return;
- const {a,match:m,div:d,start}=result,L=g.left,R=L+g.pw,T=g.top,B=g.bottom;
+ const {a,match:m,div:d,channel:ch,start}=result,L=g.left,R=L+g.pw,T=g.top,B=g.bottom;
  const x=i=>L+(i+start-g.first+.5)*g.pw/g.slots,y=v=>B-(v-g.lo)*(B-T)/(g.hi-g.lo);
  const line=(x1,y1,x2,y2,color,dash=[])=>{
   ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
@@ -193,6 +251,18 @@ function paint(ctx,g,drawing){
  ctx.save();
  try{
   ctx.beginPath();ctx.rect(L,T,g.pw,B-T);ctx.clip();ctx.font='bold 11px sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineWidth=1.4;
+  if(!drawing&&ch&&x(ch.n)>=L&&x(ch.n)<=R){
+   const color=ink(ch.dir);
+   ctx.lineWidth=1.65;
+   for(const boundary of [ch.upper,ch.lower]){
+    line(x(ch.from),y(boundary(ch.from)),x(ch.n),y(boundary(ch.n)),color,[8,4]);
+   }
+   for(const p of ch.points){
+    ctx.fillStyle=color;ctx.fillRect(x(p.i)-3,y(p.v)-3,6,6);
+   }
+   ctx.lineWidth=1.4;
+   badge(divText(ch),L+3,Math.max(T,B-20-19*(Number(!!m)+Number(!!d))),color);
+  }
   if(drawing){
    const lines=levels(a).sort((a,b)=>b.value-a.value);
    const step=Math.min(18,(B-T)/Math.max(1,lines.length));
@@ -215,8 +285,9 @@ function paint(ctx,g,drawing){
    }
    badge(description(m),L+3,B-20,color);
   }
-  const signal=m||d;
-  if(!drawing&&signal&&x(signal.n)>=L&&x(signal.n)<=R&&!(m&&d&&m.dir&&m.dir!==d.dir)){
+  const signal=m||d||ch;
+  const conflict=ch&&[m,d].some(v=>v?.dir&&v.dir!==ch.dir);
+  if(!drawing&&!conflict&&signal&&x(signal.n)>=L&&x(signal.n)<=R&&!(m&&d&&m.dir&&m.dir!==d.dir)){
    const color=ink(signal.dir);
    const ax=x(signal.n),ay=y(last(a).c),bx=Math.min(R-5,ax+Math.min(65,g.pw*.16));
    if(bx-ax>10)for(const d of signal.dir?[signal.dir]:[1,-1]){
