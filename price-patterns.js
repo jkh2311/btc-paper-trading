@@ -181,19 +181,73 @@ function detect(a,sets=[2,4,7].map(r=>pivots(a,r))){
 function validBar(x){
  return x&&[x.t,x.h,x.l,x.c].every(Number.isFinite)&&x.l>0&&x.h>=x.l&&x.c<=x.h&&x.c>=x.l&&!x.forecast&&!x.predicted;
 }
-function read(bars,tf,end,live=false){
+// Independent of RSI. Rank pairs of confirmed swing highs and swing lows
+// by repeated touches, recency and how well they contain the candles.
+const trendKey='hanine.auto-trend.v1',trendToggle=document.getElementById('autoTrendToggle');
+const trendFrames=new Set(['1m','3m','5m','10m']);
+try{trendToggle.checked=localStorage.getItem(trendKey)!=='off'}catch{}
+trendToggle.addEventListener('change',()=>{
+ try{localStorage.setItem(trendKey,trendToggle.checked?'on':'off')}catch{}
+ window.hanineChartNotes?.redraw();
+});
+function autoTrend(a){
+ const n=a.length-1;
+ if(n<8)return;
+ const recent=a.slice(-32);
+ const noise=recent.reduce((sum,b)=>sum+b.h-b.l,0)/recent.length;
+ if(!(noise>0))return;
+ const upper=[],lower=[];
+ for(const r of [2,4,7]){
+  const turns=pivots(a,r);
+  for(const side of [1,-1]){
+   const points=turns.filter(p=>p.s===side).slice(-9);
+   const price=b=>side>0?b.h:b.l;
+   for(let j=points.length-1;j>0;j--){
+    const q=points[j];if(n-q.i>36)break;
+    for(let k=j-1;k>=0;k--){
+     const p=points[k],span=q.i-p.i;
+     if(span<4||n-q.i>Math.max(12,span))continue;
+     const at=edge(p,q);
+     let outside=0,touches=0;
+     for(let i=p.i;i<=n;i++){
+      const distance=side*(price(a[i])-at(i))/noise;
+      if(distance>.35)outside+=Math.min(3,distance);
+     }
+     if(outside>Math.max(2,(n-p.i)*.12))continue;
+     for(const t of points.slice(k))if(Math.abs(t.v-at(t.i))<noise*.45)touches++;
+     const score=touches*3+Math.min(span,60)*.12+r*.4-outside*2-(n-q.i)*.42;
+     (side>0?upper:lower).push({p,q,at,score});
+    }
+   }
+  }
+ }
+ const top=lines=>lines.sort((a,b)=>b.score-a.score).slice(0,12);
+ const highs=top(upper),lows=top(lower);
+ let best;
+ for(const h of highs)for(const l of lows){
+  const from=Math.max(h.p.i,l.p.i);
+  if(h.at(from)<=l.at(from)||h.at(n)<=l.at(n))continue;
+  const score=h.score+l.score-Math.abs(h.q.i-l.q.i)*.1;
+  if(best&&score<=best.score)continue;
+  const closing=(l.at(n+1)-l.at(n))-(h.at(n+1)-h.at(n));
+  const end=closing>0?n+(h.at(n)-l.at(n))/closing:Infinity;
+  best={h,l,end,score};
+ }
+ return best;
+}
+function read(bars,tf,end,live=false,onlyTrend=false){
  if(!Array.isArray(bars)||!bars.length)return;
  const now=Date.now();
  let i=Math.min(end,bars.length-1);
  while(i>=0&&nextCandleTime(tf,bars[i].t)>now)i--;
  if(i<0||live&&nextCandleTime(tf,bars[i].t,2)<=now)return;
- const b=bars[i],tag=[toggle.checked,tf,i,b.t,b.h,b.l,b.c,Math.floor(now/5000)].join('/');
+ const b=bars[i],tag=[onlyTrend,toggle.checked,tf,i,b.t,b.h,b.l,b.c,Math.floor(now/5000)].join('/');
  const hit=cache.get(bars);if(hit?.tag===tag)return hit;
  let start=i;
  while(start>0&&i-start<159&&nextCandleTime(tf,bars[start-1].t)===bars[start].t)start--;
  const a=bars.slice(start,i+1);
  if(!a.every(validBar))return;
- const sets=toggle.checked?[2,4,7].map(r=>pivots(a,r)):null;
+ const sets=!onlyTrend&&toggle.checked?[2,4,7].map(r=>pivots(a,r)):null;
  const result={tag,start,a,match:sets?detect(a,sets):null,div:sets?divergence(a,sets):null,channel:sets?longChannel(bars,tf,i,i-start):null};
  cache.set(bars,result);return result;
 }
@@ -235,10 +289,11 @@ function levels(a){
  }
  return [...lines.values()];
 }
-function paint(ctx,g,drawing){
- if((!toggle.checked&&!drawing)||!(g.hi>g.lo&&g.pw>40&&g.bottom>g.top&&g.slots>0))return;
+function paint(ctx,g,drawing,onlyTrend=false){
+ const showTrend=trendToggle.checked&&trendFrames.has(g.tf);
+ if((!showTrend&&(onlyTrend||!toggle.checked&&!drawing))||!(g.hi>g.lo&&g.pw>40&&g.bottom>g.top&&g.slots>0))return;
  const end=Math.min(g.last??Infinity,Math.ceil(g.first+g.slots)-1);
- const result=read(g.bars,g.tf,end);if(!result)return;
+ const result=read(g.bars,g.tf,end,false,onlyTrend);if(!result)return;
  const {a,match:m,div:d,channel:ch,start}=result,L=g.left,R=L+g.pw,T=g.top,B=g.bottom;
  const x=i=>L+(i+start-g.first+.5)*g.pw/g.slots,y=v=>B-(v-g.lo)*(B-T)/(g.hi-g.lo);
  const line=(x1,y1,x2,y2,color,dash=[])=>{
@@ -251,6 +306,21 @@ function paint(ctx,g,drawing){
  ctx.save();
  try{
   ctx.beginPath();ctx.rect(L,T,g.pw,B-T);ctx.clip();ctx.font='bold 11px sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineWidth=1.4;
+  if(showTrend){
+   if(!('trend' in result))result.trend=autoTrend(a);
+   const trend=result.trend;
+   if(trend){
+    const limit=Math.min(trend.end,g.first+g.slots-start-.5);
+    for(const [bound,color] of [[trend.h,'#ffb658'],[trend.l,'#61ceff']]){
+     const {p,q,at}=bound;
+     line(x(p.i),y(p.v),x(q.i),y(q.v),color);
+     if(limit>q.i)line(x(q.i),y(q.v),x(limit),y(at(limit)),color,[6,4]);
+     ctx.fillStyle=color;
+     for(const t of [p,q])ctx.fillRect(x(t.i)-2,y(t.v)-2,4,4);
+    }
+   }
+  }
+  if(onlyTrend)return;
   if(!drawing&&ch&&x(ch.n)>=L&&x(ch.n)<=R){
    const color=ink(ch.dir);
    ctx.lineWidth=1.65;
