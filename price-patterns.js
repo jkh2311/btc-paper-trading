@@ -139,11 +139,15 @@ function waveText(w){
 }
 function paintWave(ctx,g,w,x,y,line,badge){
  const right=g.left+g.pw,top=g.top,bottom=g.bottom;
- const color='#ffda78',marks=[],r=w.rebound;
- const pivot=w.points.length-1,up=r?.dir>0;
- const fresh=up?'#58f5bc':'#ff8c91',old=up?'#ff8c91':'#58f5bc';
+ const marks=[],r=w.rebound,pivot=w.points.length-1;
  const turn=j=>r&&(j===pivot||j===pivot+1);
- const shade=j=>r&&j===pivot?old:r&&j>pivot?(j-pivot>5?'#bbadff':fresh):j<=5?'#ffda78db':'#bbadffed';
+ // Keep retracements in the same color as their parent wave sequence.
+ const shade=j=>{
+  const next=r&&j>pivot;
+  const dir=next?r.dir:w.dir;
+  const number=next?j-pivot:j;
+  return (number>5?-dir:dir)>0?'#31ed79':'#ff5050';
+ };
  const points=r?w.points.concat(r.points.slice(1)):w.points;
  if(r?.waiting)points.push(r.tip);
  ctx.save();
@@ -164,7 +168,7 @@ function paintWave(ctx,g,w,x,y,line,badge){
   for(const j of [pivot,pivot+1]){
    const low=points[j].s<0,p=points[j],px=x(p.i),py=y(p.v);
    if(px<g.left||px>right||py<top||py>bottom)continue;
-   const sign=low?1:-1,ink=low?'#ff8c91':'#58f5bc';
+   const sign=low?1:-1,ink=shade(j);
    const number=j===pivot?waveNames[pivot]:'1';
    const label=(low?'▼ 하락 ':'▲ 상승 ')+number+'파'+(j!==pivot&&r.stage===1?' 후보':'');
    const text=compact?(low?'▼':'▲')+number+'파':label;
@@ -198,7 +202,7 @@ function paintWave(ctx,g,w,x,y,line,badge){
   ctx.fillText(r?.waiting&&j===points.length-1?'?':waveNames[r&&j>pivot?j-pivot:j],cx,cy);
  }
  ctx.restore();
- if(marks.length||r&&x(last(points).i)>=g.left)badge(waveText(w),g.left+3,top+2,r?fresh:color);
+ if(marks.length||r&&x(last(points).i)>=g.left)badge(waveText(w),g.left+3,top+2,shade(points.length-1));
  if(!tags.length)return;
  return ()=>{
   ctx.save();ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
