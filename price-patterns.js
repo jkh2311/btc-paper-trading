@@ -543,11 +543,11 @@ function read(bars,tf,end,live=false,onlyTrend=false){
 const ink=d=>d>0?'#50efbc':d<0?'#ff899a':'#ffd17b';
 function description(m){
  const title=(m.continuation?(m.dir>0?'상승 ':'하락 '):'')+m.name;
- const direction=m.dir>0?'↑ 상승':'↓ 하락';
+ const direction=m.dir>0?'상승':'하락';
  const state=m.name.endsWith('채널 이탈')?'':m.broken?(m.dir>0?' 돌파':' 이탈'):' 예상';
- return title+' · '+(m.dir?direction+state:'↕ 돌파 대기')+(m.support?' · 추세선 지지':'');
+ return title+' · '+(m.dir?direction+state:'돌파 대기')+(m.support?' · 추세선 지지':'');
 }
-const divText=d=>d.name+' '+(d.dir>0?'↑':'↓')+' · RSI '+d.points.map(p=>p.r.toFixed(1)).join(' → ');
+const divText=d=>d.name+(d.name.startsWith('긴 채널')?' 예상':'')+' · RSI '+d.points.map(p=>p.r.toFixed(1)).join(' → ');
 const mirrors=new Set();
 function syncLists(){
  for(const copy of mirrors){
@@ -655,18 +655,6 @@ function paint(ctx,g,drawing,onlyTrend=false){
    }
    badge(description(m),L+3,B-20,color);
   }
-  const signal=m||d||ch;
-  const conflict=ch&&[m,d].some(v=>v?.dir&&v.dir!==ch.dir);
-  if(!past&&!drawing&&!conflict&&signal&&x(signal.n)>=L&&x(signal.n)<=R&&!(m&&d&&m.dir&&m.dir!==d.dir)){
-   const color=ink(signal.dir);
-   const ax=x(signal.n),ay=y(last(a).c),bx=Math.min(R-5,ax+Math.min(65,g.pw*.16));
-   if(bx-ax>10)for(const d of signal.dir?[signal.dir]:[1,-1]){
-    const by=Math.max(T+6,Math.min(B-6,ay-d*Math.min(38,(B-T)*.16)));
-    line(ax,ay,bx,by,color);
-    const angle=Math.atan2(by-ay,bx-ax);
-    for(const offset of [-.55,.55])line(bx,by,bx-7*Math.cos(angle+offset),by-7*Math.sin(angle+offset),color);
-   }
-  }
   // The last candle can be partly visible. Clip the lines themselves,
   // not the entire signal based on the center of that candle.
   if(!toggle.checked){paintTurn?.();return;}
@@ -706,6 +694,22 @@ function paint(ctx,g,drawing,onlyTrend=false){
    badge(a.length<20?'RSI 자료 대기':prior?'과거 다이버전스 · 화면 왼쪽':'현재 다이버전스 없음',L+3,Math.max(T,labelY),'#aec1d4');
   }
   if(ch&&x(ch.n)>=L&&x(ch.from)<=R)badge(divText(ch),L+3,Math.max(T,labelY),ink(ch.dir));
+  const signal=m||d||ch;
+  if(!past&&!drawing&&signal&&x(signal.n)>=L&&x(signal.n)<=R){
+   const conflict=(m?.dir&&d&&m.dir!==d.dir)||(ch&&[m,d].some(v=>v?.dir&&v.dir!==ch.dir));
+   const dir=conflict?0:signal.dir;
+   const text=conflict?'신호 엇갈림':dir>0?'상승 예상':dir<0?'하락 예상':'돌파 대기';
+   ctx.font='bold 13px sans-serif';
+   const width=ctx.measureText(text).width+12;
+   const room=R-x(signal.n)>width+12;
+   const minTop=T+(result.wave?24:3),maxTop=B-22-19*([m,onScreen,ch].filter(Boolean).length);
+   if(maxTop>=minTop&&g.pw>=width+6){
+    const left=room?x(signal.n)+9:R-width-3;
+    const top=room?Math.max(minTop,Math.min(maxTop,y(last(a).c)-9-dir*24)):minTop;
+    badge(text,left,top,ink(dir));
+   }
+   ctx.font='bold 11px sans-serif';
+  }
   paintTurn?.();
  }finally{ctx.restore()}
 }
