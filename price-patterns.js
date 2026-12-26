@@ -462,7 +462,7 @@ function validBar(x){
 // by repeated touches, recency and how well they contain the candles.
 const trendKey='hanine.auto-trend.v1',trendToggle=document.getElementById('autoTrendToggle');
 const higherFrames=new Set(['12h','1d','1w','1M']);
-const trendFrames=new Set(['1m','3m','5m','10m',...higherFrames]);
+const trendFrames=new Set([...frames.filter(tf=>tf.endsWith('m')),...higherFrames]);
 try{trendToggle.checked=localStorage.getItem(trendKey)!=='off'}catch{}
 trendToggle.addEventListener('change',()=>{
  try{localStorage.setItem(trendKey,trendToggle.checked?'on':'off')}catch{}
@@ -553,7 +553,7 @@ function read(bars,tf,end,live=false,onlyTrend=false){
  if(!onlyTrend&&waveToggle.checked&&frames.includes(tf))result.wave=elliott(bars,tf,i);
  cache.set(bars,result);return result;
 }
-const trendColor='#ffffff',channelColor='#388bff';
+const trendColor='#ffffff',channelColor='#388bff',innerColor='#b579ff';
 const ink=d=>d>0?'#50efbc':d<0?'#ff899a':'#ffd17b';
 function description(m){
  const title=(m.continuation?(m.dir>0?'상승 ':'하락 '):'')+m.name;
@@ -658,7 +658,7 @@ function paint(ctx,g,drawing,onlyTrend=false){
    if(!lines.length)badge('지지·저항 · 확정봉 20개 필요',L+2,T+2,ink(0));
   }else if(m&&x(m.n)>=L&&x(m.n)<=R){
    const color=channelColor,p=m.points;
-   for(let i=1;i<p.length;i++)line(x(p[i-1].i),y(p[i-1].v),x(p[i].i),y(p[i].v),color);
+   for(let i=1;i<p.length;i++)line(x(p[i-1].i),y(p[i-1].v),x(p[i].i),y(p[i].v),innerColor);
    for(const s of m.edges||[1,-1]){
     if(!m.edges&&p.length!==4&&s===p[0].s)continue;
     const bound=s>0?m.upper:m.lower;
@@ -697,14 +697,14 @@ function paint(ctx,g,drawing,onlyTrend=false){
   }
   const onScreen=shown&&x(shown.at)>=L&&x(shown.points[0].i)<=R;
   if(onScreen){
-   const color=channelColor,ps=shown.points;
+   const color=innerColor,ps=shown.points;
    for(let i=1;i<ps.length;i++){
     const u=ps[i-1],v=ps[i];
     highlight(x(u.i),y(u.v),x(v.i),y(v.v),color,d?2.7:2.1);
    }
    mark(ps,color);
    const text=d?divText(d):'과거 '+prior.name+' · '+(a.length-1-prior.n)+'봉 전 확인';
-   badge(text,L+3,Math.max(T,labelY),d?'#91c6ff':'#aec1d4');labelY-=19;
+   badge(text,L+3,Math.max(T,labelY),d?'#d6b5ff':'#aec1d4');labelY-=19;
   }else if(!drawing&&!d&&!ch&&(higher||result.wave?.rebound||showTrend&&result.trend)){
    badge(a.length<20?'RSI 자료 대기':prior?'과거 다이버전스 · 화면 왼쪽':'현재 다이버전스 없음',L+3,Math.max(T,labelY),'#aec1d4');
   }
