@@ -17,7 +17,7 @@ function noteVisible(n,g){
 const historical=k=>k==='historicalTrend';
 const channelKind=k=>historical(k)||k==='channel'||k==='fibChannel';
 const channelName=k=>historical(k)?'추세선':k==='fibChannel'?'피보나치 채널':'추세선 채널';
-const channelColor=k=>historical(k)?'#ffd477':k==='fibChannel'?'#d7a5ff':'#64d9dc';
+const channelColor=k=>k==='fibChannel'?'#d7a5ff':'#ffffff';
 const channelLevels=k=>historical(k)?[0]:k==='fibChannel'?[0,.236,.382,.5,.618,.786,1]:[0,.5,1];
 const validChannel=n=>channelKind(n?.kind)&&Array.isArray(n.points)&&n.points.length===2&&n.points.every(p=>Number.isFinite(p?.t)&&Math.abs(p.t)<8.64e15&&Number.isFinite(p.p)&&p.p>0)&&n.points[0].t<n.points[1].t&&Number.isFinite(n.width)&&(historical(n.kind)?n.width===0:n.width>0);
 const clean=raw=>{

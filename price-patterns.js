@@ -549,6 +549,7 @@ function read(bars,tf,end,live=false,onlyTrend=false){
  if(!onlyTrend&&waveToggle.checked&&frames.includes(tf))result.wave=elliott(bars,tf,i);
  cache.set(bars,result);return result;
 }
+const trendColor='#ffffff',channelColor='#388bff';
 const ink=d=>d>0?'#50efbc':d<0?'#ff899a':'#ffd17b';
 function description(m){
  const title=(m.continuation?(m.dir>0?'상승 ':'하락 '):'')+m.name;
@@ -626,7 +627,8 @@ function paint(ctx,g,drawing,onlyTrend=false){
    const trend=result.trend;
    if(trend){
     const limit=Math.min(trend.end,g.first+g.slots-start-.5);
-    for(const [bound,color] of [[trend.h,'#ffb658'],[trend.l,'#61ceff']]){
+    const color=trendColor;
+    for(const bound of [trend.h,trend.l]){
      if(!bound)continue;
      const {p,q,at}=bound;
      line(x(p.i),y(p.v),x(q.i),y(q.v),color);
@@ -651,7 +653,7 @@ function paint(ctx,g,drawing,onlyTrend=false){
    }
    if(!lines.length)badge('지지·저항 · 확정봉 20개 필요',L+2,T+2,ink(0));
   }else if(m&&x(m.n)>=L&&x(m.n)<=R){
-   const color=ink(m.dir),p=m.points;
+   const color=channelColor,p=m.points;
    for(let i=1;i<p.length;i++)line(x(p[i-1].i),y(p[i-1].v),x(p[i].i),y(p[i].v),color);
    for(const s of m.edges||[1,-1]){
     if(!m.edges&&p.length!==4&&s===p[0].s)continue;
@@ -662,7 +664,7 @@ function paint(ctx,g,drawing,onlyTrend=false){
     const support=m.support;
     line(x(support.points[0].i),y(support.points[0].v),x(m.n),y(support.lower(m.n)),color);
    }
-   badge(description(m),L+3,B-20,color);
+   badge(description(m),L+3,B-20,ink(m.dir));
   }
   // The last candle can be partly visible. Clip the lines themselves,
   // not the entire signal based on the center of that candle.
@@ -683,7 +685,7 @@ function paint(ctx,g,drawing,onlyTrend=false){
    }
   }
   if(ch&&x(ch.n)>=L&&x(ch.from)<=R){
-   const color=ink(ch.dir);
+   const color=channelColor;
    for(const boundary of [ch.upper,ch.lower]){
     highlight(x(ch.from),y(boundary(ch.from)),x(ch.n),y(boundary(ch.n)),color,1.9);
    }
@@ -691,14 +693,14 @@ function paint(ctx,g,drawing,onlyTrend=false){
   }
   const onScreen=shown&&x(shown.at)>=L&&x(shown.points[0].i)<=R;
   if(onScreen){
-   const color=d?'#ff77df':'#d6a5ff',ps=shown.points;
+   const color=channelColor,ps=shown.points;
    for(let i=1;i<ps.length;i++){
     const u=ps[i-1],v=ps[i];
     highlight(x(u.i),y(u.v),x(v.i),y(v.v),color,d?2.7:2.1);
    }
    mark(ps,color);
    const text=d?divText(d):'과거 '+prior.name+' · '+(a.length-1-prior.n)+'봉 전 확인';
-   badge(text,L+3,Math.max(T,labelY),color);labelY-=19;
+   badge(text,L+3,Math.max(T,labelY),d?'#91c6ff':'#aec1d4');labelY-=19;
   }else if(!drawing&&!d&&!ch&&(higher||result.wave?.rebound||showTrend&&result.trend)){
    badge(a.length<20?'RSI 자료 대기':prior?'과거 다이버전스 · 화면 왼쪽':'현재 다이버전스 없음',L+3,Math.max(T,labelY),'#aec1d4');
   }
