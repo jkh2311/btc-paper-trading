@@ -298,7 +298,7 @@ function syncEntryPostOnly(){
  $('entryPostOnlyLabel').style.display=limit?'':'none';
  entryPostOnly.disabled=!limit;
  $('orderHelp').textContent=!limit?'실전 시장가 · 체결가 변동 가능':
-  entryPostOnly.checked?'Post Only · 자동 현재가 롱 +5 / 숏 −5 USDT · 직접 입력/예약 지정가 유지 · 즉시 체결 가격은 거절':
+  entryPostOnly.checked?'Post Only · 자동 현재가 롱 −5 / 숏 +5 USDT · 직접 입력/예약 지정가 유지 · 즉시 체결 가격은 거절':
    '일반 지정가 · 즉시 체결되면 테이커 수수료 적용 가능';
 }
 entryPostOnly.addEventListener('change',()=>{
@@ -389,19 +389,45 @@ const MANUAL_ENTRY_POST_ONLY_OFFSET=5;
 function manualEntryPriceFromLast(last,side,tick,digits,postOnly=false){
  if(!(Number.isFinite(last)&&last>0&&Number.isFinite(tick)&&tick>0))return null;
  if(postOnly&&!['LONG','SHORT'].includes(side))return null;
- const raw=last+(postOnly?(side==='LONG'?MANUAL_ENTRY_POST_ONLY_OFFSET:-MANUAL_ENTRY_POST_ONLY_OFFSET):0);
+ const raw=last+(postOnly?(side==='LONG'?-MANUAL_ENTRY_POST_ONLY_OFFSET:MANUAL_ENTRY_POST_ONLY_OFFSET):0);
  const units=postOnly?(side==='LONG'?Math.floor((raw+tick*1e-7)/tick):Math.ceil((raw-tick*1e-7)/tick)):Math.round(raw/tick);
  const price=Number((units*tick).toFixed(digits));
  return Number.isFinite(price)&&price>0?price:null;
 }
 function manualEntryPostOnlyLimitPrice(side,quote,filter){
  const tick=Number(filter?.tickSize),digits=Math.min(8,(String(filter?.tickSize).split('.')[1]||'').length);
- const price=manualEntryPriceFromLast(quote?.last,side,tick,digits,true),bid=Number(quote?.bid),ask=Number(quote?.ask);
+ const price=manualEntryPriceFromLast(quote?.last,side,tick,digits,true);
+ return manualEntryValidatePostOnlyPrice(side,price,quote,filter);
+}
+function manualEntryValidatePostOnlyPrice(side,price,quote,filter){
+ const bid=Number(quote?.bid),ask=Number(quote?.ask),tick=Number(filter?.tickSize);
  const min=Number(filter?.minPrice),max=Number(filter?.maxPrice);
- if(price===null||!(Number.isFinite(bid)&&Number.isFinite(ask)&&bid>0&&ask>=bid)||
+ if(!['LONG','SHORT'].includes(side)||!Number.isFinite(price)||!(price>0&&tick>0&&Number.isFinite(tick))||
+    !(Number.isFinite(bid)&&Number.isFinite(ask)&&bid>0&&ask>=bid)||
     (min>0&&price<min)||(max>0&&price>max))throw Error('Post Only 진입 시세 또는 가격 단위 확인 실패 · 주문 미전송');
- if(side==='LONG'?price>=ask:price<=bid)throw Error('Post Only '+(side==='LONG'?'+5':'−5')+'달러 진입가 '+price+' USDT가 즉시 체결 호가와 겹칩니다. 주문 미전송 · 직접 지정가 조정 가능');
+ if(side==='LONG'?price>=ask:price<=bid)
+  throw Error('Post Only 진입가 '+price+' USDT · 최우선 매수 '+bid+' / 매도 '+ask+' USDT. '+(side==='LONG'?'롱은 최우선 매도가 미만':'숏은 최우선 매수가 초과')+'이어야 합니다. 즉시 체결 호가와 겹쳐 주문 미전송 · 직접 지정가 조정 가능');
  return price;
+}
+// A fresh public book immediately before signing, for BOTH automatic and
+// manually entered GTX prices. Never turn a rejected maker order into a taker.
+const MANUAL_ENTRY_BOOK_MAX_AGE=3500;
+async function manualEntryReadBook(read=publicJson){
+ const started=Date.now();
+ let d;
+ try{d=await read('/fapi/v1/ticker/bookTicker?symbol='+symbol);}
+ catch(_){throw Error('Post Only 최우선 호가 조회 실패 · 주문 미전송');}
+ const at=Date.now(),bid=Number(d?.bidPrice),ask=Number(d?.askPrice),exchangeAt=Number(d?.time);
+ if(d?.symbol!==symbol||!(Number.isFinite(bid)&&Number.isFinite(ask)&&bid>0&&ask>=bid)||
+    at-started<0||at-started>MANUAL_ENTRY_BOOK_MAX_AGE||
+    !Number.isFinite(exchangeAt)||exchangeAt<=0||Math.abs(at-exchangeAt)>10000)
+  throw Error('Post Only 최신 최우선 호가 확인 실패 · 주문 미전송');
+ return {bid,ask,at,exchangeAt};
+}
+function manualEntryCheckBookAge(book,now=Date.now()){
+ if(!book||!Number.isFinite(book.at)||now-book.at<0||now-book.at>MANUAL_ENTRY_BOOK_MAX_AGE||
+    !Number.isFinite(book.exchangeAt)||Math.abs(now-book.exchangeAt)>10000)
+  throw Error('Post Only 최우선 호가 유효시간 경과 · 주문 미전송');
 }
 function freshChartCurrentLimit(quote,tick,digits,now){
  if(!Number.isFinite(quote?.price)||!(quote.price>0)||!Number.isFinite(quote?.at)||
@@ -426,7 +452,7 @@ function followQuote(){
  const target=manualEntryPriceFromLast(liveQuote.price,entryForm.dataset.realSide,sheetTick,sheetTickDigits,entryPostOnly.checked);
  limitInput.value=target===null?'':target.toFixed(sheetTickDigits);
  sheetQuoteLastAt=Date.now();
- quoteState.textContent=entryPostOnly.checked?'Post Only 현재가 롱 +5 / 숏 −5 · 직접 수정하면 가격 고정':'실시간 현재가 연동 · 직접 수정하면 지정가 고정';
+ quoteState.textContent=entryPostOnly.checked?'Post Only 현재가 롱 −5 / 숏 +5 · 직접 수정하면 가격 고정':'실시간 현재가 연동 · 직접 수정하면 지정가 고정';
 }
 function displayLiveQuote(){
  if(!isSheetOpen())return;
@@ -825,7 +851,7 @@ async function enter(side){
    if(!sameFollow())throw Error('주문 확인창 변경 · 주문 미전송');
    if(postOnlyFollow){
     // Fetch the latest trade AND book. The exchange remains GTX maker-only,
-    // so an aggressive offset is blocked rather than changed to GTC/MARKET.
+    // so a crossing offset is blocked rather than changed to GTC/MARKET.
     const reference=await quickCloseReadQuote('POST_ONLY');
     if(!sameFollow())throw Error('주문 확인창 변경 · 주문 미전송');
     price=manualEntryPostOnlyLimitPrice(side,reference,f.price);
@@ -858,7 +884,10 @@ async function enter(side){
   const order={symbol,side:side==='LONG'?'BUY':'SELL',positionSide:dual?side:'BOTH',type,quantity:qty,newOrderRespType:'RESULT',
     newClientOrderId:'btcPwa'+Date.now()+Math.floor(Math.random()*10000)};
   if(type==='LIMIT'){
-   const p=currentFollow||postOnlyFollow?price.toFixed(currentDigits):roundDown(price,f.price.tickSize);
+   // Keep the existing tick-down policy for fixed prices, but avoid losing a tick
+   // on an already-aligned GTX price because of binary floating-point division.
+   const p=currentFollow||postOnlyFollow?price.toFixed(currentDigits):
+    postOnly?Number((Math.floor((price+currentTick*1e-7)/currentTick)*currentTick).toFixed(currentDigits)).toFixed(currentDigits):roundDown(price,f.price.tickSize);
    if(!(Number(p)>0))throw Error('지정가 호가 단위 오류');
    order.price=p;order.timeInForce=postOnly?'GTX':'GTC';
   }
@@ -895,10 +924,33 @@ async function enter(side){
   if(type==='LIMIT'&&postOnly!==entryPostOnly.checked)throw Error('Post Only 선택이 변경됐어요. 확인 후 다시 눌러 주세요.');
   if(postOnlyFollow&&(entryGeneration!==sheetQuoteGeneration||!isSheetOpen()||entryForm.dataset.realSide!==side||!limitOrderSelected()||(!currentFollow&&(chartLimitPriceMode||sheetPriceEdited))))throw Error('진입 가격 설정 변경 · 주문 미전송');
   if(comparisonEntry&&(!sameComparisonEntry()||!account||Date.now()-account.at>30000))throw Error('주문 확인창 또는 계좌 정보 변경 · 주문 미전송');
+  let entryBook=null,entryBeforeSend=null;
+  if(order.timeInForce==='GTX'){
+   const accountKey=cred()?.apiKey,accountSecret=cred()?.apiSecret;
+   const checkEntryForm=()=>{
+    if(entryGeneration!==sheetQuoteGeneration||!isSheetOpen()||entryForm.dataset.realSide!==side||
+       !limitOrderSelected()||!entryPostOnly.checked||chartCurrentLimitMode!==currentFollow||
+       (postOnlyFollow&&!currentFollow&&(chartLimitPriceMode||sheetPriceEdited))||
+       Number(limitInput.value)!==price||cred()?.apiKey!==accountKey||cred()?.apiSecret!==accountSecret||
+       !account||Date.now()-account.at>30000||
+       !confirmedLeverage||confirmedLeverage.value!==lev||confirmedLeverage.apiKey!==accountKey||val('lev')!==lev||
+       (comparisonEntry&&!sameComparisonEntry()))
+     throw Error('Post Only 진입 가격 또는 주문 확인창/계좌 변경 · 주문 미전송');
+   };
+   checkEntryForm();
+   entryBook=await manualEntryReadBook();
+   entryBeforeSend=()=>{
+    checkEntryForm();
+    manualEntryCheckBookAge(entryBook);
+    manualEntryValidatePostOnlyPrice(side,Number(order.price),entryBook,f.price);
+   };
+   entryBeforeSend();
+  }
   lastOrderIssue=true;lastRequest=order.newClientOrderId;
   let response;
-  try{response=await signed('POST','/fapi/v1/order',order);}
+  try{response=await signed('POST','/fapi/v1/order',order,entryBeforeSend);}
   catch(e){
+   if(order.timeInForce==='GTX'&&e?.notSent===true){lastOrderIssue=false;throw e;}
    // Binance -5022 is a definitive Post Only rejection (would trade
    // immediately). Do not mask it as uncertain or retry as market order.
    if(order.timeInForce==='GTX'&&String(e?.message||'').includes('-5022')){
