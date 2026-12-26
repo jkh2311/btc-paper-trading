@@ -2484,7 +2484,7 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
  <div class="quick-close-options">
   <select id="quickCloseMethod" aria-label="실전 청산 주문 방식">
    <option value="POST_ONLY">Post Only 청산</option>
-   <option value="LIMIT" selected>지정가 청산 (±15)</option>
+   <option value="LIMIT" selected>지정가 청산 (현재가)</option>
    <option value="MARKET">시장가 청산</option>
   </select>
   <label class="quick-close-percent-label" for="quickClosePercent">청산
@@ -19655,7 +19655,7 @@ setInterval(()=>{
 },5000);
 timer=setInterval(()=>{if(demo){for(let tf of [...tfs,'3h','20m']){let a=candles[tf],v=a.at(-1),p=Math.max(1000,v.c*(1+(Math.random()-.5)*.001));if(tf==='8h'||tf==='3h'||tf==='20m'){const t=candleOpenTime(tf,Date.now()),volume=Math.round(30+Math.random()*200);if(t===v.t){v.c=p;v.h=Math.max(v.h,p);v.l=Math.min(v.l,p);v.v+=volume;}else if(t>v.t){a.push({t,o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:volume});a.shift();}}else{a.push({t:Date.now(),o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:Math.round(30+Math.random()*200)});a.shift()}}last=candles['1m'].at(-1).c;process();render()}else refresh()},45000);
 
-</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=period-returns-20261217"></script><script src="./live-trade-journal.js?v=journal-20261215-6"></script><script src="./whale-tracker.js?v=20261216-8"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=postonly-entry-book-20261226-v1"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=auto-tp-reprice-20261220-v5"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
+</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=period-returns-20261217"></script><script src="./live-trade-journal.js?v=journal-20261215-6"></script><script src="./whale-tracker.js?v=20261216-8"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=postonly-close-offset-20261226-v2"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=auto-tp-reprice-20261220-v5"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
 <script>
 /* v200: Opt-in foreground-only live switch. Standalone single TP trigger or
  * manual price. No 3-part TP integration. Never auto-arm after reload.
@@ -23334,7 +23334,7 @@ html.hanine-ipad-desktop body.pattern-main-entry-open #patternCompare #entryShee
  };trade.append(btn);return {id,btn};});
  const closeModes=doc.createElement('div');closeModes.setAttribute('role','group');closeModes.setAttribute('aria-label','청산 주문 방식');closeModes.style.cssText='display:inline-flex;gap:3px;flex:none;align-items:center';
  const closeModeButtons=[['MARKET','시장가'],['LIMIT','지정가'],['POST_ONLY','Post Only']].map(([value,label])=>{
-  const b=doc.createElement('button');b.type='button';b.textContent=label;b.title=value==='LIMIT'?'지정가: 롱 현재가−15 / 숏 현재가+15 USDT':label+' 청산 방식 선택';b.setAttribute('aria-pressed','false');
+  const b=doc.createElement('button');b.type='button';b.textContent=label;b.title=value==='LIMIT'?'지정가: 현재가 (가격 보정 없음)':label+' 청산 방식 선택';b.setAttribute('aria-pressed','false');
   b.onclick=()=>{const method=$('quickCloseMethod');if(!method)return;method.value=value;method.dispatchEvent(new Event('change'));syncCloseModes();};
   closeModes.append(b);return {value,b};
  });
