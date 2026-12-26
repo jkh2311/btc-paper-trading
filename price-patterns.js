@@ -48,11 +48,54 @@ function countWave(ps,close){
     ps.length===8&&now>=B||ps.length===9&&now<C)return false;
  return true;
 }
+// Test a new impulse from a completed downward fifth before ranking the
+// older ABC interpretation. The final provisional leg uses only closed bars.
+function reboundFromFive(ps,bars,end){
+ for(let j=ps.length-1;j>=Math.max(5,ps.length-6);j--){
+  const base=ps[j],down=ps.slice(j-5,j+1);
+  if(base.s!==-1||!countWave(down,base.v))continue;
+  const points=ps.slice(j),k=points.length-1;
+  const [,one,two,three,four]=points;
+  if(k>=1&&one.v<=base.v||k>=2&&two.v<=base.v)continue;
+  if(k>=3&&!countWave(points,bars[end].c))continue;
+  const anchor=last(points),side=-anchor.s;
+  let tip=null,invalid=false;
+  for(let i=anchor.i+1;i<=end;i++){
+   const b=bars[i],v=side>0?b.h:b.l;
+   if(b.l<=base.v||k===3&&b.l<=one.v){invalid=true;break}
+   if(!tip||(v-tip.v)*side>0)tip={i,v,s:side};
+  }
+  if(invalid||!tip||end-anchor.i>base.i-down[0].i)continue;
+  if(k===2&&tip.v<=two.v||k===4&&tip.v<=four.v)continue;
+  const confirmed=points.length;
+  // A third or fifth impulse leg needs to break the previous high.
+  const waiting=k===2&&tip.v<=one.v||k===4&&tip.v<=three.v;
+  if(k<5&&!waiting&&(tip.v-anchor.v)*side>0)points.push(tip);
+  if(points.length<2)continue;
+  if(points.length===6&&!countWave(points,bars[end].c))continue;
+  return {down,points,confirmed,waiting,tip,stage:points.length-1};
+ }
+}
+function reboundTrend(w,start,end,bars){
+ const r=w?.rebound;if(!r||r.confirmed<3)return;
+ const make=(i,j)=>{
+  const p={...r.points[i],i:r.points[i].i-start},q={...r.points[j],i:r.points[j].i-start};
+  if(q.v<=p.v)return;
+  return {p,q,at:edge(p,q)};
+ };
+ const l=r.confirmed>=5?make(2,4):make(0,2);
+ if(!l)return;
+ for(let i=l.q.i+1;i<=end-start;i++)if(bars[start+i].c<l.at(i))return;
+ const h=r.confirmed>=6?make(3,5):r.confirmed>=4?make(1,3):null;
+ if(!h||h.at(end-start)<=l.at(end-start))return {l,end:Infinity};
+ const closing=(l.at(1)-l.at(0))-(h.at(1)-h.at(0));
+ return {l,h,end:closing>0?(h.at(0)-l.at(0))/closing:Infinity};
+}
 function elliott(bars,tf,end){
  const short=shortWave(tf),degree=short?'단기':'중장기';
  let first=end;
  const scales=short?[1.55,2.25,3.1]:[3.6,4.8,2.8];
- let best;
+ let best,reversal;
  for(const scale of scales){
   let ps;
   // Grow the data window until there is enough swing history or a real gap.
@@ -64,6 +107,8 @@ function elliott(bars,tf,end){
    if(ps.length>=14||first===0||first>target)break;
    size*=2;
   }
+  const rebound=reboundFromFive(ps,bars,end);
+  if(rebound&&(!reversal||rebound.points[0].i>reversal.points[0].i))reversal=rebound;
   for(let len=Math.min(ps.length,9);len>=4;len--){
    const points=ps.slice(-len);
    if(!countWave(points,bars[end].c))continue;
@@ -74,35 +119,46 @@ function elliott(bars,tf,end){
    break;
   }
  }
+ if(reversal&&(!best||best.points[0].i<=reversal.points[0].i)){
+  const points=reversal.down;
+  return {points,dir:-1,degree,rebound:reversal};
+ }
  return best;
 }
 function waveText(w){
+ if(w.rebound){
+  const r=w.rebound;
+  return w.degree+' 엘리어트 · 하락 5파 → 상승 '+r.stage+'파 후보'+(r.waiting?' · 전고점 돌파 대기':'');
+ }
  const k=w.points.length-1;
  return w.degree+' 엘리어트 · '+(w.dir>0?'상승':'하락')+' '+(k>5?'조정 ':'')+waveNames[k]+'파 후보';
 }
 function paintWave(ctx,g,w,x,y,line,badge){
  const right=g.left+g.pw,top=g.top,bottom=g.bottom;
- const color='#ffda78',marks=[];
+ const color='#ffda78',marks=[],r=w.rebound;
+ const points=r?w.points.concat(r.points.slice(1)):w.points;
+ if(r?.waiting)points.push(r.tip);
  ctx.save();
  ctx.lineWidth=1.55;
- for(let j=1;j<w.points.length;j++){
-  const p=w.points[j-1],q=w.points[j];
+ for(let j=1;j<points.length;j++){
+  const p=points[j-1],q=points[j];
   if(x(q.i)<g.left||x(p.i)>right)continue;
-  line(x(p.i),y(p.v),x(q.i),y(q.v),j<=5?'#ffda78db':'#bbadffed');
+  line(x(p.i),y(p.v),x(q.i),y(q.v),j<=5?'#ffda78db':r?'#58f5bc':'#bbadffed');
  }
  ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
- for(let j=w.points.length-1;j>=0;j--){
-  const p=w.points[j],px=x(p.i),py=y(p.v);
+ for(let j=points.length-1;j>=0;j--){
+  const p=points[j],px=x(p.i),py=y(p.v);
   if(px<g.left||px>right||py<top||py>bottom)continue;
   const cx=Math.max(g.left+9,Math.min(right-9,px));
   const cy=Math.max(top+29,Math.min(bottom-10,py-14*p.s));
   if(marks.some(m=>Math.abs(m.cx-cx)<17&&Math.abs(m.cy-cy)<17))continue;
   marks.push({cx,cy});
   ctx.fillStyle='#101827f5';ctx.fillRect(cx-8,cy-8,16,16);
-  ctx.fillStyle=j<=5?color:'#bbadff';ctx.fillText(waveNames[j],cx,cy);
+  ctx.fillStyle=j<=5?color:r?'#58f5bc':'#bbadff';
+  ctx.fillText(r?.waiting&&j===points.length-1?'?':r&&j>5?String(j-5):waveNames[j],cx,cy);
  }
  ctx.restore();
- if(marks.length)badge(waveText(w),g.left+3,top+2,color);
+ if(marks.length||r&&x(last(points).i)>=g.left)badge(waveText(w),g.left+3,top+2,r?'#58f5bc':color);
 }
 function pivots(a,r){
  const out=[];
@@ -512,8 +568,8 @@ function paint(ctx,g,drawing,onlyTrend=false){
  ctx.save();
  try{
   ctx.beginPath();ctx.rect(L,T,g.pw,B-T);ctx.clip();ctx.font='bold 11px sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineWidth=1.4;
-  if(showTrend){
-   if(!('trend' in result))result.trend=autoTrend(a,higher);
+  if(showTrend||trendToggle.checked&&result.wave?.rebound){
+   if(!('trend' in result))result.trend=reboundTrend(result.wave,start,start+a.length-1,g.bars)||(showTrend?autoTrend(a,higher):null);
    const trend=result.trend;
    if(trend){
     const limit=Math.min(trend.end,g.first+g.slots-start-.5);
@@ -602,7 +658,7 @@ function paint(ctx,g,drawing,onlyTrend=false){
    mark(ps,color);
    const text=d?divText(d):'과거 '+prior.name+' · '+(a.length-1-prior.n)+'봉 전 확인';
    badge(text,L+3,Math.max(T,labelY),color);labelY-=19;
-  }else if(!drawing&&!d&&!ch&&(higher||showTrend&&result.trend)){
+  }else if(!drawing&&!d&&!ch&&(higher||result.wave?.rebound||showTrend&&result.trend)){
    badge(a.length<20?'RSI 자료 대기':prior?'과거 다이버전스 · 화면 왼쪽':'현재 다이버전스 없음',L+3,Math.max(T,labelY),'#aec1d4');
   }
   if(ch&&x(ch.n)>=L&&x(ch.from)<=R)badge(divText(ch),L+3,Math.max(T,labelY),ink(ch.dir));
