@@ -14,11 +14,12 @@ function noteVisible(n,g){
 }
 // Parallel and Fibonacci channels share the annotation timeline, not the
 // forecast memo filters. Store exact lower anchor times/prices and a price width.
-const channelKind=k=>k==='channel'||k==='fibChannel';
-const channelName=k=>k==='fibChannel'?'피보나치 채널':'추세선 채널';
-const channelColor=k=>k==='fibChannel'?'#d7a5ff':'#64d9dc';
-const channelLevels=k=>k==='fibChannel'?[0,.236,.382,.5,.618,.786,1]:[0,.5,1];
-const validChannel=n=>channelKind(n?.kind)&&Array.isArray(n.points)&&n.points.length===2&&n.points.every(p=>Number.isFinite(p?.t)&&Math.abs(p.t)<8.64e15&&Number.isFinite(p.p)&&p.p>0)&&n.points[0].t<n.points[1].t&&Number.isFinite(n.width)&&n.width>0;
+const historical=k=>k==='historicalTrend';
+const channelKind=k=>historical(k)||k==='channel'||k==='fibChannel';
+const channelName=k=>historical(k)?'추세선':k==='fibChannel'?'피보나치 채널':'추세선 채널';
+const channelColor=k=>historical(k)?'#ffd477':k==='fibChannel'?'#d7a5ff':'#64d9dc';
+const channelLevels=k=>historical(k)?[0]:k==='fibChannel'?[0,.236,.382,.5,.618,.786,1]:[0,.5,1];
+const validChannel=n=>channelKind(n?.kind)&&Array.isArray(n.points)&&n.points.length===2&&n.points.every(p=>Number.isFinite(p?.t)&&Math.abs(p.t)<8.64e15&&Number.isFinite(p.p)&&p.p>0)&&n.points[0].t<n.points[1].t&&Number.isFinite(n.width)&&(historical(n.kind)?n.width===0:n.width>0);
 const clean=raw=>{
  try{
   const list=JSON.parse(raw||'[]');if(!Array.isArray(list))return [];
@@ -241,12 +242,13 @@ function paintChannels(ctx,cv,g,s){
  if(overlay&&!l)return;
  const paint=(n,selected,draft=false)=>l?paintSvgChannel(l,g,n,selected||draft):paintChannel(ctx,g,n,selected,draft);
  for(const record of notes){
-  if(!channelKind(record.kind))continue;
+  if(!channelKind(record.kind)||historical(record.kind)&&cv.id!=='patternCompareHistoricalCanvas')continue;
   const n=drag?.cv===cv&&drag.note.id===record.id?drag.note:record,c=paint(n,channelSelection?.id===n.id,false);
   if(c)s.hits.push({note:n,geo:c,g});
  }
  if(active?.cv===cv&&channelKind(active.kind)&&active.points.length){
   const points=active.points.length===1&&active.preview?[active.points[0],active.preview]:active.points;
+  if(historical(active.kind)&&points[1]?.t<points[0].t)points.reverse();
   paint({kind:active.kind,points,width:active.width||0},true,true);
  }
  if(l){while(l.nodes.length>l.used)l.nodes.pop().remove();if(!l.used)l.root.style.display='none'}
@@ -271,19 +273,19 @@ function channelWidthAt(g,p,points){
 }
 function channelPreview(cv,g,p){
  if(active?.cv!==cv||!channelKind(active.kind))return;
- if(active.points.length===1){const pt=channelPoint(g,p);active.preview=pt&&pt.t>active.points[0].t?pt:null}
+ if(active.points.length===1){const pt=channelPoint(g,p);active.preview=pt&&(historical(active.kind)?pt.t!==active.points[0].t:pt.t>active.points[0].t)?pt:null}
  else if(active.points.length===2)active.width=channelWidthAt(g,p,active.points);
  queueChannelPaint(cv);
 }
 function beginChannel(cv,repaint,kind='channel'){
  if(!cv||!channelKind(kind))return;cancel();bind(cv,repaint);
- const doc=cv.ownerDocument,p=panel(cv,channelName(kind)),msg=el(doc,'div','왼쪽 하단 시작점을 클릭하세요.','color:#bbd4e9;line-height:1.5');
+ const doc=cv.ownerDocument,p=panel(cv,channelName(kind)),msg=el(doc,'div',historical(kind)?'시작점과 끝점을 차례로 선택하세요.':'왼쪽 하단 시작점을 클릭하세요.','color:#bbd4e9;line-height:1.5');
  p.append(msg,btn(doc,'취소',cancel));active={cv,panel:p,msg,kind,points:[],preview:null,width:null};
 }
 function saveChannel(cv,g,p){
  if(active?.cv!==cv||!channelKind(active.kind)||active.points.length!==2)return false;
- const width=channelWidthAt(g,p,active.points);
- if(!width){active.msg.textContent='하단 기준선 위쪽으로 이동해서 채널 폭을 지정하세요.';return false}
+ const width=historical(active.kind)?0:channelWidthAt(g,p,active.points);
+ if(!width&&!historical(active.kind)){active.msg.textContent='하단 기준선 위쪽으로 이동해서 채널 폭을 지정하세요.';return false}
  if(notes.filter(n=>channelKind(n.kind)).length>=200){active.msg.textContent='채널은 최대 200개까지 저장할 수 있어요.';return false}
  const n={id:'channel-'+Date.now()+'-'+Math.random().toString(36).slice(2,10),time:active.points[0].t,tf:g.tf,kind:active.kind,points:active.points.map(v=>({...v})),width};
  if(!validChannel(n)||!commit([...notes,n])){active.msg.textContent='채널을 저장하지 못했어요.';return false}
@@ -292,7 +294,7 @@ function saveChannel(cv,g,p){
 function showChannelMenu(cv,id,editing=false){
  if(channelSelection)channelSelection.panel.remove();channelSelection=null;
  const n=notes.find(o=>o.id===id&&channelKind(o.kind));if(!n)return;
- const doc=cv.ownerDocument,p=panel(cv,channelName(n.kind)+(editing?' 수정 모드':'')),msg=el(doc,'div',editing?'아래 두 점은 기울기, 위쪽 점/선을 끌면 폭을 수정합니다. 하단이나 중간선을 끌면 전체 채널이 이동합니다.':'선을 선택해 위치·기울기·폭을 수정할 수 있습니다.','color:#bbd4e9;font-size:12px;line-height:1.5');
+ const doc=cv.ownerDocument,p=panel(cv,channelName(n.kind)+(editing?' 수정 모드':'')),msg=el(doc,'div',historical(n.kind)?(editing?'끝점으로 기울기를 바꾸거나 선을 끌어 이동하세요.':'수정하기를 눌러 선을 이동하거나 기울기를 바꿀 수 있습니다.'):editing?'아래 두 점은 기울기, 위쪽 점/선을 끌면 폭을 수정합니다. 하단이나 중간선을 끌면 전체 채널이 이동합니다.':'선을 선택해 위치·기울기·폭을 수정할 수 있습니다.','color:#bbd4e9;font-size:12px;line-height:1.5');
  p.append(msg,btn(doc,editing?'수정 완료':'✏️ 수정하기',()=>{if(editing){cancel();redraw()}else showChannelMenu(cv,id,true)}));
  p.append(btn(doc,'삭제하기',()=>{if(commit(notes.filter(o=>o.id!==id)))cancel();else msg.textContent='채널 삭제에 실패했습니다.'}),btn(doc,'닫기',()=>{cancel();redraw()}));
  channelSelection={cv,id,editing,panel:p,msg};queueChannelPaint(cv);
@@ -469,6 +471,12 @@ function install(win){
     if(!onPlot||!Number.isFinite(time)){active.msg.textContent='가격 차트 안에서 위치를 선택하세요.';return}
     if(active.points.length<2){
      const pt=channelPoint(g,p);if(!pt)return;
+     if(historical(active.kind)){
+      if(!active.points.length){active.points.push(pt);active.msg.textContent='끝점을 선택하세요.';queueChannelPaint(cv)}
+      else if(pt.t===active.points[0].t)active.msg.textContent='다른 시간의 끝점을 선택하세요.';
+      else ptr.trendEnd=true;
+      return;
+     }
      if(active.points.length===1&&pt.t<=active.points[0].t){active.msg.textContent='첫 점보다 오른쪽의 하단 끝점을 선택하세요.';return}
      active.points.push(pt);active.preview=null;
      active.msg.textContent=active.points.length===1?'오른쪽 하단 끝점을 클릭하세요.':'위로 움직이거나 드래그해 폭을 정한 뒤 클릭 또는 버튼을 놓아 저장하세요.';
@@ -564,6 +572,13 @@ function install(win){
   if(!controller.pointer||controller.pointer.id!==e.pointerId)return;stop(e);const pointer=controller.pointer,{cv}=pointer;controller.pointer=null;controller.suppress={cv,until:Date.now()+400};
   const d=clearDrag();releasePointer(pointer);
   if(pointer.channelPlace){
+   if(!aborted&&pointer.trendEnd&&active?.cv===cv&&historical(active.kind)){
+    const g=geometry(cv),p=g&&coords(cv,g,e),pt=p&&channelPoint(g,p),first=active.points[0];
+    if(pt&&first&&pt.t!==first.t){
+     active.points=[first,pt].sort((a,b)=>a.t-b.t);
+     if(!saveChannel(cv,g,p))active.points=[first];
+    }
+   }
    if(!aborted&&pointer.width){const g=geometry(cv),p=g&&coords(cv,g,e);if(p)saveChannel(cv,g,p)}
    if(aborted&&active?.cv===cv){active.width=null;queueChannelPaint(cv)}
    return;
@@ -605,6 +620,6 @@ function install(win){
 }
 // The local shape menu owns Del only after any prior channel selection closes.
 function claimDrawingSelection(){if(active||editor||drag)return false;if(channelSelection)cancel();return true;}
-window.hanineChartNotes={paint,paintIndicators,bind,begin,beginLine,beginChannel,claimDrawingSelection};
+window.hanineChartNotes={paint,paintIndicators,redraw,bind,begin,beginLine,beginChannel,claimDrawingSelection};
 install(window);
 })();

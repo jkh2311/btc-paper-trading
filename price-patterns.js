@@ -1,0 +1,179 @@
+// Read-only price geometry. No account, signal engine or order dependencies.
+(()=>{
+'use strict';
+const key='hanine.price-patterns.v1', frames=['1m','3m','5m','10m','15m','20m','30m','45m','1h','2h','3h','4h','6h','8h','12h','1d','2d','3d','1w','1M'];
+const toggle=document.getElementById('pricePatternToggle'),list=document.getElementById('pricePatternList'),rows=document.getElementById('pricePatternRows');
+try{toggle.checked=localStorage.getItem(key)!=='off'}catch{}
+const last=a=>a[a.length-1], cache=new WeakMap();
+function pivots(a,r){
+ const out=[];
+ for(let i=r;i<a.length-r;i++){
+  let h=true,l=true;
+  for(let j=i-r;j<=i+r;j++)if(j!==i){
+   if(a[j].h>a[i].h||j>i&&a[j].h===a[i].h)h=false;
+   if(a[j].l<a[i].l||j>i&&a[j].l===a[i].l)l=false;
+  }
+  if(h===l)continue;
+  const p={i,v:h?a[i].h:a[i].l,s:h?1:-1},prev=last(out);
+  if(prev?.s!==p.s)out.push(p);
+  else if((p.v-prev.v)*p.s>0)out[out.length-1]=p;
+ }
+ return out;
+}
+const edge=(p,q=p)=>i=>p.v+(q.v-p.v)*(i-p.i)/(q.i-p.i||1);
+function classify(a,points,atr){
+ const n=a.length-1,[p,q,u,v,w]=points,span=last(points).i-p.i;
+ const max=Math.max(...points.map(b=>b.v)),min=Math.min(...points.map(b=>b.v)),height=max-min;
+ if(height<2*atr||n-last(points).i>Math.max(5,span*.55))return;
+ const tol=Math.max(atr*.42,height*.105),near=(x,y)=>Math.abs(x-y)<=tol;
+ let name,dir=0,upper,lower;
+ const highs=points.filter(b=>b.s>0),lows=points.filter(b=>b.s<0);
+ upper=edge(highs[0],last(highs));lower=edge(lows[0],last(lows));
+ if(w){
+  if(!near(p.v,w.v)||Math.abs(v.v-q.v)>height*.3)return;
+  const head=(u.v-(p.v+w.v)/2)*p.s;
+  if(head>tol*1.5)name=p.s>0?'헤드앤숄더':'역헤드앤숄더';
+  else if(near(u.v,p.v)&&near(u.v,w.v))name=p.s>0?'삼중 천장':'삼중 바닥';
+  else return;
+  dir=-p.s;
+ }else if(!v){
+  if(!near(p.v,u.v))return;
+  name=p.s>0?'쌍봉':'쌍바닥';dir=-p.s;
+ }else{
+  const top=upper(last(points).i)-upper(p.i),bot=lower(last(points).i)-lower(p.i);
+  const flatH=Math.abs(top)<=tol,flatL=Math.abs(bot)<=tol;
+  const before=Math.max(0,p.i-Math.max(6,span)),move=a[p.i].c-a[before].c;
+  const pole=Math.abs(move)>height*1.25?Math.sign(move):0;
+  if(upper(p.i)<=lower(p.i)||upper(n)<=lower(n))return;
+  if(flatH&&flatL){name='직사각형';dir=pole}
+  else if(flatH&&bot>tol){name='상승 삼각형';dir=1}
+  else if(flatL&&top< -tol){name='하락 삼각형';dir=-1}
+  else if(top< -tol&&bot>tol){name=pole?'페넌트':'대칭 삼각형';dir=pole}
+  else if(top*bot>0&&bot-top>tol){name=top>0?'상승 쐐기':'하락 쐐기';dir=-Math.sign(top)}
+  else if(top*bot>0&&Math.abs(top-bot)<=tol){
+   const flag=pole*top<0;
+   name=flag?'깃발':top>0?'상승 채널':'하락 채널';dir=flag?pole:Math.sign(top);
+  }else return;
+  for(let i=p.i;i<last(points).i;i++)if(a[i].c>upper(i)+tol||a[i].c<lower(i)-tol)return;
+ }
+ const side=i=>a[i].c>upper(i)+atr*.12?1:a[i].c<lower(i)-atr*.12?-1:0;
+ const broken=side(n);
+ if(points.length!==4){
+  if(broken===-dir)return;
+  for(let i=q.i+1;i<last(points).i;i++)if(side(i)===dir)return;
+ }
+ for(let i=last(points).i+1;i<n;i++)if(side(i)&&(i<n-2||side(i)!==broken))return;
+ return {name,dir:broken||dir,broken,upper,lower,points,n};
+}
+function detect(a){
+ if(a.length<12)return;
+ const tail=a.slice(-20),atr=tail.reduce((s,b,i)=>s+Math.max(b.h-b.l,Math.abs(b.h-(tail[i-1]?.c??b.c)),Math.abs(b.l-(tail[i-1]?.c??b.c))),0)/tail.length;
+ if(!(atr>0))return;
+ const sets=[2,4,7].map(r=>pivots(a,r));
+ for(const k of [5,4,3])for(const ps of sets)if(ps.length>=k){
+  const match=classify(a,ps.slice(-k),atr);
+  if(match)return match;
+ }
+}
+function read(bars,tf,end,live=false){
+ if(!Array.isArray(bars)||!bars.length)return;
+ const now=Date.now();
+ let i=Math.min(end,bars.length-1);
+ while(i>=0&&nextCandleTime(tf,bars[i].t)>now)i--;
+ if(i<0||live&&nextCandleTime(tf,bars[i].t,2)<=now)return;
+ const b=bars[i],tag=[toggle.checked,tf,i,b.t,b.h,b.l,b.c,Math.floor(now/5000)].join('/');
+ const hit=cache.get(bars);if(hit?.tag===tag)return hit;
+ let start=i;
+ while(start>0&&i-start<159&&nextCandleTime(tf,bars[start-1].t)===bars[start].t)start--;
+ const a=bars.slice(start,i+1);
+ if(a.some(x=>![x.t,x.h,x.l,x.c].every(Number.isFinite)||x.l<=0||x.h<x.l||x.c>x.h||x.c<x.l||x.forecast||x.predicted))return;
+ const result={tag,start,a,match:toggle.checked?detect(a):null};
+ cache.set(bars,result);return result;
+}
+const ink=d=>d>0?'#50efbc':d<0?'#ff899a':'#ffd17b';
+const description=m=>m.name+' · '+(m.dir?(m.dir>0?'↑ 상승':'↓ 하락')+(m.broken?' 돌파':' 예상'):'↕ 돌파 대기');
+const mirrors=new Set();
+function syncLists(){
+ for(const copy of mirrors){
+  if(!copy.isConnected||copy.ownerDocument.defaultView?.closed){mirrors.delete(copy);continue}
+  copy.hidden=list.hidden;
+  copy.querySelector('div').replaceChildren(...Array.from(rows.children,r=>r.cloneNode(true)));
+ }
+}
+function scan(){
+ list.hidden=!toggle.checked;if(!toggle.checked){syncLists();return}
+ const frag=document.createDocumentFragment();
+ for(const tf of frames){
+  const a=tf==='2d'||tf==='3d'?buildMultiDayChart(candles['1d']?.slice(-486),tf):candles[tf],data=read(a,tf,Infinity,true),m=data?.match;
+  const row=document.createElement('div');
+  row.style.cssText='border-top:1px solid #314359;padding:4px 0;color:'+(m?ink(m.dir):'#a6b7cb');
+  row.textContent=tf.replace('m','분').replace('h','시간').replace('d','일').replace('w','주').replace('M','개월')+'  '+(m?description(m):!data||data.a.length<12?'자료 대기':'감지 없음');
+  frag.appendChild(row);
+ }
+ rows.replaceChildren(frag);syncLists();
+}
+function levels(a){
+ const lines=new Map();
+ for(const [size,name] of [[20,'단기'],[60,'중기'],[120,'장기']])if(a.length>=size){
+  const recent=a.slice(-size);
+  for(const side of ['h','l']){
+   const value=(side==='h'?Math.max:Math.min)(...recent.map(b=>b[side]));
+   const line=lines.get(value)||{value,side,names:[]};line.names.push(name);lines.set(value,line);
+  }
+ }
+ return [...lines.values()];
+}
+function paint(ctx,g,drawing){
+ if((!toggle.checked&&!drawing)||!(g.hi>g.lo&&g.pw>40&&g.bottom>g.top&&g.slots>0))return;
+ const end=Math.min(g.last??Infinity,Math.ceil(g.first+g.slots)-1);
+ const result=read(g.bars,g.tf,end);if(!result)return;
+ const {a,match:m,start}=result,L=g.left,R=L+g.pw,T=g.top,B=g.bottom;
+ const x=i=>L+(i+start-g.first+.5)*g.pw/g.slots,y=v=>B-(v-g.lo)*(B-T)/(g.hi-g.lo);
+ const line=(x1,y1,x2,y2,color,dash=[])=>{
+  ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+ };
+ function badge(text,left,top,color){
+  ctx.fillStyle='#081625ef';ctx.fillRect(left,top,Math.min(g.pw,ctx.measureText(text).width+12),17);
+  ctx.fillStyle=color;ctx.fillText(text,left+5,top+9,g.pw-10);
+ }
+ ctx.save();
+ try{
+  ctx.beginPath();ctx.rect(L,T,g.pw,B-T);ctx.clip();ctx.font='bold 11px sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineWidth=1.4;
+  if(drawing){
+   const lines=levels(a).sort((a,b)=>b.value-a.value);
+   const step=Math.min(18,(B-T)/Math.max(1,lines.length));
+   let next=T;
+   for(let j=0;j<lines.length;j++){
+    const {value,side,names}=lines[j],py=y(value),color=ink(side==='l'?1:-1);
+    if(py>=T&&py<=B)line(L,py,R,py,color,[6,4]);
+    const top=Math.max(next,Math.min(py-9,B-step*(lines.length-j)));
+    badge((py<T?'▲ ':py>B?'▼ ':'')+names.join('/')+(side==='l'?' 지지 ':' 저항 ')+value.toLocaleString('en-US',{maximumFractionDigits:2}),L+2,top,color);
+    next=top+step;
+   }
+   if(!lines.length)badge('지지·저항 · 확정봉 20개 필요',L+2,T+2,ink(0));
+  }else if(m&&x(m.n)>=L&&x(m.n)<=R){
+   const color=ink(m.dir),p=m.points;
+   for(let i=1;i<p.length;i++)line(x(p[i-1].i),y(p[i-1].v),x(p[i].i),y(p[i].v),color);
+   for(const s of [1,-1]){
+    if(p.length!==4&&s===p[0].s)continue;
+    const bound=s>0?m.upper:m.lower;
+    line(x(p[0].i),y(bound(p[0].i)),x(m.n),y(bound(m.n)),color,[5,3]);
+   }
+   const ax=x(m.n),ay=y(last(a).c),bx=Math.min(R-5,ax+Math.min(65,g.pw*.16));
+   if(bx-ax>10)for(const d of m.dir?[m.dir]:[1,-1]){
+    const by=Math.max(T+6,Math.min(B-6,ay-d*Math.min(38,(B-T)*.16)));
+    line(ax,ay,bx,by,color,[4,3]);
+    const angle=Math.atan2(by-ay,bx-ax);
+    for(const offset of [-.55,.55])line(bx,by,bx-7*Math.cos(angle+offset),by-7*Math.sin(angle+offset),color);
+   }
+   badge(description(m),L+3,B-20,color);
+  }
+ }finally{ctx.restore()}
+}
+toggle.addEventListener('change',()=>{
+ try{localStorage.setItem(key,toggle.checked?'on':'off')}catch{}
+ scan();window.hanineChartNotes?.redraw();
+});
+window.addEventListener('DOMContentLoaded',()=>{scan();setInterval(()=>{if(toggle.checked&&!document.hidden)scan()},5000)});
+window.haninePatterns={paint,mirror(copy){if(copy)mirrors.add(copy)}};
+})();
