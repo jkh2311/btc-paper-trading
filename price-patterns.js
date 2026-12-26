@@ -319,6 +319,12 @@ function levels(a){
  }
  return [...lines.values()];
 }
+const detailToggle=document.getElementById('patternDetailToggle'),detailKey='hanine.pattern-details.v1';
+try{detailToggle.checked=localStorage.getItem(detailKey)==='on'}catch{}
+detailToggle.addEventListener('change',()=>{
+ try{localStorage.setItem(detailKey,detailToggle.checked?'on':'off')}catch{}
+ window.hanineChartNotes?.redraw();
+});
 function paint(ctx,g,drawing,onlyTrend=false){
  const higher=higherFrames.has(g.tf),past=higher&&onlyTrend;
  if(past)onlyTrend=false;
@@ -328,28 +334,53 @@ function paint(ctx,g,drawing,onlyTrend=false){
  const result=read(g.bars,g.tf,end,false,onlyTrend);if(!result)return;
  const {a,div:d,channel:ch,start}=result,m=past?null:result.match,L=g.left,R=L+g.pw,T=g.top,B=g.bottom;
  const x=i=>L+(i+start-g.first+.5)*g.pw/g.slots,y=v=>B-(v-g.lo)*(B-T)/(g.hi-g.lo);
+ const detailed=detailToggle.checked,labels=[];
  const line=(x1,y1,x2,y2,color,dash=[])=>{
   ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
  };
- function badge(text,left,top,color){
+ function badge(...args){labels.push(args)}
+ function paintBadge(text,left,top,color){
   ctx.fillStyle='#081625ef';ctx.fillRect(left,top,Math.min(g.pw,ctx.measureText(text).width+12),17);
   ctx.fillStyle=color;ctx.fillText(text,left+5,top+9,g.pw-10);
  }
  ctx.save();
  try{
-  ctx.beginPath();ctx.rect(L,T,g.pw,B-T);ctx.clip();ctx.font='bold 11px sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.rect(L,T,g.pw,B-T);ctx.clip();ctx.font='bold 11px sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineWidth=1.15;
+  ctx.save();
+  // Mask real candle bodies once for all automated traces. Keep wick tips visible.
+  const bw=g.pw/g.slots,body=Math.max(1,Math.min(bw*.66,bw-1));
+  if(bw>=3){
+   ctx.beginPath();ctx.rect(L,T,g.pw,B-T);
+   for(let i=Math.max(0,Math.floor(g.first));i<=Math.min(g.bars.length-1,end);i++){
+    const b=g.bars[i];if(!Number.isFinite(b?.o)||!Number.isFinite(b.c))continue;
+    ctx.rect(x(i-start)-body/2,Math.min(y(b.o),y(b.c)),body,Math.max(1,Math.abs(y(b.o)-y(b.c))));
+   }
+   ctx.clip('evenodd');
+  }
+  const boundaries=[];
+  function drawEdge(at,from,to,color,dash){
+   const lo=Math.max(from,g.first-start-.5),hi=Math.min(to,g.first+g.slots-start-.5);
+   if(hi<=lo)return;
+   if(!detailed&&boundaries.some(b=>{
+    const u=Math.max(lo,b.lo),v=Math.min(hi,b.hi);
+    return v-u>=(hi-lo)*.65&&Math.abs(y(at(u))-y(b.at(u)))<5&&Math.abs(y(at(v))-y(b.at(v)))<5;
+   }))return;
+   boundaries.push({at,lo,hi});
+   line(x(lo),y(at(lo)),x(hi),y(at(hi)),color,dash);
+  }
   if(showTrend){
    if(!('trend' in result))result.trend=autoTrend(a,higher);
    const trend=result.trend;
    if(trend){
     const limit=Math.min(trend.end,g.first+g.slots-start-.5);
-    for(const [bound,color] of [[trend.h,'#ffb658'],[trend.l,'#61ceff']]){
+    for(const [bound,color] of [[trend.h,'#ff996be6'],[trend.l,'#43eaffe6']]){
      if(!bound)continue;
      const {p,q,at}=bound;
-     line(x(p.i),y(p.v),x(q.i),y(q.v),color);
-     if(limit>q.i)line(x(q.i),y(q.v),x(limit),y(at(limit)),color,[6,4]);
+     boundaries.push({at,lo:p.i,hi:limit});
+     line(x(p.i),y(p.v),x(q.i),y(q.v),color,[7,4]);
+     if(limit>q.i)line(x(q.i),y(q.v),x(limit),y(at(limit)),color,[2,5]);
      ctx.fillStyle=color;
-     for(const t of [p,q])ctx.fillRect(x(t.i)-2,y(t.v)-2,4,4);
+     for(const t of [p,q])ctx.fillRect(x(t.i)-1.5,y(t.v)-1.5,3,3);
     }
    }
   }
@@ -369,14 +400,14 @@ function paint(ctx,g,drawing,onlyTrend=false){
   }
   if(!drawing&&ch&&x(ch.n)>=L&&x(ch.n)<=R){
    const color=ink(ch.dir);
-   ctx.lineWidth=1.65;
+   ctx.lineWidth=1.15;
    for(const boundary of [ch.upper,ch.lower]){
-    line(x(ch.from),y(boundary(ch.from)),x(ch.n),y(boundary(ch.n)),color,[8,4]);
+    drawEdge(boundary,ch.from,ch.n,'#ec9df1cc',[8,4,2,4]);
    }
    for(const p of ch.points){
-    ctx.fillStyle=color;ctx.fillRect(x(p.i)-3,y(p.v)-3,6,6);
+    ctx.fillStyle='#ec9df1';ctx.fillRect(x(p.i)-1.5,y(p.v)-1.5,3,3);
    }
-   ctx.lineWidth=1.4;
+   ctx.lineWidth=1.1;
    badge(divText(ch),L+3,Math.max(T,B-20-19*(Number(!!m)+Number(!!d))),color);
   }
   if(drawing){
@@ -393,11 +424,11 @@ function paint(ctx,g,drawing,onlyTrend=false){
    if(!lines.length)badge('지지·저항 · 확정봉 20개 필요',L+2,T+2,ink(0));
   }else if(m&&x(m.n)>=L&&x(m.n)<=R){
    const color=ink(m.dir),p=m.points;
-   for(let i=1;i<p.length;i++)line(x(p[i-1].i),y(p[i-1].v),x(p[i].i),y(p[i].v),color);
+   if(detailed)for(let i=1;i<p.length;i++)line(x(p[i-1].i),y(p[i-1].v),x(p[i].i),y(p[i].v),'#c6d3e6ab',[2,4]);
    for(const s of [1,-1]){
     if(p.length!==4&&s===p[0].s)continue;
     const bound=s>0?m.upper:m.lower;
-    line(x(p[0].i),y(bound(p[0].i)),x(m.n),y(bound(m.n)),color,[5,3]);
+    if(detailed||!ch||p.length!==4)drawEdge(bound,p[0].i,m.n,'#c6d3e6bc',[4,5]);
    }
    badge(description(m),L+3,B-20,color);
   }
@@ -405,7 +436,7 @@ function paint(ctx,g,drawing,onlyTrend=false){
   const conflict=ch&&[m,d].some(v=>v?.dir&&v.dir!==ch.dir);
   if(!past&&!drawing&&!conflict&&signal&&x(signal.n)>=L&&x(signal.n)<=R&&!(m&&d&&m.dir&&m.dir!==d.dir)){
    const color=ink(signal.dir);
-   const ax=x(signal.n),ay=y(last(a).c),bx=Math.min(R-5,ax+Math.min(65,g.pw*.16));
+   const ax=x(signal.n)+bw*1.5+3,ay=y(last(a).c),bx=Math.min(R-5,ax+Math.min(40,g.pw*.12));
    if(bx-ax>10)for(const d of signal.dir?[signal.dir]:[1,-1]){
     const by=Math.max(T+6,Math.min(B-6,ay-d*Math.min(38,(B-T)*.16)));
     line(ax,ay,bx,by,color,[4,3]);
@@ -415,18 +446,22 @@ function paint(ctx,g,drawing,onlyTrend=false){
   }
   if(!drawing&&d&&x(d.n)>=L&&x(d.n)<=R){
    const color=ink(d.dir),ps=d.points;
-   ctx.lineWidth=2;
+   ctx.lineWidth=1.5;
    for(let i=1;i<ps.length;i++){
     const u=ps[i-1],v=ps[i];
-    line(x(u.i),y(u.v),x(v.i),y(v.v),'#fa8df5');
+    drawEdge(edge(u,v),u.i,v.i,'#ff91dd',[2,3]);
    }
    for(const p of ps){
     const px=x(p.i),py=y(p.v);
-    ctx.fillStyle='#fa8df5';ctx.fillRect(px-2.5,py-2.5,5,5);
+    ctx.fillStyle='#ff91dd';ctx.fillRect(px-2,py-2,4,4);
    }
    badge(divText(d),L+3,B-(m?39:20),color);
   }
- }finally{ctx.restore()}
+ }finally{
+  ctx.restore();
+  for(const args of labels)paintBadge(...args);
+  ctx.restore();ctx.beginPath();
+ }
 }
 toggle.addEventListener('change',()=>{
  try{localStorage.setItem(key,toggle.checked?'on':'off')}catch{}
