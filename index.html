@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261227-thirty-resume-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261227-thirty-continuity-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -4536,34 +4536,70 @@ function thirtyProgressText(){
  const wait=!remain?'':now<futuresThirtyRetryAt?' · 재시도 대기':thirtyRepairError?' · 재조회 대기':'';
  return state+' · '+(thirtyLoaded?progress:'저장 기록 확인 중')+wait+(thirtyCacheError?' · 저장 불가':'');
 }
+// Select actual time gaps at the current viewport before background work.
+// Work backwards in short windows so the live tail grows towards the archive.
+function visibleThirtyGap(now){
+ const a=futuresThirtyBars,step=FUTURES_THIRTY_STEP;
+ if(!a.length||$('tf').value!=='30s'||chartJumpSegment)return null;
+ const {start,end,left,count}=visibleWindow(a);
+ const edge=candleOpenTime('30s',now);
+ let best;
+ for(let i=Math.max(1,start);i<=end&&i<a.length;i++){
+  const from=a[i-1].t+step,to=Math.min(a[i].t,edge);
+  if(to<=from||!thirtyGapSlice(from,to,now,30000))continue;
+  const distance=Math.abs(i-left-count/2);
+  if(!best||distance<best.distance)best={start:from,end:to,distance};
+ }
+ return best??null;
+}
+function thirtyGapSlice(start,end,now,span){
+ const step=FUTURES_THIRTY_STEP;
+ while(end>start&&(thirtyCooldown.get(end-step)||0)>now)end-=step;
+ if(end<=start)return null;
+ let left=end-step;
+ while(left>start&&end-left<span&&(thirtyCooldown.get(left-step)||0)<=now)left-=step;
+ return {start:left,end};
+}
 function nextThirtyGap(now){
- const {end,gaps}=thirtyMissing(),day=FUTURES_ARCHIVE_DAY,step=FUTURES_THIRTY_STEP;
+ const {end,gaps}=thirtyMissing(),day=FUTURES_ARCHIVE_DAY;
  const today=Math.floor(end/day)*day;
  for(const [key,until] of thirtyCooldown)if(until<=now)thirtyCooldown.delete(key);
+ const visible=visibleThirtyGap(now);
+ if(visible){
+  const slice=thirtyGapSlice(visible.start,visible.end,now,180000);
+  if(slice)return slice;
+ }
  for(let i=gaps.length-1;i>=0;i--){
   const gap=gaps[i];
-  // Pending whole historical days use the much smaller daily downloads.
-  // Resume from the newest saved boundary, nearest the live stream first.
   let right=gap.end;
   while(right>gap.start){
    const d=Math.floor((right-1)/day)*day;
    const start=Math.max(gap.start,d);
-   if((d===today||futuresThirtyDays.has(d)||futuresThirtyUnavailable.has(d)||start>d)&&
-      !thirtyCooldown.has(start)){
-    const left=start===d&&right-start>1800000?right-1800000:start;
-    if(!thirtyCooldown.has(left))return {start:left,end:Math.min(right,left+1800000)};
+   if(d===today||futuresThirtyDays.has(d)||futuresThirtyUnavailable.has(d)||start>d){
+    const slice=thirtyGapSlice(start,right,now,1800000);
+    if(slice)return slice;
    }
    right=d;
   }
  }
 }
+let thirtyRepairTimer=null;
+function scheduleThirtyRepair(){
+ if(thirtyRepairTimer!==null||document.hidden||demo||$('tf').value!=='30s'||!visibleThirtyGap(Date.now()))return;
+ const delay=Math.max(50,Math.max(futuresThirtyRetryAt,futuresThirtyBackfillAt)-Date.now());
+ thirtyRepairTimer=setTimeout(()=>{
+  thirtyRepairTimer=null;
+  if(!document.hidden&&!demo&&$('tf').value==='30s')void backfillFuturesThirty();
+ },Math.min(30000,delay));
+}
 async function backfillFuturesThirty(){
  const now=Date.now();
  if(!thirtyLoaded||futuresThirtyBackfillBusy||chartJumpBusy||chartJumpSegment||
     now<Math.max(futuresThirtyBackfillAt,futuresThirtyRetryAt))return;
- const pending=futuresThirtyBackfill;
- const gap=pending&&thirtyMissing().gaps.some(g=>g.start<=pending.start&&g.end>=pending.end)
-  ?pending:nextThirtyGap(now);
+ const pending=futuresThirtyBackfill,visible=visibleThirtyGap(now);
+ const onScreen=pending&&visible&&visible.start<=pending.start&&visible.end>=pending.end;
+ const resume=pending&&(onScreen||(!visible&&thirtyMissing().gaps.some(g=>g.start<=pending.start&&g.end>=pending.end)));
+ const gap=resume?pending:nextThirtyGap(now);
  if(!gap){futuresThirtyBackfill=null;return;}
  let job=futuresThirtyBackfill;
  if(!job||job!==gap){
@@ -4595,6 +4631,9 @@ async function backfillFuturesThirty(){
   if(done)futuresThirtyBackfill=null;
   else{job.start=boundary;job.next=expected;}
   if(ready.length){
+   const floor=futuresThirtyMonthStart();
+   const older=ready.filter(b=>b.t<floor);
+   if(older.length)futuresThirtyExtra=joinThirtyBars(futuresThirtyExtra,older);
    rememberThirtyClosed(ready);
    mergeFuturesThirtyChart();
   }
@@ -4605,6 +4644,7 @@ async function backfillFuturesThirty(){
   futuresThirtyBackfillAt=Date.now()+10000;
  }finally{
   futuresThirtyBackfillBusy=false;
+  scheduleThirtyRepair();
   if($('tf').value==='30s'&&!chartJumpSegment)scheduleLivePaint();
  }
 }
@@ -5273,7 +5313,9 @@ function drawRmi(){
  }
  if(!a||a.length<19){updateDisparityStagePanel(null,cv,0,pw);ctx.fillStyle='#a4b4c8';ctx.fillText('RMI 데이터 대기',8,12);return}
  const {start,end,count,left}=visibleWindow(a),metricOffset=Math.max(0,start-260);
- const metricBars=a.slice(metricOffset,end),values=rmiSeries(metricBars),bw=pw/count;
+ const metricBars=a.slice(metricOffset,end),bw=pw/count;
+ const computeSeries=calc=>$('tf').value==='30s'?separatedThirtySeries(metricBars,calc):calc(metricBars);
+ const values=computeSeries(rmiSeries);
  const forecastTf=$('tf').value,forecastEdge=(a.length-left)*bw;
  const forecastMetricLayers=forecastEdge<pw?visibleMainForecastLayers(mainRequestedForecastLayers(a,forecastTf,mainForecastDisplayState()),a,forecastTf,left,bw,pw)
   .map(v=>({...v,metrics:patternForecastMetricsForLock(v.lock,a,forecastTf,MAIN_FORECAST_METRIC_CONFIG)})).filter(v=>v.metrics):[];
@@ -5304,9 +5346,9 @@ function drawRmi(){
   trace(values,yRmi,'#f04445',1.6);ctx.restore();
   for(const layer of forecastMetricLayers)paintForecastMetricLine(ctx,layer.points,layer.metrics.rmi,yRmi,'#f04445',rmiTop,rmiBottom,0,pw,layer.edge??forecastEdge,layer.slot);
  }
- const d200=showDisparity?disparitySeries(metricBars,200):[];
- const d50=showDisparity?disparitySeries(metricBars,50):[];
- const d20=showDisparity?disparitySeries(metricBars,20):[];
+ const d200=showDisparity?computeSeries(rows=>disparitySeries(rows,200)):[];
+ const d50=showDisparity?computeSeries(rows=>disparitySeries(rows,50)):[];
+ const d20=showDisparity?computeSeries(rows=>disparitySeries(rows,20)):[];
  const displayed=[d200,d50,d20].flatMap(s=>s.slice(start-metricOffset,end-metricOffset)).filter(Number.isFinite);
  if(showDisparity)for(const {metrics,points} of forecastMetricLayers)for(const p of points)for(const period of [20,50,200]){const v=metrics.disp[period]?.[p.k];if(Number.isFinite(v))displayed.push(v);}
  const amplitude=Math.max(.15,...displayed.map(v=>Math.abs(v)))*1.1;
@@ -5723,6 +5765,25 @@ function zoomChartKeepingAnchor(nextCount,cursorRatio=null){
   Math.max(0,Math.min(1,(a.length-.5-previous.left)/previous.count)):.5;
  setMainChartZoom(a,nextCount,previous.left+ratio*previous.count,ratio,followLatest);
  draw();drawRmi();
+}
+// A technical indicator period must contain consecutive exchange timestamps.
+function thirtyRuns(bars,start,end){
+ const runs=new Uint16Array(Math.max(0,end-start));
+ let n=0;
+ for(let i=Math.max(0,start-299);i<end;i++){
+  n=n&&bars[i].t-bars[i-1].t===FUTURES_THIRTY_STEP?n+1:1;
+  if(i>=start)runs[i-start]=n;
+ }
+ return runs;
+}
+function separatedThirtySeries(bars,calc){
+ const result=[];
+ let first=0;
+ for(let i=1;i<=bars.length;i++){
+  if(i<bars.length&&bars[i].t-bars[i-1].t===FUTURES_THIRTY_STEP)continue;
+  result.push(...calc(bars.slice(first,i)));first=i;
+ }
+ return result;
 }
 function fitMainChartVisiblePriceRange(base,data,wide){
  if(!wide||!data.length||verticalZoom!==1||Math.abs(verticalPan)>=1e-9)return;
@@ -7121,12 +7182,23 @@ function drawFiveMinuteTrendAverage(ctx,bars,start,end,left,bw,plotW,y,top,botto
   ctx.restore();
 }
 
+function thirtyChartMarkers(bars,start,end,asOf){
+ const result=[];
+ let first=Math.max(0,start-450);
+ for(let i=first+1;i<=end;i++){
+  if(i<end&&bars[i].t-bars[i-1].t===FUTURES_THIRTY_STEP)continue;
+  if(i>start)result.push(...displayRmiMarkers(bars.slice(first,i),Math.max(0,start-first),i-first,asOf,'30s'));
+  first=i;
+ }
+ return result;
+}
 function drawAutoPaperSignals(ctx,a,start,end,left,bw,y,top,bottom,plotW){
   if(!Array.isArray(a)||!a.length)return;
   const tf=$('tf').value,markers=new Map();
   // Every interval computes its OWN RMI(5,14) on its own confirmed bars.
   // Markers are visual only; live AUTO guards and 1m alerts remain unchanged.
-  const chartSignals=displayRmiMarkers(a,start,end,Date.now()-1800,tf);
+  const asOf=Date.now()-1800;
+  const chartSignals=tf==='30s'?thirtyChartMarkers(a,start,end,asOf):displayRmiMarkers(a,start,end,asOf,tf);
   if(tf==='1m'){
     const validSignals=new Set(chartSignals.filter(sig=>sig.side!=='READY')
       .map(sig=>sig.barTime+':'+sig.side));
@@ -14632,7 +14704,14 @@ const forecastDisplay=mainForecastDisplayState();
 const {allowForecast,selectedForecast}=forecastDisplay;
 if(!data.length&&!selectedForecast&&(dualRenderScope||chartJumpSegment||!manualPattern8Candidate(a,$('tf').value,left,count))){cv.manualPatternGuide?.clear();syncChartPriceOrderTap(cv,0,NaN,null);return;}
 if(chartJumpSegment?.bars===a)scheduleJumpExtension(a,left,count);let right=72,plotW=w-right-8,top=26,priceBottom=Math.max(42,h-Math.max(31,h*(dualRenderScope?.volumeFraction??(document.body.classList.contains('chart-focus-mode')?focusVolumeFraction:normalVolumeFraction)))),volTop=priceBottom+18,volBottom=h-8;let bb=data.map((v,i)=>{let k=start+i;if(k<19)return null;let v20=a.slice(k-19,k+1).map(x=>x.c),m=v20.reduce((x,y)=>x+y,0)/20,sd=Math.sqrt(v20.reduce((x,y)=>x+(y-m)**2,0)/20);return {mid:m,upper:m+2*sd,lower:m-2*sd}});const bb300=chartIndicators.bb300?visibleBollingerSeries(a,start,end,300,2):[];const anchor=stableChartPriceRange(a,$('tf').value),base={lo:anchor.lo,hi:anchor.hi};
-fitMainChartVisiblePriceRange(base,data,count>120);
+const thirtyRun=$('tf').value==='30s'?thirtyRuns(a,start,end):null;
+if(thirtyRun){
+ for(let i=0;i<thirtyRun.length;i++){
+  if(thirtyRun[i]<20)bb[i]=null;
+  if(bb300.length&&thirtyRun[i]<300)bb300[i]=null;
+ }
+}
+fitMainChartVisiblePriceRange(base,data,count>120||!!thirtyRun);
 if((dualRenderScope?.rightPinnedBars||chartJumpSegment||isSecondsChartTf()||$('tf').value==='1m'||$('tf').value==='1d'||Object.hasOwn(HISTORY_LOOKBACK_MONTHS,$('tf').value))&&(viewOffset>0||dualRenderScope?.rightPinnedBars)&&data.length&&
    Math.abs(verticalPan)<1e-9&&verticalZoom===1){
   // Past 1m prices may be far from today's fixed live-price scale.
@@ -14752,6 +14831,7 @@ paintChartWeekendRegions(ctx,weekendRegions,top,priceBottom,plotW,'background');
   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=period>=40?1.6:0.9;
   let started=false;
   data.forEach((v,i)=>{
+    if(thirtyRun&&thirtyRun[i]<period){started=false;return;}
     const ma=sma(a,start+i,period);if(ma===null)return;
     const x=(start+i-left+.5)*bw;
     if(!started){ctx.moveTo(x,y(ma));started=true}else ctx.lineTo(x,y(ma));
@@ -14783,7 +14863,7 @@ for(const [labelRow,{lock,points,slot,signalSource,preview,metrics}] of sharedLa
 }
 manualPatternLayers.forEach((layer,i)=>paintManualPattern8Forecast(ctx,layer,y,top,priceBottom,plotW,bw,sharedLayers.length+i));
 drawMainForecastStatus(ctx,requestedForecastLayers,mainTf,a.at(-1).t,plotW,top);
-if(chartIndicators.bb)for(let [key,color] of [['upper','#63b6a8'],['lower','#63b6a8'],['mid','#63b6a8']]){ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=key==='mid'?1.8:2.1;let started=false;bb.forEach((v,i)=>{if(!v)return;let x=(start+i-left+.5)*bw;if(!started){ctx.moveTo(x,y(v[key]));started=true}else ctx.lineTo(x,y(v[key]))});ctx.stroke()}
+if(chartIndicators.bb)for(let [key,color] of [['upper','#63b6a8'],['lower','#63b6a8'],['mid','#63b6a8']]){ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=key==='mid'?1.8:2.1;let started=false;bb.forEach((v,i)=>{if(!v){started=false;return;}let x=(start+i-left+.5)*bw;if(!started){ctx.moveTo(x,y(v[key]));started=true}else ctx.lineTo(x,y(v[key]))});ctx.stroke()}
 if(chartIndicators.bb300)drawLongBollingerBands(ctx,bb300,start,left,bw,y);
 ctx.restore();
 // Visual-only daily contraction analogues; never used by positions, orders or signals.
@@ -14824,7 +14904,13 @@ if(mainTf==='30s'||mainTf==='30m'){
   ctx.save();ctx.strokeStyle='#e6c483';ctx.setLineDash([4,4]);ctx.beginPath();
   ctx.moveTo(x,top);ctx.lineTo(x,priceBottom);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle='#e6c483';ctx.font='bold 10px sans-serif';
-  ctx.fillText('미조회 구간',Math.min(x+4,plotW-65),top+49);ctx.restore();
+  const missing=Math.round((a[i].t-a[i-1].t)/candleDuration[mainTf])-1;
+  const filling=seconds&&futuresThirtyBackfill&&futuresThirtyBackfill.start>a[i-1].t&&futuresThirtyBackfill.start<a[i].t;
+  const caption=(filling?'복구 중 · ':'미조회 ')+missing.toLocaleString('ko-KR')+'봉';
+  const size=Math.min(plotW-8,ctx.measureText(caption).width+10);
+  const tx=Math.max(4,Math.min(x+4,plotW-size-4));
+  ctx.fillStyle='#101925ed';ctx.fillRect(tx,top+62,size,16);
+  ctx.fillStyle='#e6c483';ctx.fillText(caption,tx+5,top+74,size-10);ctx.restore();
  }
 }
 drawCrosshairTimeLabel(ctx,crosshairTimeLabel,priceBottom,plotW);
