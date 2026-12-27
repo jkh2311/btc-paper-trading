@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261227-thirty-live-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261227-thirty-resume-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -4226,7 +4226,7 @@ function isSpotSecondsTf(tf=$('tf').value){return tf==='1s';}
 function isSecondsChartTf(tf=$('tf').value){return tf==='1s'||tf==='30s';}
 function spotSecondsLabel(tf){return tf==='30s'?'30초봉':'1초봉';}
 const FUTURES_ARCHIVE_DAY=86400000,FUTURES_THIRTY_STEP=30000;
-let futuresThirtyBars=[],futuresThirtyArchive=[],futuresThirtyLive=[],futuresThirtyBridge=[];
+let futuresThirtyBars=[],futuresThirtyArchive=[],futuresThirtyLive=[];
 let futuresThirtyBackfill=null,futuresThirtyBackfillBusy=false,futuresThirtyBackfillAt=0;
 let futuresThirtySocket=null,futuresThirtyLastTick=0,futuresThirtyRetryAt=0;
 let futuresThirtyHistoryBusy=false,futuresThirtyHistoryRetryAt=0,futuresThirtyOlderBusy=false;
@@ -4322,10 +4322,12 @@ function preserveThirtyViewport(old,bars,tf='30s'){
 }
 function mergeFuturesThirtyChart(){
  const old=futuresThirtyBars;
- const recent=joinThirtyBars(futuresThirtyRecent,futuresThirtyBridge);
+ const recent=futuresThirtyRecent;
  const archive=joinThirtyBars(futuresThirtyExtra,futuresThirtyArchive);
- futuresThirtyBars=joinThirtyBars(joinThirtyBars(recent,archive),futuresThirtyLive);
+ const current=candleOpenTime('30s',Date.now());
+ futuresThirtyBars=joinThirtyBars(joinThirtyBars(recent,archive),futuresThirtyLive.filter(b=>b.t>=current));
  preserveThirtyViewport(old,futuresThirtyBars);
+ thirtyCoverage=null;
 }
 function thirtyLivePrice(bars){
  const tail=bars?.at(-1);
@@ -4366,6 +4368,7 @@ function joinThirtyDate(tf,bars,target){
  if(tf==='30s'){
   futuresThirtyJoined=true;
   futuresThirtyExtra=joinThirtyBars(futuresThirtyExtra,bars);
+  if(bars.length<2880)rememberThirtyClosed(bars);
   mergeFuturesThirtyChart();
   centerChartOnTimestamp(futuresThirtyBars,target);
  }else{
@@ -4383,6 +4386,11 @@ async function loadFuturesThirtyDays(days,active){
  if(restored)rebuildFuturesThirtyArchive();
  // Bound concurrency and never accelerate the private/trading REST calls.
  const pending=missing.filter(d=>!futuresThirtyDays.has(d)&&Date.now()>=(futuresThirtyUnavailable.get(d)||0));
+ // Fetch holes inside the loaded range before extending the left edge.
+ if(futuresThirtyArchive.length){
+  const oldest=futuresThirtyArchive[0].t;
+  pending.sort((a,b)=>Number(b>=oldest)-Number(a>=oldest)||b-a);
+ }
  for(let i=0;i<pending.length&&active();i+=2){
   const group=pending.slice(i,i+2);
   const results=await Promise.allSettled(group.map(loadFuturesThirtyArchiveDay));
@@ -4455,51 +4463,156 @@ async function fetchFuturesThirtyRange(start,end){
  }
  throw Error('선물 체결량이 많아 선택한 범위를 모두 조회하지 못했습니다');
 }
-async function backfillFuturesThirty(){
- const state=futuresThirtyBackfill;
- if(!state||!futuresThirtyLive.length||futuresThirtyBackfillBusy||chartJumpBusy||chartJumpSegment||
-    Date.now()<Math.max(futuresThirtyBackfillAt,futuresThirtyRetryAt))return;
- const archiveTail=futuresThirtyArchive.at(-1)?.t;
- const floor=Math.max(futuresThirtyMonthStart(),archiveTail===undefined?
-  Math.floor(Date.now()/FUTURES_ARCHIVE_DAY)*FUTURES_ARCHIVE_DAY:archiveTail+FUTURES_THIRTY_STEP);
- // The leftmost archive bar says nothing about the live backfill frontier.
- if((state.frontier??futuresThirtyLive[0].t)<floor||state.before<=0)return;
- futuresThirtyBackfillBusy=true;
- futuresThirtyBackfillAt=Date.now()+2500;
- try{
-  const count=Math.min(state.before,1000),from=state.before-count;
-  const rows=await fetchFuturesThirtyTrades({fromId:String(from),limit:String(count)});
-  if(futuresThirtyBackfill!==state)return;
-  if(rows.length!==count||rows.some((row,i)=>Number(row.a)!==from+i))
-   throw Error('선물 체결 번호가 연속되지 않습니다');
-  // Older pages may complete the previous page's opening 30-second candle.
-  // Accumulate that boundary without including it until its start is known.
-  const older=new Map();
-  for(const row of rows)addFuturesThirtyTrade(older,+row.T,+row.p,+row.q);
-  for(const [t,bar] of older){
-   const newer=state.buckets.get(t);
-   if(newer){
-    bar.h=Math.max(bar.h,newer.h);bar.l=Math.min(bar.l,newer.l);bar.v+=newer.v;bar.volumeUSDT+=newer.volumeUSDT;
-    if(newer.last>=bar.last){bar.c=newer.c;bar.last=newer.last;}
-    if(newer.first<bar.first){bar.o=newer.o;bar.first=newer.first;}
+// Only closed, complete BTCUSDT candles are checkpointed. Daily archive
+// files remain separate: a partial day must never count as a published day.
+const thirtyCacheKey='BTCUSDT-futures-30s-closed-v1';
+let thirtyRestore=null,thirtyLoaded=false,thirtyCacheError=false,thirtySaving=false,thirtyDirty=false;
+let thirtyCoverage=null,thirtyStreamAt=0,thirtyRepairError=false;
+const thirtyCooldown=new Map();
+function restoreThirtyClosed(){
+ if(thirtyRestore)return thirtyRestore;
+ thirtyRestore=(async()=>{
+  try{
+   const row=await chartCacheRead(CHART_HISTORY_STORE,thirtyCacheKey);
+   const now=Date.now(),floor=futuresThirtyMonthStart(now);
+   const saved=normalizeChartCacheBars(row?.bars).filter(b=>b.t>=floor&&b.t%FUTURES_THIRTY_STEP===0&&
+    b.t+FUTURES_THIRTY_STEP<=now&&b.v>0&&b.h>=Math.max(b.o,b.c)&&b.l<=Math.min(b.o,b.c));
+   if(saved.length){
+    futuresThirtyRecent=mergeDailyCandles(saved,futuresThirtyRecent);
+    mergeFuturesThirtyChart();
    }
-   state.buckets.set(t,bar);
+  }catch{thirtyCacheError=true;}
+  finally{
+   thirtyLoaded=true;
+   if(thirtyDirty)void flushThirtyClosed();
+   if($('tf').value==='30s'&&!demo)scheduleLivePaint();
   }
-  const first=candleOpenTime('30s',+rows[0].T);
-  const liveStart=futuresThirtyLive[0].t;
-  state.before=from;state.frontier=first;
-  futuresThirtyBridge=[...state.buckets.values()]
-   .filter(b=>b.t>first&&b.t<liveStart).sort((a,b)=>a.t-b.t);
-  mergeFuturesThirtyChart();
-  if($('tf').value==='30s'&&!chartJumpSegment){draw();drawRmi();}
- }catch(_){
+ })();
+ return thirtyRestore;
+}
+async function flushThirtyClosed(){
+ if(!thirtyLoaded||thirtySaving||!thirtyDirty)return;
+ thirtySaving=true;thirtyDirty=false;
+ try{
+  const bars=normalizeChartCacheBars(futuresThirtyRecent.filter(b=>{
+   const day=Math.floor(b.t/FUTURES_ARCHIVE_DAY)*FUTURES_ARCHIVE_DAY;
+   return futuresThirtyDays.get(day)?.length!==FUTURES_ARCHIVE_DAY/FUTURES_THIRTY_STEP;
+  }));
+  await chartCacheWrite(CHART_HISTORY_STORE,{tf:thirtyCacheKey,bars});
+  thirtyCacheError=false;
+ }catch{thirtyCacheError=true;thirtyDirty=true;}
+ finally{thirtySaving=false;}
+ if(thirtyDirty&&!thirtyCacheError)void flushThirtyClosed();
+}
+function rememberThirtyClosed(rows){
+ const now=Date.now(),floor=futuresThirtyMonthStart(now);
+ const closed=rows.filter(b=>!b.partial&&b.t>=floor&&b.t+FUTURES_THIRTY_STEP<=now&&b.v>0);
+ if(!closed.length)return;
+ futuresThirtyRecent=joinThirtyBars(futuresThirtyRecent,closed).filter(b=>b.t>=floor);
+ thirtyDirty=true;void flushThirtyClosed();
+}
+// Recompute only on data changes or a new candle, never on each tick.
+function thirtyMissing(){
+ const end=candleOpenTime('30s',Date.now()),step=FUTURES_THIRTY_STEP;
+ if(thirtyCoverage?.end===end)return thirtyCoverage;
+ const start=futuresThirtyMonthStart(end),gaps=[];
+ let cursor=start,have=0;
+ for(const b of futuresThirtyBars){
+  if(b.t>=end)break;
+  if(b.t<cursor||b.partial||b===futuresThirtyLive.at(-1))continue;
+  if(b.t>cursor)gaps.push({start:cursor,end:b.t});
+  cursor=b.t+step;have++;
+ }
+ if(cursor<end)gaps.push({start:cursor,end});
+ return thirtyCoverage={start,end,gaps,have,total:(end-start)/step};
+}
+function thirtyProgressText(){
+ const now=Date.now(),{have,total}=thirtyMissing();
+ const live=futuresThirtySocket?.readyState===1&&thirtyStreamAt>0&&now-thirtyStreamAt<15000;
+ const state=live?'실시간 연결':futuresThirtySocket?'체결 대기':'재연결 중';
+ const pct=total?Math.floor(100*have/total):0;
+ const remain=total-have;
+ const progress=remain?'1개월 복구 '+pct+'% · 남은 '+remain.toLocaleString('ko-KR')+'봉':'1개월 복구 완료 100%';
+ const wait=!remain?'':now<futuresThirtyRetryAt?' · 재시도 대기':thirtyRepairError?' · 재조회 대기':'';
+ return state+' · '+(thirtyLoaded?progress:'저장 기록 확인 중')+wait+(thirtyCacheError?' · 저장 불가':'');
+}
+function nextThirtyGap(now){
+ const {end,gaps}=thirtyMissing(),day=FUTURES_ARCHIVE_DAY,step=FUTURES_THIRTY_STEP;
+ const today=Math.floor(end/day)*day;
+ for(const [key,until] of thirtyCooldown)if(until<=now)thirtyCooldown.delete(key);
+ for(let i=gaps.length-1;i>=0;i--){
+  const gap=gaps[i];
+  // Pending whole historical days use the much smaller daily downloads.
+  // Resume from the newest saved boundary, nearest the live stream first.
+  let right=gap.end;
+  while(right>gap.start){
+   const d=Math.floor((right-1)/day)*day;
+   const start=Math.max(gap.start,d);
+   if((d===today||futuresThirtyDays.has(d)||futuresThirtyUnavailable.has(d)||start>d)&&
+      !thirtyCooldown.has(start)){
+    const left=start===d&&right-start>1800000?right-1800000:start;
+    if(!thirtyCooldown.has(left))return {start:left,end:Math.min(right,left+1800000)};
+   }
+   right=d;
+  }
+ }
+}
+async function backfillFuturesThirty(){
+ const now=Date.now();
+ if(!thirtyLoaded||futuresThirtyBackfillBusy||chartJumpBusy||chartJumpSegment||
+    now<Math.max(futuresThirtyBackfillAt,futuresThirtyRetryAt))return;
+ const pending=futuresThirtyBackfill;
+ const gap=pending&&thirtyMissing().gaps.some(g=>g.start<=pending.start&&g.end>=pending.end)
+  ?pending:nextThirtyGap(now);
+ if(!gap){futuresThirtyBackfill=null;return;}
+ let job=futuresThirtyBackfill;
+ if(!job||job!==gap){
+  job=futuresThirtyBackfill={...gap,next:null,buckets:new Map()};
+ }
+ futuresThirtyBackfillBusy=true;futuresThirtyBackfillAt=now+2500;
+ try{
+  // Limit each pass to one public page. Carry an unfinished candle over
+  // to the next page, even when multiple trades have the same timestamp.
+  const rows=await fetchFuturesThirtyTrades(job.next===null?
+   {startTime:String(job.start),endTime:String(job.end-1)}:{fromId:String(job.next)});
+  if(demo||job!==futuresThirtyBackfill)return;
+  let expected=job.next,lastTime=job.start;
+  for(const row of rows){
+   const id=Number(row.a),time=Number(row.T);
+   if(!Number.isSafeInteger(id)||(expected!==null&&id!==expected)||!Number.isFinite(time)||
+      time<lastTime||!Number.isFinite(+row.p)||!Number.isFinite(+row.q)||!(+row.p>0&&+row.q>0))throw Error('선물 체결 누락');
+   expected=id+1;lastTime=time;
+   if(time<job.end)addFuturesThirtyTrade(job.buckets,time,+row.p,+row.q);
+  }
+  const done=rows.length<1000||lastTime>=job.end;
+  const boundary=done?job.end:candleOpenTime('30s',lastTime);
+  const ready=[];
+  for(let t=job.start;t<boundary;t+=FUTURES_THIRTY_STEP){
+   const b=job.buckets.get(t);
+   if(b)ready.push(b);else thirtyCooldown.set(t,now+120000);
+   job.buckets.delete(t);
+  }
+  if(done)futuresThirtyBackfill=null;
+  else{job.start=boundary;job.next=expected;}
+  if(ready.length){
+   rememberThirtyClosed(ready);
+   mergeFuturesThirtyChart();
+  }
+  thirtyRepairError=false;
+ }catch{
+  thirtyCooldown.set(job.start,Date.now()+30000);
+  futuresThirtyBackfill=null;thirtyRepairError=true;
   futuresThirtyBackfillAt=Date.now()+10000;
- }finally{futuresThirtyBackfillBusy=false;}
+ }finally{
+  futuresThirtyBackfillBusy=false;
+  if($('tf').value==='30s'&&!chartJumpSegment)scheduleLivePaint();
+ }
 }
 function syncFuturesThirtyChart(){
  if(demo||document.hidden||$('tf').value!=='30s'){
   const old=futuresThirtySocket;futuresThirtySocket=null;old?.close();return;
  }
+ void restoreThirtyClosed();
  void loadFuturesThirtyMonth();
  void backfillFuturesThirty();
  if(futuresThirtySocket&&Date.now()-futuresThirtyLastTick<=15000)return;
@@ -4508,31 +4621,34 @@ function syncFuturesThirtyChart(){
  let socket;
  try{socket=new WebSocket('wss://fstream.binance.com/market/ws/btcusdt@aggTrade');}
  catch(_){futuresThirtyRetryAt=Date.now()+5000;return;}
- futuresThirtySocket=socket;futuresThirtyLastTick=Date.now();
- let queue=[],sequence=-1,buckets=new Map();
+ futuresThirtySocket=socket;futuresThirtyLastTick=Date.now();thirtyStreamAt=0;
+ let queue=[],sequence=-1,buckets=new Map(),priorTime=0;
  const ingest=row=>{
-  const id=Number(row.a);
-  if(!Number.isSafeInteger(id)||id<=sequence)return;
-  sequence=id;addFuturesThirtyTrade(buckets,+row.T,+row.p,+row.q);
+  const id=Number(row.a),time=Number(row.T);
+  if(!Number.isSafeInteger(id)||id<=sequence||!Number.isFinite(time)||!Number.isFinite(+row.p)||!Number.isFinite(+row.q)||!(+row.p>0&&+row.q>0))return;
+  const t=candleOpenTime('30s',time),gap=sequence<0||id!==sequence+1;
+  if(gap&&priorTime&&buckets.has(priorTime))buckets.get(priorTime).partial=true;
+  addFuturesThirtyTrade(buckets,time,+row.p,+row.q);
+  if(gap)buckets.get(t).partial=true;
+  sequence=id;priorTime=t;
  };
  function update(){
-  futuresThirtyLive=[...buckets.values()].sort((a,b)=>a.t-b.t);
-  while(futuresThirtyLive.length>3000){
-   const retired=futuresThirtyLive.shift();buckets.delete(retired.t);
-   futuresThirtyRecent=joinThirtyBars(futuresThirtyRecent,[retired]);
+  // Wait for a trade in the next bucket; local time alone cannot seal OHLCV.
+  const current=candleOpenTime('30s',Date.now()),closed=[];
+  for(const [t,b] of buckets)if(t<current&&t<priorTime){
+   if(!b.partial)closed.push(b);
+   buckets.delete(t);
   }
-  if(futuresThirtyBars.length&&futuresThirtyBars.at(-1).t===futuresThirtyLive.at(-1)?.t&&futuresThirtyBars.at(-1)===futuresThirtyLive.at(-1))return;
+  if(closed.length)rememberThirtyClosed(closed);
+  const live=[...buckets.values()].sort((a,b)=>a.t-b.t);
+  if(!closed.length&&live.length===1&&futuresThirtyLive.length===1&&live[0]===futuresThirtyLive[0])return;
+  futuresThirtyLive=live;
   mergeFuturesThirtyChart();
  }
  socket.onopen=async()=>{
   let history=[];
   try{
    history=await fetchFuturesThirtyTrades({});
-   const first=Number(history[0]?.a);
-   if(first>=3000){
-    const earlier=await Promise.allSettled([3,2,1].map(k=>fetchFuturesThirtyTrades({fromId:String(first-1000*k)})));
-    history=earlier.flatMap(r=>r.status==='fulfilled'?r.value:[]).concat(history);
-   }
   }catch(_){}
   if(futuresThirtySocket!==socket)return;
   const rows=history.concat(queue).sort((a,b)=>a.a-b.a);
@@ -4540,41 +4656,27 @@ function syncFuturesThirtyChart(){
   for(let i=1;i<rows.length;i++)if(rows[i].a>rows[i-1].a+1)start=i;
   const connected=rows.slice(start);
   for(const row of connected)ingest(row);
-  if(connected.length){
-   // Keep the preceding connection while the replacement stream warms up.
-   futuresThirtyRecent=joinThirtyBars(joinThirtyBars(futuresThirtyRecent,futuresThirtyBridge),futuresThirtyLive)
-    .filter(b=>b.t>=futuresThirtyMonthStart());
-   futuresThirtyBackfill={before:Number(connected[0].a),buckets:new Map([...buckets].map(([t,b])=>[t,{...b}]))};
-   futuresThirtyBridge=[];
-   if(!viewOffset)resetStableChartScale();
-  }
-  const first=buckets.keys().next().value;
-  if(buckets.size>1)buckets.delete(first);
-  if(!connected.length)futuresThirtyBackfill=null;
-  queue=null;if(buckets.size)update();scheduleLivePaint();
+  if(!viewOffset)resetStableChartScale();
+  queue=null;update();scheduleLivePaint();
  };
  socket.onmessage=e=>{
   if(futuresThirtySocket!==socket)return;
   try{
    const row=JSON.parse(e.data);
    if(row.e!=='aggTrade'||row.s!=='BTCUSDT')return;
-   futuresThirtyLastTick=Date.now();
-   if(queue){if(queue.length<20000)queue.push(row);}
-   else{
-    ingest(row);
-    if(!futuresThirtyBackfill&&buckets.size&&sequence>0){
-     futuresThirtyBackfill={before:sequence,buckets:new Map([...buckets].map(([t,b])=>[t,{...b}]))};
-    }
-    update();scheduleLivePaint();
-   }
+   futuresThirtyLastTick=thirtyStreamAt=Date.now();
+   if(queue){if(queue.length>=20000)queue.splice(0,10000);queue.push(row);}
+   else{ingest(row);update();scheduleLivePaint();}
   }catch(_){}
  };
  socket.onclose=()=>{
   if(futuresThirtySocket!==socket)return;
   futuresThirtySocket=null;futuresThirtyStatus='선물 30초봉 연결 재시도 중…';
+  scheduleLivePaint();
   futuresThirtyRetryAt=Math.max(futuresThirtyRetryAt,Date.now()+3000);
  };
 }
+window.addEventListener('pagehide',()=>void flushThirtyClosed());
 setInterval(syncFuturesThirtyChart,2000);
 let spotSecondBars=[],spotSecondBusy=false,spotSecondRetryAt=0,spotSecondStatus='현물 1초봉 조회 중…';
 function spotSecondCutoff(now=Date.now()){
@@ -14709,9 +14811,9 @@ if(isSecondsChartTf()||(longHourHistory($('tf').value)||['1d','2d','3d','1w','1M
 if(mainTf==='30s'||mainTf==='30m'){
  const seconds=mainTf==='30s';
  const current=seconds?thirtyLivePrice(a):a.at(-1)?.t===candleOpenTime('30m',Date.now())?a.at(-1).c:null;
- if((seconds&&(futuresThirtyJoined||!current))||end<a.length){
-  const label=(current?'현재가 '+fmt(current)+' USDT':'실시간 수신 대기')+
-   (end<a.length?' · 과거 탐색 중':seconds?' · '+futuresThirtyArchiveRange(a):'');
+ if(seconds||end<a.length){
+  const label=(seconds?thirtyProgressText():'')+
+   (end<a.length?(seconds?' · ':'')+(current?'현재가 '+fmt(current)+' USDT':'실시간 수신 대기')+' · 과거 탐색 중':'');
   ctx.save();ctx.font='bold 10px sans-serif';ctx.fillStyle='rgba(10,24,41,.9)';
   ctx.fillRect(5,top+42,Math.min(plotW-5,ctx.measureText(label).width+12),17);
   ctx.fillStyle='#e6c483';ctx.fillText(label,11,top+54,Math.max(20,plotW-16));ctx.restore();
