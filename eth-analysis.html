@@ -6290,7 +6290,8 @@ function drawRmi(){
  if(readyLabel&&!showRmi)readyLabel.hidden=true;
  if(readyLabel&&showRmi){
   const asOf=Date.now()-1800,closed=confirmedSignalBars('1m',asOf);
-  const markers=!scalpSignalStrategies('1m')&&rmiSignalStrategy==='bear'&&closed.length>=23?chartRmiZoneMarkers(closed,0,closed.length,asOf):null;
+  const readyStrategy=scalpSignalStrategies('1m')?.long??rmiSignalStrategy;
+  const markers=readyStrategy==='bear'&&closed.length>=23?chartRmiZoneMarkers(closed,0,closed.length,asOf,'1m',readyStrategy):null;
   const expiryMs=40*60000;
   readyLabel.hidden=!($('tf').value==='1m'&&markers?.readyActive===true&&Number.isFinite(markers.readyAt)&&Date.now()-markers.readyAt<expiryMs);
  }
@@ -9110,7 +9111,9 @@ try{
  if(ethAnalysisStorage.getItem(SCALP_MARKET_MODE_KEY)==='bear')scalpMarketMode='bear';
 }catch{}
 function scalpSignalStrategies(tf){
- return chartTradingMode==='scalp'&&tf==='1m'?{long:'bull',short:scalpMarketMode==='bear'?'bull':'range'}:null;
+ if(chartTradingMode!=='scalp'||tf!=='1m')return null;
+ // Chart and alert signals follow the selected regime on both sides.
+ return {long:scalpMarketMode,short:scalpMarketMode};
 }
 function scalpMarketModeLabel(){return scalpMarketMode==='bear'?'하락장':'상승장'}
 function scalpStrategySummary(){
@@ -9149,7 +9152,7 @@ function bindChartTradingMode(select){
  const doc=select.ownerDocument||document,regime=doc.createElement('select');
  regime.setAttribute('aria-label','스캘핑 장세 모드');
  regime.style.cssText='width:auto;min-width:0;max-width:79px;min-height:24px;padding:2px 4px;font-size:11px';
- for(const [value,label] of [['bull','상승장'],['bear','하락장']]){const opt=doc.createElement('option');opt.value=value;opt.textContent=label;regime.append(opt);}
+ for(const [value,label] of [['bull','1분 상승장'],['bear','1분 하락장']]){const opt=doc.createElement('option');opt.value=value;opt.textContent=label;regime.append(opt);}
  select.after(regime);scalpMarketModeControls.set(select,regime);syncChartTradingModeControls();
  select.addEventListener('change',()=>{
   const mode=select.value==='scalp'?'scalp':'swing';if(mode===chartTradingMode)return;
