@@ -83,9 +83,9 @@ function roundDown(n,step){const s=String(step),digits=s.includes('.')?s.split('
 // In margin mode, reconstruct the ORIGINAL side budget from the live available
 // balance plus the margin already committed to this side, instead of shrinking
 // the budget again at each pyramid step. No orders or permissions are changed.
-function marginPyramidAllocation({available,pct,side,dual,live,open,lev,price,lot,minNotional,count,used}){
+function marginPyramidAllocation({available,pct,side,dual,live,open,lev,price,lot,minNotional,count,used,direct=null}){
  const step=Number(lot.stepSize),min=Number(lot.minQty),max=Number(lot.maxQty);
- if(!(available>0&&pct>0&&pct<=100&&lev>0&&price>0&&step>0&&min>0&&max>=min&&count>0&&used<count))
+ if(!(available>0&&lev>0&&price>0&&step>0&&min>0&&max>=min&&(direct!==null||(pct>0&&pct<=100&&count>0&&used<count))))
   throw Error('증거금 분할 주문 조건 확인 실패');
  const direction=side==='LONG'?'BUY':'SELL',sign=side==='LONG'?1:-1;
  if(!dual&&live.some(p=>Number(p.positionAmt)*sign<0))
@@ -110,6 +110,15 @@ function marginPyramidAllocation({available,pct,side,dual,live,open,lev,price,lo
   if(!(remaining>=0&&Number.isFinite(remaining)&&(!remaining||p>0)))
    throw Error('미체결 진입 주문 증거금 확인 실패 · 주문 미전송');
   committed+=remaining*p/lev;
+ }
+ if(direct!==null){
+  if(!Number.isFinite(direct)||direct<=0)throw Error('이번 증거금을 입력하세요 · 주문 미전송');
+  if(!Number.isFinite(available)||direct>available)throw Error('사용 가능 증거금 '+fmt(available)+' USDT 초과 · 주문 미전송');
+  const quantity=roundDown(direct*lev/price,lot.stepSize);
+  const notional=Number(quantity)*price,margin=notional/lev;
+  if(!(Number(quantity)>=min&&Number(quantity)<=max&&notional>=Number(minNotional)&&margin<=direct+1e-9))
+   throw Error('입력 증거금으로 거래소 최소 금액 또는 수량 조건을 충족할 수 없습니다 · 주문 미전송');
+  return {quantity,margin};
  }
  const basis=available+committed;
  // Only an explicit 100% setting removes the app-imposed 5% reserve.
@@ -325,6 +334,7 @@ document.addEventListener('btc:chart-price-limit-entry',e=>{
   }
   const requested=Number(data.stageCount);
   chartRequestedStageCount=Number.isInteger(requested)&&requested>=1&&requested<=6?requested:null;
+  paintDirect();
   const pp={tpPrice:Number(data.tpPrice),slPrice:Number(data.slPrice),
    tpPercent:Number(data.tpPercent),slPercent:Number(data.slPercent),side:data.side,protectionMode:data.protectionMode==='roi'?'roi':'price',tpRoi:Number(data.tpRoi),slRoi:Number(data.slRoi),leverage:Number(data.leverage)};
   if([pp.tpPrice,pp.slPrice,pp.tpPercent,pp.slPercent].every(v=>Number.isFinite(v)&&v>0)){
@@ -632,7 +642,7 @@ async function liqRead(){
    // Account and risk calls can straddle a fill: never display a mixed snapshot.
    const accountBtc=raw.positions.filter(p=>p.symbol===symbol&&Math.abs(liqNum(p.positionAmt))>0);
    if(accountBtc.length!==live.length||live.some(p=>!accountBtc.some(a=>a.positionSide===p.positionSide&&Math.abs(liqNum(a.positionAmt)-liqNum(p.positionAmt))<1e-9)))throw Error('체결 반영 중 · 다음 조회에서 재계산');
-   const stage=await usedManualStages(side,cfg.dual,{live,open,valid});
+   const stage=useDirect()?{live,open,used:0,direct:true}:await usedManualStages(side,cfg.dual,{live,open,valid});
    if(!valid())return;
    if(Date.now()-snapshotAt>20000)throw Error('실계좌 조회 지연');
    liqState={api,side,at:snapshotAt,cfg,available,crossWallet,stage,otherPositions:raw.positions.some(p=>p.symbol!==symbol&&Math.abs(liqNum(p.positionAmt))>0)};
@@ -648,6 +658,29 @@ async function liqRead(){
  liqTask=task;
  try{await task;}finally{if(liqTask===task)liqTask=null;}
 }
+// Explicit comparison stage requests keep their own sizing.
+function useDirect(){return $('manualDirect')?.checked===true&&!(chartLimitPriceMode&&chartRequestedStageCount!==null)}
+const directBox=document.createElement('div');
+directBox.hidden=true;
+directBox.innerHTML='<label>이번 증거금 (USDT) <input type="number" min="0.01" step="0.01" inputmode="decimal" autocomplete="off" placeholder="추가할 금액만 입력"></label><small></small>';
+sheetPriceHeader.insertAdjacentElement('afterend',directBox);
+const directField=directBox.querySelector('input');
+function paintDirect(){
+ directBox.hidden=!useDirect();
+ if(directField.value!==$('manualMarginUSDT').value)directField.value=$('manualMarginUSDT').value;
+ const amount=Number(account?.available);
+ const note=account&&sameApi(accountApi,cred())&&Date.now()-account.at<=30000&&account.available!=null&&Number.isFinite(amount)?
+  '실전 사용 가능 '+fmt(amount)+' USDT':'실전 사용 가능액 조회 필요';
+ $('manualAvailable').textContent=note;
+ directBox.querySelector('small').textContent=note+' · 수량 단위와 체결가에 따라 실제 증거금이 달라질 수 있습니다.';
+}
+directField.addEventListener('input',()=>{
+ const field=$('manualMarginUSDT');
+ field.value=directField.value;
+ field.dispatchEvent(new Event('input'));
+});
+$('manualMarginUSDT').addEventListener('input',()=>{paintDirect();if(liqActive())liqPaint(true)});
+for(const event of ['btc:real-account-updated','btc:real-account-cleared'])document.addEventListener(event,paintDirect);
 function liqPaint(force=false){
  if(!liqActive())return;
  const now=Date.now();
@@ -660,13 +693,15 @@ function liqPaint(force=false){
  }
  const {cfg,stage}=st,lev=val('lev');
  const count=chartLimitPriceMode&&chartRequestedStageCount!==null?chartRequestedStageCount:Number($('pyramidEntryCount')?.value);
- const stageLabel=Number.isInteger(count)&&count>0?(Math.min(stage.used+1,count)+' / '+count+'단계'+(stage.used>=count?' · 한도 도달':'')):'단계 확인 필요';
+ const direct=useDirect()?manualAmount():null;
+ if(stage.direct&&direct===null){liqState=null;liqNextRead=0;liqSet('','','단계 확인 중…','');return;}
+ const stageLabel=direct!==null?'직접 입력':Number.isInteger(count)&&count>0?(Math.min(stage.used+1,count)+' / '+count+'단계'+(stage.used>=count?' · 한도 도달':'')):'단계 확인 필요';
  const old=stage.live.find(p=>cfg.dual?p.positionSide===side:Math.sign(Number(p.positionAmt))===(side==='LONG'?1:-1));
  const actual=liqNum(old?.liquidationPrice);
  const current=old?'기존 포지션 거래소 청산가: '+(actual>0?liqMoney(actual):'—'):'';
  try{
   if(cfg.multi)throw Error('멀티자산 모드 · 청산가 추정 제한');
-  if(!Number.isInteger(count)||count<1||count>7||stage.used>=count)throw Error('설정된 진입 단계 한도 확인');
+  if(direct===null&&(!Number.isInteger(count)||count<1||count>7||stage.used>=count))throw Error('설정된 진입 단계 한도 확인');
   if(lev!==cfg.leverage||!Number.isInteger(lev)||lev<1)throw Error('설정 레버리지와 바이낸스 레버리지 확인');
   if($('sizeMode')?.value!=='margin')throw Error('증거금 비율 방식 선택 필요');
   const market=!limitOrderSelected();
@@ -676,7 +711,7 @@ function liqPaint(force=false){
   if(!(price>0))throw Error('진입가격 호가 단위 확인');
   // Exactly the same risk budget, pending reservations, stage weights and
   // exchange quantity rounding as enter(); estimate only, order path unchanged.
-  const allocation=marginPyramidAllocation({available:st.available,pct:val('marginPct'),side,dual:cfg.dual,live:stage.live,open:stage.open,lev,price:rawPrice,lot:market?cfg.f.market:cfg.f.lot,minNotional:cfg.f.minNotional,count,used:stage.used});
+  const allocation=marginPyramidAllocation({direct,available:st.available,pct:val('marginPct'),side,dual:cfg.dual,live:stage.live,open:stage.open,lev,price:rawPrice,lot:market?cfg.f.market:cfg.f.lot,minNotional:cfg.f.minNotional,count,used:stage.used});
   const next=liqProjected({side,live:stage.live,price,qty:Number(allocation.quantity),lev,marginType:cfg.marginType,crossWallet:st.crossWallet,otherPositions:st.otherPositions,tiers:cfg.tiers,dual:cfg.dual});
   const modeText=cfg.marginType==='ISOLATED'?'격리':'교차';
   const value=next.unsafe?'진입 가정 시 유지증거금 부족':next.roots.length?next.roots.map(p=>liqMoney(p)).join(' / '):'구간 내 양의 청산가 미산정';
@@ -687,7 +722,7 @@ function liqPaint(force=false){
 }
 function liqOpen(){
  liqSession++;liqState=null;liqConfig=null;liqNextRead=0;liqPaintKey='';
- liqSet('','','계좌 확인 중…','단계별 실계좌 주문 조건 조회');
+ liqSet('','','계좌 확인 중…','실계좌 주문 조건 조회');
  void liqRead();
 }
 function liqClose(){
@@ -733,6 +768,7 @@ function showSheet(side,chartPrice=null){
  $('sheetPrice').textContent='BTCUSDT 실제 '+(side==='LONG'?'롱':'숏')+' 주문';
  syncEntryPostOnly();
  sh.dataset.realSide=side;
+ paintDirect();
  sheetQuoteGeneration++;sheetPriceEdited=chartSelected;sheetQuoteLastAt=0;
  if(limitInput)limitInput.value=chartSelected?chartPrice.toFixed(1):'';
  quoteState.textContent=chartSelected?'차트에서 선택한 지정가 · 직접 변경 가능 · 시장가 전환 불가':
@@ -771,7 +807,9 @@ setInterval(()=>{
 function credentialsSafe(){if(!cred()?.apiKey||!cred()?.apiSecret){message('설정에서 API 키를 잠금 해제한 뒤 실전 주문을 이용하세요.');return false;}return true;}
 async function enter(side){
  if(busy)return;
- // Only the adopted comparison order sheet gets an on-demand account read.
+ const direct=useDirect()?manualAmount():null;
+ const directApi=direct!==null?cred():null,initialLev=val('lev');
+ const initialLimit=limitOrderSelected();
  const requestedQuadHost=quadDialogVisible()?quadHost:null;
  const comparisonEntry=!!requestedQuadHost||(typeof comparisonOrderSheetVisible==='function'&&comparisonOrderSheetVisible());
  const initialGeneration=sheetQuoteGeneration,initialSide=entryForm.dataset.realSide;
@@ -781,12 +819,13 @@ async function enter(side){
   !!initialCredentials?.apiKey&&cred()?.apiKey===initialCredentials.apiKey&&cred()?.apiSecret===initialCredentials.apiSecret;
  entrySubmitting=true;entryTracking=null;
  try{await run(async()=>{
-  if(comparisonEntry){
-   if(!sameComparisonEntry())throw Error('주문 확인창 또는 계좌 변경 · 주문 미전송');
+  if(direct===0)throw Error('이번 증거금을 0.01 USDT 이상, 소수 둘째 자리까지 입력하세요 · 주문 미전송');
+  if(comparisonEntry||direct!==null){
+   if(comparisonEntry&&!sameComparisonEntry())throw Error('주문 확인창 또는 계좌 변경 · 주문 미전송');
    message('실제 잔고 최신 조회 중…');
    if(typeof refreshRealBinanceAccount!=='function'||await refreshRealBinanceAccount()!==true)
     throw Error('실제 잔고 최신 조회 실패 · 주문 미전송');
-   if(!sameComparisonEntry())throw Error('주문 확인창 또는 계좌 변경 · 주문 미전송');
+   if(comparisonEntry&&!sameComparisonEntry())throw Error('주문 확인창 또는 계좌 변경 · 주문 미전송');
   }
   if(!account||Date.now()-account.at>30000)throw Error('실제 잔고 조회 후 주문하세요.');
   const currentFollow=chartCurrentLimitMode,entryGeneration=sheetQuoteGeneration;
@@ -816,7 +855,7 @@ async function enter(side){
    chartRequestedStageCount:Number($('pyramidEntryCount')?.value),
    stop=plan?(plan.protectionMode==='roi'?plan.slRoi/plan.leverage:Math.abs(price-Number(plan.slPrice))/price*100):val('stop')/lev;
   if(plan?.protectionMode==='roi'&&plan.leverage!==lev)throw Error('레버리지 변경 · 예약창에서 ROI 다시 확인 필요 · 주문 미전송');
-  if(!Number.isInteger(count)||count<1||count>7)
+  if(direct===null&&(!Number.isInteger(count)||count<1||count>7))
    throw Error('진입 단계는 설정에서 1~7단계 중 선택해 주세요. 주문 미전송');
   if(!confirmedLeverage||confirmedLeverage.value!==lev||confirmedLeverage.apiKey!==cred()?.apiKey)
    throw Error('설정에서 바이낸스 레버리지 적용을 먼저 눌러 확인해 주세요.');
@@ -838,13 +877,12 @@ async function enter(side){
   const wallet=Number(account.wallet),available=Number(account.available);
   if(!(wallet>0&&available>0))throw Error('주문 가능 증거금 없음');
   const modeSize=$('sizeMode')?.value;
-  let totalMargin;
-  if(modeSize==='margin'){const pct=val('marginPct');if(!(pct>0&&pct<=100))throw Error('증거금 사용 비율 확인');totalMargin=available*pct/100;}
-  else throw Error('증거금 비율 방식을 선택하세요. 주문 미전송');
-  totalMargin=Math.min(totalMargin,available*(val('marginPct')===100?1:.95));
-  // One order is one pyramid stage; repeated manual entries are explicitly separate orders.
-  const stageState=await usedManualStages(side,dual),used=stageState.used;
-  if(used>=count)throw Error('실계좌 보유/미체결 기준 '+count+'단계 한도에 도달했습니다. 증거금이 남아도 단계 한도를 넘겨 주문하지 않습니다.');
+  if(modeSize!=='margin')throw Error('증거금 설정 확인 · 주문 미전송');
+  if(direct===null&&!(val('marginPct')>0&&val('marginPct')<=100))throw Error('증거금 사용 비율 확인 · 주문 미전송');
+  const stageState=direct===null?await usedManualStages(side,dual):
+   {live:await currentManualPositions(true),open:await fetchOpenOrders(),used:0};
+  const used=stageState.used;
+  if(direct===null&&used>=count)throw Error('실계좌 보유/미체결 기준 '+count+'단계 한도에 도달했습니다. 주문 미전송');
   if(currentFollow||postOnlyFollow){
    const sameFollow=()=>entryGeneration===sheetQuoteGeneration&&isSheetOpen()&&entryForm.dataset.realSide===side&&limitOrderSelected()&&
     entryPostOnly.checked===postOnly&&(currentFollow?chartCurrentLimitMode:!chartLimitPriceMode&&!sheetPriceEdited);
@@ -869,14 +907,10 @@ async function enter(side){
    limitInput.value=price.toFixed(currentDigits);
    quoteState.textContent=postOnlyFollow?'최신 현재가 ±5 확정 · Post Only 주문 조건 검사 중':'최신 지정가 확정 · 주문 조건 검사 중';
   }
-  const weights=Array.from({length:count},(_,i)=>1+i*.2);
   const lot=type==='MARKET'?f.market:f.lot;
-  const allocation=modeSize==='margin'?marginPyramidAllocation({
-   available,pct:val('marginPct'),side,dual,live:stageState.live,open:stageState.open,
-   lev,price,lot,minNotional:f.minNotional,count,used}):null;
-  const margin=allocation?allocation.margin:
-   totalMargin*weights[used]/weights.slice(used).reduce((a,b)=>a+b,0);
-  const qty=allocation?String(allocation.quantity):roundDown(margin*lev/price,lot.stepSize);
+  const allocation=marginPyramidAllocation({direct,available,pct:val('marginPct'),side,dual,
+   live:stageState.live,open:stageState.open,lev,price,lot,minNotional:f.minNotional,count,used});
+  const qty=String(allocation.quantity);
   if(!(Number(qty)>=Number(lot.minQty)&&Number(qty)<=Number(lot.maxQty)))throw Error('바이낸스 최소/최대 주문 수량 불충족: '+qty+' BTC');
   if(Number(qty)*price<f.minNotional)throw Error('최소 주문금액 미달: '+fmt(Number(qty)*price)+' USDT');
   const existing=account.positions.find(p=>p.side===(dual?side:'BOTH')&&Math.abs(Number(p.amount))>0);
@@ -918,7 +952,7 @@ async function enter(side){
   // run() already locks both buttons until this request finishes to prevent
   // accidental double submissions from rapid taps.
   message('실제 '+(side==='LONG'?'롱':'숏')+' '+type+' 주문 전송 중… · '+qty+' BTC'+
-    (allocation?' · 증거금 '+(used+1)+'/'+count+'단계 · 전체 허용 '+fmt(allocation.target)+' USDT':'')+
+    (direct!==null?' · 이번 예상 증거금 '+fmt(allocation.margin)+' USDT':' · 증거금 '+(used+1)+'/'+count+'단계 · 전체 허용 '+fmt(allocation.target)+' USDT')+
     (order.price?' @ '+order.price+' USDT':''));
   // Leverage was explicitly applied and verified in Settings. Do not change it during entry.
   if(type==='LIMIT'&&postOnly!==entryPostOnly.checked)throw Error('Post Only 선택이 변경됐어요. 확인 후 다시 눌러 주세요.');
@@ -946,11 +980,23 @@ async function enter(side){
    };
    entryBeforeSend();
   }
+  const checkBook=entryBeforeSend;
+  entryBeforeSend=()=>{
+   checkBook?.();
+   if(useDirect()!==(direct!==null))throw Error('진입 방식 변경 · 주문 미전송');
+   if(direct!==null&&(!isSheetOpen()||initialGeneration!==sheetQuoteGeneration||entryForm.dataset.realSide!==side||
+     !sameApi(directApi,cred())||!sameApi(directApi,accountApi)||!account||Date.now()-account.at>30000||
+     !(Number(account.available)>=direct)||manualAmount()!==direct||Number(directField.value)!==direct||
+     val('lev')!==initialLev||!confirmedLeverage||confirmedLeverage.value!==initialLev||
+     initialLimit!==limitOrderSelected()||(type==='LIMIT')!==limitOrderSelected()||(type==='LIMIT'&&Number(limitInput.value)!==price)))
+    throw Error('증거금, 계좌 또는 주문 설정 변경 · 주문 미전송');
+  };
+  entryBeforeSend();
   lastOrderIssue=true;lastRequest=order.newClientOrderId;
   let response;
   try{response=await signed('POST','/fapi/v1/order',order,entryBeforeSend);}
   catch(e){
-   if(order.timeInForce==='GTX'&&e?.notSent===true){lastOrderIssue=false;throw e;}
+   if(e?.notSent===true){lastOrderIssue=false;throw e;}
    // Binance -5022 is a definitive Post Only rejection (would trade
    // immediately). Do not mask it as uncertain or retry as market order.
    if(order.timeInForce==='GTX'&&String(e?.message||'').includes('-5022')){
@@ -964,6 +1010,7 @@ async function enter(side){
   lastOrderIssue=false;
   if(response?.orderId&& !['REJECTED','CANCELED','EXPIRED'].includes(response.status)){
    saveStageRecord(side,response,protection);
+   if(direct!==null&&manualAmount()===direct)clearManualAmount();
    // Request exchange-side STOP/TP verification as soon as a fill exists.
    // Pending LIMIT entries are monitored by the existing supervisor.
    document.dispatchEvent(new CustomEvent('btc:manual-entry-placed',{

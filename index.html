@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261227-thirty-continuity-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="btc-app-build" content="btc-app-build-20261229-manual-margin-v1"><link rel="manifest" href="./manifest.webmanifest?v=229"><link rel="apple-touch-icon" sizes="180x180" href="./hanine-app-icon.jpg?v=229"><meta name="apple-mobile-web-app-title" content="한이네프로그램"><meta name="application-name" content="한이네프로그램"><meta name="theme-color" content="#09111f"><meta name="apple-mobile-web-app-capable" content="yes"><title>한이네프로그램</title><style>
 *{box-sizing:border-box}body{margin:0;background:#09111f;color:#e7edf8;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{position:sticky;top:0;background:#0d1a2e;padding:14px 16px;border-bottom:1px solid #30415d;z-index:2}h2{font-size:18px;margin:0 0 12px}main{max-width:720px;margin:auto;padding:14px}.card{background:#14233b;border:1px solid #314665;border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:#9db1cb;font-size:13px}.price{font-size:29px;font-weight:750;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tf{text-align:center;background:#0d1b30;border-radius:10px;padding:10px 2px;font-size:12px}.up{color:#4dd4a4}.down{color:#ff7d92}.flat{color:#aab8cd}button,select,input{font:inherit;border-radius:10px;padding:12px;background:#263d5c;color:white;border:1px solid #4b6383}button{cursor:pointer}button:disabled{opacity:.4}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}label{display:block;font-size:13px;color:#b6c6dc;margin:10px 0 5px}input{width:100%}canvas{display:block;width:100%;height:410px;background:#0b1728;border-radius:12px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#chart{overscroll-behavior:contain}.buy{background:#126456}.sell{background:#803b50}.pill{background:#253e60;border-radius:40px;padding:5px 10px;font-size:12px}.warn{color:#ffcf88}small{font-size:12px}#log{max-height:230px;overflow:auto}#log div{padding:8px 0;border-bottom:1px solid #30415d}
 /* iPhone-first compact trading layout */
 body{background:#09111f;font-size:14px}header.app-header{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;z-index:6}.brand{display:flex;flex-direction:column;gap:3px}.brand b{font-size:16px}.brand small{font-size:10px;color:#9db1cb}.header-actions{display:flex;align-items:center;gap:6px}.header-actions .pill{font-size:10px;padding:5px 7px}.icon-btn{width:34px;height:34px;padding:0;font-size:22px;border-radius:10px}main{padding:8px 10px 180px;max-width:720px}.tab-page{display:none}.tab-page.active{display:block}.price-panel{padding:8px 5px 12px}.price{font-size:clamp(26px,7vw,36px);margin:2px 0 0;letter-spacing:-.8px}.tf-tabs{margin-bottom:9px}.tf-tabs select{width:100%;padding:9px 12px;background:#182941;border:1px solid #304867}.chart-panel{background:#0b1728;border:1px solid #26384e;border-radius:13px;overflow:hidden}.chart-legend,.indicator-label{font-size:11px;color:#9db1cb;padding:7px 10px 2px}.indicator-label{border-top:1px solid #26384e}#combinedChart{position:relative;overflow:hidden}
@@ -2441,7 +2441,21 @@ body:not(.chart-focus-mode) #page-chart #combinedChart:not(.rmi-indicator-hidden
 <option value="off">거래 안 함 · 신규 진입 차단</option>
 </select>
 
-</details><details class="card" id="strategySettings"><summary>전략 설정</summary><label>가상 계좌 USDT</label><input id="balance" type="number" value="822" min="1" step="1"><label>레버리지</label><input id="lev" type="number" value="20" min="1" max="100" step="1"><div class="row" style="margin:8px 0 4px"><button id="applyRealLeverage" type="button">바이낸스 레버리지 적용</button></div><div id="realLeverageStatus" class="muted" role="status" aria-live="polite" style="font-size:11px">실계좌 적용 전</div><label for="sizeMode">포지션 크기 계산 방식</label><select id="sizeMode"><option value="margin" selected>증거금 비율 기준</option></select><div id="pyramidControls"><label for="pyramidEntryCount">롱·숏 진입 단계 (각각 1~7단계)</label><select id="pyramidEntryCount" aria-label="진입 단계 직접 설정"><option value="1">1단계</option><option value="2">2단계</option><option value="3">3단계</option><option value="4">4단계</option><option value="5">5단계</option><option value="6" selected>6단계</option><option value="7">7단계</option></select></div><div id="marginControls"><label for="marginPct">피라미드에 사용할 증거금 비율 (%)</label><input id="marginPct" type="number" value="5" min="0.1" max="100" step="0.5" inputmode="decimal" aria-label="피라미드 전체에 사용할 사용 가능 증거금 비율 (%)"><div class="muted" style="font-size:11px;margin:5px 0 8px">100% 선택 → 별도 5% 안전 여유 없이 설정 배율에 따른 단계 배분 (거래소 수량 단위 및 최소 주문 조건 적용)</div></div><label for="rr">익절 수익률 (%) · 포지션 ROI</label><input id="rr" type="number" value="5" min="0.1" max="100" step="0.1" inputmode="decimal"><label for="stop">손절 수익률 (%) · 포지션 ROI</label><input id="stop" type="number" value="5" min="0.1" max="100" step="0.1" inputmode="decimal"><div class="muted" style="font-size:11px;margin:5px 0 8px">진입 증거금 기준 예상 수익률입니다. 예: 20배 손절 5% = BTC 가격 약 0.25% 역행. 수수료·펀딩비 제외이며 기존 주문은 변경되지 않습니다.</div><label>USD → KRW 환율</label><input id="fx" type="number" value="1400" min="1" step="0.1"><div id="fxstatus" class="muted"></div><div id="calc" class="muted"></div><div hidden style="display:none!important" aria-hidden="true">
+</details><details class="card" id="strategySettings"><summary>전략 설정</summary><label>가상 계좌 USDT</label><input id="balance" type="number" value="822" min="1" step="1"><label>레버리지</label><input id="lev" type="number" value="20" min="1" max="100" step="1"><div class="row" style="margin:8px 0 4px"><button id="applyRealLeverage" type="button">바이낸스 레버리지 적용</button></div><div id="realLeverageStatus" class="muted" role="status" aria-live="polite" style="font-size:11px">실계좌 적용 전</div>
+<fieldset style="border:1px solid #40516a;border-radius:9px;margin:12px 0;padding:10px">
+ <legend>수동 진입 방식</legend>
+ <div style="display:flex;flex-wrap:wrap;gap:12px">
+  <label><input style="width:auto" type="radio" name="manualSizing" id="manualStaged" checked autocomplete="off"> 단계별 진입</label>
+  <label><input style="width:auto" type="radio" name="manualSizing" id="manualDirect" autocomplete="off"> 증거금 직접 입력</label>
+ </div>
+ <div id="directControls" hidden>
+  <label for="manualMarginUSDT">이번 진입 증거금 (USDT)</label>
+  <input id="manualMarginUSDT" type="number" inputmode="decimal" min="0.01" step="0.01" autocomplete="off" placeholder="예) 100">
+  <div class="muted" id="manualAvailable"></div>
+  <div class="muted">추가 진입 시 더 넣을 금액만 입력하세요. 주문 접수 후 금액은 비워집니다. 자동매매와 비교창의 별도 단계 주문은 기존 설정을 사용합니다.</div>
+ </div>
+</fieldset>
+<select id="sizeMode" hidden style="display:none"><option value="margin" selected>증거금 비율 기준</option></select><div id="pyramidControls"><label for="pyramidEntryCount">롱·숏 진입 단계 (각각 1~7단계)</label><select id="pyramidEntryCount" aria-label="진입 단계 직접 설정"><option value="1">1단계</option><option value="2">2단계</option><option value="3">3단계</option><option value="4">4단계</option><option value="5">5단계</option><option value="6" selected>6단계</option><option value="7">7단계</option></select></div><div id="marginControls"><label for="marginPct">피라미드에 사용할 증거금 비율 (%)</label><input id="marginPct" type="number" value="5" min="0.1" max="100" step="0.5" inputmode="decimal" aria-label="피라미드 전체에 사용할 사용 가능 증거금 비율 (%)"><div class="muted" style="font-size:11px;margin:5px 0 8px">100% 선택 → 별도 5% 안전 여유 없이 설정 배율에 따른 단계 배분 (거래소 수량 단위 및 최소 주문 조건 적용)</div></div><label for="rr">익절 수익률 (%) · 포지션 ROI</label><input id="rr" type="number" value="5" min="0.1" max="100" step="0.1" inputmode="decimal"><label for="stop">손절 수익률 (%) · 포지션 ROI</label><input id="stop" type="number" value="5" min="0.1" max="100" step="0.1" inputmode="decimal"><div class="muted" style="font-size:11px;margin:5px 0 8px">진입 증거금 기준 예상 수익률입니다. 예: 20배 손절 5% = BTC 가격 약 0.25% 역행. 수수료·펀딩비 제외이며 기존 주문은 변경되지 않습니다.</div><label>USD → KRW 환율</label><input id="fx" type="number" value="1400" min="1" step="0.1"><div id="fxstatus" class="muted"></div><div id="calc" class="muted"></div><div hidden style="display:none!important" aria-hidden="true">
 <input id="autoMaxChasePct" type="number" inputmode="decimal" min="0.03" max="0.5" step="0.01" value="0.12">
 <input id="autoMaxPositions" type="number" inputmode="numeric" min="1" max="5" step="1" value="1">
 <input id="autoDailyLossPct" type="number" inputmode="decimal" min="0.5" max="10" step="0.5" value="2">
@@ -2587,17 +2601,28 @@ function cancelManualPendingOrder(id,reason='사용자 취소'){
  add('가상 '+o.side+' 지정가 미체결 취소 · '+fmt(o.price)+' USDT · 예약 증거금 반환 '+fmt(o.margin)+' USDT');
  savePaperState();render();return true;
 }
-function pendingOrderSnapshot(side,price,createdAt=Date.now()){
+function directSizing(){return $('manualDirect')?.checked===true}
+function paperAvailable(){return Math.max(0,Number($('balance').value)-paperMarginInUse())}
+function manualAvailable(){return directSizing()?paperAvailable():paperFreeMargin()}
+function manualAmount(){
+ const field=$('manualMarginUSDT'),amount=Number(field.value);
+ return Number.isFinite(amount)&&amount>=.01&&field.validity.valid?amount:0;
+}
+function clearManualAmount(){
+ $('manualMarginUSDT').value='';
+ $('manualMarginUSDT').dispatchEvent(new Event('input'));
+}
+function pendingOrderSnapshot(side,price,createdAt=Date.now(),direct=false){
  const bal=Number($('balance').value),lev=Number($('lev').value),
        stopRoi=Number($('stop').value),tpRoi=Number($('rr').value);
  const stopPct=stopRoi/(100*lev);
  if(!(bal>0&&lev>0&&stopRoi>=.1&&stopRoi<=100&&tpRoi>=.1&&tpRoi<=100&&price>0))return null;
- const plan=paperMode()==='hedge'?manualHedgePyramidPlan(side,lev):null;
+ const plan=!direct&&paperMode()==='hedge'?manualHedgePyramidPlan(side,lev):null;
  if(plan?.full)return null;
- const notional=paperMode()==='hedge'?plan.notional:positionNotional(bal,lev,0,stopPct);
+ const notional=direct?manualAmount()*lev:plan?plan.notional:positionNotional(bal,lev,0,stopPct);
  const margin=notional/lev;
- if(!(notional>.01&&margin>0&&margin<=paperFreeMargin()+1e-7))return null;
- return {id:'manual-limit-'+paperPositionId(),side,price,createdAt,notional,margin,qty:notional/price,
+ if(!((direct?notional>0:notional>.01)&&margin>0&&margin<=(direct?paperAvailable():paperFreeMargin())+1e-7))return null;
+ return {id:'manual-limit-'+paperPositionId(),direct,side,price,createdAt,notional,margin,qty:notional/price,
    leverage:lev,stopPct,rr:tpRoi,roiMode:true,
    entryPattern:capturePaperEntryPattern()};
 }
@@ -2997,6 +3022,11 @@ function render(){ renderMarketRegimeBadge();$('balanceSummary').textContent=fmt
 $('long').disabled=$('short').disabled=!last||(!demo&&Date.now()-lastTickAt>10000);draw();drawRmi();updatePosition();calc();if(typeof window.renderActualBalanceStrip==='function')window.renderActualBalanceStrip()}
 function calc(){
   const bal=Number($('balance').value)||0,lev=Number($('lev').value)||1,d=(Number($('stop').value)||0)/(100*lev);
+  if(directSizing()){
+    const amount=manualAmount(),free=paperAvailable();
+    $('calc').textContent='모의 사용 가능 '+fmt(free)+' USDT · '+(!amount?'이번 증거금을 입력하세요':amount>free+1e-7?'가용 증거금 초과':'이번 증거금 '+fmt(amount)+' USDT · 예상 손절 '+won(amount*lev*(d+2*paperTradeCost())));
+    return;
+  }
   const n=manualHedgePyramidNotional(selectedHedgeSide,bal,lev,0,d),margin=n/lev,loss=n*(d+2*paperTradeCost());
   const full=paperMode()!=='hedge'&&$('sizeMode').value==='margin'&&Number($('marginPct').value)===100;
   const pyramid=paperMode()==='hedge'?manualHedgePyramidPlan(selectedHedgeSide,lev):null;
@@ -17251,7 +17281,7 @@ function renderPaperPerformance(){
 
 function savePaperState(){try{localStorage.setItem(PAPER_SAVE_KEY,JSON.stringify({
   position,hedgePositions,selectedHedgeSide,selectedPaperPositionId,paperMode:paperMode(),pendingOrders,autoPendingLimit,logs,closedPaperTrades,paperStatsBaseBalance,balance:$('balance').value,
-  settings:{...Object.fromEntries(['lev','stop','rr','sizeMode','marginPct','pyramidEntryCount','autoMarketMode'].map(id=>[id,$(id).value])),autoMarketModeRevision:22,roiSettingsVersion:1}
+  settings:{manualDirect:directSizing(),...Object.fromEntries(['lev','stop','rr','sizeMode','marginPct','pyramidEntryCount','autoMarketMode'].map(id=>[id,$(id).value])),autoMarketModeRevision:22,roiSettingsVersion:1}
 }))}catch(e){console.warn('모의매매 저장 실패',e)}}
 function restorePaperState(){
   try{
@@ -17297,6 +17327,8 @@ function restorePaperState(){
        for(const id of ['stop','rr'])if(Number(state.settings[id])>=.1&&Number(state.settings[id])<=100)$(id).value=state.settings[id];
       }
       $('sizeMode').value='margin';
+      $(state.settings.manualDirect===true?'manualDirect':'manualStaged').checked=true;
+      $('manualMarginUSDT').value='';
       // Restore the user's stage choice after refresh/app relaunch (legacy values: 6/7).
       const savedSteps=Number(state.settings.pyramidEntryCount);
       if(Number.isInteger(savedSteps)&&savedSteps>=1&&savedSteps<=7)
@@ -17367,8 +17399,9 @@ function manualHedgePyramidNotional(side,bal,lev,r,d){
 function syncSizeMode(){
   syncPyramidStages();
   const hedge=paperMode()==='hedge';
-  $('pyramidControls').hidden=!hedge;
-  $('marginControls').hidden=$('sizeMode').value!=='margin';
+  $('directControls').hidden=!directSizing();
+  $('pyramidControls').hidden=directSizing()||!hedge;
+  $('marginControls').hidden=directSizing()||$('sizeMode').value!=='margin';
 
 }
 function capturePaperEntryPattern(timeframeOverride){
@@ -17409,6 +17442,8 @@ function openTrade(side,entry,reserved=null){
     if(!reserved)alert('전략 설정을 확인해 줘 (손절 거리 0.05~10%).');
     return false;
   }
+  const direct=reserved?reserved.direct===true:directSizing();
+  if(direct&&!reserved&&(!manualAmount()||manualAmount()>paperAvailable()+1e-7))return false;
   // Reserve is removed from pendingOrders immediately before fill,
   // so it becomes available exactly once and then transfers to open margin.
   if(paperMode()==='oneway'){
@@ -17416,13 +17451,13 @@ function openTrade(side,entry,reserved=null){
     for(const p of [...hedgePositions[reverse]])closePositionById(p.id,'방향 전환 청산',false);
     bal=Number($('balance').value);
   }
-  const free=paperFreeMargin();
-  const pyramid=!reserved&&paperMode()==='hedge'?manualHedgePyramidPlan(side,lev):null;
+  const free=direct?paperAvailable():paperFreeMargin();
+  const pyramid=!direct&&!reserved&&paperMode()==='hedge'?manualHedgePyramidPlan(side,lev):null;
   if(pyramid?.full){alert((side==='LONG'?'롱':'숏')+' 수동 피라미드 '+pyramid.limit+'개 한도에 도달했어요.');return false}
-  const intended=reserved?Number(reserved.notional):manualHedgePyramidNotional(side,bal,lev,0,d);
-  if(reserved&&free+1e-7<intended/lev)return false;
-  const notional=reserved?intended:Math.min(intended,free*lev);
-  if(!(notional>.01)||!Number.isFinite(notional)){if(!reserved)alert('사용 가능한 가상 증거금이 부족해요.');return false}
+  const intended=reserved?Number(reserved.notional):direct?manualAmount()*lev:manualHedgePyramidNotional(side,bal,lev,0,d);
+  if((reserved||direct)&&free+1e-7<intended/lev)return false;
+  const notional=reserved||direct?intended:Math.min(intended,free*lev);
+  if(!(direct?notional>0:notional>.01)||!Number.isFinite(notional)){if(!reserved)alert('사용 가능한 가상 증거금이 부족해요.');return false}
   const qty=notional/entry;
   const stop=reserved?.slPrice>0?Number(reserved.slPrice):
    side==='LONG'?entry*(1-d):entry*(1+d);
@@ -17435,7 +17470,7 @@ function openTrade(side,entry,reserved=null){
     opened:Date.now(),entryPattern:reserved?.entryPattern||capturePaperEntryPattern()};
   hedgePositions[side].push(p);
   selectedPaperPositionId=p.id;selectedHedgeSide=side;position=p;selected=null;
-  add('가상 '+side+' 개별 포지션 진입 '+fmt(entry)+' USDT · 증거금 '+fmt(notional/lev)+' USDT · 남은 가상 증거금 '+fmt(paperFreeMargin())+' USDT');
+  add('가상 '+side+' 개별 포지션 진입 '+fmt(entry)+' USDT · 증거금 '+fmt(notional/lev)+' USDT · 남은 가상 증거금 '+fmt(manualAvailable())+' USDT');
   savePaperState();render();return true;
 }
 function request(side){
@@ -17444,17 +17479,21 @@ function request(side){
   if(!last||(!demo&&Date.now()-lastTickAt>10000)){
     alert('최신 시세 연결이 필요합니다.');return;
   }
-  if(paperFreeMargin()<=.001){alert('가상 잔고의 사용 가능한 증거금이 부족해요.');return}
+  const direct=directSizing();
+  if(direct&&!manualAmount()){alert('이번 증거금을 0.01 USDT 이상, 소수 둘째 자리까지 입력하세요.');return}
+  if(direct&&manualAmount()>paperAvailable()+1e-7){alert('사용 가능한 모의 증거금은 '+fmt(paperAvailable())+' USDT입니다.');return}
+  if(manualAvailable()<=.001){alert('가상 잔고의 사용 가능한 증거금이 부족해요.');return}
   const reverse=side==='LONG'?'SHORT':'LONG';
   const action=paperMode()==='oneway'&&hedgePositions[reverse].length?'반대 방향 전환':'독립 포지션 신규 진입';
   const type=$('entrySheet').querySelector('input[name="orderType"]:checked').value;
   if(type==='market'){
-    if(!confirm('가상 '+side+' '+action+' 시장가 · 현재가 '+fmt(last)+' USDT\n'+(paperMode()==='oneway'&&hedgePositions[reverse].length?'기존 반대 방향 포지션은 청산됩니다.\n':'')+'모의 주문입니다.'))return;
-    openTrade(side,last*(side==='LONG'?1+slip:1-slip));
+    if(!confirm('가상 '+side+' '+action+' 시장가 · 현재가 '+fmt(last)+' USDT\n'+(paperMode()==='oneway'&&hedgePositions[reverse].length?'기존 반대 방향 포지션은 청산됩니다.\n':'')+(direct?'이번 증거금 '+manualAmount()+' USDT\n':'')+'모의 주문입니다.'))return;
+    if(!openTrade(side,last*(side==='LONG'?1+slip:1-slip)))return;
+    if(direct)clearManualAmount();
   }else{
     const price=Number($('limitPrice').value);
     if(!(price>0)||!Number.isFinite(price)){alert('유효한 지정가를 입력해 주세요.');return}
-    const order=pendingOrderSnapshot(side,price);
+    const order=pendingOrderSnapshot(side,price,Date.now(),direct);
     if(order&&chartReservedProtectionDraft?.side===side){
      const c=chartReservedProtectionDraft;
      const tp=Number(c.tpPrice),sl=Number(c.slPrice);
@@ -17470,6 +17509,7 @@ function request(side){
     const sideCount=hedgePositions[side].filter(p=>!p.autoStrategy).length+pendingOrders.filter(o=>o.side===side).length+1;
     if(!confirm('가상 '+side+' #'+sideCount+' 예약 지정가 '+fmt(price)+' USDT\n예약 증거금 '+fmt(order.margin)+' USDT · 미체결 수량 '+order.qty.toFixed(6)+' BTC\n접수 즉시 가상 증거금을 예약합니다.'))return;
     pendingOrders.push(order);
+    if(direct)clearManualAmount();
     chartReservedProtectionDraft=null;
     add('가상 '+side+' #'+sideCount+' 지정가 예약 '+fmt(price)+' USDT · 증거금 '+fmt(order.margin)+' USDT · 수량 '+order.qty.toFixed(6)+' BTC');
     savePaperState();render();
@@ -17485,7 +17525,7 @@ function showOrderSheet(side){
   $('entrySheet').querySelector('input[name="orderType"][value="limit"]').checked=true;
   $('limitPrice').value=last.toFixed(1);$('entrySheet').style.display='block';
   const reverse=side==='LONG'?'SHORT':'LONG';
-  $('sheetPrice').textContent='가상 '+(side==='LONG'?'롱':'숏')+' '+(paperMode()==='oneway'&&hedgePositions[reverse].length?'방향 전환':'독립 신규 포지션')+' · 남은 증거금 '+fmt(paperFreeMargin())+' USDT';
+  $('sheetPrice').textContent='가상 '+(side==='LONG'?'롱':'숏')+' '+(paperMode()==='oneway'&&hedgePositions[reverse].length?'방향 전환':'독립 신규 포지션')+' · 남은 증거금 '+fmt(manualAvailable())+' USDT';
   $('sheetLong').style.display=side==='LONG'?'':'none';$('sheetShort').style.display=side==='SHORT'?'':'none';updateOrderType();
 }
 function updateOrderType(){const limit=$('entrySheet').querySelector('input[name="orderType"]:checked').value==='limit';$('limitLabel').style.display=limit?'':'none';$('limitPrice').style.display=limit?'':'none';$('orderHelp').textContent=(limit?'지정가는 가격 도달 시 모의 체결':'시장가는 현재가 기준으로 즉시 모의 체결')+
@@ -17619,7 +17659,7 @@ function updatePosition(){
   const signalStateText=recentAutoSignal?
     '최근 신호 · '+(recentAutoSignal.side==='LONG'?'LONG':'SHORT')+' '+signalTime+' · '+signalResult:
     '최근 신호 · '+signalResult;
-  el.innerHTML='<div class="hedge-margin-summary">사용 중인 증거금 <b>'+fmt(paperMarginInUse())+'</b> USDT · 추가 사용 가능 <b>'+fmt(paperFreeMargin())+'</b> USDT</div>'+
+  el.innerHTML='<div class="hedge-margin-summary">사용 중인 증거금 <b>'+fmt(paperMarginInUse())+'</b> USDT · 추가 사용 가능 <b>'+fmt(manualAvailable())+'</b> USDT</div>'+
     '<div style="padding:5px 8px;line-height:1.5"><div data-auto-mode style="font-size:12px;font-weight:700"></div><div class="muted" data-auto-diagnostic style="font-size:11px"></div></div>'+
     groups+(pendingOrders.length?'<p class="muted">수동 지정가 미체결 '+pendingOrders.length+'건 · 예약 증거금 '+fmt(pendingOrders.reduce((sum,o)=>sum+o.margin,0))+' USDT · 거래내역에서 개별 취소</p>':'')+autoPendingRow+
     '<div class="hedge-selected-detail"><b>선택한 포지션 상세 · '+selectedTitle+'</b>'+active+'</div>';
@@ -18778,6 +18818,10 @@ $('autoMarketMode').addEventListener('change',()=>{
   if(autoPendingLimit)cancelAutoPendingLimit('사용자가 시장 모드 변경');
   savePaperState();render();updatePosition();void pushSyncSettings();
 });
+for(const id of ['manualStaged','manualDirect'])$(id).addEventListener('change',()=>{
+ syncSizeMode();clearManualAmount();savePaperState();updatePosition();
+});
+$('manualMarginUSDT').addEventListener('input',calc);
 $('sizeMode').addEventListener('change',()=>{syncSizeMode();calc();savePaperState()});$('marginPct').addEventListener('change',()=>{calc();savePaperState()});window.addEventListener('resize',()=>{draw();drawRmi();drawOi()});function chartOrderDraftOpen(){
  const choice=$('chartPriceOrderChoice'),sheet=$('entrySheet');
  return !!(choice&&!choice.hidden||sheet&&sheet.classList.contains('chart-price-entry-sheet')&&sheet.style.display!=='none'||window.btcReservationEditorOpen?.());
@@ -19931,7 +19975,7 @@ setInterval(()=>{
 },5000);
 timer=setInterval(()=>{if(demo){for(let tf of [...tfs,'3h','20m']){let a=candles[tf],v=a.at(-1),p=Math.max(1000,v.c*(1+(Math.random()-.5)*.001));if(tf==='8h'||tf==='3h'||tf==='20m'){const t=candleOpenTime(tf,Date.now()),volume=Math.round(30+Math.random()*200);if(t===v.t){v.c=p;v.h=Math.max(v.h,p);v.l=Math.min(v.l,p);v.v+=volume;}else if(t>v.t){a.push({t,o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:volume});a.shift();}}else{a.push({t:Date.now(),o:v.c,h:Math.max(p,v.c),l:Math.min(p,v.c),c:p,v:Math.round(30+Math.random()*200)});a.shift()}}last=candles['1m'].at(-1).c;process();render()}else refresh()},45000);
 
-</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=period-returns-20261217"></script><script src="./live-trade-journal.js?v=journal-20261215-6"></script><script src="./whale-tracker.js?v=20261216-8"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=postonly-close-offset-20261226-v2"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=auto-tp-reprice-20261220-v5"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
+</script><script src="./real-position-hedge.js?v=stop-dedup-v322"></script><script src="./live-position-mode-sync.js?v=mode-210"></script><script src="./live-real-history.js?v=period-returns-20261217"></script><script src="./live-trade-journal.js?v=journal-20261215-6"></script><script src="./whale-tracker.js?v=20261216-8"></script><script src="./live-trading-controls.js?v=settings-cleanup-398"></script><script src="./live-manual-orders.js?v=manual-margin-20261229-v1"></script><script src="./market-stats-stream.js?v=343"></script><script src="./protection-read-backoff.js?v=342"></script><script src="./live-manual-protection.js?v=auto-tp-reprice-20261220-v5"></script><script src="./live-chart-levels.js?v=read-backoff-v342"></script><script src="./orphan-protection-cleanup.js?v=orphan-backoff-v342"></script><script src="./cme-gaps.js?v=231"></script><script src="./ai-position-tp.js?v=tp-176"></script><script src="./ai-three-tp-orders.js?v=three-tp-177"></script>
 <script>
 /* v200: Opt-in foreground-only live switch. Standalone single TP trigger or
  * manual price. No 3-part TP integration. Never auto-arm after reload.
