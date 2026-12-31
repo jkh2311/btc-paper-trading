@@ -3033,4 +3033,168 @@ window.addEventListener('load',initPcSignalExecution,{once:true});
 
 window.addEventListener('focus',()=>{void refreshLoop();});
 setTimeout(()=>{if(credentialsSafeSilent())void refreshLoop();},500);
+// The MAGMA chart is opaque. Orders originate only from the parent dialog.
+// No BTC symbol defaults, strategy hooks, price offsets or ledger are shared.
+(()=>{
+ const symbol='MAGMAUSDT', infoPath='/fapi/v1/exchangeInfo';
+ const requireOk=(test,why)=>{if(!test)throw Error(why)};
+ const dir=p=>Number(p.positionAmt)>0?'LONG':'SHORT';
+ const qtyText=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:8});
+ const orderName=side=>side==='LONG'?'롱':'숏';
+ const ledgerKey=side=>'hanine-magma-stages-v1-'+stageAccountId()+'-'+side;
+ let modal=null;
+ function magmaRules(info){
+  const row=info.symbols?.find(s=>s.symbol===symbol);
+  requireOk(row?.status==='TRADING'&&row.contractType==='PERPETUAL'&&row.marginAsset==='USDT','MAGMAUSDT 무기한 선물 거래 가능 상태 확인 실패');
+  const filter=k=>row.filters.find(v=>v.filterType===k);
+  const price=filter('PRICE_FILTER'),lot=filter('LOT_SIZE'),market=filter('MARKET_LOT_SIZE'),minNotional=Number(filter('MIN_NOTIONAL')?.notional);
+  requireOk(price?.tickSize>0&&lot?.stepSize>0&&market?.maxQty>0&&minNotional>0,'MAGMA 주문 단위 확인 실패');
+  return {price,lot,market:{...market,stepSize:market.stepSize>0?market.stepSize:lot.stepSize,minQty:Math.max(+lot.minQty,+market.minQty)},minNotional};
+ }
+ async function snapshot(){
+  const at=Date.now();
+  const [info,dual,config,account,positions,open,book]=await Promise.all([
+   publicJson(infoPath),mode(),signed('GET','/fapi/v1/symbolConfig',{symbol}),signed('GET','/fapi/v3/account'),
+   signed('GET','/fapi/v3/positionRisk',{symbol}),signed('GET','/fapi/v1/openOrders',{symbol}),
+   publicJson('/fapi/v1/ticker/bookTicker?symbol='+symbol)]);
+  const f=magmaRules(info),cfg=config.find(c=>c.symbol===symbol),lev=Number(cfg?.leverage);
+  const available=Number(account.assets?.find(a=>a.asset==='USDT')?.availableBalance);
+  requireOk(Number.isInteger(lev)&&lev>0&&Number.isFinite(available)&&['ISOLATED','CROSSED'].includes(cfg.marginType),'MAGMA 레버리지 또는 잔액 확인 실패');
+  requireOk(Array.isArray(positions)&&Array.isArray(open)&&[...positions,...open].every(p=>p.symbol===symbol&&
+   (dual?['LONG','SHORT'].includes(p.positionSide):p.positionSide==='BOTH'))&&positions.every(p=>Number.isFinite(+p.positionAmt)&&(!dual||!+p.positionAmt||dir(p)===p.positionSide)),'계좌 포지션 모드 일치 여부 확인 필요');
+  const bid=Number(book.bidPrice),ask=Number(book.askPrice);
+  requireOk(book.symbol===symbol&&bid>0&&ask>=bid&&Number.isFinite(ask)&&Date.now()-at<10000,'최신 MAGMA 호가 조회 실패');
+  return {f,at,dual,lev,available,marginType:cfg.marginType,live:positions.filter(p=>+p.positionAmt!==0),open,bid,ask};
+ }
+ async function stages(s,side){
+  const held=s.live.some(p=>dir(p)===side);
+  const pending=s.open.filter(o=>!o.reduceOnly&&!o.closePosition&&o.side===(side==='LONG'?'BUY':'SELL')&&(!s.dual||o.positionSide===side));
+  const key=ledgerKey(side),previous=JSON.parse(localStorage.getItem(key)||'[]');
+  const ids=new Set(pending.map(o=>String(o.orderId))),retained=[];
+  let filled=0;
+  for(const id of previous){
+   if(ids.has(id)){retained.push(id);continue}
+   if(!held)continue;
+   const o=await signed('GET','/fapi/v1/order',{symbol,orderId:id});
+   requireOk(o.symbol===symbol&&String(o.orderId)===id,'단계 이력 확인 실패');
+   if(+o.executedQty>0){retained.push(id);filled++}
+  }
+  return {key,retained,used:Math.max(held?1:0,filled)+ids.size};
+ }
+ function magmaEntry(s,side,input,used=0){
+  const {f,lev,available,dual,live,open,bid,ask}=s;
+  const buy=side==='LONG',market=input.type==='MARKET',maker=input.type==='GTX';
+  const tick=Number(f.price.tickSize),lot=market?f.market:f.lot;
+  const price=market?(buy?ask:bid):input.price;
+  requireOk(['LONG','SHORT'].includes(side)&&['MARKET','GTC','GTX'].includes(input.type),'주문 방향 또는 방식 오류');
+  requireOk(price>0&&price>=+f.price.minPrice&&price<=+f.price.maxPrice&&Math.abs(price/tick-Math.round(price/tick))<1e-6,'가격 단위 '+tick+' USDT 확인 필요');
+  requireOk(!maker||(buy?price<ask:price>bid),'즉시 체결 호가와 겹칩니다. Post Only 가격을 수정하세요.');
+  requireOk(available>0,'사용 가능한 USDT 부족');
+  requireOk(input.direct!==null||used<input.count,'설정한 진입 단계 한도 도달');
+  const allocation=marginPyramidAllocation({available,pct:input.pct,side,dual,live,open,lev,price,lot,minNotional:f.minNotional,count:input.count,used,direct:input.direct});
+  const order={symbol,side:buy?'BUY':'SELL',positionSide:dual?side:'BOTH',type:market?'MARKET':'LIMIT',quantity:String(allocation.quantity),newOrderRespType:'RESULT'};
+  if(!market){order.price=price.toFixed((String(f.price.tickSize).split('.')[1]||'').length);order.timeInForce=input.type}
+  return {order,price,margin:allocation.margin};
+ }
+ function magmaClose(s,p){
+  const current=s.live.find(v=>v.positionSide===p.positionSide);
+  requireOk(current&&current.positionAmt===p.positionAmt&&current.entryPrice===p.entryPrice&&+p.positionAmt!==0,'보유 수량 또는 평단 변경 · 다시 조회하세요');
+  const quantity=String(p.positionAmt).replace(/^-/,'');
+  requireOk(+quantity<=+s.f.market.maxQty,'시장가 최대 수량 초과 · 거래소에서 분할 청산하세요');
+  return {symbol,positionSide:p.positionSide,side:+p.positionAmt>0?'SELL':'BUY',type:'MARKET',quantity,...(s.dual?{}:{reduceOnly:'true'}),newOrderRespType:'RESULT'};
+ }
+ window.openMagmaOrder=async(host,side)=>{
+  if(modal||host!==document.getElementById('hanineMagmaAnalysisHost')||host.hidden||!['LONG','SHORT','MANAGE'].includes(side))return;
+  const manage=side==='MANAGE',api=cred(),d=document.createElement('dialog');
+  modal=d;d.style.cssText='position:fixed;inset:0;margin:auto;width:min(430px,95vw);max-height:90dvh;overflow:auto;border:1px solid #426382;border-radius:15px;background:#111f30;color:#e6f1ff;padding:16px;font:14px/1.65 sans-serif';
+  d.innerHTML='<style>dialog.magma-dialog::backdrop{background:#010712bc}dialog.magma-dialog :is(button,input,select){box-sizing:border-box;width:100%;padding:9px 10px;margin:4px 0;background:#21384d;color:#f2f8ff;font-size:14px;border:1px solid #42617e;border-radius:7px}dialog.magma-dialog [hidden]{display:none!important}dialog.magma-dialog button:disabled{opacity:.55}</style><strong></strong><p></p><div></div><output style="display:block;white-space:pre-line;color:#ffdc93" role="status"></output><button type="button">닫기</button>';
+  d.className='magma-dialog';document.body.append(d);
+  d.querySelector('strong').textContent='MAGMAUSDT · 실전 '+(manage?'포지션 / 미체결':orderName(side)+' 진입');
+  const box=d.querySelector('div'),note=d.querySelector('output'),exit=d.querySelector('button');
+  let sending=false,finished=false;
+  const show=t=>{note.textContent=t};
+  const valid=()=>requireOk(d.open&&modal===d&&!host.hidden&&document.visibilityState==='visible'&&sameApi(api,cred()),'창 또는 계좌 변경 · 중단');
+  exit.onclick=()=>{if(!sending)d.close()};
+  d.oncancel=e=>{if(sending)e.preventDefault()};
+  d.onclose=()=>{modal=null;d.remove()};d.showModal();
+  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=e=>{if(e.isTrusted)fn()};box.append(b);return b};
+  if(!sameApi(api,api)){show('BTC 화면의 설정에서 바이낸스 API 키 잠금을 해제한 뒤 다시 열어 주세요.');return}
+  show('MAGMA 계좌와 호가 확인 중…');
+  let initial;
+  try{initial=await snapshot();valid()}catch(e){show(e.message);return}
+  const s=initial;
+  d.querySelector('p').textContent=(s.dual?'헤지':'단방향')+' · '+(s.marginType==='ISOLATED'?'격리':'교차')+' '+s.lev+'배 · 사용 가능 '+qtyText(s.available)+' USDT · 매수 '+s.bid+' / 매도 '+s.ask;
+  show('');
+  async function send(build,description,method='POST'){
+   if(sending||finished)return;
+   sending=true;exit.disabled=true;
+   let dispatched=false,id='';
+   const fields=[...box.querySelectorAll('button,input,select')];fields.forEach(el=>el.disabled=true);
+   try{
+    valid();show('최신 계좌 및 주문 조건 확인 중…');
+    const now=await snapshot();valid();
+    requireOk(now.dual===s.dual&&now.lev===s.lev&&now.marginType===s.marginType,'계좌 설정 변경 · 창을 다시 열어 주세요');
+    const {order,ledger}=await build(now);
+    id=method==='POST'?'mag'+crypto.randomUUID().replaceAll('-',''):String(order.orderId);
+    if(method==='POST')order.newClientOrderId=id;
+    const check=()=>{valid();requireOk(order.symbol===symbol&&Date.now()-now.at<12000,'시세 만료 · 다시 확인하세요')};
+    check();
+    requireOk(window.confirm('바이낸스 실제 주문 · MAGMAUSDT\n'+description(order)+'\n계속하시겠습니까?'),'사용자가 취소했습니다.');
+    check();
+    const r=await signed(method,'/fapi/v1/order',order,()=>{check();dispatched=true});
+    requireOk(r?.symbol===symbol&&r.orderId,'주문 응답 확인 필요');
+    finished=true;
+    if(ledger&&['FILLED','NEW','PARTIALLY_FILLED'].includes(r.status)){
+     try{localStorage.setItem(ledger.key,JSON.stringify([...ledger.retained,String(r.orderId)].slice(-7)))}catch(_){show('주문 접수 · 단계 저장 실패. 거래소 주문 내역 확인 필요');return}
+    }
+    box.replaceChildren();show('MAGMAUSDT #'+r.orderId+' · '+r.status+' · 체결 '+(r.executedQty||0)+' MAGMA\n포지션 · 미체결에서 다시 확인하세요.');
+   }catch(e){
+    if(dispatched)finished=true;
+    show(e.message+(dispatched?'\n주문 ID '+id+' · 거래소 내역 확인 전 재주문하지 마세요.':''));
+   }finally{sending=false;exit.disabled=false;if(!finished)fields.forEach(el=>el.disabled=false)}
+  }
+  if(manage){
+   if(!s.live.length&&!s.open.length)show('보유 포지션과 일반 미체결 주문이 없습니다.');
+   for(const p of s.live){
+    const name=orderName(dir(p))+' '+Math.abs(+p.positionAmt)+' MAGMA';
+    box.append(document.createTextNode(name+' · 평단 '+p.entryPrice+' · 청산가 '+p.liquidationPrice+' · 미실현 '+qtyText(p.unRealizedProfit)+' USDT'));
+    button(name+' 시장가 전량 청산',()=>send(now=>({order:magmaClose(now,p)}),()=>name+' 시장가 전량 청산 · 미체결 주문은 유지됩니다.'));
+   }
+   for(const o of s.open){
+    const label='#'+o.orderId+' '+o.side+' '+o.origQty+' MAGMA @ '+o.price;
+    button(label+' 취소',()=>send(now=>{
+     requireOk(now.open.some(v=>v.orderId===o.orderId&&v.clientOrderId===o.clientOrderId),'미체결 상태 변경');
+     return {order:{symbol,orderId:String(o.orderId)}};
+    },()=>label+' 미체결 주문 취소','DELETE'));
+   }
+   return;
+  }
+  box.innerHTML='<label>진입 방식<select><option value="direct">증거금 직접 입력</option><option value="staged">전략 설정의 단계별 진입</option></select></label><label>이번 증거금 (USDT)<input type="number" min="0.01" step="0.01" inputmode="decimal" autocomplete="off"></label><label>주문 방식<select><option value="GTX">Post Only 지정가</option><option value="GTC">일반 지정가</option><option value="MARKET">시장가</option></select></label><label>가격 (USDT)<input type="number" min="0" inputmode="decimal"></label><small>MAGMA의 거래소 설정 배율을 사용합니다. 시장가 체결 금액은 달라질 수 있습니다. 자동 익절·손절은 등록되지 않습니다.</small>';
+  const [size,type]=box.querySelectorAll('select'),[amount,price]=box.querySelectorAll('input');
+  price.step=s.f.price.tickSize;price.value=side==='LONG'?s.bid:s.ask;
+  const count=val('pyramidEntryCount'),pct=val('marginPct');
+  size.options[1].textContent='단계별 진입 · '+count+'단계 / '+pct+'%';
+  const input=()=>({type:type.value,price:Number(price.value),count,pct,direct:size.value==='direct'?Number(amount.value):null});
+  function preview(){
+   const v=input();amount.parentElement.hidden=v.direct===null;price.parentElement.hidden=v.type==='MARKET';
+   try{
+    if(v.direct===null){show('보유·미체결 단계를 확인한 후 최종 주문 금액을 표시합니다.');return}
+    const x=magmaEntry(s,side,v);
+    show('예상 '+x.order.quantity+' MAGMA · 증거금 '+qtyText(x.margin)+' USDT');
+   }catch(e){show(e.message)}
+  }
+  box.addEventListener('input',preview);preview();
+  const submit=button('실제 '+orderName(side)+' 진입 확인',()=>{
+   if(size.value==='direct'&&(!amount.value||!amount.checkValidity())){show('이번 증거금을 0.01 USDT 단위로 입력하세요.');return}
+   const v=input();let detail='';
+   send(async now=>{
+    const ledger=v.direct===null?await stages(now,side):null;
+    const x=magmaEntry(now,side,v,ledger?.used);
+    detail=(ledger?(ledger.used+1)+'/'+count+'단계 · ':'')+orderName(side)+' '+v.type+' '+x.order.quantity+' MAGMA\n'+(v.type==='MARKET'?'예상가 ':'지정가 ')+x.price+' USDT · '+now.lev+'배\n예상 증거금 '+qtyText(x.margin)+' USDT · 자동 익절·손절 없음';
+    return {order:x.order,ledger};
+   },()=>detail);
+  });
+  submit.style.background=side==='LONG'?'#087761':'#b73550';
+ };
+})();
 })();
