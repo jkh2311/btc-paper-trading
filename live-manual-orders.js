@@ -558,9 +558,9 @@ function liqSet(stage,current,value,meta){
  liqNodes.value.style.fontSize=value.length>22?'13px':'19px';
  liqNodes.meta.textContent=meta;
 }
-function liqBrackets(data){
- const row=Array.isArray(data)?data.find(x=>x.symbol===symbol):data;
- if(row?.symbol!==symbol||!Array.isArray(row.brackets)||!row.brackets.length||row.brackets.length>30)throw Error('유지증거금 구간 확인 불가');
+function liqBrackets(data,contract=symbol){
+ const row=Array.isArray(data)?data.find(x=>x.symbol===contract):data;
+ if(row?.symbol!==contract||!Array.isArray(row.brackets)||!row.brackets.length||row.brackets.length>30)throw Error('유지증거금 구간 확인 불가');
  const tiers=row.brackets.map(b=>({lo:liqNum(b.notionalFloor),hi:liqNum(b.notionalCap),rate:liqNum(b.maintMarginRatio),deduct:liqNum(b.cum)})).sort((a,b)=>a.lo-b.lo);
  if(tiers[0].lo!==0||tiers.some((b,i)=>!Number.isFinite(b.lo)||!Number.isFinite(b.hi)||!Number.isFinite(b.rate)||!Number.isFinite(b.deduct)||b.lo<0||b.hi<=b.lo||b.rate<0||b.rate>=1||b.deduct<0||(i&&Math.abs(tiers[i-1].hi-b.lo)>1e-6)))
   throw Error('유지증거금 구간 응답 오류');
@@ -3051,6 +3051,45 @@ setTimeout(()=>{if(credentialsSafeSilent())void refreshLoop();},500);
   requireOk(price?.tickSize>0&&lot?.stepSize>0&&market?.maxQty>0&&minNotional>0,'MAGMA 주문 단위 확인 실패');
   return {price,lot,market:{...market,stepSize:market.stepSize>0?market.stepSize:lot.stepSize,minQty:Math.max(+lot.minQty,+market.minQty)},minNotional};
  }
+ // Account data stays in this dialog. A failed estimate must not prevent
+ // viewing or closing an existing position.
+ async function magmaRiskConfig(){
+  try{
+   const [cfg,rows]=await Promise.all([signed('GET','/fapi/v1/accountConfig'),signed('GET','/fapi/v1/leverageBracket',{symbol})]);
+   if(cfg?.multiAssetsMargin!==false)return {error:'단일 자산 모드 확인 필요'};
+   return {tiers:liqBrackets(rows,symbol)};
+  }catch(_){return {error:'유지증거금 구간 조회 실패'}}
+ }
+ function magmaEstimate(s,side,x,risk){
+  if(risk?.error)return {value:'산정 불가',meta:risk.error};
+  try{
+   const {live,marginType,dual,lev,account}=s;
+   let crossWallet=0,other=false;
+   if(marginType==='CROSSED'){
+    crossWallet=liqNum(account.assets.find(a=>a.asset==='USDT')?.crossWalletBalance);
+    requireOk(Number.isFinite(crossWallet)&&Array.isArray(account.positions),'교차 지갑 조회 필요');
+    const rows=account.positions.filter(p=>liqNum(p.positionAmt)!==0);
+    const own=rows.filter(p=>p.symbol===symbol);
+    requireOk(own.length===live.length&&live.every(p=>own.some(r=>r.positionSide===p.positionSide&&+r.positionAmt===+p.positionAmt)),'체결 반영 중 · 다시 조회하세요');
+    for(const p of rows){
+     if(p.symbol===symbol||!p.symbol.endsWith('USDT'))continue;
+     const isolated=liqNum(p.isolatedWallet);
+     requireOk(Number.isFinite(isolated)&&Number.isFinite(liqNum(p.positionAmt)),'다른 포지션 확인 필요');
+     if(isolated!==0)continue;
+     const pnl=liqNum(p.unrealizedProfit),mm=liqNum(p.maintMargin);
+     requireOk(Number.isFinite(pnl)&&Number.isFinite(mm)&&mm>=0,'다른 교차 포지션 확인 필요');
+     crossWallet+=pnl-mm;other=true;
+    }
+   }
+   const result=liqProjected({side,live,price:x.price,qty:Number(x.order.quantity),lev,marginType,crossWallet,otherPositions:false,tiers:risk.tiers,dual});
+   const digits=Math.min(8,Math.max(0,(String(s.f.price.tickSize).replace(/0+$/,'').split('.')[1]||'').length));
+   const price=p=>p.toFixed(digits);
+   const value=result.unsafe?'유지증거금 부족':result.roots.length?result.roots.map(price).join(' / ')+' USDT':'양수 범위 내 미산정';
+   const delta=result.roots.length===1?(result.roots[0]/x.price-1)*100:null;
+   const meta='체결 후 평단 '+price(result.entry)+(delta===null?'':' · 이번 진입가 대비 '+(delta>=0?'+':'')+delta.toFixed(2)+'%')+(other?' · 타 종목 손익 고정 가정':'');
+   return {value,meta};
+  }catch(e){return {value:'산정 불가',meta:e.message}}
+ }
  async function snapshot(){
   const at=Date.now();
   const [info,dual,config,account,positions,open,book]=await Promise.all([
@@ -3064,7 +3103,7 @@ setTimeout(()=>{if(credentialsSafeSilent())void refreshLoop();},500);
    (dual?['LONG','SHORT'].includes(p.positionSide):p.positionSide==='BOTH'))&&positions.every(p=>Number.isFinite(+p.positionAmt)&&(!dual||!+p.positionAmt||dir(p)===p.positionSide)),'계좌 포지션 모드 일치 여부 확인 필요');
   const bid=Number(book.bidPrice),ask=Number(book.askPrice);
   requireOk(book.symbol===symbol&&bid>0&&ask>=bid&&Number.isFinite(ask)&&Date.now()-at<10000,'최신 MAGMA 호가 조회 실패');
-  return {f,at,dual,lev,available,marginType:cfg.marginType,live:positions.filter(p=>+p.positionAmt!==0),open,bid,ask};
+  return {f,at,dual,lev,available,account,marginType:cfg.marginType,live:positions.filter(p=>+p.positionAmt!==0),open,bid,ask};
  }
  async function stages(s,side){
   const held=s.live.some(p=>dir(p)===side);
@@ -3122,9 +3161,9 @@ setTimeout(()=>{if(credentialsSafeSilent())void refreshLoop();},500);
   show('MAGMA 계좌와 호가 확인 중…');
   let initial;
   try{initial=await snapshot();valid()}catch(e){show(e.message);return}
-  const s=initial;
-  d.querySelector('p').textContent=(s.dual?'헤지':'단방향')+' · '+(s.marginType==='ISOLATED'?'격리':'교차')+' '+s.lev+'배 · 사용 가능 '+qtyText(s.available)+' USDT · 매수 '+s.bid+' / 매도 '+s.ask;
-  show('');
+  let s=initial;
+  const header=()=>d.querySelector('p').textContent=(s.dual?'헤지':'단방향')+' · '+(s.marginType==='ISOLATED'?'격리':'교차')+' '+s.lev+'배 · 사용 가능 '+qtyText(s.available)+' USDT · 매수 '+s.bid+' / 매도 '+s.ask;
+  header();show('');
   async function send(build,description,method='POST'){
    if(sending||finished)return;
    sending=true;exit.disabled=true;
@@ -3175,22 +3214,58 @@ setTimeout(()=>{if(credentialsSafeSilent())void refreshLoop();},500);
   const count=val('pyramidEntryCount'),pct=val('marginPct');
   size.options[1].textContent='단계별 진입 · '+count+'단계 / '+pct+'%';
   const input=()=>({type:type.value,price:Number(price.value),count,pct,direct:size.value==='direct'?Number(amount.value):null});
-  function preview(){
-   const v=input();amount.parentElement.hidden=v.direct===null;price.parentElement.hidden=v.type==='MARKET';
-   try{
-    if(v.direct===null){show('보유·미체결 단계를 확인한 후 최종 주문 금액을 표시합니다.');return}
-    const x=magmaEntry(s,side,v);
-    show('예상 '+x.order.quantity+' MAGMA · 증거금 '+qtyText(x.margin)+' USDT');
-   }catch(e){show(e.message)}
+  const card=document.createElement('section');
+  card.style.cssText='display:block;background:#081624;border:1px solid #42617e;border-radius:10px;padding:10px 12px;margin:8px 0;font-variant-numeric:tabular-nums';
+  card.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px;color:#86dcff"></b><button type="button" style="width:auto;font-size:12px;margin:0;padding:4px 8px">잔액·호가 갱신</button></div><div style="margin-top:5px">체결 후 예상 청산가</div><strong style="display:block;font-size:21px;line-height:1.3;color:#ffae91" aria-live="polite"></strong><small style="display:block;color:#c7d6e7"></small><small style="color:#95afc8">전량 체결 가정 · 수수료·펀딩비 제외</small>';
+  box.append(card);
+  const riskValue=card.querySelector('strong'),riskMeta=card.querySelector('small'),refresh=card.querySelector('button');
+  let risk=null,stageTask=null,generation=0,updating=false;
+  function paintRisk(data){
+   card.querySelector('b').textContent=orderName(side)+' · '+(s.marginType==='ISOLATED'?'격리':'교차')+' '+s.lev+'배';
+   riskValue.textContent=data.value;
+   riskMeta.textContent=(data.meta?data.meta+' · ':'')+new Date(s.at).toLocaleTimeString('ko-KR',{hour12:false})+' 조회 기준';
   }
-  box.addEventListener('input',preview);preview();
+  async function preview(){
+   const g=++generation,v=input();
+   amount.parentElement.hidden=v.direct===null;price.parentElement.hidden=v.type==='MARKET';
+   paintRisk({value:'계산 대기'});show('');
+   if(updating||finished||sending)return;
+   if(v.direct!==null&&(!amount.value||!amount.checkValidity())){paintRisk({value:'증거금을 입력하세요'});return}
+   try{
+    valid();
+    if(v.direct===null&&!stageTask)stageTask=stages(s,side);
+    const ledger=v.direct===null?await stageTask:null;
+    if(g!==generation)return;
+    const x=magmaEntry(s,side,v,ledger?.used);
+    show((ledger?(ledger.used+1)+'/'+count+'단계 · ':'')+'예상 '+x.order.quantity+' MAGMA · 증거금 '+qtyText(x.margin)+' USDT');
+    if(!risk)risk=magmaRiskConfig();
+    const r=await risk;
+    if(g!==generation)return;
+    valid();paintRisk(magmaEstimate(s,side,x,r));
+   }catch(e){if(g===generation)paintRisk({value:'계산 대기',meta:e.message})}
+  }
+  box.addEventListener('input',preview);void preview();
+  refresh.onclick=async()=>{
+   if(updating||sending||finished)return;
+   updating=true;generation++;refresh.disabled=submit.disabled=true;
+   paintRisk({value:'조회 중…'});show('');
+   try{
+    valid();const fresh=await snapshot();valid();s=fresh;header();
+    stageTask=risk=null;
+   }catch(e){paintRisk({value:'조회 실패',meta:e.message});return}
+   finally{updating=false;refresh.disabled=submit.disabled=false}
+   void preview();
+  };
   const submit=button('실제 '+orderName(side)+' 진입 확인',()=>{
    if(size.value==='direct'&&(!amount.value||!amount.checkValidity())){show('이번 증거금을 0.01 USDT 단위로 입력하세요.');return}
-   const v=input();let detail='';
+   generation++;const v=input();let detail='';
    send(async now=>{
     const ledger=v.direct===null?await stages(now,side):null;
     const x=magmaEntry(now,side,v,ledger?.used);
     detail=(ledger?(ledger.used+1)+'/'+count+'단계 · ':'')+orderName(side)+' '+v.type+' '+x.order.quantity+' MAGMA\n'+(v.type==='MARKET'?'예상가 ':'지정가 ')+x.price+' USDT · '+now.lev+'배\n예상 증거금 '+qtyText(x.margin)+' USDT · 자동 익절·손절 없음';
+    const estimate=magmaEstimate(now,side,x,await magmaRiskConfig());
+    valid();s=now;header();paintRisk(estimate);stageTask=risk=null;
+    detail+='\n체결 후 예상 청산가 '+estimate.value+'\n'+estimate.meta+'\n전량 체결 가정 · 수수료·펀딩비 제외';
     return {order:x.order,ledger};
    },()=>detail);
   });

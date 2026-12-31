@@ -49,3 +49,32 @@ const texts=[];
 vm.runInNewContext(cut(html,' if(selected!==null&&(showRmi||showDisparity)){',' if(showRmi&&selected===null)'),{selected:2,metricOffset:1,showDisparity:true,showRmi:true,left:0,bw:10,pw:300,h:100,values:[0,42],d20:[0,-2],d50:[0,4],d200:[0,.3],ctx:{save(){},restore(){},fillRect(){},fillText(t){texts.push(t)}}});
 assert.deepEqual(texts,['RMI  42.00','이격 20  -2.00%','이격 50  4.00%','이격 200  0.30%']);
 console.log('isolated quote routes, sub-cent scale, OHLC, candle readout passed')
+// Synthetic brackets, not hard-coded product settings.
+vm.runInContext(cut(js,'const liqNum=','const liqMoney=')+cut(js,'function liqBrackets(','function liqActive()'),tests);
+const sample=[{symbol:'BTCUSDT',brackets:[]},{symbol,brackets:[{notionalFloor:0,notionalCap:5000,maintMarginRatio:.01,cum:0},{notionalFloor:5000,notionalCap:50000,maintMarginRatio:.025,cum:75}]}];
+const risk={tiers:tests.liqBrackets(sample,symbol)};
+assert.throws(()=>tests.liqBrackets(sample,'BTCUSDT'));
+const screen={...s,dual:true,marginType:'CROSSED',lev:15,available:207.27658694,bid:4.4552,ask:4.45714,account:{assets:[{asset:'USDT',crossWalletBalance:207.27658694}],positions:[]}};
+const entry=(s,side,m=200)=>tests.magmaEntry(s,side,{direct:m,type:'GTX',price:side==='LONG'?s.bid:s.ask});
+const approx=(x,p)=>assert(Math.abs(parseFloat(x.value)-p)<.000006,JSON.stringify(x));
+for(const side of ['LONG','SHORT']){
+ const sign=side==='LONG'?1:-1;
+ const x=entry(screen,side);
+ assert.equal(x.order.quantity,'673');
+ for(const n of [100,200]){
+  const trade=entry(screen,side,n),q=+trade.order.quantity;
+  const est=tests.magmaEstimate(screen,side,trade,risk);
+  approx(est,(trade.price-sign*screen.available/q)/(1-sign*.01));
+  const isolated={...screen,marginType:'ISOLATED'};
+  approx(tests.magmaEstimate(isolated,side,trade,risk),trade.price*(1-sign/15)/(1-sign*.01));
+ }
+ const p={symbol,positionSide:side,positionAmt:String(sign*750),entryPrice:x.price,isolatedWallet:230};
+ const combined={...screen,live:[p],account:{...screen.account,positions:[p]}};
+ approx(tests.magmaEstimate(combined,side,x,risk),(x.price-sign*(screen.available+75)/1423)/(1-sign*.025));
+ approx(tests.magmaEstimate({...combined,marginType:'ISOLATED'},side,x,risk),(x.price-sign*(230+x.margin+75)/1423)/(1-sign*.025));
+ const other={symbol:'BTCUSDT',positionAmt:.04,unrealizedProfit:-30,isolatedWallet:0,maintMargin:10};
+ approx(tests.magmaEstimate({...screen,account:{...screen.account,positions:[other]}},side,x,risk),(x.price-sign*(screen.available-40)/673)/(1-sign*.01));
+ assert.equal(tests.magmaEstimate(screen,side,x,{error:'test'}).value,'산정 불가');
+ assert.equal(tests.magmaEstimate({...screen,live:[p]},side,x,risk).value,'산정 불가');
+}
+console.log('MAGMA 15x 200 USDT 673 qty, cross, isolated, both directions, tiers, missing data OK')
